@@ -84,23 +84,21 @@ Rules:
 | State | Meaning | Normal next states |
 | --- | --- | --- |
 | `waiting` | Patient is checked in and waiting for consultation | `in_consultation`, `cancelled` |
-| `in_consultation` | Vet has started clinical work | `ordered`, `ready_for_billing`, `cancelled` |
-| `ordered` | One or more orders or billable items exist and work is not fully closed | `ready_for_billing`, `cancelled` |
-| `ready_for_billing` | Clinical/order work is ready to be billed | `completed`, `ordered` |
-| `completed` | Visit is closed after payment or approved unpaid closure | terminal |
-| `cancelled` | Encounter was cancelled or voided before normal completion | terminal with reason |
+| `in_consultation` | The patient was called and consultation started. A called visit stays in this state; an encounter has no completion state | `waiting` when the call is cancelled, `cancelled` |
+| `cancelled` | Encounter was cancelled before a confirmed order or an invoice existed | terminal with reason |
+
+Since CHART-PR-043 stage 2A (2026-11-30) nothing writes `ordered`, `ready_for_billing`, or `completed`. The transition of that stage rewrote the existing rows to `in_consultation`. The values remain in the status check and the type for history. The owner model is in [접수·차트·수납의 독립 생애주기 (초안)](reception-chart-billing-lifecycle-draft.md).
 
 Primary transition rules:
 
 | Transition | Trigger | Required checks |
 | --- | --- | --- |
 | none -> `waiting` | appointment check-in or walk-in reception | active workspace, patient, guardian if available, reception authority |
-| `waiting` -> `in_consultation` | vet starts consultation | active encounter, assigned or allowed vet, queue state update |
-| `in_consultation` -> `ordered` | order or billable clinical item created | chart/order authority, workspace-scoped item |
-| `in_consultation` -> `ready_for_billing` | no order remains and chart can close | chart completion intent, billable candidates ready |
-| `ordered` -> `ready_for_billing` | required orders completed or intentionally bypassed | open order check, result/review state if relevant |
-| `ready_for_billing` -> `completed` | invoice paid or approved unpaid closure | billing authority, invoice/payment state, audit event |
-| any non-terminal -> `cancelled` | cancellation/void | reason, actor, downstream cleanup or lock decision |
+| `waiting` -> `in_consultation` | vet calls the patient or starts consultation | active encounter, assigned or allowed vet, queue state update |
+| `in_consultation` -> `waiting` | call cancelled (`대기로 변경`) | consultation entry in progress, no confirmed order, no invoice |
+| `waiting` or `in_consultation` -> `cancelled` | 접수 취소 | reason, actor, consultation entry not finished, no confirmed order, no invoice |
+
+Paying an invoice does not change the encounter. Chart completion does not change the encounter status.
 
 ## Queue States
 
@@ -114,7 +112,7 @@ Primary transition rules:
 Rules:
 
 - Queue state is operational display state. It must not replace encounter/order/invoice truth.
-- A queue item can be `done` while the encounter remains `ordered` or `ready_for_billing`.
+- The `consultation` entry of a called visit is a projection of chart state. It is `in_progress` while a chart of the visit is in progress and `done` when every chart is completed. Reopening a chart or adding a chart sets it back to `in_progress`. `encounters.chart_completed_at` follows the same rule. The chart queue, Home, the reception queue, and the vital write check read this entry.
 - Cancelling a queue item does not automatically cancel the encounter unless the transition explicitly says so.
 
 For the approved multi-chart target and individual signing versus encounter finalization, see [Encounter Multi-Chart Contract](encounter-multi-chart-contract.md). Delivery is tracked in CHART-PR-037.
@@ -132,7 +130,7 @@ For the approved multi-chart target and individual signing versus encounter fina
 Rules:
 
 - SOAP/chart status is not the same as encounter status.
-- A signed chart can support `ready_for_billing`, but billing may also depend on open orders.
+- Once a visit is called, the chart's own state decides what can be written in it. Encounter status and invoice state do not lock a chart.
 - Amendments need reason, actor, timestamp, and audit/history.
 
 ## Order States

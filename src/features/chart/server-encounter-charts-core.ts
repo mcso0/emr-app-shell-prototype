@@ -8,8 +8,8 @@ import {
   mapSoapNote,
   putMockEncounterChart,
 } from "@/features/chart/server-soap-note-persistence-core";
-import { mockEncounters } from "@/mocks/emr-domain";
-import type { SoapNote } from "@/types/emr-domain";
+import { mockEncounters, mockWaitingQueueEntries } from "@/mocks/emr-domain";
+import type { Encounter, SoapNote, WaitingQueueEntry } from "@/types/emr-domain";
 
 export type EncounterChartsInput = {
   encounterId?: string;
@@ -126,9 +126,15 @@ export function createSupabaseEncounterChartsGateway(client: EncounterChartsRpcC
   } };
 }
 
-export function createMockEncounterChartsGateway(): EncounterChartsGateway {
+export function createMockEncounterChartsGateway(
+  dataset: { encounters: Encounter[]; waitingQueueEntries: WaitingQueueEntry[] } = {
+    encounters: mockEncounters, waitingQueueEntries: mockWaitingQueueEntries,
+  },
+): EncounterChartsGateway {
+  const project = (encounter: Encounter, actorUserId: string) =>
+    syncMockConsultationChartProgress(dataset.waitingQueueEntries, encounter, actorUserId);
   return { async execute(input) {
-    const encounter = mockEncounters.find((row) => row.workspaceId === input.workspaceId && row.id === input.encounterId);
+    const encounter = dataset.encounters.find((row) => row.workspaceId === input.workspaceId && row.id === input.encounterId);
     if (!encounter || encounter.status === "cancelled") return { ok: false, status: 409, denialReason: "encounter_unavailable" };
     const charts = getMockEncounterCharts(input.workspaceId, input.encounterId);
     if (input.operation === "list") return { ok: true, status: 200, charts };
@@ -136,24 +142,66 @@ export function createMockEncounterChartsGateway(): EncounterChartsGateway {
     if (input.operation === "create") {
       const chart = createMockEncounterChart(input.workspaceId, input.encounterId, input.actorUserId, input.creationRequestId!, input.clinicalAt, input.actorDisplayName);
       if (chart.authorUserId !== input.actorUserId) return { ok: false, status: 403, denialReason: "actor_mismatch" };
+      project(encounter, input.actorUserId);
       return { ok: true, status: 200, chart };
     }
     if (input.operation === "ensure") {
       const existing = charts.at(-1);
       if (existing) return { ok: true, status: 200, chart: existing, idempotentReplay: true };
-      return { ok: true, status: 200, chart: createMockEncounterChart(
+      const chart = createMockEncounterChart(
         input.workspaceId, input.encounterId, input.actorUserId, `initial-${input.encounterId}`, undefined, input.actorDisplayName,
-      ) };
+      );
+      project(encounter, input.actorUserId);
+      return { ok: true, status: 200, chart };
     }
     const chart = charts.find((row) => row.id === input.chartId);
     if (!chart) return { ok: false, status: 409, denialReason: "chart_unavailable" };
-    if (chart.status === "signed" || chart.status === "amended") return { ok: true, status: 200, chart, idempotentReplay: true };
+    if (chart.status === "signed" || chart.status === "amended") {
+      // A replay also repairs the projection, as the database does.
+      project(encounter, input.actorUserId);
+      return { ok: true, status: 200, chart, idempotentReplay: true };
+    }
     if (chart.updatedAt !== input.expectedUpdatedAt) return { ok: false, status: 409, denialReason: "soap_note_conflict" };
     const timestamp = new Date(Math.max(Date.now(), Date.parse(chart.updatedAt) + 1)).toISOString();
     const signed: SoapNote = { ...chart, status: "signed", signedAt: timestamp, updatedAt: timestamp };
     putMockEncounterChart(input.workspaceId, signed);
+    project(encounter, input.actorUserId);
     return { ok: true, status: 200, chart: signed };
   } };
+}
+
+// Mirrors private.clair_sync_consultation_chart_progress: chart state is
+// projected onto the consultation queue entry and encounter.chartCompletedAt.
+function syncMockConsultationChartProgress(
+  waitingQueueEntries: WaitingQueueEntry[], encounter: Encounter, actorUserId: string,
+) {
+  if (encounter.status === "waiting" || encounter.status === "cancelled") return;
+  const charts = getMockEncounterCharts(encounter.workspaceId, encounter.id);
+  if (charts.length === 0) return;
+  const queueEntry = waitingQueueEntries.find((row) => row.workspaceId === encounter.workspaceId
+    && row.encounterId === encounter.id && row.queueType === "consultation" && row.status !== "cancelled");
+  const timestamp = new Date().toISOString();
+  if (charts.every((chart) => chart.status === "signed" || chart.status === "amended")) {
+    if (queueEntry && (queueEntry.status === "in_progress" || queueEntry.status === "called")) {
+      queueEntry.status = "done";
+      queueEntry.finishedAt ??= timestamp;
+    }
+    if (!encounter.chartCompletedAt) {
+      encounter.chartCompletedAt = timestamp;
+      encounter.chartCompletedByUserId = actorUserId;
+      encounter.updatedAt = timestamp;
+    }
+  } else if (encounter.status === "in_consultation" || encounter.status === "ordered") {
+    if (queueEntry?.status === "done") {
+      queueEntry.status = "in_progress";
+      queueEntry.finishedAt = undefined;
+    }
+    if (encounter.chartCompletedAt || encounter.chartCompletedByUserId) {
+      encounter.chartCompletedAt = undefined;
+      encounter.chartCompletedByUserId = undefined;
+      encounter.updatedAt = timestamp;
+    }
+  }
 }
 function normalize(value: unknown) { return typeof value === "string" && value.trim() ? value.trim() : undefined; }
 function validDate(value: string) { return !Number.isNaN(Date.parse(value)); }

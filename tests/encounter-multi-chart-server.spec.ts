@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { createSupabaseEncounterChartsGateway, manageEncounterCharts } from "../src/features/chart/server-encounter-charts-core";
+import { createMockEncounterChartsGateway, createSupabaseEncounterChartsGateway, manageEncounterCharts } from "../src/features/chart/server-encounter-charts-core";
 import { useChartStore } from "../src/features/chart/store";
-import type { SoapNote } from "../src/types/emr-domain";
+import type { Encounter, SoapNote, WaitingQueueEntry } from "../src/types/emr-domain";
 import { chartOrderExpectedEtagHeader } from "../src/features/chart/order-version-contract";
 import type { LiveAuditEventRecord } from "../src/features/audit/server-audit-log-persistence-core";
 
@@ -150,6 +150,43 @@ test("database sign replay on a completed chart does not append a second audit e
     p_workspace_id: workspaceId, p_encounter_id: encounterId, p_actor_user_id: actor, p_chart_id: "chart-signed",
     p_expected_updated_at: "2026-09-09T00:00:00Z", p_request_id: "request-sign-replay",
   } }]);
+});
+
+test("CHART-PR-043 mock projection finishes the visit with its last chart and reopens it with a new chart", async () => {
+  // A visit prepared here: mock stores live for the whole process.
+  const visitId = `encounter-projection-${crypto.randomUUID()}`;
+  const encounters: Encounter[] = [{
+    id: visitId, workspaceId, patientId: "patient-projection", encounterNo: "E-PROJECTION-0001",
+    status: "in_consultation", checkedInAt: "2026-11-30T09:00:00+09:00",
+    createdAt: "2026-11-30T09:00:00+09:00", updatedAt: "2026-11-30T09:00:00+09:00",
+  }];
+  const waitingQueueEntries: WaitingQueueEntry[] = [{
+    id: `queue-${visitId}`, workspaceId, encounterId: visitId, queueType: "consultation",
+    status: "in_progress", priority: "normal", enteredAt: "2026-11-30T09:00:00+09:00",
+    calledAt: "2026-11-30T09:05:00+09:00",
+  }];
+  const gateway = createMockEncounterChartsGateway({ encounters, waitingQueueEntries });
+  const run = (operation: "create" | "sign", input: Record<string, string>) =>
+    manageEncounterCharts({ operation, workspaceId, actorUserId: actor, gateway, auditGateway: null,
+      input: { encounterId: visitId, ...input } });
+
+  const first = await run("create", { creationRequestId: crypto.randomUUID() });
+  expect(first).toMatchObject({ ok: true, chart: { status: "draft" } });
+  const firstChart = (first as { chart: SoapNote }).chart;
+  expect(waitingQueueEntries[0].status).toBe("in_progress");
+  expect(encounters[0].chartCompletedAt).toBeUndefined();
+
+  const signed = await run("sign", { chartId: firstChart.id, expectedUpdatedAt: firstChart.updatedAt });
+  expect(signed).toMatchObject({ ok: true, chart: { status: "signed" } });
+  expect(waitingQueueEntries[0]).toMatchObject({ status: "done", finishedAt: expect.any(String) });
+  expect(encounters[0]).toMatchObject({ status: "in_consultation", chartCompletedAt: expect.any(String), chartCompletedByUserId: actor });
+
+  const reopened = await run("create", { creationRequestId: crypto.randomUUID() });
+  expect(reopened).toMatchObject({ ok: true, chart: { status: "draft" } });
+  expect(waitingQueueEntries[0].status).toBe("in_progress");
+  expect(waitingQueueEntries[0].finishedAt).toBeUndefined();
+  expect(encounters[0].chartCompletedAt).toBeUndefined();
+  expect(encounters[0].chartCompletedByUserId).toBeUndefined();
 });
 
 test("chart sign rejects a stale expectedUpdatedAt without completing the chart", async () => {

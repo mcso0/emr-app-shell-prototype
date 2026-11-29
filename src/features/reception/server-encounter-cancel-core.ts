@@ -10,13 +10,25 @@ import {
 } from "@/features/audit/server-mutation-audit-core";
 import type { ReceptionEncounterCancelRecord } from "@/features/reception/encounter-cancel";
 import { getReceptionMutationPermissionContract } from "@/features/reception/reception-mutation-permissions";
-import { mockEncounters, mockWaitingQueueEntries } from "@/mocks/emr-domain";
-import type { Encounter, WaitingQueueEntry } from "@/types/emr-domain";
+import {
+  mockEncounters,
+  mockInvoices,
+  mockOrders,
+  mockWaitingQueueEntries,
+} from "@/mocks/emr-domain";
+import type {
+  EmrOrder,
+  Encounter,
+  Invoice,
+  WaitingQueueEntry,
+} from "@/types/emr-domain";
 
 export type ReceptionEncounterCancelDenial =
   | "encounter_unavailable"
   | "encounter_not_cancelable"
   | "encounter_already_cancelled"
+  | "encounter_has_confirmed_orders"
+  | "encounter_has_invoices"
   | "queue_entry_unavailable";
 
 export type ReceptionEncounterCancelGatewayResult =
@@ -191,9 +203,13 @@ export async function cancelReceptionEncounter({
 export function createMockReceptionEncounterCancelGateway(
   dataset: {
     encounters?: Encounter[];
+    invoices?: Invoice[];
+    orders?: EmrOrder[];
     waitingQueueEntries?: WaitingQueueEntry[];
   } = {
     encounters: mockEncounters,
+    invoices: mockInvoices,
+    orders: mockOrders,
     waitingQueueEntries: mockWaitingQueueEntries,
   },
   now = new Date().toISOString(),
@@ -251,6 +267,10 @@ export function createMockReceptionEncounterCancelGateway(
           status: 409,
           denialReason: "encounter_not_cancelable",
         };
+      }
+      const visitDenial = getMockVisitWorkDenial(dataset, workspaceId, encounter.id);
+      if (visitDenial) {
+        return { ok: false, status: 409, denialReason: visitDenial };
       }
 
       return {
@@ -328,6 +348,29 @@ export function createSupabaseReceptionEncounterCancelGateway(
   };
 }
 
+// Mirrors the database rule for 접수 취소 and 호출 취소. Mock orders carry no
+// confirmation status: every seeded order was sent, so any non-cancelled
+// order counts as confirmed.
+export function getMockVisitWorkDenial(
+  dataset: { invoices?: Invoice[]; orders?: EmrOrder[] },
+  workspaceId: string,
+  encounterId: string,
+) {
+  if ((dataset.orders ?? []).some((order) =>
+    order.workspaceId === workspaceId &&
+    order.encounterId === encounterId &&
+    order.status !== "cancelled")) {
+    return "encounter_has_confirmed_orders" as const;
+  }
+  if ((dataset.invoices ?? []).some((invoice) =>
+    invoice.workspaceId === workspaceId &&
+    invoice.encounterId === encounterId &&
+    invoice.status !== "voided")) {
+    return "encounter_has_invoices" as const;
+  }
+  return null;
+}
+
 function isReceptionCancelableEncounter(encounter: Encounter) {
   return (
     encounter.status === "waiting" || encounter.status === "in_consultation"
@@ -350,6 +393,12 @@ function mapEncounterCancelDbDenial(message?: string) {
     return "encounter_not_cancelable" as const;
   if (message.includes("encounter_already_cancelled")) {
     return "encounter_already_cancelled" as const;
+  }
+  if (message.includes("encounter_has_confirmed_orders")) {
+    return "encounter_has_confirmed_orders" as const;
+  }
+  if (message.includes("encounter_has_invoices")) {
+    return "encounter_has_invoices" as const;
   }
   if (message.includes("queue_entry_unavailable")) {
     return "queue_entry_unavailable" as const;

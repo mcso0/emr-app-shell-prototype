@@ -41,7 +41,9 @@ Calling or starting a consultation atomically ensures that first record and retu
 
 `차트 작성 완료` signs only the selected note. It does not sign another draft, close a queue, or create billing work. When that chart still has unconfirmed orders (`미확정`, `미입력`), a notice tells the user; completion proceeds on confirmation and the unconfirmed orders stay unchanged.
 
-Since 2026-11-30 (CHART-PR-043 stage 1) the chart screen no longer offers encounter-level `진료 종료`. The `clair_complete_chart` function and its route remain until the CHART-PR-043 cleanup stage and are not called by the client. Adding/reopening charts in `ready_for_billing`, `completed`, or `cancelled` encounters is excluded from this slice; the lifecycle draft (`reception-chart-billing-lifecycle-draft.md`) changes that in later stages.
+Since 2026-11-30 (CHART-PR-043 stage 1) the chart screen no longer offers encounter-level `진료 종료`. The `clair_complete_chart` function and its route remain until the CHART-PR-043 cleanup stage and are not called by the client; stage 2A revokes the function from app roles.
+
+Since CHART-PR-043 stage 2A a called visit stays `in_consultation`, and chart state drives the visit's progress. Completing the last in-progress chart finishes the visit's consultation queue entry and sets `chart_completed_at`; a new chart on that visit re-opens both. A chart can be added to any called visit, including a past one, because closed encounter states no longer exist. Charts cannot be added to a `waiting` or `cancelled` encounter. Reopening a completed chart is defined in the lifecycle draft (`reception-chart-billing-lifecycle-draft.md`) and ships in stage 2B.
 
 ## Persistence and Compatibility
 

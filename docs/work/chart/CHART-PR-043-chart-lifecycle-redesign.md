@@ -169,6 +169,27 @@ check → scoped Production check.
 - 2026-11-30: hosted read-only counts. Closed encounters with unfinished
   charts: 0. Cheongdam: 67 `completed` encounters with `signed` charts, 4
   `in_consultation` encounters with unfinished charts.
+- 2026-11-30 03:28 KST: stage 2A functions applied to hosted Supabase as
+  version `20261129182831` (`chart_state_lifecycle`), after stage 1 was live.
+  Preconditions: file sha256
+  `8524da3ad0dbc91047cb9a88e34dbac94cd14068a083dc5bb35c76bff0b9bb66`, hosted
+  latest `20261129131813`, twelve function md5s equal to their recorded
+  values. Readback: all twelve replaced functions and the two new ones equal
+  the md5s from the rehearsal database; ACLs as expected;
+  `clair_complete_chart` executable by `postgres` only; the transition log
+  table exists with RLS and no rows; encounter status counts unchanged
+  (`completed` 68, `ready_for_billing` 5, `ordered` 4, `in_consultation` 14).
+- 2026-11-30 03:48 KST: stage 2A transition applied to hosted Supabase as
+  version `20261129184832` (`chart_state_lifecycle_transition`). Readback
+  (aggregates only): all 91 encounters are `in_consultation`; 77 status rows
+  logged; no chart was completed by the transition (charts stay 77 `signed`,
+  9 `draft`, 1 `autosaved`); consultation entries `done` 67 → 70 and
+  `in_progress` 10 → 7; billing entries `done` 1 → 68 and `waiting` 70 → 3;
+  70 queue rows and 10 chart-completion rows logged. Consistency checks
+  returned 0 rows: all charts completed with an active entry, a chart in
+  progress with a `done` entry, a `done` entry without `chart_completed_at`.
+  Three `clair-demo` visits that were `ordered` with a `waiting` consultation
+  entry keep that entry, as before.
 
 ## Verification
 
@@ -189,6 +210,56 @@ check → scoped Production check.
   shared mock patient 콩이 and broke 23 later tests through shared mock state.
   The test was removed; the multi-chart browser spec covers completion and
   reload on a chart it creates.
+
+- Storybook after the merge: `npx vitest run
+  src/features/chart/chart-workspace.stories.tsx` gave 12 passed and 8 failed
+  at both `df3f4420` and `9cda8c95`, with the same eight stories failing.
+
+Release of stage 1:
+
+- PR #1164, candidate `451844cb508ac9caa12bde9d2b467c0a6c78dd9b`, base
+  `df3f4420`. Required Release Check passed on that head (run 46292677212,
+  `pull_request`); CodeQL and GitBook passed; merge state `CLEAN`.
+- Vercel reported the Preview as skipped (no deployment for the head). Merged
+  without a Ready Preview under the approval recorded above.
+- Squash merge `9cda8c9540b801241176b030280875a43fc1200d` on 2026-11-30 03:05
+  KST with head protection.
+- Production deployment `emr-app-shell-prototype-8sc4ueskz` (GitHub deployment
+  8149192408) reported success for the merge commit; `/login` returned 200.
+- Production check on `workspace-clair-cheongdam`, signed-in session: the
+  in-progress chart `51cb75f2` of encounter `a5464e9a` showed `작성 중` and an
+  enabled `차트 작성 완료`; one click completed it (toast, status `완료`,
+  button disabled); the chart API returned `signed`; the state held after
+  reload; the page sent no request to `/chart/completion`. That chart had no
+  orders, so the unconfirmed-order notice was not exercised in Production.
+- Rollback candidate: previous deployment `emr-app-shell-prototype-mgihaf63b`
+  (`df3f4420`) or a revert of the merge.
+
+### Stage 2A (2026-11-30)
+
+- SQL contracts: `node scripts/test-chart-lifecycle-local.mjs` passed all
+  nine `tests/sql/chart_lifecycle_*_contract.sql` files in the owned local
+  database `chart_lifecycle_rehearsal` (progress, payment, cancel, home and
+  staff, called visit, transition, restore, functions only, security). Each
+  runs in a rolled-back transaction.
+- Independent review of the migration by a second model: all replaced
+  functions differ from hosted only by the intended change; its two findings
+  (billing handoff entry after payment, conditional restore) were fixed.
+- `npx playwright test` server specs for Home, reception cancel, consultation
+  flow, multi-chart, profile today, calendar read, chart live queue, and
+  reception update: 102 passed.
+- Browser specs on a fresh mock-auth dev server: `tests/reception.spec.ts` 93
+  passed and 31 failed, the same 31 titles as on `main` `df3f4420`;
+  `tests/chart.spec.ts` with `tests/encounter-multi-chart-browser.spec.ts` 91
+  passed and 44 failed, the same titles as stage 1.
+- Browser check in mock-auth mode: completing the only chart of a visit with
+  unconfirmed orders showed the notice, kept the orders, and moved the visit
+  to the chart queue 완료 group.
+- `npm run security:secrets`, `npm run docs:check`, `npm run ux-copy:check`,
+  `git diff --check`, `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+- Known and left for the cleanup stage: `tests/sql/encounter_multi_chart_soap_contract.sql`
+  and `tests/sql/set-parent-billing-authority.sql` call `clair_complete_chart`
+  as an app role and now fail on the revoke.
 
 ## Open Items
 

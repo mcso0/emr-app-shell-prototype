@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createMockWorkspacePermissionAdapter } from "../src/features/auth/permission-resolver";
 import { createMockCustomerProfileOverviewGateway, type CustomerProfileOverview } from "../src/features/customer/server-profile-overview-core";
 import { createSupabaseProfileTodaySourceGateway, readCustomerProfileToday, type ProfileTodaySourceGateway } from "../src/features/customer/server-profile-today-core";
+import { isFinishedCalledVisit } from "../src/features/reception/called-visit";
 import { getProfileTodayItems, type ProfileTodayEncounter } from "../src/features/reception/profile-today";
 import type { Appointment } from "../src/types/emr-domain";
 
@@ -46,6 +47,39 @@ test("today includes only four states and orders consulting, waiting, billing, r
   );
   expect(rows.map((row) => row.status)).toEqual(["consulting", "waiting", "billing", "reservation"]);
   expect(rows.map((row) => row.title)).toEqual(["진료중", "진료 대기", "수납대기", "오늘 10시 00분 · 예약"]);
+});
+
+test("CHART-PR-043 a finished called visit is not listed as 진료중", () => {
+  const rows = project([appointment("a")], [
+    encounter("charting", { status: "in_consultation" }),
+    encounter("finished", { status: "in_consultation", appointmentId: "a", chartCompletedAt: at }),
+  ]);
+  expect(rows.map((row) => [row.id, row.title])).toEqual([["encounter:charting", "진료중"]]);
+});
+
+test("CHART-PR-043 hosted today reads chart_completed_at from the home snapshot", async () => {
+  const gateway = createSupabaseProfileTodaySourceGateway({ rpc: async (name) => {
+    if (name === "clair_get_home_operations_source_snapshot_v2") {
+      return { error: null, data: { encounters: [
+        { id: "charting", workspace_id: workspaceId, patient_id: "patient-a", status: "in_consultation", checked_in_at: at, chart_completed_at: null },
+        { id: "finished", workspace_id: workspaceId, patient_id: "patient-a", status: "in_consultation", checked_in_at: at, chart_completed_at: at },
+      ] } };
+    }
+    return { error: null, data: [] };
+  } });
+  const result = await read(overview, gateway);
+  expect(result).toMatchObject({ ok: true, items: [{ id: "encounter:charting", title: "진료중" }] });
+  expect(result.ok && result.items).toHaveLength(1);
+});
+
+test("CHART-PR-043 finished called visit helper reads the consultation entry or chartCompletedAt", () => {
+  expect(isFinishedCalledVisit({ status: "in_consultation" })).toBe(false);
+  expect(isFinishedCalledVisit({ status: "in_consultation", chartCompletedAt: at })).toBe(true);
+  expect(isFinishedCalledVisit({ status: "in_consultation" }, { queueType: "consultation", status: "done" })).toBe(true);
+  expect(isFinishedCalledVisit({ status: "in_consultation" }, { queueType: "billing", status: "done" })).toBe(false);
+  expect(isFinishedCalledVisit({ status: "in_consultation" }, { queueType: "consultation", status: "in_progress" })).toBe(false);
+  expect(isFinishedCalledVisit({ status: "waiting", chartCompletedAt: at })).toBe(false);
+  expect(isFinishedCalledVisit({ status: "cancelled" }, { queueType: "consultation", status: "done" })).toBe(false);
 });
 
 test("KST midnight and patient/workspace boundaries filter both source types", () => {
