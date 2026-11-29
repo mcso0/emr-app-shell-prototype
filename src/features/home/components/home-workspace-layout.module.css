@@ -119,14 +119,13 @@
 .hospitalTitle .dateControl > button { min-height: 40px; height: 40px; border-radius: 8px; }
 .hospitalTitle .dateControl > button:first-child, .hospitalTitle .dateControl > button:last-child { width: 32px; }
 .hospitalTitle .dateControl > button[aria-haspopup] { width: auto; min-width: 218px; flex: 0 0 auto; gap: 10px; padding: 4px 10px 4px 12px; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.552px; color: inherit; }
-.hospitalTitle .dateControl > button[aria-haspopup] > span:nth-child(2) { flex: 0 0 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: nowrap; transform: translateY(calc(-1 * var(--clair-spacing-2))); }
+.hospitalTitle .dateControl > button[aria-haspopup] > span:nth-child(2) { flex: 0 0 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: nowrap; }
 .hospitalTitle .dateControl button:hover { background: var(--clair-color-atomic-black-alpha-4); }
 .hospitalTitle .dateControl button:active { background: var(--clair-color-atomic-black-alpha-6); }
 .hospitalTitle .dateControl button:focus-visible { outline: 2px solid var(--emr-state-selected-border); outline-offset: 2px; }
 .hospitalTitle .dateControl button[aria-expanded="true"] { background: var(--clair-color-atomic-black-alpha-6); }
 .hospitalTitle .dateControl button:disabled { opacity: .4; cursor: not-allowed; }
 .hospitalTitle .dateControl svg { flex-shrink: 0; }
-.hospitalTitle .dateControl > button:first-child > svg, .hospitalTitle .dateControl > button:last-child > svg { transform: translateY(calc(-1 * var(--clair-spacing-2))); }
 .hospitalTitle .dateControl > button[aria-haspopup] > svg:first-child { display: none; }
 .hospitalTitle .dateControl [data-slot="badge"] { width: 42px; height: 28px; flex-shrink: 0; border: 1px solid var(--clair-color-atomic-black-alpha-8); border-radius: var(--clair-radius-atomic-6); background: var(--clair-color-atomic-common-100); padding: var(--clair-spacing-2) var(--clair-spacing-8); color: var(--clair-color-atomic-neutral-900); font-size: 15px; font-weight: 500; line-height: 22px; letter-spacing: normal; }
 .workTypeTabs { display: flex; width: max-content; align-items: center; gap: var(--clair-spacing-4); }
