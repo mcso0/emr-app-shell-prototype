@@ -40,7 +40,7 @@ const patientsForWorkspace = (id: string) => id === workspaceCId ? workspaceCPat
 const scopeSuffix = (id: string, key: PatientKey) => id === workspaceId ? key : `${id === workspaceCId ? "workspace-c" : "workspace-b"}-${key}`;
 const workspaceDisplayName = (id: string) => id === workspaceId ? "합성 저장 테스트 병원" : `합성 저장 테스트 병원 ${id === workspaceCId ? "C" : "B"}`;
 
-function queueRecord(key: PatientKey, sortOrder: number, targetWorkspaceId = workspaceId): ChartLiveQueueRecord {
+export function queueRecord(key: PatientKey, sortOrder: number, targetWorkspaceId = workspaceId): ChartLiveQueueRecord {
   const p = patientsForWorkspace(targetWorkspaceId)[key];
   const suffix = scopeSuffix(targetWorkspaceId, key);
   const patientId = `patient-${suffix}`;
