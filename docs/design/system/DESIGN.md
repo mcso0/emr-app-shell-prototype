@@ -348,8 +348,16 @@ The first viewport should show real product state. Avoid landing-page compositio
 Shared primitives should carry the visual system:
 
 - `EmrSubpanel`: module panels and compact side surfaces
-- `EmrListItem`: selected history and queue rows
-- `EmrSidePanelCard`: order and work queue cards
+- `EmrListItem`: simple selectable side-panel rows without patient identity or
+  card actions. No application screen uses it yet; only the Subpanel Storybook
+  stories exercise it. Queue work items use `TaskQueueCard` instead.
+- `EmrSidePanelCard`: selectable side-panel work-queue card surface. Use it
+  through `TaskQueueCard`, which always passes `selectionVariant="modulePanel"`
+  (home, reception, lab/imaging, billing, patient queue, order queue). The
+  `accentBar` variant is the component default, but no application screen uses
+  it, and its 4px left selection bar conflicts with the no-side-stripe
+  selection rule in `border-shadow-depth-contract.md`; do not use it in new
+  screens.
 - `EmrModuleListSidePanel`: CDS.V2 grouped module navigation. The current
   geometry source is Figma node `27794:28010`. The component fills the shell's
   allocated module-panel width instead of owning a fixed width; rows keep an
