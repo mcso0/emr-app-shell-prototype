@@ -1,6 +1,6 @@
 ---
 id: "DEMO-DATA-PR-004"
-status: "human_review"
+status: "done"
 area: "demo-data"
 priority: "P1"
 target_pr: "#1147"
@@ -72,9 +72,13 @@ Abnormal values, all judged `high`:
 - `npx playwright test tests/cheongdam-chart-replay-visit-purpose.spec.ts tests/cheongdam-chart-images.spec.ts tests/cheongdam-demo-history-removal.spec.ts`: 9 passed.
 - Not checked on screen: the lab result detail screen, and the image cards below the first screen.
 
+## Outcome (closed 2026-11-29)
+
+PR #1147 was merged as `d9b38e92` and the Production deployment succeeded. Production chart search listed 67 cards with images after the release. 승욱 accepted the result and asked to close this item.
+
 ## Remaining
 
-- The replay functions are still in the hosted database. 승욱 runs `demo-data-pr-003_replay_engine_drop.sql` in the SQL Editor.
+- The replay functions were still in the hosted database when this item closed (4 functions, postgres only). 승욱 runs `demo-data-pr-003_replay_engine_drop.sql` in the SQL Editor.
 - 15 image objects remain at the old encounter paths in the `chart-soap-attachments` bucket. No chart refers to them. Removal needs the Storage API and 승욱's approval.
 - Master unit labels that an override cannot change: SDMA and fructosamine are labeled mg/dL, and several hormone tests have no unit label.
 - CBC differential percentages are independent values and do not sum to 100.
