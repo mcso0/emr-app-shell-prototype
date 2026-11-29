@@ -10,7 +10,7 @@ tags: [clinical-master-data, order-catalog, terminology, workspace, supabase, po
 related_work: []
 supersedes: []
 superseded_by: []
-last_updated: 2026-08-23
+last_updated: 2026-11-29
 ---
 
 # CLAiR Clinical Master Data Target Architecture
@@ -540,7 +540,7 @@ draft -> in_review -> published -> deprecation_pending -> deprecated
 - Clinical meaning, dosing defaults, reference ranges, and care guidance require clinical review.
 - Every publish belongs to a release and creates an immutable revision snapshot.
 - Each record revision is a server-assigned positive integer. Each release has an immutable system-generated ID; neither value is authored manually in Airtable.
-- Airtable is an authoring and review surface only. A validated server publisher verifies references, provenance, lifecycle, uniqueness, and derived fields before atomically writing the revision and release snapshot.
+- Reviewed repository files are the authoring source; see [ADR: Repository files are the clinical master authoring source](../decisions/2026-11-29-clinical-master-repository-authoring-source.md). Airtable is a frozen legacy mirror, and earlier Airtable authoring statements in this document are historical. A validated server publisher verifies references, provenance, lifecycle, uniqueness, and derived fields before atomically writing the revision and release snapshot.
 - During the solo phase, one CLAiR operator may perform author, review, and publish steps for structure and synthetic system-validation data if actor, time, source, and reason are audited. That does not qualify dosing, ranges, care guides, or other clinical assertions as clinically reviewed.
 
 ### 16.2 Workspace Sync Algorithm

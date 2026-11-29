@@ -8,12 +8,18 @@ area: "engineering"
 doc_type: "data-contract"
 related_work:
   - "CLINICAL-MASTER-PR-008"
-last_updated: "2026-08-23"
+last_updated: "2026-11-29"
 ---
 
 # CLAiR Clinical Master Airtable Authoring Export Contract
 
 ## Status and boundary
+
+Since 2026-11-29 reviewed repository files are the authoring source, and the
+Airtable base is a frozen legacy mirror. See
+[ADR: Repository files are the clinical master authoring source](../decisions/2026-11-29-clinical-master-repository-authoring-source.md).
+This envelope remains the interchange format for the publish adapters. The
+physical-table sections below describe the legacy base.
 
 `clinical-master-airtable-authoring/v1` is the implemented, local-only
 authoring/export contract for a reviewed synthetic snapshot. It defines the
