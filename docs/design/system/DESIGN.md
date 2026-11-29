@@ -9,8 +9,8 @@ status: "active"
 area: design
 doc_type: design-system
 tags: [design-system, ui, ux-writing, tokens, components, density]
-updated: "2026-11-03"
-last_updated: "2026-11-03"
+updated: "2026-11-29"
+last_updated: "2026-11-29"
 source_docs:
   - "docs/design/references/linear-app/DESIGN.md"
   - "docs/design/system/light-operational-foundation.md"
@@ -49,6 +49,8 @@ used. `npm run ux-copy:check` blocks new `해요체` endings outside Storybook f
 - use `~해 주세요` when the user needs to take an action
 - use `~하시겠습니까?` for confirmation questions
 - keep action labels concise, such as `저장`, `취소`, and `다시 시도`
+- use workflow terms for status labels as they are: `요청`, `대기중`, `진행중`,
+  `조제중`, `일시중지`, `재요청`, `완료`, and `취소`
 - preserve the meaning, permission boundary, recovery path, and mock/live
   disclosure when correcting tone
 - do not rewrite user-authored notes, clinical records, fixture content that
@@ -120,6 +122,42 @@ CLAiR follows the Neutral Command + Semantic Status direction:
 - border ladder: neutral/100, neutral/200, and neutral/300 mapped by structural hierarchy
 - accent: sparse information, link, and limited brand identity signal
 - focus: neutral gray ring through the shared `--ring` token by default
+
+### Text Color
+
+- `--emr-text-primary`: body text; `--emr-text-secondary`: supporting body text
+- `--emr-text-tertiary`: metadata and counts
+- `--emr-text-placeholder`: input placeholders only, never real content
+- `--emr-text-disabled`: text on `--emr-surface-disabled` inputs
+- `--emr-text-link`: links; `--emr-text-danger`: error text
+
+### Status Color Sets
+
+Each status uses its background, border and text tokens together, for example
+`--emr-status-success-bg`, `--emr-status-success-border` and
+`--emr-status-success-text`. Do not mix tokens from different sets.
+
+| Status | Token set | Typical use |
+|---|---|---|
+| info | `--emr-status-info-*` | `진행중`, `조제중`, information alerts |
+| success | `--emr-status-success-*` | `완료`, success alerts |
+| warning | `--emr-status-warning-*` | `재요청`, warning alerts |
+| danger | `--emr-status-danger-*` | `취소`, error alerts, destructive actions |
+| hold | `--emr-status-hold-*` | `일시중지` |
+| neutral | `--emr-status-neutral-*` | `요청`, `대기중` |
+
+Do not use color alone to show status. Status badges carry a text label.
+
+### Brand
+
+- `--brand` (`sky 500`) is for the logo tile and limited brand identity
+  moments. Do not use it for command buttons.
+- `clair-color-atomic-*` values are the source palette. Screens use them
+  through semantic tokens (`--emr-*` and the shadcn layer).
+- `public/clair-logo-mark.svg` is a white single-color mark. Place it on a
+  `--brand` tile or a dark background.
+- `public/clair-pwa-icon.svg` and the other PWA icons are for the app icon only.
+- Do not redraw or recolor the logo.
 
 Do not collapse the product into one brand color. Medical, billing, warning, danger, success, pending, and completed states keep their semantic colors.
 
@@ -204,12 +242,25 @@ viewBox, states, and interaction. The 14px, 20px and 24px cases remain undecided
 - Validate real callers and existing Storybook stories. Source-class arithmetic
   does not prove browser geometry; list unresolved dynamic/custom cases explicitly.
 
+## Spacing And Density
+
+- Use the `clair-spacing-*` scale. The base grid is 8px, with 4px steps for
+  fine adjustment.
+- Use the `clair-control-height-*` scale for controls: `md` (32px) for default
+  buttons and inputs, `xs` (24px) or `sm` (28px) inside dense tables, and `lg`
+  (36px) where a larger target is scoped.
+- Table density changes presentation only. Default row heights are
+  `compact` 36px, `standard` 44px and `comfortable` 52px; header heights are
+  36px, 40px and 44px.
+- `EmrDataTable` overrides these values: rows 36px, 40px and 52px; headers
+  36px, 36px and 44px.
+
 ## Shape
 
 Most EMR surfaces should be compact:
 
-- controls: 8px radius
-- panels and repeated cards: 8-12px radius
+- controls: 8px radius (`--emr-radius-control`)
+- panels and repeated cards: 12px radius (`--emr-radius-panel`)
 - large decorative rounding is avoided
 - pills are reserved for status, segmented filters, and short chips
 
@@ -223,6 +274,15 @@ Use `docs/design/system/border-shadow-depth-contract.md` as the implementation c
 - In-flow panels, tables, info boxes, empty states, and read-only rows/cards are flat by default.
 - Enabled action surfaces use the lowest shadow depth to signal clickability when they open, move, add, create, delete, search, submit, or trigger a menu.
 - Stronger shadows are reserved for real depth: floating popovers/menus, drawers, dialogs, and command overlays.
+
+| Depth | Token | Use |
+|---|---|---|
+| E0 flat | none | panels, table wrappers, info boxes, empty states, read-only cards |
+| E1 action | `--clair-shadow-xs`, `--clair-shadow-sm` | enabled buttons, dropdown triggers, cards that open or move |
+| E2 floating | `--clair-shadow-md` | menus, popovers, autocomplete |
+| E3 overlay | `--clair-shadow-lg`, `--clair-shadow-xl` | drawers, sheets, dialogs, command palette |
+
+- Remove the shadow from disabled actions.
 - Selected, focus, dirty, warning, danger, and disabled states should use state/status tokens rather than generic shadow.
 - Do not add raw shadow stacks or new elevation aliases unless a scoped implementation issue proves a repeated role.
 
@@ -230,7 +290,10 @@ Use `docs/design/system/border-shadow-depth-contract.md` as the implementation c
 
 CLAiR screens favor operational density:
 
-- persistent nav rail and top menu
+- persistent nav rail (`--emr-navrail-width`, 52px) and top menu
+- desktop-first: the design reference width is
+  `--clair-layout-app-shell-min-width` (1280px), but the code does not
+  enforce it
 - module side panels for queues and grouped navigation
 - patient context bars near clinical work
 - chart is the visual and identity-composition baseline for dispensing/treatment,
@@ -268,9 +331,10 @@ CLAiR screens favor operational density:
   context inside this frame and preserve an empty frame before selection
 - reception uses its feature-owned 56px `ScheduleToolbar` as the effective
   main-content header and does not register an additional shared header
-- hospital-admin and customer use the adaptive mode: 44px only when the
-  browser viewport matches `(min-width: 1024px) and (max-height: 1279px)`,
-  otherwise 56px
+- hospital-admin, customer, chart advanced search, personal profile settings,
+  and workspace membership management use the adaptive mode
+  (`heightMode="adaptive"`): 44px only when the browser viewport matches
+  `(min-width: 1024px) and (max-height: 1279px)`, otherwise 56px
 - the shared frame centralizes height only. It does not move feature state,
   patient content, back actions, routes, menus, or side-panel ownership into
   the shell
@@ -322,6 +386,9 @@ Interaction should be predictable and low-friction:
 - queue header search opens inline in place, keeps the current tab/filter/sort scope, shows a compact `검색 결과 N건` summary only while a query is active, and clears the query when closed
 - context-bar memo actions are secondary review actions; they may summarize current state or explain unavailable source screens, but they must not imply live persistence or cross-module editing unless separately scoped
 - charts, orders, and billing actions remain session-only until explicitly connected to live persistence
+- keep motion short with the `clair-motion-*` tokens: `fast` 120ms by default,
+  panels 160ms enter / 120ms exit, drawers 180ms enter / 140ms exit, and the
+  `standard` easing `cubic-bezier(0.2, 0, 0, 1)`
 
 ## Empty And Info States
 
