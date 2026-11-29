@@ -81,7 +81,6 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
       requests.push({ method, url: `${url.pathname}${url.search}`, body });
       const root = `/api/workspaces/${workspaceId}`;
       const target = url.searchParams.get("encounterId");
-      const encounter = target === activeEncounter.id ? activeEncounter : historicalEncounter;
       if (!url.pathname.startsWith(root)) throw new Error("Unexpected synthetic chart workspace");
       if (editContext && url.pathname === `${root}/chart/confirmed-order-edit`) {
         if (method === "PATCH") return Response.json({ ok: true, context: editContext, editSessionId: null });
@@ -153,7 +152,6 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
       if (url.pathname === `${root}/chart/encounter-charts`) return Response.json({ ok: true, status: 200, charts: target === historicalEncounter.id ? [chart] : [] });
       if (url.pathname === `${root}/chart/soap-notes`) return Response.json({ ok: true, status: 200, soapNote: target === historicalEncounter.id ? chart : null });
       if (url.pathname === `${root}/chart/diagnoses`) return Response.json({ ok: true, status: 200, diagnoses: target === historicalEncounter.id ? historicalDiagnoses : [], assessments: target === historicalEncounter.id ? historicalDiagnoses : [], version: "synthetic-diagnoses-v1" });
-      if (url.pathname === `${root}/chart/completion`) return Response.json({ ok: true, status: 200, completion: { encounterId: encounter.id, workspaceId, status: encounter.status, updatedAt: encounter.updatedAt } });
       if (url.pathname === `${root}/chart/order-drafts`) { orderReads++; return orderHealthy ? Response.json({ ok: true, status: 200, rows, etag }) : Response.json({ ok: false, status: 503, error: "db_read_failed" }, { status: 503 }); }
       if (url.pathname === `${root}/chart/order-actions`) return Response.json({ ok: true, status: 200, rows: [], orderActions: [], etag });
       if (url.pathname === `${root}/chart/order-lifecycle`) return Response.json({ ok: true, status: 200, lifecycles: [] });

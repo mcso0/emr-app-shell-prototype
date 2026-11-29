@@ -3,6 +3,7 @@ import { createSupabaseEncounterChartsGateway, manageEncounterCharts } from "../
 import { useChartStore } from "../src/features/chart/store";
 import type { SoapNote } from "../src/types/emr-domain";
 import { chartOrderExpectedEtagHeader } from "../src/features/chart/order-version-contract";
+import type { LiveAuditEventRecord } from "../src/features/audit/server-audit-log-persistence-core";
 
 const workspaceId = "clair-demo";
 const encounterId = "encounter-coco-260501";
@@ -93,6 +94,95 @@ test("first-chart preparation uses its dedicated idempotent RPC", async () => {
   });
   expect(result).toMatchObject({ ok: true, chart: { id: "chart-first" }, auditRecorded: false });
   expect(calls).toEqual(["clair_ensure_encounter_first_chart"]);
+});
+
+async function createMockChart() {
+  const result = await manageEncounterCharts({ operation: "create", workspaceId, actorUserId: actor,
+    input: { encounterId, creationRequestId: crypto.randomUUID() }, auditGateway: null });
+  expect(result).toMatchObject({ ok: true, chart: { status: "draft" } });
+  return (result as { chart: SoapNote }).chart;
+}
+
+test("chart sign completes only the requested chart and records one audit event", async () => {
+  const target = await createMockChart();
+  const sibling = await createMockChart();
+  const events: LiveAuditEventRecord[] = [];
+  const result = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: actor,
+    input: { encounterId, chartId: target.id, expectedUpdatedAt: target.updatedAt },
+    auditGateway: { appendEvent: async (event) => { events.push(event); return { ok: true, event }; } },
+  });
+  expect(result).toMatchObject({ ok: true, status: 200, chart: { id: target.id, status: "signed" }, auditRecorded: true });
+  const signed = (result as { chart: SoapNote }).chart;
+  expect(signed.signedAt).toBeTruthy();
+  expect(Date.parse(signed.updatedAt)).toBeGreaterThan(Date.parse(target.updatedAt));
+  expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({ actorUserId: actor, targetId: target.id, encounterId, after: { mode: "signed", chartId: target.id } });
+  const list = await manageEncounterCharts({ operation: "list", workspaceId, actorUserId: actor, input: { encounterId } });
+  const charts = (list as { charts: SoapNote[] }).charts;
+  expect(charts.find((chart) => chart.id === target.id)?.status).toBe("signed");
+  expect(charts.find((chart) => chart.id === sibling.id)?.status).toBe("draft");
+});
+
+test("chart sign repeated on a completed chart keeps the first completion", async () => {
+  const target = await createMockChart();
+  const first = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: actor,
+    input: { encounterId, chartId: target.id, expectedUpdatedAt: target.updatedAt }, auditGateway: null });
+  expect(first).toMatchObject({ ok: true, chart: { status: "signed" } });
+  const firstChart = (first as { chart: SoapNote }).chart;
+  const repeat = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: actor,
+    input: { encounterId, chartId: target.id, expectedUpdatedAt: target.updatedAt }, auditGateway: null });
+  expect(repeat).toMatchObject({ ok: true, status: 200, chart: { id: target.id, status: "signed",
+    signedAt: firstChart.signedAt, updatedAt: firstChart.updatedAt } });
+});
+
+test("database sign replay on a completed chart does not append a second audit event", async () => {
+  const calls: Array<{ name: string; args: Record<string, string | null> }> = [];
+  const gateway = createSupabaseEncounterChartsGateway({ rpc: async (name, args) => {
+    calls.push({ name, args });
+    return { error: null, data: { ...note("chart-signed"), status: "signed", signedAt: "2026-09-09T01:00:00Z", idempotentReplay: true } };
+  } });
+  const result = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: actor,
+    input: { encounterId, chartId: "chart-signed", expectedUpdatedAt: "2026-09-09T00:00:00Z" }, gateway, auditRequestId: "request-sign-replay",
+    auditGateway: { appendEvent: async () => { throw new Error("replay must not append audit"); } },
+  });
+  expect(result).toMatchObject({ ok: true, chart: { id: "chart-signed", status: "signed" }, auditRecorded: false });
+  expect(calls).toEqual([{ name: "clair_sign_encounter_chart", args: {
+    p_workspace_id: workspaceId, p_encounter_id: encounterId, p_actor_user_id: actor, p_chart_id: "chart-signed",
+    p_expected_updated_at: "2026-09-09T00:00:00Z", p_request_id: "request-sign-replay",
+  } }]);
+});
+
+test("chart sign rejects a stale expectedUpdatedAt without completing the chart", async () => {
+  const target = await createMockChart();
+  const result = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: actor,
+    input: { encounterId, chartId: target.id, expectedUpdatedAt: "2020-01-01T00:00:00.000Z" }, auditGateway: null });
+  expect(result).toMatchObject({ ok: false, status: 409, denialReason: "soap_note_conflict" });
+  const list = await manageEncounterCharts({ operation: "list", workspaceId, actorUserId: actor, input: { encounterId } });
+  expect((list as { charts: SoapNote[] }).charts.find((chart) => chart.id === target.id)?.status).toBe("draft");
+});
+
+test("chart sign rejects an encounter that is not in consultation", async () => {
+  const waiting = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: actor,
+    input: { encounterId: "encounter-haru-260430", chartId: "chart-not-created", expectedUpdatedAt: "2026-09-09T00:00:00Z" },
+    auditGateway: { appendEvent: async () => { throw new Error("rejected sign must not append audit"); } },
+  });
+  expect(waiting).toMatchObject({ ok: false, status: 409, denialReason: "stale_status" });
+  const gateway = createSupabaseEncounterChartsGateway({ rpc: async () => ({ data: null, error: { message: "stale_status" } }) });
+  const database = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: actor,
+    input: { encounterId, chartId: "chart-closed", expectedUpdatedAt: "2026-09-09T00:00:00Z" }, gateway, auditGateway: null });
+  expect(database).toMatchObject({ ok: false, status: 409, denialReason: "stale_status" });
+});
+
+test("chart sign requires chart update permission", async () => {
+  const gateway = { execute: async () => { throw new Error("denied sign must not reach the gateway"); } };
+  for (const actorUserId of ["user-front-desk", "user-tech"]) {
+    const result = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId,
+      input: { encounterId, chartId: "chart-any", expectedUpdatedAt: "2026-09-09T00:00:00Z" }, gateway, auditGateway: null });
+    expect(result).toMatchObject({ ok: false, status: 403, denialReason: "permission_missing" });
+  }
+  const anonymous = await manageEncounterCharts({ operation: "sign", workspaceId, actorUserId: null,
+    input: { encounterId, chartId: "chart-any", expectedUpdatedAt: "2026-09-09T00:00:00Z" }, gateway, auditGateway: null });
+  expect(anonymous).toMatchObject({ ok: false, status: 401 });
 });
 
 test("chart selection waits for SOAP and orders, and a failed save retains the current chart", async () => {
