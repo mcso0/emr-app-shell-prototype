@@ -873,8 +873,8 @@ test("workspace switcher lists active memberships and changes workspace without 
 
   const popover = page.getByTestId("workspace-switcher-popover");
   await expect(popover).toBeVisible();
-  await expect(popover).toContainText("내가 참여 중인 활성 워크스페이스");
-  await expect(popover.getByText("6개")).toBeVisible();
+  await expect(popover.locator('[data-testid^="workspace-switcher-option-"]')).toHaveCount(6);
+  await expect(popover).not.toContainText("활성 멤버십");
   await expect(
     popover.getByTestId("workspace-switcher-option-clair-demo")
   ).toHaveAttribute("aria-current", "true");
