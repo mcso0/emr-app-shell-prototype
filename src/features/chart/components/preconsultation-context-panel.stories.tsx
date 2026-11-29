@@ -21,7 +21,7 @@ const vitalMeasurements: ChartPreconsultationContext["vitals"] = [
 let contextRequests = 0;
 function Example({ primaryActionBusy, contentWidth }: ExampleArgs) {
   const [action, setAction] = useState("없음");
-  return <div className="flex h-[900px] max-w-full min-w-0 flex-col" style={{ width: contentWidth }}><ChartPreconsultationContextPanel workspaceId={workspaceId} encounterId={encounterId} primaryActionBusy={primaryActionBusy}
+  return <div className="flex h-[900px] max-w-full min-w-0 flex-col" style={{ width: contentWidth, minWidth: contentWidth }}><ChartPreconsultationContextPanel workspaceId={workspaceId} encounterId={encounterId} primaryActionBusy={primaryActionBusy}
     onOpenGuardianProfile={() => setAction("guardian")} onOpenPatientProfile={() => setAction("patient")} onRequestCall={() => setAction("call")} onReturnToQueue={() => setAction("queue")} /><output aria-label="합성 패널 요청">{action}</output></div>;
 }
 const meta = {
@@ -75,13 +75,38 @@ export const Denied: Story = { args: { state: "denied" }, parameters: { docs: { 
 export const ErrorRetry: Story = { args: { state: "error" }, parameters: { docs: { description: { story: "합성 조회 실패 후 다시 시도하면 같은 합성 조회 경로를 다시 호출하는지 확인합니다." } } }, play: async ({ canvasElement }) => { await until(() => canvasElement.textContent?.includes("접수 정보를 불러오지 못했습니다") === true, "조회 실패 안내가 없습니다."); const count = contextRequests; await userEvent.click(button(canvasElement, "다시 시도")); await until(() => contextRequests > count && canvasElement.textContent?.includes("접수 정보를 불러오지 못했습니다") === true, "다시 시도 조회가 없습니다."); } };
 export const CallBusy: Story = { args: { primaryActionBusy: true }, parameters: { docs: { description: { story: "호출 요청 중 두 호출 버튼이 모두 비활성화됩니다." } } }, play: async ({ canvasElement }) => { await until(() => canvasElement.textContent?.includes("환자 정보") === true, "합성 패널이 준비되지 않았습니다."); const controls = Array.from(canvasElement.querySelectorAll<HTMLButtonElement>("button")).filter((node) => node.textContent?.trim() === "호출하기" || node.getAttribute("aria-label") === "호출하기"); if (controls.length !== 2 || controls.some((node) => !node.disabled)) throw new Error("호출 중 비활성 상태가 올바르지 않습니다."); } };
 
+async function deltaBadgeLayout(canvasElement: HTMLElement) {
+  await until(() => canvasElement.querySelectorAll('[role="img"][aria-label$="증가"] [data-slot="badge"]').length > 0, "바이탈 증감 배지가 없습니다.");
+  return Array.from(canvasElement.querySelectorAll<HTMLElement>('[role="img"][aria-label*="변화"]'))
+    .filter((indicator) => indicator.offsetParent !== null)
+    .map((indicator) => {
+      const value = indicator.previousElementSibling as HTMLElement;
+      const cell = indicator.closest("td") as HTMLElement;
+      const valueRect = value.getBoundingClientRect();
+      const indicatorRect = indicator.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      return { label: `${indicator.getAttribute("aria-label")} [table ${Math.round(cell.closest("table")?.getBoundingClientRect().width ?? 0)}px, cell ${Math.round(cellRect.width)}px, value ${valueRect.width.toFixed(1)}w@${Math.round(valueRect.top)}, badge ${indicatorRect.width.toFixed(1)}w@${Math.round(indicatorRect.top)}]`, sameLine: Math.abs((valueRect.top + valueRect.bottom) / 2 - (indicatorRect.top + indicatorRect.bottom) / 2) <= 2, insideCell: indicatorRect.right <= cellRect.right - 11 };
+    });
+}
 export const VitalsComparison: Story = {
-  args: { state: "vitals", contentWidth: 1024 },
-  parameters: { docs: { description: { story: "5개 바이탈을 활성화한 합성 데이터로 긴 측정값과 수축·이완 혈압 증감값을 표시합니다." } } },
+  args: { state: "vitals", contentWidth: 1056 },
+  parameters: { docs: { description: { story: "5개 바이탈을 활성화한 합성 데이터로 긴 측정값과 수축·이완 혈압 증감값을 표시합니다. 패널 내용 폭이 최대(1024px)일 때 표 영역이 940px 이상이 되어 증감 배지를 값과 같은 줄에 둡니다." } } },
+  play: async ({ canvasElement }) => {
+    const layout = await deltaBadgeLayout(canvasElement);
+    if (layout.length !== 5) throw new Error(`증감 배지 묶음 수가 5개가 아닙니다: ${layout.length}`);
+    const broken = layout.filter((item) => !item.sameLine || !item.insideCell);
+    if (broken.length > 0) throw new Error(`증감 배지가 값과 같은 줄에 있지 않거나 칸을 넘습니다: ${broken.map((item) => item.label).join(", ")}`);
+  },
 };
 export const VitalsNarrowComparison: Story = {
   args: { state: "vitals", contentWidth: 560 },
-  parameters: { docs: { description: { story: "표 영역이 620px 이하일 때 항목·오늘·직전 방문으로 전환합니다. 헤더와 모든 측정값·증감값을 유지합니다." } } },
+  parameters: { docs: { description: { story: "표 영역이 620px 이하일 때 항목·오늘·직전 방문으로 전환합니다. 헤더와 모든 측정값·증감값을 유지하고 증감 배지는 값 아래에 둡니다." } } },
+  play: async ({ canvasElement }) => {
+    const layout = await deltaBadgeLayout(canvasElement);
+    if (layout.length !== 5) throw new Error(`증감 배지 묶음 수가 5개가 아닙니다: ${layout.length}`);
+    const broken = layout.filter((item) => item.sameLine || !item.insideCell);
+    if (broken.length > 0) throw new Error(`좁은 표에서 증감 배지가 값 아래에 있지 않거나 칸을 넘습니다: ${broken.map((item) => item.label).join(", ")}`);
+  },
 };
 export const VitalsWithoutPrior: Story = {
   args: { state: "vitals-no-prior", contentWidth: 560 },
