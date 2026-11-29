@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { installChartSaveSession, patients, workspaceId } from "./fixtures/chart-order-save-session";
+import { installChartSaveSession, patients, queueRecord, workspaceId } from "./fixtures/chart-order-save-session";
 import { exampleChart } from "../src/features/chart/advanced-search/search.stories.fixture";
 import type { PendingCopy } from "../src/features/chart/advanced-search/contract";
 import type { SoapNote } from "../src/types/emr-domain";
@@ -163,6 +163,26 @@ test("pending copy opens its saved review and can be discarded from the chart", 
   await expect(discard).toHaveCount(0);
   await expect(page.getByRole("button", { name: "복사 이어가기" })).toHaveCount(0);
   session.assertNoUnexpectedTraffic();
+});
+
+test("a finished visit opened from chart search stays in the day's queue as 완료", async ({ page }) => {
+  await installChartSaveSession(page);
+  const finished = queueRecord("b", 20);
+  const queue = [queueRecord("a", 10), {
+    ...finished,
+    encounter: { ...finished.encounter, status: "ready_for_billing", chartCompletedAt: finished.encounter.startedAt },
+    queueEntry: { ...finished.queueEntry, status: "done" },
+  }];
+  await page.route(url => url.pathname === `/api/workspaces/${workspaceId}/chart/live-queue`, route =>
+    route.fulfill({ json: { ok: true, queue, status: 200, enforcedBy: "chart-live-queue-read" } }));
+  await page.goto(`/w/${workspaceId}/treatment?patientId=${finished.patient.id}&encounterId=${patients.b.encounterId}&chartId=${patients.b.chartId}&orderChart=1&modulePanel=open`);
+
+  const finishedCard = page.getByTestId(`order-queue-item-${patients.b.encounterId}`);
+  await expect(finishedCard).toBeVisible();
+  await expect(page.getByTestId(`order-queue-item-${patients.a.encounterId}`)).toBeVisible();
+  const finishedGroup = page.locator("section", { has: finishedCard }).filter({ hasText: /^완료/ }).last();
+  await expect(finishedGroup).toBeVisible();
+  await expect(finishedGroup).not.toContainText(patients.a.name);
 });
 
 test("an empty treatment queue can open hospital search without a return patient", async ({ page }) => {

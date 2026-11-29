@@ -7,6 +7,7 @@ import {
   readChartLiveQueue,
   type SupabaseChartLiveQueueClient,
 } from "../src/features/chart/server-chart-live-queue-core";
+import { getChartQueueStatusId } from "../src/features/chart/data";
 import type { Encounter, WaitingQueueEntry } from "../src/types/emr-domain";
 
 const workspaceId = "clair-demo";
@@ -78,6 +79,32 @@ test("chart live queue hydrates multiple live encounters without patient-specifi
     "from:guardians:clair-demo:19420000-0000-4000-8000-000000000001,19420000-0000-4000-8000-000000000002",
     "from:users::19410000-0000-4000-8000-000000000001,19410000-0000-4000-8000-000000000002",
   ]);
+});
+
+test("chart live queue keeps the day's finished encounters as 완료 and drops cancelled ones", async () => {
+  const finished = { ...firstEncounter, id: "19426000-0000-4000-8000-000000000010", status: "ready_for_billing" as const, chartCompletedAt: "2026-05-30T02:00:00.000Z" };
+  const paid = { ...firstEncounter, id: "19426000-0000-4000-8000-000000000011", status: "completed" as const };
+  const cancelled = { ...firstEncounter, id: "19426000-0000-4000-8000-000000000012", status: "cancelled" as const };
+  const done = (encounter: Encounter, sortOrder: number) => ({ ...queueEntry(encounter, "consultation", sortOrder), status: "done" as const });
+  const gateway = createSupabaseChartLiveQueueGateway(
+    createFakeChartLiveQueueClient([], {
+      embeddedProfiles: true,
+      extraQueueRows: [
+        { encounter: finished, queueEntry: done(finished, 4), patient: patientRows[0], primaryGuardian: guardianRows[0] },
+        { encounter: paid, queueEntry: done(paid, 5), patient: patientRows[0], primaryGuardian: guardianRows[0] },
+        { encounter: cancelled, queueEntry: done(cancelled, 6), patient: patientRows[0], primaryGuardian: guardianRows[0] },
+      ],
+    }) as unknown as SupabaseChartLiveQueueClient,
+  );
+
+  const result = await gateway.listChartQueue({ workspaceId });
+
+  expect(result.ok && result.queue.map((record) => record.encounter.id)).toEqual([
+    firstEncounter.id, secondEncounter.id, finished.id, paid.id,
+  ]);
+  expect(getChartQueueStatusId(finished, done(finished, 4))).toBe("completed");
+  expect(getChartQueueStatusId(paid, done(paid, 5))).toBe("completed");
+  expect(getChartQueueStatusId(firstEncounter, { status: "called" })).toBe("in_progress");
 });
 
 test("chart live queue passes the selected operating date to reception queue read", async () => {
@@ -266,7 +293,7 @@ test("Cheongdam live chart selection recovers live encounters without legacy fix
 
 function createFakeChartLiveQueueClient(
   calls: string[],
-  options: { directProfileReadFails?: boolean; embeddedProfiles?: boolean; missingGuardian?: boolean; malformedLookup?: boolean; lookupRows?: unknown[] } = {},
+  options: { directProfileReadFails?: boolean; embeddedProfiles?: boolean; extraQueueRows?: unknown[]; missingGuardian?: boolean; malformedLookup?: boolean; lookupRows?: unknown[] } = {},
 ) {
   return {
     async rpc(functionName: string, args: { p_day?: string; p_workspace_id: string }) {
@@ -287,6 +314,7 @@ function createFakeChartLiveQueueClient(
           { encounter: firstEncounter, queueEntry: queueEntry(firstEncounter, "consultation", 1), ...(options.embeddedProfiles ? { patient: patientRows[0], primaryGuardian: guardianRows[0] } : {}) },
           { encounter: options.missingGuardian ? { ...secondEncounter, guardianId: null } : secondEncounter, queueEntry: queueEntry(secondEncounter, "consultation", 2), ...(options.embeddedProfiles ? { patient: patientRows[1], primaryGuardian: options.missingGuardian ? null : guardianRows[1] } : {}) },
           { encounter: billingEncounter, queueEntry: queueEntry(billingEncounter, "billing", 3) },
+          ...(options.extraQueueRows ?? []),
         ],
         error: null,
       };
