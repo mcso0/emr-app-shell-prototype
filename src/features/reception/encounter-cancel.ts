@@ -26,5 +26,7 @@ export type ReceptionEncounterCancelResponse =
         | "encounter_unavailable"
         | "encounter_not_cancelable"
         | "encounter_already_cancelled"
+        | "encounter_has_confirmed_orders"
+        | "encounter_has_invoices"
         | "queue_entry_unavailable";
     };

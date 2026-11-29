@@ -358,6 +358,7 @@ function mapEncounter(value: unknown): Encounter | null {
     checkedInAt: getString(row.checkedInAt) ?? getString(row.checked_in_at),
     checkedInByUserId: getString(row.checkedInByUserId) ?? getString(row.checked_in_by_user_id),
     startedAt: getString(row.startedAt) ?? getString(row.started_at),
+    chartCompletedAt: getString(row.chartCompletedAt) ?? getString(row.chart_completed_at),
     completedAt: getString(row.completedAt) ?? getString(row.completed_at),
     createdAt,
     updatedAt,

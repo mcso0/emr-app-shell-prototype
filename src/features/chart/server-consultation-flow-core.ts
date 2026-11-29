@@ -22,8 +22,9 @@ import {
   createMockWorkspaceSpaceManagementGateway,
   type WorkspaceSpaceManagementGateway,
 } from "@/features/hospital-admin/space-management/server-space-management-core";
-import { mockEncounters, mockWaitingQueueEntries } from "@/mocks/emr-domain";
-import type { Encounter, SoapNote, WaitingQueueEntry } from "@/types/emr-domain";
+import { getMockVisitWorkDenial } from "@/features/reception/server-encounter-cancel-core";
+import { mockEncounters, mockInvoices, mockOrders, mockWaitingQueueEntries } from "@/mocks/emr-domain";
+import type { EmrOrder, Encounter, Invoice, SoapNote, WaitingQueueEntry } from "@/types/emr-domain";
 
 export type ConsultationFlowAction = "call" | "start" | "return_to_waiting";
 
@@ -63,7 +64,9 @@ export type ConsultationFlowGatewayResult =
         | "encounter_unavailable"
         | "queue_entry_unavailable"
         | "room_unavailable"
-        | "stale_status";
+        | "stale_status"
+        | "encounter_has_confirmed_orders"
+        | "encounter_has_invoices";
     }
   | { ok: false; status: 500; error: "db_write_failed" };
 
@@ -107,7 +110,9 @@ export type ConsultationFlowMutationResult =
         | "encounter_unavailable"
         | "queue_entry_unavailable"
         | "room_unavailable"
-        | "stale_status";
+        | "stale_status"
+        | "encounter_has_confirmed_orders"
+        | "encounter_has_invoices";
     }
   | {
       ok: false;
@@ -299,9 +304,13 @@ export async function mutateConsultationFlow({
 export function createMockConsultationFlowGateway(
   dataset: {
     encounters?: Encounter[];
+    invoices?: Invoice[];
+    orders?: EmrOrder[];
     waitingQueueEntries?: WaitingQueueEntry[];
   } = {
     encounters: mockEncounters,
+    invoices: mockInvoices,
+    orders: mockOrders,
     waitingQueueEntries: mockWaitingQueueEntries,
   },
   now = () => new Date().toISOString(),
@@ -398,6 +407,8 @@ export function createMockConsultationFlowGateway(
       ) {
         return { ok: false, status: 409, denialReason: "stale_status" };
       }
+      const visitDenial = getMockVisitWorkDenial(dataset, workspaceId, encounterId);
+      if (visitDenial) return { ok: false, status: 409, denialReason: visitDenial };
 
       const timestamp = now();
       found.encounter.status = "waiting";
@@ -574,6 +585,8 @@ function mapConflictReason(message?: string) {
   if (message?.includes("queue_entry_unavailable")) return "queue_entry_unavailable";
   if (message?.includes("room_unavailable")) return "room_unavailable";
   if (message?.includes("stale_status")) return "stale_status";
+  if (message?.includes("encounter_has_confirmed_orders")) return "encounter_has_confirmed_orders";
+  if (message?.includes("encounter_has_invoices")) return "encounter_has_invoices";
   if (message?.includes("encounter_unavailable")) return "encounter_unavailable";
   return null;
 }

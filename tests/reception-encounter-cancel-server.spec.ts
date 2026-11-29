@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createMockWorkspacePermissionAdapter } from "../src/features/auth/permission-resolver";
 import {
   cancelReceptionEncounter,
+  createMockReceptionEncounterCancelGateway,
   createSupabaseReceptionEncounterCancelGateway,
 } from "../src/features/reception/server-encounter-cancel-core";
 import { normalizeSupabaseRequestId } from "../src/lib/supabase/server";
@@ -331,6 +332,68 @@ test("RECEPTION-LIVE-PR-018 maps database actor and permission denials to HTTP 4
       denialReason: "permission_missing",
     });
   }
+});
+
+test("CHART-PR-043 maps confirmed-order and invoice denials to HTTP 409", async () => {
+  for (const denialReason of [
+    "encounter_has_confirmed_orders",
+    "encounter_has_invoices",
+  ] as const) {
+    const gateway = createSupabaseReceptionEncounterCancelGateway({
+      async rpc() {
+        return { data: null, error: { message: denialReason } };
+      },
+    } satisfies SupabaseEncounterCancelClient);
+
+    const result = await cancelReceptionEncounter({
+      actorUserId: "user-front-desk",
+      cancelReason: "보호자 요청으로 진료를 취소합니다.",
+      encounterId: encounter.id,
+      workspaceId,
+      permissionAdapter: frontDeskPermissionAdapter,
+      gateway,
+    });
+
+    expect(result).toEqual({ ok: false, status: 409, denialReason });
+  }
+});
+
+test("CHART-PR-043 mock cancel refuses a visit with a sent order or a live invoice", async () => {
+  const calledEncounter = { ...encounter, status: "in_consultation" as const };
+  const calledQueueEntry = { ...queueEntry, status: "in_progress" as const };
+  const order = {
+    id: "order-den510-cancel", workspaceId, encounterId: encounter.id,
+    orderType: "lab" as const, displayName: "CBC", status: "requested" as const,
+    workStatus: "pending" as const, priority: "normal" as const,
+    requestedByUserId: "user-vet", requestedAt: encounter.checkedInAt, sortOrder: 0,
+    createdAt: encounter.checkedInAt, updatedAt: encounter.checkedInAt,
+  };
+  const invoice = {
+    id: "invoice-den510-cancel", workspaceId, encounterId: encounter.id,
+    invoiceNo: "INV-DEN510", status: "draft" as const, subtotalAmount: 0,
+    discountAmount: 0, taxAmount: 0, totalAmount: 0,
+    createdAt: encounter.checkedInAt, updatedAt: encounter.checkedInAt,
+  };
+  const cancel = (dataset: Parameters<typeof createMockReceptionEncounterCancelGateway>[0]) =>
+    createMockReceptionEncounterCancelGateway(dataset).cancelEncounter({
+      actorUserId: "user-front-desk",
+      cancelReason: "보호자 요청으로 진료를 취소합니다.",
+      encounterId: encounter.id,
+      workspaceId,
+    });
+  const base = { encounters: [calledEncounter], waitingQueueEntries: [calledQueueEntry] };
+
+  expect(await cancel({ ...base, orders: [order] })).toEqual({
+    ok: false, status: 409, denialReason: "encounter_has_confirmed_orders",
+  });
+  expect(await cancel({ ...base, invoices: [invoice] })).toEqual({
+    ok: false, status: 409, denialReason: "encounter_has_invoices",
+  });
+  expect(await cancel({
+    ...base,
+    orders: [{ ...order, status: "cancelled" as const }],
+    invoices: [{ ...invoice, status: "voided" as const }],
+  })).toMatchObject({ ok: true, cancellation: { encounter: { status: "cancelled" } } });
 });
 
 test("RECEPTION-LIVE-PR-018 accepts only bounded safe audit request ids", () => {

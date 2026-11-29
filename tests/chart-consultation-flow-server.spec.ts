@@ -419,6 +419,56 @@ test("consultation flow Supabase gateway calls direct-start and return RPCs", as
   ]);
 });
 
+test("CHART-PR-043 call-cancel refuses a visit with a sent order or a live invoice", async () => {
+  const permissionAdapter = createMockWorkspacePermissionAdapter({
+    users: [{ id: "user-vet", status: "active" }],
+    memberships: [{ id: "membership-vet", workspaceId, userId: "user-vet", roles: ["vet"], status: "active" }],
+  });
+  const returnToWaiting = (gateway: ReturnType<typeof createMockConsultationFlowGateway>) =>
+    mutateConsultationFlow({
+      actorUserId: "user-vet", workspaceId, gateway, permissionAdapter,
+      input: { action: "return_to_waiting", encounterId },
+    });
+
+  for (const denialReason of ["encounter_has_confirmed_orders", "encounter_has_invoices"] as const) {
+    const database = await returnToWaiting(createSupabaseConsultationFlowGateway({
+      async rpc() {
+        return { data: null, error: { message: denialReason } };
+      },
+    }));
+    expect(database).toEqual({ ok: false, status: 409, denialReason });
+  }
+
+  const called = () => ({
+    encounters: [{ ...baseEncounter, status: "in_consultation" as const }],
+    waitingQueueEntries: [{ ...baseQueueEntry, status: "in_progress" as const }],
+  });
+  const order = {
+    id: "order-call-cancel", workspaceId, encounterId, orderType: "lab" as const,
+    displayName: "CBC", status: "requested" as const, workStatus: "pending" as const,
+    priority: "normal" as const, requestedByUserId: "user-vet",
+    requestedAt: baseEncounter.checkedInAt!, sortOrder: 0,
+    createdAt: baseEncounter.createdAt, updatedAt: baseEncounter.updatedAt,
+  };
+  const invoice = {
+    id: "invoice-call-cancel", workspaceId, encounterId, invoiceNo: "INV-CALL-CANCEL",
+    status: "issued" as const, subtotalAmount: 0, discountAmount: 0, taxAmount: 0,
+    totalAmount: 0, createdAt: baseEncounter.createdAt,
+  };
+  const withOrder = called();
+  expect(await returnToWaiting(createMockConsultationFlowGateway({ ...withOrder, orders: [order] })))
+    .toEqual({ ok: false, status: 409, denialReason: "encounter_has_confirmed_orders" });
+  expect(withOrder.encounters[0].status).toBe("in_consultation");
+  expect(withOrder.waitingQueueEntries[0].status).toBe("in_progress");
+  expect(await returnToWaiting(createMockConsultationFlowGateway({ ...called(), invoices: [invoice] })))
+    .toEqual({ ok: false, status: 409, denialReason: "encounter_has_invoices" });
+  expect(await returnToWaiting(createMockConsultationFlowGateway({
+    ...called(),
+    orders: [{ ...order, status: "cancelled" as const }],
+    invoices: [{ ...invoice, status: "voided" as const }],
+  }))).toMatchObject({ ok: true, flow: { encounter: { status: "waiting" }, queueEntry: { status: "waiting" } } });
+});
+
 test("consultation direct-start migration stores room snapshots and return RPC", () => {
   expect(migration).toContain("create or replace function public.clair_call_consultation_queue");
   expect(migration).toContain("create or replace function public.clair_return_consultation_to_waiting");

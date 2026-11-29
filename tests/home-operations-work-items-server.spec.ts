@@ -8,6 +8,7 @@ import {
   readHomeOperationsWorkItems,
 } from "../src/features/home/server-home-operations-work-items-core";
 import type { HomeOperationsWorkItem } from "../src/features/home/home.types";
+import { getWorkspaceOperatingDate } from "../src/lib/emr-domain/demo-date";
 
 const workspaceId = "workspace-clair-cheongdam";
 const actorUserId = "49110000-0000-4000-8000-000000000001";
@@ -239,20 +240,64 @@ test("a compact fulfillment failure keeps the explicit partial-source contract",
 });
 
 test("home consumes the complete scalar snapshot beyond row caps and separates current patient counts from selected work date", async () => {
+  // Current patients follow today's check-ins, not the selected work date.
+  const checkedInToday = `${getWorkspaceOperatingDate(workspaceId)}T00:00:01+09:00`;
   const client = sourceClient({
     appointments: Array.from({ length: 1503 }, (_, index) => ({ id: `appointment-${index}`, status: "confirmed", scheduled_start_at: `${operatingDate}T10:00:00+09:00` })),
     encounters: [
-      { id: "one", patient_id: "patient-a", status: "waiting", checked_in_at: "2026-01-01T09:00:00+09:00" },
-      { id: "two", patient_id: "patient-a", status: "in_consultation", checked_in_at: "2026-01-01T09:00:00+09:00" },
-      { id: "billing-first", patient_id: "patient-b", status: "ready_for_billing", checked_in_at: "2026-01-01T09:00:00+09:00" },
-      { id: "three", patient_id: "patient-b", status: "waiting", checked_in_at: "2026-01-01T09:00:00+09:00" },
-      { id: "four", patient_id: "patient-c", status: "completed", checked_in_at: "2026-01-01T09:00:00+09:00" },
+      { id: "one", patient_id: "patient-a", status: "waiting", checked_in_at: checkedInToday },
+      { id: "two", patient_id: "patient-a", status: "in_consultation", checked_in_at: checkedInToday },
+      { id: "billing-first", patient_id: "patient-b", status: "in_consultation", checked_in_at: checkedInToday, chart_completed_at: checkedInToday },
+      { id: "three", patient_id: "patient-b", status: "waiting", checked_in_at: checkedInToday },
+      { id: "four", patient_id: "patient-c", status: "in_consultation", checked_in_at: checkedInToday, chart_completed_at: checkedInToday },
     ],
+    invoices: [{ id: "invoice-billing-first", encounter_id: "billing-first", status: "issued", payment_state: "unpaid", created_at: checkedInToday }],
   });
   const response = await createSupabaseHomeOperationsWorkItemGateway(client).listHomeOperationsWorkItems(gatewayInput);
   expect(response).toMatchObject({ ok: true, currentPatients: { present: 2, waiting: 1, inProgress: 1 } });
   expect(response.ok && response.items.filter((item) => item.sourceType === "appointment")).toHaveLength(1503);
   expect(client.calls.filter((name) => name.startsWith("clair_get_home"))).toHaveLength(1);
+});
+
+test("CHART-PR-043 current patients count today's waiting, charting and unpaid visits only", async () => {
+  const today = `${getWorkspaceOperatingDate(workspaceId)}T00:00:01+09:00`;
+  const pastDay = "2026-01-01T09:00:00+09:00";
+  const client = sourceClient({
+    encounters: [
+      { id: "waiting", patient_id: "patient-waiting", status: "waiting", checked_in_at: today },
+      { id: "charting", patient_id: "patient-charting", status: "in_consultation", checked_in_at: today, chart_completed_at: null },
+      { id: "finished", patient_id: "patient-finished", status: "in_consultation", checked_in_at: today, chart_completed_at: today },
+      { id: "finished-unpaid", patient_id: "patient-unpaid", status: "in_consultation", checked_in_at: today, chart_completed_at: today },
+      { id: "finished-paid", patient_id: "patient-paid", status: "in_consultation", checked_in_at: today, chart_completed_at: today },
+      { id: "past-charting", patient_id: "patient-past", status: "in_consultation", checked_in_at: pastDay, chart_completed_at: null },
+      { id: "cancelled", patient_id: "patient-cancelled", status: "cancelled", checked_in_at: today },
+    ],
+    // No consultation queue rows: a past selected date or a user without chart:view.
+    invoices: [
+      { id: "invoice-unpaid", encounter_id: "finished-unpaid", status: "issued", payment_state: "unpaid", created_at: today },
+      { id: "invoice-paid", encounter_id: "finished-paid", status: "paid", payment_state: "paid", created_at: today },
+    ],
+  });
+  const response = await createSupabaseHomeOperationsWorkItemGateway(client).listHomeOperationsWorkItems(gatewayInput);
+  expect(response).toMatchObject({ ok: true, currentPatients: { present: 3, waiting: 1, inProgress: 1 } });
+});
+
+test("CHART-PR-043 a chart author who is not the primary veterinarian sees the visit in 내 업무", async () => {
+  const at = `${operatingDate}T09:00:00+09:00`;
+  const client = sourceClient({
+    encounters: [
+      { id: "authored", patient_id: "patient", status: "in_consultation", checked_in_at: at, primary_veterinarian_id: "primary-vet", open_chart_author_user_ids: [actorUserId, "primary-vet"] },
+      { id: "foreign", patient_id: "patient", status: "in_consultation", checked_in_at: at, primary_veterinarian_id: "primary-vet", open_chart_author_user_ids: [] },
+    ],
+    waiting_queue_entries: [
+      { id: "queue-authored", encounter_id: "authored", queue_type: "consultation", status: "in_progress", entered_at: at },
+      { id: "queue-foreign", encounter_id: "foreign", queue_type: "consultation", status: "in_progress", entered_at: at },
+    ],
+  });
+  const result = await readHomeOperationsWorkItems({ actorUserId, workspaceId, filters: { date: operatingDate, scope: "mine" }, permissionAdapter, gateway: createSupabaseHomeOperationsWorkItemGateway(client) });
+  const consultation = result.ok ? result.items.filter((item) => item.sourceType === "consultation") : [];
+  expect(consultation.map((item) => item.id)).toEqual(["consultation:queue-authored"]);
+  expect(consultation[0]).toMatchObject({ assigneeUserId: "primary-vet", assigneeUserIds: ["primary-vet", actorUserId], isMyWork: true });
 });
 
 test("home excludes future work, old completed work, foreign fulfillment and unanchored invoices", async () => {

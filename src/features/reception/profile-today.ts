@@ -1,3 +1,4 @@
+import { isFinishedCalledVisit } from "@/features/reception/called-visit";
 import { getOperatingDateFromIso } from "@/lib/emr-domain/demo-date";
 import type { Appointment, Encounter } from "@/types/emr-domain";
 
@@ -13,7 +14,7 @@ export type ProfileTodayItem = {
 };
 export type ProfileTodayEncounter = Pick<Encounter,
   "id" | "workspaceId" | "patientId" | "appointmentId" | "status" | "checkedInAt" |
-  "createdAt" | "visitPurpose" | "chiefComplaint" | "receptionMemo"
+  "createdAt" | "visitPurpose" | "chiefComplaint" | "receptionMemo" | "chartCompletedAt"
 >;
 
 const statusOrder: Record<ProfileTodayStatus, number> = { consulting: 0, waiting: 1, billing: 2, reservation: 3 };
@@ -31,7 +32,9 @@ export function getProfileTodayItems({ appointments, encounters, patientNames, w
   const linkedAppointments = new Set(relevantEncounters.map((item) => item.appointmentId).filter(Boolean));
   const items = new Map<string, ProfileTodayItem>();
   for (const encounter of relevantEncounters) {
-    const status = encounter.status === "waiting" ? "waiting" : encounter.status === "in_consultation" ? "consulting" : encounter.status === "ready_for_billing" ? "billing" : undefined;
+    // A finished called visit drops out like a completed one.
+    const finished = isFinishedCalledVisit(encounter);
+    const status = encounter.status === "waiting" ? "waiting" : encounter.status === "in_consultation" && !finished ? "consulting" : encounter.status === "ready_for_billing" ? "billing" : undefined;
     const scheduledAt = encounter.checkedInAt ?? encounter.createdAt;
     if (!status || getOperatingDateFromIso(scheduledAt) !== date) continue;
     const linked = encounter.appointmentId ? appointmentById.get(encounter.appointmentId) : undefined;

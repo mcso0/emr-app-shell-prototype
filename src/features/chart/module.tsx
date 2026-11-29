@@ -2633,7 +2633,10 @@ function ChartHistoryAside({ workspaceId, bundle }: { workspaceId: string; bundl
                 const created = await createChart(
                   selectedNewChartCandidate.encounter.id,
                 );
-                if (created) setNewChartDialogOpen(false);
+                if (!created) return;
+                setNewChartDialogOpen(false);
+                // Hosted sends no realtime event when a chart reopens the visit.
+                void useLayoutStore.getState().moduleRefreshActions.treatment?.onRefresh?.();
               }}
             >
               {creatingChart ? "추가 중" : "선택한 진료에 차트 추가"}
@@ -16393,6 +16396,8 @@ export function ChartContent({
         ...current, soapNote: signedChart,
       } : current);
       requestChartHistoryRefresh();
+      // The last completed chart finishes the visit; hosted sends no realtime event.
+      void useLayoutStore.getState().moduleRefreshActions.treatment?.onRefresh?.();
       toast.success("차트 작성을 완료했습니다.");
     } finally {
       setChartSigning(false);
@@ -16457,6 +16462,10 @@ export function ChartContent({
       toast.error(
         result.denialReason === "permission_missing"
           ? "진료 흐름 변경 권한이 없어 저장하지 못했습니다."
+          : action === "return_to_waiting" && result.denialReason === "encounter_has_confirmed_orders"
+            ? "확정된 오더가 있어 대기로 변경할 수 없습니다."
+          : action === "return_to_waiting" && result.denialReason === "encounter_has_invoices"
+            ? "수납 건이 있어 대기로 변경할 수 없습니다."
           : action === "call"
             ? "호출과 진료 시작 상태를 저장하지 못했습니다."
             : action === "return_to_waiting"
@@ -16575,7 +16584,11 @@ export function ChartContent({
           result.fieldErrors?.cancelReason ??
           (result.denialReason === "permission_missing"
             ? "진료 취소 권한이 없어 저장하지 못했습니다."
-            : "진료 취소 상태를 저장하지 못했습니다."),
+            : result.denialReason === "encounter_has_confirmed_orders"
+              ? "확정된 오더가 있어 접수를 취소할 수 없습니다."
+              : result.denialReason === "encounter_has_invoices"
+                ? "수납 건이 있어 접수를 취소할 수 없습니다."
+                : "진료 취소 상태를 저장하지 못했습니다."),
       });
       return;
     }

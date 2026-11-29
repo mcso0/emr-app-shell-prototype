@@ -212,6 +212,7 @@ import {
 import { useAuthClient } from "@/features/auth/auth-client";
 import { useMockAuthStore } from "@/features/auth/session-store";
 import { resolveReceptionMockAssigneeUserId } from "@/features/reception/reception-assignee";
+import { isFinishedCalledVisit } from "@/features/reception/called-visit";
 import { usePatientProfileStore } from "@/features/reception/patient-profile-store";
 import type {
   ReceptionAppointmentCheckInInput,
@@ -319,6 +320,7 @@ import type {
   Guardian,
   Patient,
   PatientGuardian,
+  WaitingQueueEntry,
 } from "@/types/emr-domain";
 import type { DrawerState, ShellComponentProps } from "@/types/emr";
 
@@ -1400,6 +1402,10 @@ function getEncounterCancelRouteErrorMessage(
     return "이미 취소된 접수입니다.";
   if (result.denialReason === "encounter_not_cancelable")
     return "현재 상태에서는 접수를 취소할 수 없습니다.";
+  if (result.denialReason === "encounter_has_confirmed_orders")
+    return "확정된 오더가 있어 접수를 취소할 수 없습니다.";
+  if (result.denialReason === "encounter_has_invoices")
+    return "수납 건이 있어 접수를 취소할 수 없습니다.";
   if (result.denialReason === "queue_entry_unavailable")
     return "진료 대기열 정보를 찾을 수 없습니다.";
   if (
@@ -2385,7 +2391,12 @@ function ReceptionStaffAssignmentSelect({
   );
 }
 
-const getReceptionEncounterStatusLabel = (status: Encounter["status"]) => {
+// `finished` is isFinishedCalledVisit: a called visit whose charts are all completed.
+const getReceptionEncounterStatusLabel = (
+  status: Encounter["status"],
+  finished = false,
+) => {
+  if (finished) return getStatusLabel("encounter", "completed");
   if (status === "waiting") return "진료대기";
   if (status === "ordered") return "진료 진행중";
   return getStatusLabel("encounter", status);
@@ -2393,8 +2404,9 @@ const getReceptionEncounterStatusLabel = (status: Encounter["status"]) => {
 
 const getReceptionEncounterStatusTone = (
   status: Encounter["status"],
+  finished = false,
 ): "default" | "green" | "orange" | "sky" | "red" => {
-  if (status === "completed") return "green";
+  if (status === "completed" || finished) return "green";
   if (status === "waiting" || status === "ready_for_billing") return "orange";
   if (status === "in_consultation" || status === "ordered") return "sky";
   if (status === "cancelled") return "red";
@@ -3530,6 +3542,7 @@ function getReceptionQueueSideItems({
             receptionType: "외래",
             secondLineBadgeLabel: getReceptionQueueSideItemStatusLabel({
               encounter: row.encounter,
+              queueEntry: row.queueEntry,
               statusGroup,
             }),
             secondLineText: visitText,
@@ -3672,10 +3685,12 @@ function getFilteredReceptionQueueSideItems(
 function getReceptionQueueSideItemStatusLabel({
   appointment,
   encounter,
+  queueEntry,
   statusGroup,
 }: {
   appointment?: Appointment;
   encounter?: Encounter;
+  queueEntry?: WaitingQueueEntry;
   statusGroup: ReceptionQueueSideDisplayGroup;
 }) {
   if (statusGroup === "reception") return "진료대기";
@@ -3683,7 +3698,12 @@ function getReceptionQueueSideItemStatusLabel({
   if (appointment?.status === "no_show") return "노쇼";
   if (statusGroup === "exception") return "취소";
   if (appointment) return getStatusLabel("appointment", appointment.status);
-  if (encounter) return getReceptionEncounterStatusLabel(encounter.status);
+  if (encounter) {
+    return getReceptionEncounterStatusLabel(
+      encounter.status,
+      isFinishedCalledVisit(encounter, queueEntry),
+    );
+  }
   return undefined;
 }
 
@@ -3876,6 +3896,12 @@ function ScheduleAppointmentCard({
         (draft) => draft.appointmentId === appointment.id,
       )?.encounter.status,
   );
+  const persistedVisitFinished = useReceptionStore((state) => {
+    const draft = state.draftCheckIns.find(
+      (item) => item.appointmentId === appointment.id,
+    );
+    return draft ? isFinishedCalledVisit(draft.encounter, draft.queueEntry) : false;
+  });
   const linkedEncounterStatus =
     persistedEncounterStatus ??
     (isLegacySalesDemoWorkspace(appointment.workspaceId)
@@ -3942,7 +3968,10 @@ function ScheduleAppointmentCard({
       purposeTestId={`appointment-purpose-${appointment.id}`}
       statusLabel={
         linkedEncounterStatus
-          ? getReceptionEncounterStatusLabel(linkedEncounterStatus)
+          ? getReceptionEncounterStatusLabel(
+              linkedEncounterStatus,
+              persistedVisitFinished,
+            )
           : getStatusLabel("appointment", appointment.status)
       }
       statusTestId={`appointment-status-${appointment.id}`}
@@ -3994,6 +4023,10 @@ function ScheduleWalkInQueueCard({
     startAt: scheduledStartAt,
   });
   const unassignedCompact = displayMode === "unassignedCompact";
+  const statusLabel = getReceptionEncounterStatusLabel(
+    draft.encounter.status,
+    isFinishedCalledVisit(draft.encounter, draft.queueEntry),
+  );
   const durationMinutes =
     draft.durationMinutes ?? getDurationMinutesFromLabel(defaultWalkInDuration) ?? 30;
   const cardType = unassignedCompact
@@ -4011,7 +4044,7 @@ function ScheduleWalkInQueueCard({
         veterinarians,
       )}
       accentTestId={`walkin-accent-${draft.encounter.id}`}
-      ariaLabel={`${getReceptionEncounterStatusLabel(draft.encounter.status)} ${patientLabel} · ${visitPurpose}`}
+      ariaLabel={`${statusLabel} ${patientLabel} · ${visitPurpose}`}
       badgeType="외래"
       calendarBadgeToneClassName={
         unassignedCompact
@@ -4040,7 +4073,7 @@ function ScheduleWalkInQueueCard({
       patientLabel={patientLabel}
       purposeLabel={visitPurpose}
       purposeTestId={`walkin-purpose-${draft.encounter.id}`}
-      statusLabel={getReceptionEncounterStatusLabel(draft.encounter.status)}
+      statusLabel={statusLabel}
       statusTestId={`walkin-status-${draft.encounter.id}`}
       testId={`walkin-card-${draft.encounter.id}`}
       timeLabel={timeLabel}
@@ -11460,14 +11493,23 @@ export function ReceptionDrawer({
       : "-";
   const memoLabel = selectedAppointment ? "예약 메모" : "접수 메모";
   const departmentValue = selectedEncounter?.department ?? defaultWalkInDepartment;
+  const selectedVisitFinished = selectedEncounter
+    ? isFinishedCalledVisit(
+        selectedEncounter,
+        draftCheckIns.find((draft) => draft.encounter.id === selectedEncounter.id)
+          ?.queueEntry,
+      )
+    : false;
   const canCancelSelectedEncounter =
     !selectedAppointment &&
     selectedEncounter &&
+    !selectedVisitFinished &&
     (selectedEncounter.status === "waiting" ||
       selectedEncounter.status === "in_consultation");
   const canEditSelectedEncounter =
     !selectedAppointment &&
     selectedEncounter &&
+    !selectedVisitFinished &&
     (selectedEncounter.status === "waiting" ||
       selectedEncounter.status === "in_consultation");
   const getSelectedEncounterEditDraft = (): ReceptionEncounterUpdateInput => ({
@@ -11830,13 +11872,19 @@ export function ReceptionDrawer({
                   label={
                     selectedAppointment
                       ? getStatusLabel("appointment", selectedAppointment.status)
-                      : getReceptionEncounterStatusLabel(selectedEncounter!.status)
+                      : getReceptionEncounterStatusLabel(
+                          selectedEncounter!.status,
+                          selectedVisitFinished,
+                        )
                   }
                   testId="reception-detail-status"
                   tone={
                     selectedAppointment
                       ? getAppointmentTone(selectedAppointment.status)
-                      : getReceptionEncounterStatusTone(selectedEncounter!.status)
+                      : getReceptionEncounterStatusTone(
+                          selectedEncounter!.status,
+                          selectedVisitFinished,
+                        )
                   }
                 />
               ) : null}

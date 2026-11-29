@@ -617,20 +617,59 @@ async function listCalendarItemsFromSnapshot(
     }
   }
   const assignmentReadFailed = false;
-  const present = new Map<string, string>();
-  for (const encounter of encounterRows) {
+  const invoices = await listSnapshotRows(client, "invoices", input.workspaceId);
+  return { ok: true, items: mapCalendarFallbackItems(records, input), assignmentReadFailed, currentPatients: countCurrentPatients({
+    encounters: encounterRows,
+    invoices: invoices.ok ? invoices.rows : [],
+    workspaceId: input.workspaceId,
+  }) };
+}
+
+// Draft section 10 default: today's visits only. A visit is present while it
+// waits, while a called visit has no chartCompletedAt (a chart is in progress
+// or none exists yet), or while one of its invoices waits for payment. Queue
+// rows are not used: the snapshot scopes them to the selected date and chart:view.
+function countCurrentPatients({ encounters, invoices, workspaceId }: {
+  encounters: Record<string, unknown>[];
+  invoices: unknown[];
+  workspaceId: string;
+}) {
+  const today = getWorkspaceOperatingDate(workspaceId);
+  const awaitingPaymentEncounterIds = new Set(recordsById(invoices)
+    .filter((invoice) => {
+      const progressState = getBillingProgressState({
+        paymentState: getString(invoice.payment_state) ?? getString(invoice.paymentState),
+        status: getString(invoice.status),
+      });
+      return progressState === "waiting" || progressState === "in_progress";
+    })
+    .map((invoice) => getString(invoice.encounter_id) ?? getString(invoice.encounterId)));
+  const rank = { billing: 0, waiting: 1, in_progress: 2 } as const;
+  const present = new Map<string, keyof typeof rank>();
+  for (const encounter of encounters) {
+    const encounterId = getString(encounter.id);
     const patientId = getString(encounter.patientId);
     const status = getString(encounter.status);
     const checkedInAt = getString(encounter.checkedInAt);
-    if (!patientId || !checkedInAt || Date.parse(checkedInAt) > Date.now() || !status || !["waiting", "in_consultation", "ordered", "ready_for_billing"].includes(status)) continue;
-    const currentStatus = present.get(patientId);
-    if (!currentStatus || status === "in_consultation" || status === "ordered" || (status === "waiting" && currentStatus === "ready_for_billing")) {
-      present.set(patientId, status);
-    }
+    if (!encounterId || !patientId || !checkedInAt || !status || status === "cancelled") continue;
+    if (Date.parse(checkedInAt) > Date.now() || toSeoulDate(checkedInAt) !== today) continue;
+    const state = status === "waiting"
+      ? "waiting"
+      : (status === "in_consultation" || status === "ordered") && !getString(encounter.chartCompletedAt)
+        ? "in_progress"
+        : awaitingPaymentEncounterIds.has(encounterId)
+          ? "billing"
+          : null;
+    if (!state) continue;
+    const current = present.get(patientId);
+    if (!current || rank[state] > rank[current]) present.set(patientId, state);
   }
-  const inProgress = [...present.values()].filter((status) => status === "in_consultation" || status === "ordered").length;
-  const waiting = [...present.values()].filter((status) => status === "waiting").length;
-  return { ok: true, items: mapCalendarFallbackItems(records, input), assignmentReadFailed, currentPatients: { present: present.size, waiting, inProgress } };
+  const states = [...present.values()];
+  return {
+    present: present.size,
+    waiting: states.filter((state) => state === "waiting").length,
+    inProgress: states.filter((state) => state === "in_progress").length,
+  };
 }
 
 async function listHomeOperationsWorkItemsFromExistingSources(
@@ -962,7 +1001,11 @@ function mapQueueFallbackItem({
     requesterUserId: getString(encounter.checkedInByUserId),
     assigneeName: sourceType === "reception" && encounter.assignmentUnknown ? "담당 정보 확인 필요" : undefined,
     assigneeUserId: sourceType === "consultation" ? getString(encounter.primaryVeterinarianId) : undefined,
-    assigneeUserIds: sourceType === "reception" && Array.isArray(encounter.assignedStaffUserIds) ? encounter.assignedStaffUserIds.filter((value): value is string => typeof value === "string") : undefined,
+    assigneeUserIds: sourceType === "reception"
+      ? getStringArray(encounter.assignedStaffUserIds)
+      : sourceType === "consultation"
+        ? getConsultationAssigneeUserIds(encounter)
+        : undefined,
     requestedAt,
     stateEnteredAt: getString(queueEntry.finishedAt) ?? getString(queueEntry.calledAt) ?? requestedAt,
     operatingDate: toSeoulDate(requestedAt),
@@ -1738,6 +1781,20 @@ function getLatestIso(values: Array<string | undefined>) {
     .filter((value): value is string => Boolean(value))
     .sort()
     .at(-1);
+}
+
+function getStringArray(value: unknown) {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : undefined;
+}
+
+// The chart's 진료의 sees the visit in 내 업무 next to the encounter's 주치의.
+function getConsultationAssigneeUserIds(encounter: Record<string, unknown>) {
+  const chartAuthorIds = getStringArray(encounter.openChartAuthorUserIds) ?? [];
+  if (chartAuthorIds.length === 0) return undefined;
+  const primaryVeterinarianId = getString(encounter.primaryVeterinarianId);
+  return [...new Set([...(primaryVeterinarianId ? [primaryVeterinarianId] : []), ...chartAuthorIds])];
 }
 
 function getRecord(value: unknown): Record<string, unknown> | undefined {

@@ -6,6 +6,7 @@ import {
   type WorkspacePermissionDbGateway,
 } from "../src/features/auth/db-workspace-permission-adapter-core";
 import { createMockWorkspacePermissionAdapter } from "../src/features/auth/permission-resolver";
+import { isFinishedCalledVisit } from "../src/features/reception/called-visit";
 import {
   createMockReceptionCalendarReadGateway,
   createSupabaseReceptionCalendarReadGateway,
@@ -228,6 +229,26 @@ test("supabase reception calendar gateway maps rows and keeps workspace date sco
       },
     ],
   });
+});
+
+test("CHART-PR-043 calendar records keep chartCompletedAt so a finished visit reads as finished", async () => {
+  const chartCompletedAt = "2026-05-01T11:00:00+09:00";
+  const gateway = createSupabaseReceptionCalendarReadGateway({
+    async rpc() {
+      return {
+        data: [
+          { encounter: { ...encounter, status: "in_consultation", chartCompletedAt }, queueEntry: { ...queueEntry, queueType: "reception" } },
+          { encounter: { ...encounter, id: "encounter-db-open", status: "in_consultation", chartCompletedAt: null }, queueEntry },
+        ],
+        error: null,
+      };
+    },
+  });
+
+  const result = await gateway.listReceptionDay({ date: "2026-05-01", workspaceId: "clair-demo" });
+  const records = result.ok ? result.records : [];
+  expect(records.map((record) => record.encounter?.chartCompletedAt)).toEqual([chartCompletedAt, undefined]);
+  expect(records.map((record) => isFinishedCalledVisit(record.encounter!, record.queueEntry))).toEqual([true, false]);
 });
 
 test("supabase reception calendar gateway accepts snake_case walk-in rows with embedded profiles", async () => {

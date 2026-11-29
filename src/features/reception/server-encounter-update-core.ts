@@ -210,6 +210,16 @@ export function createMockReceptionEncounterUpdateGateway(
       if (!isEditableReceptionEncounter(encounter)) {
         return { ok: false, status: 409, denialReason: "encounter_not_editable" };
       }
+      // CHART-PR-043: a called visit whose charts are all completed is closed.
+      if (encounter.status === "in_consultation" && (dataset.waitingQueueEntries ?? []).some(
+        (item) =>
+          item.workspaceId === workspaceId &&
+          item.encounterId === encounter.id &&
+          item.queueType === "consultation" &&
+          item.status === "done",
+      )) {
+        return { ok: false, status: 409, denialReason: "encounter_not_editable" };
+      }
 
       const patient = (dataset.patients ?? []).find(
         (item) =>

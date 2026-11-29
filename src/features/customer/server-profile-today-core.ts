@@ -64,7 +64,7 @@ export function createSupabaseProfileTodaySourceGateway(client: SnapshotRpcClien
         for (const row of data.encounters) {
           if (row.workspace_id !== workspaceId || typeof row.patient_id !== "string" || !patientIds.has(row.patient_id) || typeof row.id !== "string") continue;
           const text = (key: string) => typeof row[key] === "string" ? row[key] as string : undefined;
-          encounters.set(row.id, { id: row.id, workspaceId, patientId: row.patient_id, appointmentId: text("appointment_id"), status: row.status as Encounter["status"], checkedInAt: text("checked_in_at"), createdAt: "", visitPurpose: text("visit_purpose"), chiefComplaint: text("chief_complaint") });
+          encounters.set(row.id, { id: row.id, workspaceId, patientId: row.patient_id, appointmentId: text("appointment_id"), status: row.status as Encounter["status"], checkedInAt: text("checked_in_at"), chartCompletedAt: text("chart_completed_at"), createdAt: "", visitPurpose: text("visit_purpose"), chiefComplaint: text("chief_complaint") });
         }
         const day = await calendar.listReceptionDay({ workspaceId, date });
         if (!day.ok) return day;
