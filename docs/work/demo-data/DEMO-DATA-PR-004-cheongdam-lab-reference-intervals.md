@@ -76,10 +76,15 @@ Abnormal values, all judged `high`:
 
 PR #1147 was merged as `d9b38e92` and the Production deployment succeeded. Production chart search listed 67 cards with images after the release. 승욱 accepted the result and asked to close this item.
 
+## Cleanup After Closing (2026-11-29)
+
+- 승욱 ran `demo-data-pr-003_replay_engine_drop.sql` in the SQL Editor. Readback: 0 replay functions, 67 signed charts, 15 attachments.
+- The 15 image objects at the old encounter paths were removed through the Storage API on 승욱's request. Readback: 21 Cheongdam objects in the bucket, 15 referenced by a chart, no attachment without its object. Production chart search still listed 67 cards and the loaded images returned `200 image/jpeg`.
+- The temporary service role key file was deleted after the upload and again after this removal.
+
 ## Remaining
 
-- The replay functions were still in the hosted database when this item closed (4 functions, postgres only). 승욱 runs `demo-data-pr-003_replay_engine_drop.sql` in the SQL Editor.
-- 15 image objects remain at the old encounter paths in the `chart-soap-attachments` bucket. No chart refers to them. Removal needs the Storage API and 승욱's approval.
+- Six older test objects (4 PNG, 2 WebM) remain in the `chart-soap-attachments` bucket under two encounters that the first purge removed. No chart refers to them. 승욱 did not ask for their removal; it needs the Storage API and his approval.
 - Master unit labels that an override cannot change: SDMA and fructosamine are labeled mg/dL, and several hormone tests have no unit label.
 - CBC differential percentages are independent values and do not sum to 100.
 - Still open from DEMO-DATA-PR-003: hospitalization and surgery visits, reset behavior for replayed history.
