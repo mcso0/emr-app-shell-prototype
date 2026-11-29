@@ -225,3 +225,46 @@ workspace adoption, permissions, or persistence APIs.
   scenarios passed. In the combined 60-scenario chart run, 58 passed directly;
   the two unrelated Order scenarios that timed out or lost follow-up state both
   passed on their immediate isolated rerun.
+
+## 2026-11-29 Diagnosis Catalog V2 Expansion
+
+Requested directly by the product owner: the classification search had too few
+systems, disease groups, and diagnoses, and workspace catalogs must follow the
+parent master. This supersedes the exact twelve-diagnosis shape above.
+
+- Catalog v2 holds 16 systems, 54 disease groups, 257 diagnoses, and 257 primary
+  links. The 24 pilot records and 12 pilot links are preserved unchanged. The
+  content is synthetic and is not a reviewed clinical terminology.
+- Source of the release is
+  `tests/fixtures/clinical-master-diagnosis-catalog-v2-taxonomy.json`, expanded
+  by `scripts/generate-clinical-master-diagnosis-catalog-v2.mjs` into
+  `tests/fixtures/clinical-master-diagnosis-catalog-v2-authoring.json`.
+- Migration `20261129075632_diagnosis_catalog_expansion_follow_master.sql`
+  replaces the fixed 6/6/12/24 counts in the diagnosis publisher and adopter
+  with structural checks, and the publisher now adopts each new release into
+  the three allowlisted workspaces in the publishing transaction.
+  `clair-foreign-demo` stays excluded. Customized catalog rows keep the existing
+  `review_required` behavior.
+- Local rehearsal: pilot release plus three adoptions, v2 rejected before the
+  migration, v2 published after it with 257 rows adopted per workspace,
+  idempotent retry, rejected incomplete-link payload leaving no release, and
+  the non-allowlisted workspace still denied.
+- Remote: the migration was applied as an exact textual transformation of the
+  live definitions, guarded by before/after `md5(pg_get_functiondef)` checks
+  equal to the local definitions built from the repository file. Release
+  `cm.release.airtable.diagnosis-catalog.v2.diagnosis-runtime-v1` (release no.
+  103, fingerprint
+  `a748de30c29cf092124bb7a6d1c366ad00b30f634900945a1018511fbeedde94`, identical
+  to the local adapter payload) was published. Readback: master 70 categories,
+  257 diagnoses, 257 links; each allowlisted workspace has 257 active synced
+  catalog rows and 257 primary classifications; the 79 existing encounter
+  diagnosis rows are unchanged.
+- Production readback in the Cheongdam workspace classification dialog showed
+  16 systems, 54 disease groups, and 257 diagnoses after a fresh page load. An
+  already open page keeps its cached 12-row catalog until reload.
+- Airtable is not updated. Base `applMtgWwOxwPigB8` rejected the first write
+  with a workspace record-limit error, and no row was created. Airtable still
+  holds the 24 pilot diagnosis records; the repository fixture is the current
+  authoring source for diagnosis catalog v2 until that is resolved.
+- Follow-up observation, not changed here: the dialog lists systems and disease
+  groups alphabetically and ignores the master `sortOrder`.
