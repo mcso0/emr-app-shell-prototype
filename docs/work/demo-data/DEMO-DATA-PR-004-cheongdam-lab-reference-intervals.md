@@ -3,7 +3,7 @@ id: "DEMO-DATA-PR-004"
 status: "human_review"
 area: "demo-data"
 priority: "P1"
-target_pr: "TBD"
+target_pr: "#1147"
 source_docs:
   - "docs/product/demo-data/cheongdam-demo-realism-plan-v1.md"
   - "docs/work/demo-data/DEMO-DATA-PR-003-cheongdam-chart-history-seed.md"
