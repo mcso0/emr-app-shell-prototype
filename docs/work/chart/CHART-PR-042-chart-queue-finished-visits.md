@@ -33,7 +33,7 @@ that visit's day shows the visit in a 완료 group.
 
 ## Scope
 
-- Migration `20261129140000_chart_queue_finished_visits.sql` adds
+- Migration `20261129131813_chart_queue_finished_visits.sql` adds
   `private.clair_list_chart_queue_internal` and the permission-gated
   `public.clair_list_chart_queue` (`chart:view`). It reads the day's
   consultation entries, including finished visits, with the same record shape
@@ -62,6 +62,16 @@ that visit's day shows the visit in a 완료 group.
 - Database: `drop function public.clair_list_chart_queue(text, date, integer);`
   and `drop function private.clair_list_chart_queue_internal(text, date, integer);`
   after the app revert.
+
+## Remote State
+
+- 2026-11-29: migration applied to hosted Supabase as version
+  `20261129131813` with 승욱's approval ("적용 후 머지"). Readback: the six
+  `clair_list_reception_queue*` function checksums equal their pre-apply
+  values; `public.clair_list_chart_queue` executes for `postgres` and
+  `authenticated` only; `private.clair_list_chart_queue_internal` for
+  `postgres` only; Cheongdam 2026-11-14 returns 두부 `E-261114-F5A8D1`
+  (`completed` / `done`).
 
 ## Verification
 

@@ -415,7 +415,7 @@ const staffRows = [
 ];
 
 test("chart queue migration adds a chart-only reader and leaves the reception queue untouched", () => {
-  const migration = readFileSync("supabase/migrations/20261129140000_chart_queue_finished_visits.sql", "utf8");
+  const migration = readFileSync("supabase/migrations/20261129131813_chart_queue_finished_visits.sql", "utf8");
   const statements = migration.replace(/--.*$/gm, "");
 
   expect(statements).not.toMatch(/clair_list_reception_queue/);
