@@ -72,6 +72,8 @@ function fluid(weight) {
 }
 
 function orders(v, species, weight) {
+  // Lab sets take the visit's abnormal values; the engine fills the rest inside the reference interval.
+  const labSet = (key, set) => (v.lab?.[key] ? { set, vals: v.lab[key] } : { set });
   return v.orders.flatMap((key) => {
     switch (key) {
       case "consult-first": return [{ id: "consult.first-visit", did: "문진과 신체검사 시행", out: v.A }];
@@ -80,9 +82,9 @@ function orders(v, species, weight) {
         id: species === "dog" ? "synthetic.preventive-01" : "synthetic.preventive-04",
         did: "접종 전 신체검사 후 종합백신 접종", out: "접종 후 30분 관찰, 이상 반응 없음",
       }];
-      case "cbc": return [{ set: "전혈구 기본 패널" }];
-      case "chem10": return [{ set: "기본 혈청화학 패널" }];
-      case "ua": return [{ set: "요검사 패널" }];
+      case "cbc": return [labSet(key, "전혈구 기본 패널")];
+      case "chem10": return [labSet(key, "기본 혈청화학 패널")];
+      case "ua": return [labSet(key, "요검사 패널")];
       case "fluid-sc": return [fluid(weight)];
       case "ear-clean": return [{ id: "treatment.ear-cleaning" }];
       case "xray2": return [radiograph(v)];

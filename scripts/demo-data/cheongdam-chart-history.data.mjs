@@ -15,6 +15,9 @@
 //   S/O/A/P  chart text by SOAP section
 //   dx       [name, kind] with kind confirmed | suspected | differential
 //   orders   order catalog keys (see catalog); all are completed
+//   lab      result values that differ from the default, by order key and analyte name:
+//            { chem10: { "BUN 검사": "41.2" } }. Every other analyte gets a value inside its
+//            reference interval. Use it for the abnormal findings the chart text mentions.
 //   img      [imageKey, caption] attachments shown in the objective section
 //   status   chart status, default "signed"
 
@@ -181,12 +184,14 @@ export const visits = [
     cc: "노령묘 정기 검진",
     S: "물을 예전보다 많이 마시는 것 같다고 함. 체중 변화는 모름.", O: "체중 4.6kg(4개월 전 5.0kg). BUN과 크레아티닌 경도 상승. 요비중 1.022.",
     A: "고양이 만성 신장질환 의심. 초기 단계 추정.", P: "신장 처방식 전환 안내. 4주 뒤 혈액검사 재확인.",
-    dx: [["고양이 만성 신장질환 의심", "suspected"]], orders: ["consult-revisit", "cbc", "chem10", "ua"] },
+    dx: [["고양이 만성 신장질환 의심", "suspected"]], orders: ["consult-revisit", "cbc", "chem10", "ua"],
+    lab: { chem10: { "BUN 검사": "41.2", "크레아티닌 검사": "2.8" } } },
   { p: 8, at: "2026-10-31 10:30", vet: "su", first: false, purpose: "신장 수치 4주 재검. 처방식은 잘 먹는데 물은 여전히 많이 마신다고 함",
     cc: "신장 수치 재확인",
     S: "처방식에 잘 적응함. 음수량은 여전히 많은 편.", O: "체중 4.7kg. 크레아티닌 이전과 비슷. 경도 탈수.",
     A: "만성 신장질환 초기 단계로 평가.", P: "피하수액 처치. 2개월 간격 모니터링 계획.",
-    dx: [["고양이 만성 신장질환", "confirmed"]], orders: ["consult-revisit", "chem10", "fluid-sc"] },
+    dx: [["고양이 만성 신장질환", "confirmed"]], orders: ["consult-revisit", "chem10", "fluid-sc"],
+    lab: { chem10: { "BUN 검사": "39.5", "크레아티닌 검사": "2.7" } } },
 
   // CD-P-009 두부 (Corgi)
   { p: 9, at: "2026-07-25 13:00", vet: "jihoon", first: true, purpose: "반년 사이 살이 많이 쪄서 체중 관리 상담 원함. 간식을 자주 준다고 함",
@@ -396,6 +401,7 @@ export const visits = [
     S: "최근 잠이 늘었으나 식욕은 유지.", O: "체중 4.8kg. ALP 경도 상승. 복부 초음파에서 간 실질 에코 균질, 담낭 슬러지 소량.",
     A: "담낭 슬러지. ALP 경도 상승.", P: "저지방 식이 안내. 3개월 뒤 혈액검사와 초음파 재확인.",
     dx: [["담낭 슬러지", "confirmed"]], orders: ["consult-first", "cbc", "chem10", "us-abdomen"],
+    lab: { chem10: { "ALP 검사": "298" } },
     img: [["us-abdomen", "담낭 초음파"]] },
   { p: 23, at: "2026-09-30 09:30", vet: "seoyeon", first: false, purpose: "2주 전부터 밤에 마른기침을 해요. 흥분하면 더 심해진대요",
     cc: "밤에 기침",
@@ -407,7 +413,8 @@ export const visits = [
     cc: "기침과 간 수치 재확인",
     S: "밤 기침 빈도 감소. 저지방 식이 유지 중.", O: "ALP 이전보다 감소. 심잡음 변화 없음.",
     A: "간 수치 호전. 기침 조절 양호.", P: "식이 유지. 심장 정밀검사 일정 재안내.",
-    dx: [["담낭 슬러지", "confirmed"], ["기관지염/기침 평가", "suspected"]], orders: ["consult-revisit", "chem10"] },
+    dx: [["담낭 슬러지", "confirmed"], ["기관지염/기침 평가", "suspected"]], orders: ["consult-revisit", "chem10"],
+    lab: { chem10: { "ALP 검사": "236" } } },
 
   // CD-P-024 아리 (Norwegian forest cat)
   { p: 24, at: "2026-07-21 12:00", vet: "doyun", first: true, purpose: "여름 들어 등 쪽 털이 뭉치고 비듬이 많아졌어요",
@@ -426,7 +433,9 @@ export const visits = [
     cc: "구토와 설사",
     S: "어제부터 구토 3회와 설사. 기름진 음식을 먹었다고 함.", O: "체온 39.1℃. 복부 촉진 시 통증. 탈수 5%.",
     A: "급성 위장염. 췌장염 감별 필요.", P: "피하수액 처치. 위장 보호 경구약. 금식 후 저지방 식이.",
-    dx: [["급성 위장염", "confirmed"], ["췌장염", "differential"]], orders: ["consult-first", "cbc", "chem10", "fluid-sc", "oral-rx"] },
+    dx: [["급성 위장염", "confirmed"], ["췌장염", "differential"]], orders: ["consult-first", "cbc", "chem10", "fluid-sc", "oral-rx"],
+    // Dehydration and inflammation: mild hemoconcentration, prerenal BUN, neutrophilic leukocytosis.
+    lab: { chem10: { "BUN 검사": "29.4", "총단백 검사": "8.5" }, cbc: { "백혈구 수": "19.62", "호중구 절대수": "14.71", "호중구 비율": "74.97" } } },
   { p: 25, at: "2026-08-14 10:30", vet: "minjae", first: false, purpose: "위장염 재진. 구토는 멈췄고 변도 단단해지는 중이라고 함",
     cc: "위장염 재진",
     S: "구토 멈춤. 변이 단단해지는 중.", O: "복부 통증 소실. 탈수 개선.",

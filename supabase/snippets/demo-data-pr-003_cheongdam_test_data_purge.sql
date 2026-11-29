@@ -7,6 +7,10 @@
 -- CD-P-* / CD-G-* seed. Seed patients, guardians, staff, catalogs, hospital
 -- settings and schedules stay.
 --
+-- Run again on 2026-11-29 for DEMO-DATA-PR-004 (visits are replayed with
+-- realistic lab values). Audit events of the order catalog (hospital drug list,
+-- master cleanup) do not belong to a visit and are kept.
+--
 -- HOW TO RUN (Supabase SQL editor, as postgres):
 --   1. Dry run: keep `dry constant boolean := true`. The block ends with the
 --      error "PURGE_ROLLBACK {...}" that lists row counts. Nothing is saved.
@@ -50,7 +54,8 @@ begin
       'private.order_clinical_edit_revisions','private.order_financial_edits','private.order_partial_work_notes',
       'private.clair_chart_copy_pending','private.clair_chart_export_receipts']) x
   loop
-    execute format('delete from %s where workspace_id = %L', t, w);
+    execute format('delete from %s where workspace_id = %L%s', t, w, case when t = 'public.audit_events'::regclass
+      then ' and not (encounter_id is null and event_type like ''order_catalog.%'')' else '' end);
     get diagnostics n = row_count;
     purged := purged || t;
     if n > 0 then counts := counts || jsonb_build_object(t::text, n); total := total + n; end if;
@@ -94,7 +99,8 @@ begin
 end;
 $purge$;
 
--- After the real run, this should return zeros (patients 25, guardians 25).
+-- After the real run, this should return zeros (patients 25, guardians 25;
+-- audit_events counts only the kept order catalog events).
 select
   (select count(*) from public.encounters where workspace_id = 'workspace-clair-cheongdam') as encounters,
   (select count(*) from public.soap_notes where workspace_id = 'workspace-clair-cheongdam') as charts,

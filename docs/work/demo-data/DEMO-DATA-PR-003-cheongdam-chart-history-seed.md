@@ -72,7 +72,7 @@ Give the Cheongdam synthetic workspace real past visits with signed charts so ad
 
 Not done in this item, candidates for later work:
 
-- Abnormal lab values. Every replayed value sits inside the reference interval, and serum chemistry intervals in the master data are the placeholder `10–20`.
+- Abnormal lab values. Every replayed value sits inside the reference interval, and serum chemistry intervals in the master data are the placeholder `10–20`. Handled on 2026-11-29 by DEMO-DATA-PR-004.
 - Hospitalization and surgery visits.
 - The Cheongdam reset RPC has no marker for replayed history. Do not run it until that is designed.
 - The test-named master drug item `PR-024B 조제 제품` is still active; the catalog update RPC rejects it.
