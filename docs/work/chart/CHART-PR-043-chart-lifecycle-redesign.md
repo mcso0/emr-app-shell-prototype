@@ -1,0 +1,210 @@
+---
+id: CHART-PR-043
+status: in_progress
+area: chart
+priority: P0
+updated: 2026-11-30
+source_docs:
+  - docs/product/domain/reception-chart-billing-lifecycle-draft.md
+  - docs/product/domain/outpatient-workflow-state-model.md
+  - docs/product/domain/encounter-multi-chart-contract.md
+  - docs/product/domain/workspace-auth-permissions.md
+  - docs/engineering/operations/release-environment-policy.md
+  - docs/engineering/operations/production-release-pr-to-main-runbook.md
+---
+
+# Reception, Chart, And Billing Lifecycle Redesign
+
+## Goal
+
+Implement the owner's lifecycle model: a 접수 has no completion, a 차트 alone
+decides what can be written in it, and a 수납 건 never changes a chart or a 접수.
+
+## Background
+
+- Source model: `docs/product/domain/reception-chart-billing-lifecycle-draft.md`
+  (owner draft, 2026-11-30). Section 11 gives the stage order and the data
+  transition.
+- Problems on `main` `df3f4420`: `진료 종료` cannot be passed because no control
+  completes a chart; paying an invoice sets the encounter to `completed` and
+  locks unfinished charts; chart labels show encounter state.
+- Production read check on 2026-11-30: `GET /chart/completion` returned 403
+  `workspace_membership_missing`. Code reading shows that route passes no
+  database permission adapter. Not verified beyond the response.
+
+## Authorization
+
+승욱, 2026-11-30, in chat, before going offline:
+
+- "구현에 들어가도 된다고 판단되면, 구현에 들어가. 조건은 너가 구현 순서 및 전환
+  방법을 작성 완료했다가 기준이야."
+- "필요한 db나 백엔드 관련 승인도 미리 줄게. 진행하는 데 필요한 승인은 다 오케이야."
+- "다하고 머지까지해. 그 다음 배포 된 운영에서 제대로 구현되었는데 검증하고 결과
+  보고해."
+- "만약 승인 때문에 못 넘어가면, 일단 거기서 멈춰."
+- Later: "승인 필요하면 승인. 로그인 필요하면 로그인 권한 줄테니 로그인해."
+
+Applied as bounded conditional approval for this work item only: hosted
+migrations and the data transition it needs, the reopen rule he defined, PR
+merge to `main` after checks pass, and write checks on synthetic data in
+Production. Automatic Preview is held (RELEASE-OPS-PR-005), so each PR merges
+without a Ready Preview under this approval, as the recent PRs did. Not covered:
+paid resources, real customer data, other work. The agent does not type
+passwords; an expired Production session stops that check.
+
+## Stages
+
+Each stage is one PR to `main` and one Production check.
+
+### Stage 1: complete one chart (client only)
+
+Scope:
+
+- `차트 작성 완료` completes the active chart through the existing
+  `PATCH /chart/encounter-charts` route (`clair_sign_encounter_chart`).
+- When the chart has unconfirmed orders (미확정, 미입력), a notice dialog
+  informs the user. It does not block. The orders stay unchanged.
+- The screen-reader chart status reports chart state: `작성 중`, `완료`,
+  `수정 완료`, and `호출 대기` before the call.
+- The `접수 진료 종료` dialog, its handler, and the completion-status read are
+  removed from the client.
+
+Out of scope in stage 1: the completion route and `clair_complete_chart` stay
+until stage 4. The chart queue and Home still read encounter state, so a
+completed chart's visit stays under 진료중 until stage 2. Billing requests stay
+enabled on a completed chart until stage 2.
+
+### Stage 2: chart state is the lock (database, server, client)
+
+Split in two PRs.
+
+Design: a called encounter stays `in_consultation`. No path writes `ordered`,
+`ready_for_billing`, or `completed` any more, and the transition rewrites the
+existing closed rows to `in_consultation` with a log. Existing "encounter is
+open" checks therefore keep working unchanged. The consultation queue entry
+and `encounters.chart_completed_at` become a projection of chart state: all
+charts completed sets the entry to `done`; a reopened or new chart sets it back
+to `in_progress`. The chart queue 완료 group, Home progress, the vital write
+pair, and the reception queue already read that entry.
+
+2A, the lock and the readers:
+
+- Database: projection helper called from chart sign and chart create;
+  payment stops writing the encounter; 접수 취소 and 호출 취소 need no
+  confirmed order and no invoice; Home snapshot presence is bounded to today
+  and carries the in-progress charts' authors; staff 진료중 needs an
+  in-progress entry; `clair_complete_chart` is revoked from app roles; data
+  transition from draft section 11.3.
+- App: Home counts follow the draft section 10 default and the chart's 진료의
+  sees the visit in `내 업무`; cancel and call-cancel show the new refusals;
+  the reception badge shows `완료` for a visit whose charts are all completed
+  (draft section 10 default); mock mode follows the same projection.
+
+2B, reopen and billing:
+
+- Authorized reopen with a reason and a preserved snapshot replaces
+  `완료 차트 수정`. Rule: `chart:update` and one of the encounter's 주치의, the
+  chart's 진료의, permission role `소유자`/`관리자`, legacy `hospital_admin`,
+  job position `hospital_director`. No new permission key.
+- A completed chart refuses order confirm, edit, cancel, and re-request.
+  Fulfillment execution continues.
+- Billing requests exclude orders of a completed chart.
+- Edits after the chart's creation date keep one snapshot per day (SOAP row
+  and diagnoses).
+
+Not changed: finishing 조제 or 처치 work links that order to an invoice without
+a vet request (existing behavior, also on a completed chart).
+
+### Stage 3: additions
+
+- Add a chart to a past encounter.
+- Chart revision viewer (agent default from draft section 10).
+
+### Stage 4: cleanup
+
+- Remove the completion route, `clair_complete_chart`, and unused transitions.
+- Update the approved contracts listed in draft section 12.
+
+## Development Method
+
+- Clean worktree from `origin/main`; one branch per stage; the orchestrator
+  alone commits, pushes, runs the dev server, and runs Playwright.
+- Investigation, implementation, and review run in subagents with one owner
+  per file set.
+
+| Task | Model | Reasoning |
+| --- | --- | --- |
+| Database inventory, chart client inventory, surrounding modules inventory | Opus | high |
+| Tests, CI, docs, seed inventory | Sonnet | medium |
+| Stage 1 client implementation | Opus | high |
+| Stage 2 migrations and SQL contracts | Fable | high |
+| Stage 2 server and client implementation | Opus | high |
+| Independent review before each merge | Opus | high |
+| Orchestration, specification, verification, release | Fable (parent) | session setting |
+
+- Database changes are written against the hosted definitions, rehearsed in
+  the owned local database `chart_lifecycle_rehearsal` (a dump of the local
+  development database), and covered by SQL contracts under `tests/sql/`.
+- Hosted apply happens before the app merge when the app needs it, and each
+  migration stays compatible with the app version that is live at that time.
+- Browser checks run in mock-auth mode locally and with the signed-in session
+  in Production on the synthetic workspace `workspace-clair-cheongdam`.
+
+## Release Order
+
+Per stage: local gates → PR → required Release Check → hosted migration when
+the stage has one → squash merge with head protection → Production Ready
+check → scoped Production check.
+
+## Rollback
+
+- App: revert the stage PR.
+- Database: each migration file ships with the previous function bodies in
+  `supabase/snippets/` as its restore script. The data transition records the
+  charts it changed.
+- Pre-stage-1 Production deployment: `df3f4420`.
+
+## Remote State
+
+- 2026-11-30: hosted read-only counts. Closed encounters with unfinished
+  charts: 0. Cheongdam: 67 `completed` encounters with `signed` charts, 4
+  `in_consultation` encounters with unfinished charts.
+
+## Verification
+
+### Stage 1 (2026-11-30)
+
+- `npx playwright test tests/encounter-multi-chart-server.spec.ts`: 14 passed,
+  including six new tests for the `sign` operation.
+- `tests/chart.spec.ts` and `tests/encounter-multi-chart-browser.spec.ts` on a
+  fresh mock-auth dev server: 91 passed, 44 failed. The same two files on
+  unchanged `main` (`df3f4420`): 89 passed, 46 failed. No test fails that
+  passed on `main`; the 44 failing titles fail on `main` too.
+- Browser check in mock-auth mode: `차트 작성 완료` completed only the active
+  chart, showed the success toast, disabled the button, and sent no request to
+  `/chart/completion`.
+- `npm run security:secrets`, `npm run docs:check`, `npm run ux-copy:check`,
+  `git diff --check`, `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+- The first rewrite of the chart completion test created a chart on the
+  shared mock patient 콩이 and broke 23 later tests through shared mock state.
+  The test was removed; the multi-chart browser spec covers completion and
+  reload on a chart it creates.
+
+## Open Items
+
+- Draft section 10: the revision viewer layout, the Home `원내` count, and the
+  reception badge use agent defaults until 승욱 decides.
+- The reception `수납대기` handoff group has no source for new visits. Its
+  source was the billing queue entry that `진료 종료` created.
+
+## Unrelated Findings (not changed here)
+
+- `clair_update_reception_encounter` does not compare the given actor with
+  the signed-in user. Hosted grants are `postgres` and `authenticated`.
+- `clair_restore_reception_encounter` has no permission check and no actor
+  check; the membership check still applies.
+- `public.staff_current_work_status_snapshot` calls
+  `private.clair_schedule_v2_can_read_profile`, which `authenticated` cannot
+  execute on hosted, so the staff status RPC is unreachable for app users.
+- `GET /chart/completion` passes no database permission adapter, which is the
+  likely cause of the Production 403.

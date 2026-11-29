@@ -25,7 +25,7 @@ async function createNewChart(page: Page) {
   return created;
 }
 
-test("new charts isolate SOAP, preserve saves across switches and refresh, and sign individually", async ({ page }) => {
+test("new charts isolate SOAP, preserve saves across switches and refresh, and complete individually", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1920, height: 1080 });
   const errors: string[] = [];
@@ -78,9 +78,23 @@ test("new charts isolate SOAP, preserve saves across switches and refresh, and s
   await expect(editor).toContainText("Synthetic morning chart note");
   await page.locator(`[data-chart-id="${secondId}"]`).click();
   await expect(editor).toContainText("Synthetic afternoon chart note");
-  await page.getByRole("button", { name: "차트 완료", exact: true }).click();
+  const completeButton = page.getByRole("button", { name: "차트 작성 완료", exact: true });
+  await expect(page.getByTestId("chart-completion-status")).toHaveText("작성 중");
+  const completion = page.waitForResponse((response) => response.request().method() === "PATCH" && response.url().includes("chart/encounter-charts"));
+  await completeButton.click();
+  const completionResponse = await completion;
+  expect(completionResponse.ok()).toBe(true);
+  expect(completionResponse.request().postDataJSON()).toMatchObject({ encounterId: "encounter-coco-260501", chartId: secondId });
+  expect((await completionResponse.json()).chart).toMatchObject({ id: secondId, status: "signed" });
+  await expect(page.getByRole("dialog", { name: /미확정 오더/ })).toHaveCount(0);
+  await expect(page.getByText("차트 작성을 완료했습니다.")).toBeVisible();
+  await expect(page.getByTestId("chart-completion-status")).toHaveText("완료");
+  await expect(completeButton).toBeDisabled();
+  await expect(page.getByRole("button", { name: "진료 보조 액션 열기", exact: true })).toBeEnabled();
+  await expect(page.locator(`[data-chart-id="${secondId}"]`)).toContainText("완료");
   await expect(page.getByRole("button", { name: "완료 차트 수정", exact: true })).toBeVisible();
   await expect(page.locator(`[data-chart-id="${firstId}"]`)).not.toContainText("완료");
+  await expect(page.locator(`[data-chart-id="${firstId}"]`)).toContainText("작성 중");
   await expect(create).toBeEnabled();
   await expect(page.getByRole("button", { name: "Order 추가", exact: true }).first()).toBeDisabled();
   await page.getByRole("button", { name: "완료 차트 수정", exact: true }).click();
@@ -99,11 +113,76 @@ test("new charts isolate SOAP, preserve saves across switches and refresh, and s
   await expect(page.getByRole("button", { name: "완료 차트 수정", exact: true })).toBeVisible();
   await page.reload();
   await expect(editor).toContainText("amended");
+  await expect(page.getByTestId("chart-completion-status")).toHaveText("수정 완료");
+  await expect(completeButton).toBeDisabled();
   await expect(page.locator(`[data-chart-id="${firstId}"]`)).not.toContainText("완료");
   await expect(page.getByRole("button", { name: "Order 추가", exact: true }).first()).toBeDisabled();
   await expect(page.getByText("오더 정보를 불러오는 중", { exact: false })).toHaveCount(0);
   await page.screenshot({ path: "/tmp/chart-pr037-two-charts.png", fullPage: false });
   expect(errors).toEqual([]);
+});
+
+test("chart completion notices unconfirmed orders, keeps writing on cancel, and leaves the orders untouched", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/w/clair-demo/treatment?encounterId=encounter-coco-260501&patientId=patient-coco&modulePanel=open&aside=history");
+  await expect(createButton(page)).toBeEnabled();
+  const createdResponse = await createNewChart(page);
+  expect(createdResponse.ok()).toBe(true);
+  const chartId = (await createdResponse.json()).chart.id as string;
+  await expect(page).toHaveURL(new RegExp(`chartId=${chartId}`));
+  // Scope one synthetic draft order to the new chart without writing it to the shared mock store.
+  await page.route("**/api/workspaces/clair-demo/chart/order-drafts*", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json() as { rows: Array<Record<string, unknown>> };
+    const rows = body.rows.map((row, index) => ({ ...row, originChartId: index === 0 ? chartId : null }));
+    await route.fulfill({ response, contentType: "application/json", body: JSON.stringify({ ...body, rows }) });
+  });
+  const orderWrites: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET" && /chart\/order-|billing\//.test(request.url())) orderWrites.push(`${request.method()} ${request.url()}`);
+  });
+  await page.reload();
+  await expect(page).toHaveURL(new RegExp(`chartId=${chartId}`));
+  const footer = page.getByTestId("chart-order-footer");
+  await expect(footer).toContainText(/(미확정|미입력) 오더 1/);
+  const unconfirmedRow = page.getByRole("checkbox", { name: "Maropitant 16mg T 선택" });
+  await expect(unconfirmedRow).toBeVisible();
+  const completeButton = page.getByRole("button", { name: "차트 작성 완료", exact: true });
+  const chartRow = page.locator(`[data-chart-id="${chartId}"]`);
+  await expect(chartRow).toContainText("작성 중");
+  let signRequests = 0;
+  page.on("request", (request) => {
+    if (request.method() === "PATCH" && request.url().includes("chart/encounter-charts")) signRequests += 1;
+  });
+
+  await completeButton.click();
+  const notice = page.getByRole("dialog", { name: "미확정 오더 1건이 남아 있습니다" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("차트를 완료해도 미확정 오더는 그대로 남습니다.");
+  await notice.getByRole("button", { name: "계속 작성", exact: true }).click();
+  await expect(notice).toHaveCount(0);
+  expect(signRequests).toBe(0);
+  await expect(page.getByTestId("chart-completion-status")).toHaveText("작성 중");
+  await expect(chartRow).toContainText("작성 중");
+  await expect(completeButton).toBeEnabled();
+  await expect(page.getByLabel("SOAP 블록 문서").locator('.bn-block-content[data-content-type="paragraph"]').first()).toBeEditable();
+
+  await completeButton.click();
+  await expect(notice).toBeVisible();
+  const completion = page.waitForResponse((response) => response.request().method() === "PATCH" && response.url().includes("chart/encounter-charts"));
+  await notice.getByRole("button", { name: "차트 작성 완료", exact: true }).click();
+  const completionResponse = await completion;
+  expect(completionResponse.ok()).toBe(true);
+  expect((await completionResponse.json()).chart).toMatchObject({ id: chartId, status: "signed" });
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByTestId("chart-completion-status")).toHaveText("완료");
+  await expect(chartRow).toContainText("완료");
+  await expect(completeButton).toBeDisabled();
+  await expect(unconfirmedRow).toBeVisible();
+  await expect(footer).toContainText(/(미확정|미입력) 오더 1/);
+  expect(orderWrites).toEqual([]);
 });
 
 test("failed SOAP save blocks chart creation, preserves text, and explicit retry recovers", async ({ page }) => {

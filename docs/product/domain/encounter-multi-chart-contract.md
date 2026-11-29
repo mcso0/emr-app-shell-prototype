@@ -39,7 +39,9 @@ Calling or starting a consultation atomically ensures that first record and retu
 
 ## Completion
 
-`차트 완료` signs only the selected note. It does not sign another draft, close a queue, or create billing work. Encounter-level `진료 종료` is separate and rejects unfinished draft/autosaved charts with an actionable message. Users must explicitly complete each unfinished chart before ending the encounter. Adding/reopening charts in `ready_for_billing`, `completed`, or `cancelled` encounters is excluded from this slice.
+`차트 작성 완료` signs only the selected note. It does not sign another draft, close a queue, or create billing work. When that chart still has unconfirmed orders (`미확정`, `미입력`), a notice tells the user; completion proceeds on confirmation and the unconfirmed orders stay unchanged.
+
+Since 2026-11-30 (CHART-PR-043 stage 1) the chart screen no longer offers encounter-level `진료 종료`. The `clair_complete_chart` function and its route remain until the CHART-PR-043 cleanup stage and are not called by the client. Adding/reopening charts in `ready_for_billing`, `completed`, or `cancelled` encounters is excluded from this slice; the lifecycle draft (`reception-chart-billing-lifecycle-draft.md`) changes that in later stages.
 
 ## Persistence and Compatibility
 

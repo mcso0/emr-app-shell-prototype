@@ -34,3 +34,7 @@ Actual schema, ERD, RLS, indexes, migrations, and persistence details belong in 
 - `order-fulfillment-handoff.md`: chart-confirmed order handoff to lab, imaging, dispensing, treatment, and billing work.
 - `plan-order-all-tab-legacy-column-contract.md`: approved and unresolved product semantics for restoring the legacy Plan/Order `전체` tab column order, labels, calculations, lifecycle, assignment, and billing behavior.
 - `role-permission-source-map.md`: normalized permission role, job position, permission truth sources, and change gates.
+
+## Drafts
+
+- `reception-chart-billing-lifecycle-draft.md`: owner draft (2026-11-30) that removes encounter completion and lets chart, order, and invoice end independently. Implementation proceeds stage by stage under `CHART-PR-043`; the approved contracts change as each stage ships.

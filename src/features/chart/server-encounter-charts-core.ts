@@ -147,7 +147,7 @@ export function createMockEncounterChartsGateway(): EncounterChartsGateway {
     }
     const chart = charts.find((row) => row.id === input.chartId);
     if (!chart) return { ok: false, status: 409, denialReason: "chart_unavailable" };
-    if (chart.status === "signed" || chart.status === "amended") return { ok: true, status: 200, chart };
+    if (chart.status === "signed" || chart.status === "amended") return { ok: true, status: 200, chart, idempotentReplay: true };
     if (chart.updatedAt !== input.expectedUpdatedAt) return { ok: false, status: 409, denialReason: "soap_note_conflict" };
     const timestamp = new Date(Math.max(Date.now(), Date.parse(chart.updatedAt) + 1)).toISOString();
     const signed: SoapNote = { ...chart, status: "signed", signedAt: timestamp, updatedAt: timestamp };

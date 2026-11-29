@@ -19,7 +19,6 @@ export async function encounterChartsRequest(workspaceId: string, method: "GET" 
   } catch { return { ok: false, status: 500, error: "network_error" }; }
 }
 export function chartLifecycleError(reason?: string) {
-  if (reason === "unfinished_charts") return "미완료 차트를 각각 완료한 뒤 진료를 종료해 주세요.";
   if (reason === "soap_note_conflict") return "다른 곳에서 차트가 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.";
   if (reason === "stale_status") return "진행 중인 접수에서만 차트를 추가·수정할 수 있습니다.";
   if (reason === "permission_missing") return "차트 권한을 확인해 주세요.";

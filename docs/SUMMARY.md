@@ -38,6 +38,7 @@
 * [Product User Flow](product/user-flows/emr-saas-userflow.md)
 * [Outpatient Workflow State Model](product/domain/outpatient-workflow-state-model.md)
 * [Encounter Multi-Chart Contract](product/domain/encounter-multi-chart-contract.md)
+* [접수·차트·수납의 독립 생애주기 (초안)](product/domain/reception-chart-billing-lifecycle-draft.md)
 * [EMR Domain Entity Map](product/domain/emr-domain-entity-map.md)
 * [Order Fulfillment Handoff](product/domain/order-fulfillment-handoff.md)
 * [Workspace Auth and Permissions](product/domain/workspace-auth-permissions.md)

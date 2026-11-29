@@ -6361,8 +6361,8 @@ test("chart consultation CTA moves from call to start before chart completion", 
   await expect(callDialog).not.toContainText("space-consult-added");
   await page.getByRole("button", { name: "호출하기" }).last().click();
 
-  await expect(page.getByTestId("chart-completion-status")).toContainText(
-    "진료중",
+  await expect(page.getByTestId("chart-completion-status")).toHaveText(
+    "작성 중",
   );
   await expect(page.getByText("호출됨")).toHaveCount(0);
   await expect
@@ -6516,8 +6516,10 @@ test("chart renders legacy called consultation queue rows as in consultation", a
       encounterId,
   );
 
-  await expect(page.getByTestId("chart-completion-status")).toContainText(
-    "진료중",
+  // A called row is past the call step even before its first chart exists.
+  await expect(page.getByTestId("chart-completion-status")).toBeAttached();
+  await expect(page.getByTestId("chart-completion-status")).not.toHaveText(
+    "호출 대기",
   );
   await expect(page.getByText("호출됨")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "진료 시작" })).toHaveCount(0);
@@ -7964,16 +7966,6 @@ test("chart safety context identifies the patient while order review shows only 
   );
   await dismissChartOrderActionMenu(page);
 
-  await page.getByRole("button", { name: "차트 작성 완료", exact: true }).click();
-  const chartCompleteDialog = page.getByRole("dialog", {
-    name: "접수 진료 종료",
-  });
-  await expect(chartCompleteDialog.getByText("접수 진료 종료")).toBeVisible();
-  await expect(chartCompleteDialog.getByText("콩이 / 김하늘")).toBeVisible();
-  await expect(chartCompleteDialog.getByText("E-260501-0003")).toBeVisible();
-  await expect(chartCompleteDialog.getByText(/\d+건 \/ 4건/)).toBeVisible();
-  await chartCompleteDialog.getByRole("button", { name: "계속 작성" }).click();
-
   await page.getByRole("checkbox", { name: "CBC 검사 선택" }).check();
   const selectionActions = page.getByRole("toolbar", { name: "선택 행 작업" });
   await expect(
@@ -9332,8 +9324,10 @@ test("chart queue selection changes the selected encounter", async ({
   await expect(
     page.getByLabel("환자 컨텍스트 정보").getByText("강서윤(주보호자)"),
   ).toBeVisible();
-  await expect(page.getByTestId("chart-completion-status")).toContainText(
-    "진료중",
+  // The stubbed call returns no chart, so the status only proves the call step passed.
+  await expect(page.getByTestId("chart-completion-status")).toBeAttached();
+  await expect(page.getByTestId("chart-completion-status")).not.toHaveText(
+    "호출 대기",
   );
   expect(
     consoleErrors.filter((message) =>
@@ -9512,40 +9506,6 @@ test("chart removes the retired patient information panel and keeps the history 
   await expect(
     page.getByRole("button", { name: /차트 이력 패널/ }),
   ).toBeVisible();
-});
-
-test("chart completion persists through route-backed reload", async ({
-  page,
-}) => {
-  await page.goto(kongScenarioUrl);
-
-  await expect(page.getByTestId("chart-completion-status")).toContainText(
-    /오더 진행중|작성완료/,
-  );
-
-  await page.getByRole("button", { name: "차트 작성 완료" }).click();
-  const chartCompleteDialog = page.getByRole("dialog", {
-    name: "접수 진료 종료",
-  });
-  await expect(chartCompleteDialog.getByText("접수 진료 종료")).toBeVisible();
-  await expect(
-    chartCompleteDialog
-      .getByText("오더 진행중", { exact: true })
-      .or(chartCompleteDialog.getByText(/작성완료 ·/))
-      .first(),
-  ).toBeVisible();
-  await chartCompleteDialog
-    .getByRole("button", { name: "진료 종료" })
-    .click();
-
-  await expect(page.getByTestId("chart-completion-status")).toContainText(
-    "작성완료",
-  );
-
-  await page.reload();
-  await expect(page.getByTestId("chart-completion-status")).toContainText(
-    "작성완료",
-  );
 });
 
 test("chart result readback has no separate veterinarian or billing gate", async ({
@@ -12121,6 +12081,13 @@ test("chart detailed catalog adds two orders while preserving existing rows and 
   const candidates = catalog.filter((row) => row.rowType === "individual" && row.targetSpecies.includes("dog") &&
     !existingIds.has(row.workspaceCatalogItemId ?? row.sourcePresetId)).slice(0, 2);
   expect(candidates).toHaveLength(2);
+  const footerOrderTotal = async () => {
+    const text = (await page.getByTestId("chart-order-footer").textContent()) ?? "";
+    return [/미확정 오더 (\d+)/, /미입력 오더 (\d+)/, /(?<!미)확정 오더 (\d+)/]
+      .reduce((sum, pattern) => sum + Number(text.match(pattern)?.[1] ?? 0), 0);
+  };
+  for (const row of kongDefaultOrderDraftRows) await expect(page.getByTestId(`chart-order-row-${row.orderId}`)).toBeVisible();
+  const initialOrderTotal = await footerOrderTotal();
   await page.getByRole("button", { name: "상세 오더", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "오더 추가", exact: true });
   await dialog.getByRole("button", { name: "전체 오더 검색 열기" }).click();
@@ -12133,10 +12100,7 @@ test("chart detailed catalog adds two orders while preserving existing rows and 
   for (const row of kongDefaultOrderDraftRows) await expect(page.getByTestId(`chart-order-row-${row.orderId}`)).toBeVisible();
   await expect(page.getByTestId("chart-order-row-order-kong-maropitant").getByLabel("Maropitant 16mg T 수량 수정", { exact: true })).toHaveValue("1");
   // Counts must update before the new candidates finish persistence.
-  await page.getByRole("button", { name: "차트 작성 완료", exact: true }).click();
-  const completion = page.getByRole("dialog", { name: "접수 진료 종료", exact: true });
-  await expect(completion.getByText(/\d+건 \/ 6건/)).toBeVisible();
-  await completion.getByRole("button", { name: "계속 작성", exact: true }).click();
+  await expect.poll(footerOrderTotal).toBe(initialOrderTotal + 2);
   for (const candidate of candidates) {
     const quantity = page.getByLabel(`${candidate.displayName} 수량 수정`, { exact: true }).last();
     await expect(quantity).toBeVisible();

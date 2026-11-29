@@ -316,6 +316,7 @@ import type { ChartOrderDraftRow, ChartOrderDraftRouteResponse } from "@/feature
 import { chartOrderExpectedEtagHeader } from "@/features/chart/order-version-contract";
 import {
   chartLifecycleError,
+  encounterChartsRequest,
   useEncounterCharts,
 } from "@/features/chart/encounter-charts-client";
 import { useChartReturnScope } from "@/features/chart/advanced-search/editor-position";
@@ -433,26 +434,6 @@ type ChartSoapNoteRouteResponse =
       status: number;
       soapNote: SoapNote | null;
       auditRecorded?: boolean;
-    }
-  | {
-      ok: false;
-      status: number;
-      denialReason?: string;
-      error?: string;
-    };
-type ChartCompletionSnapshot = {
-  encounterId: string;
-  workspaceId: string;
-  status: Encounter["status"];
-  chartCompletedAt?: string;
-  chartCompletedByUserId?: string;
-  updatedAt: string;
-};
-type ChartCompletionRouteResponse =
-  | {
-      ok: true;
-      status: number;
-      completion: ChartCompletionSnapshot;
     }
   | {
       ok: false;
@@ -863,38 +844,14 @@ const isChartReadyForBilling = (
   Boolean(encounter.chartCompletedAt) ||
   encounter.status === "ready_for_billing";
 
-const getChartCompletionStatusText = (
-  encounter: Pick<Encounter, "chartCompletedAt" | "status">,
-) => {
-  if (isChartReadyForBilling(encounter)) {
-    return `작성완료 · ${getShortClockTime(encounter.chartCompletedAt)}`;
-  }
-
-  if (encounter.status === "completed") return "수납완료";
-  if (encounter.status === "ordered") return "오더 진행중";
-  if (encounter.status === "in_consultation") return "진료중";
-  if (encounter.status === "waiting") return "차트 대기";
-
-  return getStatusLabel("encounter", encounter.status);
-};
-
-function getConsultationWorkflowStatusText(
-  encounter: Pick<Encounter, "chartCompletedAt" | "status">,
-  queueEntry?: Pick<WaitingQueueEntry, "status">,
-) {
-  if (isChartReadyForBilling(encounter)) return "작성완료 / 수납대기";
-  if (encounter.status === "completed") return "수납완료";
-  if (encounter.status === "ordered") return "오더 진행중";
-  if (
-    encounter.status === "in_consultation" ||
-    queueEntry?.status === "in_progress" ||
-    queueEntry?.status === "called"
-  ) {
-    return "진료중";
-  }
-  if (queueEntry?.status === "waiting") return "호출 대기";
-  return getChartCompletionStatusText(encounter);
-}
+const getChartProgressLabel = (chart?: Pick<SoapNote, "status"> | null) =>
+  !chart
+    ? "대기 중"
+    : chart.status === "signed"
+      ? "완료"
+      : chart.status === "amended"
+        ? "수정 완료"
+        : "작성 중";
 
 function canCompleteChartFromWorkflow(
   encounter: Pick<Encounter, "chartCompletedAt" | "status">,
@@ -3167,14 +3124,7 @@ function ChartHistoryItem({
     : row.encounter.checkedInAt ?? row.encounter.createdAt;
   const diagnosisLabel = getChartHistoryDiagnosisLabel(row);
   const visitPurpose = row.encounter.visitPurpose?.trim() || "방문 목적 미입력";
-  const statusLabel =
-    !chart
-      ? "대기 중"
-      : chart.status === "signed"
-      ? "완료"
-      : chart.status === "amended"
-        ? "수정 완료"
-        : "작성 중";
+  const statusLabel = getChartProgressLabel(chart);
   const isDiagnosisHistory = mode === "diagnosis";
   const visitDate = getShortDateTime(getEncounterVisitAt(row.encounter)).slice(
     0,
@@ -3409,36 +3359,6 @@ async function saveChartSoapNote({
 function createChartSoapRequestId() {
   const randomId = globalThis.crypto?.randomUUID?.();
   return `chart-soap-${randomId ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
-}
-
-async function loadChartCompletion({
-  actorHeaders,
-  encounterId,
-  workspaceId,
-}: {
-  actorHeaders?: Record<string, string>;
-  encounterId: string;
-  workspaceId: string;
-}): Promise<ChartCompletionRouteResponse> {
-  try {
-    const response = await fetch(
-      `/api/workspaces/${encodeURIComponent(workspaceId)}/chart/completion?encounterId=${encodeURIComponent(encounterId)}`,
-      {
-        cache: "no-store",
-        headers: actorHeaders,
-      },
-    );
-    const body = (await response.json()) as ChartCompletionRouteResponse;
-
-    if (!response.ok || !body.ok) {
-      if (!body.ok) return { ...body, status: response.status };
-      return { ok: false, status: response.status, error: "db_read_failed" };
-    }
-
-    return body;
-  } catch {
-    return { ok: false, status: 500, error: "db_read_failed" };
-  }
 }
 
 async function loadChartDiagnoses({
@@ -4351,40 +4271,6 @@ async function saveChartOrderExecutionMutationRoute({
       : { ...body, status: response.status };
   } catch {
     return { ok: false, status: 500, error: "network_error" };
-  }
-}
-
-async function completeChartRoute({
-  actorHeaders,
-  encounterId,
-  workspaceId,
-}: {
-  actorHeaders?: Record<string, string>;
-  encounterId: string;
-  workspaceId: string;
-}): Promise<ChartCompletionRouteResponse> {
-  try {
-    const response = await fetch(
-      `/api/workspaces/${encodeURIComponent(workspaceId)}/chart/completion`,
-      {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...(actorHeaders ?? {}),
-        },
-        body: JSON.stringify({ encounterId }),
-      },
-    );
-    const body = (await response.json()) as ChartCompletionRouteResponse;
-
-    if (!response.ok || !body.ok) {
-      if (!body.ok) return { ...body, status: response.status };
-      return { ok: false, status: response.status, error: "db_write_failed" };
-    }
-
-    return body;
-  } catch {
-    return { ok: false, status: 500, error: "db_write_failed" };
   }
 }
 
@@ -12098,6 +11984,7 @@ const OrderArea = memo(function OrderArea({
   onNavigateToBilling,
   onNavigateToInstruction,
   onOrderCountChange,
+  onUnconfirmedOrderCountChange,
   orderGroups,
   writeDisabled: inheritedWriteDisabled,
 }: {
@@ -12113,6 +12000,7 @@ const OrderArea = memo(function OrderArea({
   onNavigateToBilling?: (invoiceId?: string, orderIds?: string[]) => void;
   onNavigateToInstruction?: (workItemId: string, date: string) => void;
   onOrderCountChange?: (count: number) => void;
+  onUnconfirmedOrderCountChange?: (count: number) => void;
   orderGroups: ChartOrderGroup[];
   writeDisabled: boolean;
 }) {
@@ -12676,6 +12564,14 @@ const OrderArea = memo(function OrderArea({
     },
     { confirmed: 0, invalid: 0, ready: 0 },
   );
+  // Unknown counts (orders still loading or failed to load) report 0.
+  const unconfirmedOrderCount =
+    !initialOrderReadCompleted || orderDraftReadError || orderDraftSaveState === "loading"
+      ? 0
+      : orderConfirmationCounts.ready + orderConfirmationCounts.invalid;
+  useEffect(() => {
+    onUnconfirmedOrderCountChange?.(unconfirmedOrderCount);
+  }, [onUnconfirmedOrderCountChange, unconfirmedOrderCount]);
   const hasDraftChanges = changedDraftOrderCount > 0;
   const canUpdateOrders =
     hasDraftChanges &&
@@ -16203,11 +16099,6 @@ export function ChartContent({
     soapNote?: SoapNote | null;
     status: "idle" | "loading" | "error";
   }>({ status: "idle" });
-  const [chartCompletionState, setChartCompletionState] = useState<{
-    completion?: ChartCompletionSnapshot | null;
-    encounterId?: string;
-    status: "idle" | "loading" | "saving" | "saved" | "error";
-  }>({ status: "idle" });
   const shouldPrepareInitialChart = !orderChartId && !isHistoricalView &&
     (bundle?.encounter.status === "in_consultation" || bundle?.encounter.status === "ordered");
   const encounterCharts = useEncounterCharts({ workspaceId: activeWorkspaceId, encounterId: activeEncounterId,
@@ -16236,23 +16127,7 @@ export function ChartContent({
     && persistedSoapState.chartId === activeChartId && persistedSoapState.soapNote
       ? persistedSoapState.soapNote : selectedChart;
   const chartSigned = effectiveLatestSoap?.status === "signed" || effectiveLatestSoap?.status === "amended";
-  const effectiveEncounter =
-    bundle &&
-    chartCompletionState.encounterId === activeEncounterId &&
-    chartCompletionState.completion
-      ? {
-          ...bundle.encounter,
-          status: chartCompletionState.completion.status,
-          chartCompletedAt: chartCompletionState.completion.chartCompletedAt,
-          chartCompletedByUserId:
-            chartCompletionState.completion.chartCompletedByUserId,
-          updatedAt: chartCompletionState.completion.updatedAt,
-        }
-      : bundle?.encounter;
-  const effectiveBundle =
-    bundle && effectiveEncounter
-      ? { ...bundle, encounter: effectiveEncounter }
-      : bundle;
+  const activeChartInProgress = effectiveLatestSoap?.status === "draft" || effectiveLatestSoap?.status === "autosaved";
   const [chartTopPercent, setChartTopPercent] = useState(
     CHART_TOP_DEFAULT_PERCENT,
   );
@@ -16278,7 +16153,14 @@ export function ChartContent({
   const chartSplitMin = CHART_TOP_MIN_PX / chartAvailableHeight * 100;
   const chartSplitMax = (chartAvailableHeight - CHART_ORDER_MIN_PX) / chartAvailableHeight * 100;
   const [isChartResizing, setIsChartResizing] = useState(false);
-  const [chartCompleteDialogOpen, setChartCompleteDialogOpen] = useState(false);
+  const [chartSigning, setChartSigning] = useState(false);
+  const [unconfirmedOrderNotice, setUnconfirmedOrderNotice] = useState<{
+    chartId: string;
+    count: number;
+    open: boolean;
+  } | null>(null);
+  const closeUnconfirmedOrderNotice = () =>
+    setUnconfirmedOrderNotice((current) => current && { ...current, open: false });
   const [callDialogOpen, setCallDialogOpen] = useState(false);
   const [selectedCallRoomId, setSelectedCallRoomId] = useState("");
   const [saveCallRoomPreference, setSaveCallRoomPreference] = useState(false);
@@ -16365,6 +16247,14 @@ export function ChartContent({
     },
     [activeChartId],
   );
+  // Read after flushEditors() resolves, so a ref avoids a stale render closure.
+  const currentChartUnconfirmedOrderCountRef = useRef<{ chartId?: string; count: number }>({ count: 0 });
+  const handleCurrentChartUnconfirmedOrderCountChange = useCallback(
+    (count: number) => {
+      currentChartUnconfirmedOrderCountRef.current = { chartId: activeChartId, count };
+    },
+    [activeChartId],
+  );
   const effectiveQueueEntry = isHistoricalView
     ? historicalHistoryRecord?.queueEntry
     : selectedLiveQueueRecord?.queueEntry;
@@ -16391,14 +16281,7 @@ export function ChartContent({
       diagnosisPersistenceState.encounterId !== activeEncounterId ||
       (Boolean(activeChartId) && diagnosisContext.chartId !== activeChartId) ||
       diagnosisPersistenceState.status === "loading");
-  const chartCompletionLoading =
-    Boolean(activeEncounterId && activeWorkspaceId) &&
-    !allowMockFallback &&
-    (!authHydrated ||
-      chartCompletionState.encounterId !== activeEncounterId ||
-      chartCompletionState.status === "loading");
-  const detailLoading =
-    soapLoading || diagnosisLoading || chartCompletionLoading;
+  const detailLoading = soapLoading || diagnosisLoading;
   usePageReadiness(
     (!bundle && (liveQueueStatus === "idle" || liveQueueStatus === "loading")) || detailLoading
       || (Boolean(bundle) && encounterCharts.status === "loading")
@@ -16409,7 +16292,7 @@ export function ChartContent({
   const chartWriteDisabled = detailHydrationPending || isHistoricalReadOnlyView || encounterCharts.status !== "ready"
     || encounterCharts.initialChartPreparationStatus === "saving"
     || (Boolean(activeChartId) && (persistedSoapState.status === "error" || persistedSoapState.status === "loading"))
-    || (effectiveEncounter?.status !== "in_consultation" && effectiveEncounter?.status !== "ordered");
+    || (bundle?.encounter.status !== "in_consultation" && bundle?.encounter.status !== "ordered");
   const orderLoading = detailHydrationPending;
   const setClampedChartTopPercent = (nextPercent: number) => {
     const min = chartSplitMin;
@@ -16487,60 +16370,57 @@ export function ChartContent({
       setClampedChartTopPercent(100);
     }
   };
-  const handleChartCompletionConfirm = async () => {
-    if (chartCompletionState.status === "saving") return;
-    if (detailHydrationPending) return;
-    if (isHistoricalReadOnlyView) {
-      toast.error("과거 차트는 읽기 전용으로 열려 있습니다.");
+  const signActiveChart = async (chartId: string) => {
+    closeUnconfirmedOrderNotice();
+    if (!activeEncounterId || !activeWorkspaceId) return;
+    const chartsScope = encounterCharts.scope;
+    const latest = useChartStore.getState().encounterCharts.find((chart) => chart.id === chartId);
+    if (!latest) return;
+    setChartSigning(true);
+    try {
+      const result = await encounterChartsRequest(activeWorkspaceId, "PATCH", {
+        encounterId: activeEncounterId, chartId, expectedUpdatedAt: latest.updatedAt,
+      }, actorHeaders);
+      if (!result.ok || !result.chart) {
+        const reason = !result.ok ? result.denialReason : undefined;
+        if (reason === "soap_note_conflict") void encounterCharts.reload();
+        toast.error(chartLifecycleError(reason));
+        return;
+      }
+      const signedChart = result.chart;
+      useChartStore.getState().updateEncounterChart(chartsScope, signedChart);
+      setPersistedSoapState((current) => current.chartId === signedChart.id ? {
+        ...current, soapNote: signedChart,
+      } : current);
+      requestChartHistoryRefresh();
+      toast.success("차트 작성을 완료했습니다.");
+    } finally {
+      setChartSigning(false);
+    }
+  };
+  const handleChartCompleteClick = async () => {
+    if (chartSigning || chartWriteDisabled || !activeChartId || !activeChartInProgress
+      || !activeEncounterId || !activeWorkspaceId) return;
+    const chartId = activeChartId;
+    setChartSigning(true);
+    let flushed = false;
+    try {
+      flushed = await useChartStore.getState().flushEditors();
+    } finally {
+      setChartSigning(false);
+    }
+    if (!flushed) {
+      toast.error("저장 오류를 해결한 뒤 차트를 완료해 주세요.");
       return;
     }
-    if (!activeEncounterId || !activeWorkspaceId) {
-      toast.error("진료 차트를 먼저 선택해 주세요.");
+    if (useChartStore.getState().selectedChartId !== chartId) return;
+    const counts = currentChartUnconfirmedOrderCountRef.current;
+    const unconfirmedOrderCount = counts.chartId === chartId ? counts.count : 0;
+    if (unconfirmedOrderCount > 0) {
+      setUnconfirmedOrderNotice({ chartId, count: unconfirmedOrderCount, open: true });
       return;
     }
-
-    if (!await useChartStore.getState().flushEditors()) {
-      toast.error("현재 차트를 저장한 뒤 진료를 종료해 주세요."); return;
-    }
-    if (useChartStore.getState().encounterCharts.some((chart) => chart.status === "draft" || chart.status === "autosaved")) {
-      toast.error(chartLifecycleError("unfinished_charts")); return;
-    }
-    setChartCompletionState((current) => ({
-      completion:
-        current.encounterId === activeEncounterId ? current.completion : null,
-      encounterId: activeEncounterId,
-      status: "saving",
-    }));
-
-    const result = await completeChartRoute({
-      actorHeaders,
-      encounterId: activeEncounterId,
-      workspaceId: activeWorkspaceId,
-    });
-
-    if (!result.ok) {
-      setChartCompletionState((current) => ({
-        completion:
-          current.encounterId === activeEncounterId ? current.completion : null,
-        encounterId: activeEncounterId,
-        status: "error",
-      }));
-      toast.error(
-        result.denialReason === "permission_missing"
-          ? "진료 완료 권한이 없어 저장하지 못했습니다."
-          : chartLifecycleError(result.denialReason),
-      );
-      return;
-    }
-
-    setChartCompletionState({
-      completion: result.completion,
-      encounterId: activeEncounterId,
-      status: "saved",
-    });
-    setChartCompleteDialogOpen(false);
-    requestChartHistoryRefresh();
-    toast.success("진료 완료 상태를 저장했습니다.");
+    await signActiveChart(chartId);
   };
   const handleConsultationFlowMutation = async (
     action: "call" | "start" | "return_to_waiting",
@@ -16593,18 +16473,6 @@ export function ChartContent({
         queueEntry: result.flow.queueEntry,
       });
     }
-    setChartCompletionState({
-      completion: {
-        encounterId: result.flow.encounter.id,
-        workspaceId: result.flow.encounter.workspaceId,
-        status: result.flow.encounter.status,
-        chartCompletedAt: result.flow.encounter.chartCompletedAt,
-        chartCompletedByUserId: result.flow.encounter.chartCompletedByUserId,
-        updatedAt: result.flow.encounter.updatedAt,
-      },
-      encounterId: result.flow.encounter.id,
-      status: "saved",
-    });
     if (result.flow.chart) encounterCharts.acceptPreparedChart(result.flow.chart);
     saveChartLiveEncounterHandoff({
       encounter: result.flow.encounter,
@@ -17208,41 +17076,6 @@ export function ChartContent({
   }, [activeChartId, activeEncounterId, activeWorkspaceId, actorHeaders, authHydrated, copyReadback]);
 
   useEffect(() => {
-    if (!authHydrated || !activeEncounterId || !activeWorkspaceId) return;
-
-    let cancelled = false;
-
-    async function loadPersistedCompletion() {
-      setChartCompletionState((current) => ({
-        completion:
-          current.encounterId === activeEncounterId ? current.completion : null,
-        encounterId: activeEncounterId!,
-        status: "loading",
-      }));
-
-      const result = await loadChartCompletion({
-        actorHeaders,
-        encounterId: activeEncounterId!,
-        workspaceId: activeWorkspaceId!,
-      });
-
-      if (cancelled) return;
-
-      setChartCompletionState({
-        completion: result.ok ? result.completion : null,
-        encounterId: activeEncounterId,
-        status: result.ok ? "idle" : "error",
-      });
-    }
-
-    void loadPersistedCompletion();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeEncounterId, activeWorkspaceId, actorHeaders, authHydrated]);
-
-  useEffect(() => {
     if (!isChartResizing) return;
 
     const stopResize = () => {
@@ -17302,7 +17135,7 @@ export function ChartContent({
     onNavigateWorkspaceSurface?.(href, "dispensing");
   }, [onNavigateWorkspaceSurface, searchParams, workspaceId]);
 
-  if (!bundle || !effectiveBundle) {
+  if (!bundle) {
     const refreshAction = moduleRefreshActions.treatment;
     const queueEmpty =
       liveQueueStatus === "ready" && liveQueueRecords.length === 0;
@@ -17339,14 +17172,14 @@ export function ChartContent({
     );
   }
 
-  const currentBundle = effectiveBundle;
+  const currentBundle = bundle;
   const selectedCallRoom = consultationCallRooms.find(
     (room) => room.id === selectedCallRoomId,
   );
-  const chartCompletionStatusText = getConsultationWorkflowStatusText(
-    currentBundle.encounter,
-    effectiveQueueEntry,
-  );
+  const chartCompletionStatusText =
+    !effectiveLatestSoap && effectiveQueueEntry?.status === "waiting"
+      ? "호출 대기"
+      : getChartProgressLabel(effectiveLatestSoap);
   const canCompleteCurrentChart = canCompleteChartFromWorkflow(
     currentBundle.encounter,
     effectiveQueueEntry,
@@ -17372,7 +17205,7 @@ export function ChartContent({
     detailHydrationPending || isHistoricalReadOnlyView ||
     encounterCharts.initialChartPreparationStatus === "saving" ||
     consultationFlowState.status === "saving" ||
-    chartCompletionState.status === "saving" ||
+    chartSigning ||
     encounterCancelState.status === "saving";
   const chartStartLocked =
     currentBundle.encounter.status === "waiting" &&
@@ -17570,8 +17403,8 @@ export function ChartContent({
                     aria-label="차트 작성 완료"
                     size="sm"
                     className="rounded-l-lg"
-                    disabled={primaryActionBusy}
-                    onClick={() => setChartCompleteDialogOpen(true)}
+                    disabled={primaryActionBusy || !activeChartInProgress}
+                    onClick={() => void handleChartCompleteClick()}
                   >
                     <CdsActionsCheckCircleIcon
                       data-icon="inline-start"
@@ -17854,7 +17687,7 @@ export function ChartContent({
           {encounterCharts.charts.some((chart) => chart.status === "draft" || chart.status === "autosaved") ? (
             <EmrInlineAlert severity="warning" title="미완료 차트가 있습니다">
               {encounterCharts.charts.filter((chart) => chart.status === "draft" || chart.status === "autosaved").map((chart) => (
-                <Button key={chart.id} size="xs" variant="outline" onClick={() => { setChartCompleteDialogOpen(false); void useChartStore.getState().selectChart(chart.id); }}>
+                <Button key={chart.id} size="xs" variant="outline" onClick={() => { setReturnToWaitingDialogOpen(false); void useChartStore.getState().selectChart(chart.id); }}>
                   {getShortDateTime(chart.clinicalAt ?? chart.createdAt)} 차트 열기
                 </Button>
               ))}
@@ -17973,84 +17806,22 @@ export function ChartContent({
         </EmrDialogShell>
       </Dialog>
       <Dialog
-        open={chartCompleteDialogOpen}
-        onOpenChange={setChartCompleteDialogOpen}
+        open={unconfirmedOrderNotice?.open ?? false}
+        onOpenChange={(open) => {
+          if (!open) closeUnconfirmedOrderNotice();
+        }}
       >
-        <EmrDialogShell
-          variant="confirm"
-          title="접수 진료 종료"
-          description="이 접수의 모든 차트를 확인하고 진료를 종료합니다. 미완료 차트는 각각 완료해 주세요."
-          footerMeta="진료 종료 후에는 새 차트를 추가할 수 없습니다. 수납은 기존 접수에 합산됩니다."
-          primaryAction={
-            <Button
-              size="sm"
-              disabled={
-                chartCompletionState.status === "saving" ||
-                detailHydrationPending
-              }
-              onClick={() => void handleChartCompletionConfirm()}
-            >
-              {chartCompletionState.status === "saving"
-                ? "저장 중"
-                : "진료 종료"}
-            </Button>
-          }
-          secondaryAction={
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={chartCompletionState.status === "saving"}
-              onClick={() => setChartCompleteDialogOpen(false)}
-            >
-              계속 작성
-            </Button>
-          }
-        >
-          <div className="grid gap-1 rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-muted)] p-3 emr-text-dense text-foreground">
-            <ChartPreflightLine
-              label="환자 / 보호자"
-              value={`${currentBundle.patient.name} / ${currentBundle.primaryGuardian?.name ?? "보호자 미지정"}`}
-            />
-            <ChartPreflightLine
-              label="차트번호"
-              value={currentBundle.encounter.encounterNo}
-            />
-            <ChartPreflightLine
-              label="진단명 / 오더"
-              value={`${chartDiagnosisRows.length}건 / ${currentChartOrderCount}건`}
-            />
-            <ChartPreflightLine
-              label="차트 상태"
-              value={chartCompletionStatusText}
-              emphasis
-            />
-            <ChartPreflightLine
-              label="SOAP 상태"
-              value={getSoapStatusText(effectiveLatestSoap)}
-            />
-          </div>
-          {chartCompletionState.status === "error" ? (
-            <EmrInlineAlert
-              severity="error"
-              title="진료 완료가 저장되지 않았습니다"
-              className="mt-3 emr-text-metadata"
-              action={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void handleChartCompletionConfirm()}
-                >
-                  진료 완료 다시 시도
-                </Button>
-              }
-              testId="chart-completion-error-alert"
-            >
-              현재 차트 내용은 화면에 남아 있지만 작성완료 상태는 확정되지
-              않았습니다. 권한 또는 서버 저장 상태를 확인한 뒤 다시 시도해
-              주세요.
-            </EmrInlineAlert>
-          ) : null}
-        </EmrDialogShell>
+        <EmrConfirmDialogContent
+          title={`미확정 오더 ${unconfirmedOrderNotice?.count ?? 0}건이 남아 있습니다`}
+          description="차트를 완료해도 미확정 오더는 그대로 남습니다."
+          cancelLabel="계속 작성"
+          confirmLabel="차트 작성 완료"
+          confirmDisabled={chartSigning}
+          onCancel={closeUnconfirmedOrderNotice}
+          onConfirm={() => {
+            if (unconfirmedOrderNotice?.open) void signActiveChart(unconfirmedOrderNotice.chartId);
+          }}
+        />
       </Dialog>
       {chartStartLocked ? (
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--clair-color-atomic-common-100)] py-3">
@@ -18257,6 +18028,7 @@ export function ChartContent({
               onNavigateToBilling={navigateToBilling}
               onNavigateToInstruction={onNavigateWorkspaceSurface ? navigateToInstruction : undefined}
               onOrderCountChange={handleCurrentChartOrderCountChange}
+              onUnconfirmedOrderCountChange={handleCurrentChartUnconfirmedOrderCountChange}
               orderGroups={orderGroups}
               draftWriteDisabled={chartWriteDisabled || chartSigned}
               writeDisabled={detailHydrationPending || isHistoricalReadOnlyView}
