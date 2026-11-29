@@ -143,3 +143,18 @@ test("expansion migration drops the fixed pilot shape and adopts on publish", ()
   expect(expansionMigration.match(/from public, anon, authenticated, service_role/g)).toHaveLength(3);
   expect(expansionMigration).not.toContain("clair-foreign-demo");
 });
+
+test("classification search facets follow the master sort order", () => {
+  const searchOrderMigration = readFileSync(
+    "supabase/migrations/20261129080940_diagnosis_catalog_search_master_order.sql",
+    "utf8",
+  );
+  expect(searchOrderMigration).toContain("FUNCTION public.clair_search_diagnosis_catalog");
+  expect(searchOrderMigration.match(/select category\.sort_order from master\.diagnosis_categories category/g)).toHaveLength(3);
+  expect(searchOrderMigration).toContain("where category.master_record_id = systems.system_master_record_id");
+  expect(searchOrderMigration).toContain("where category.master_record_id = groups.system_master_record_id");
+  expect(searchOrderMigration).toContain("where category.master_record_id = groups.disease_group_master_record_id");
+  expect(searchOrderMigration).toContain("private.clair_is_active_workspace_member(p_workspace_id)");
+  expect(searchOrderMigration).toContain("private.clair_current_user_has_workspace_permission(p_workspace_id, 'chart:view')");
+  expect(searchOrderMigration).not.toMatch(/\bgrant\b/i);
+});
