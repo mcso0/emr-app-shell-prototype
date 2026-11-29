@@ -206,6 +206,8 @@ import {
   getChartOrderGroups,
   getChartQueueItems,
   getChartQueueStatuses,
+  getChartQueueStatusId,
+  isChartQueueEncounterCompleted,
   getChartStaffName,
   type ChartEncounterBundle,
   type ChartHistoryRow,
@@ -1208,7 +1210,8 @@ function chooseRecoverableLiveEncounterId({
     return currentEncounterId;
   }
 
-  return records[0]?.encounter.id ?? "";
+  // Completed encounters stay listed but are never opened automatically.
+  return records.find((record) => !isChartQueueEncounterCompleted(record.encounter))?.encounter.id ?? "";
 }
 
 function useChartLiveQueueCoordinator(workspaceId: string) {
@@ -1714,10 +1717,7 @@ function mapLiveChartQueueRecordToItem(
     requesterName: record.veterinarianName ?? "담당 미정",
     assigneeName: record.veterinarianName,
     startedAt: getShortClockTime(record.encounter.startedAt),
-    statusId:
-      record.queueEntry.status === "called"
-        ? "in_progress"
-        : record.queueEntry.status,
+    statusId: getChartQueueStatusId(record.encounter, record.queueEntry),
     time: getShortClockTime(record.queueEntry.enteredAt),
   };
 }

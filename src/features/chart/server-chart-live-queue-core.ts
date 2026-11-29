@@ -5,7 +5,7 @@ import {
   type WorkspacePermissionDenialReason,
 } from "@/features/auth/permission-resolver";
 import type { ChartLiveQueueRecord } from "@/features/chart/chart-live-queue";
-import { getChartQueueRows, getChartStaffName } from "@/features/chart/data";
+import { getChartQueueRows, getChartStaffName, isChartQueueEntryVisible } from "@/features/chart/data";
 import {
   createSupabaseReceptionQueueReadGateway,
   type SupabaseReceptionQueueReadRpcClient,
@@ -41,8 +41,6 @@ export type ChartLiveQueueReadResult =
       status: 500;
       error: "db_read_failed" | "supabase_client_missing";
     };
-
-const activeEncounterStatuses = new Set(["waiting", "in_consultation", "ordered"]);
 
 export async function readChartLiveQueue({
   actorUserId,
@@ -134,9 +132,7 @@ export function createSupabaseChartLiveQueueGateway(
         .filter(
           (record): record is ReceptionEncounterQueueReadRecord =>
             record.kind === "encounter_queue" &&
-            record.queueEntry.queueType === "consultation" &&
-            record.queueEntry.status !== "done" &&
-            activeEncounterStatuses.has(record.encounter.status),
+            isChartQueueEntryVisible(record.encounter, record.queueEntry),
         )
         .sort((a, b) => (a.queueEntry.sortOrder ?? 0) - (b.queueEntry.sortOrder ?? 0));
       const embeddedPatients = consultationRecords.flatMap((record) =>
