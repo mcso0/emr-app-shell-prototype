@@ -132,6 +132,13 @@
     linear-gradient(var(--emr-state-selected), var(--emr-state-selected)),
     var(--card);
 }
+@media (hover: hover) and (pointer: fine) {
+  .resultCard[data-checked="false"]:hover {
+    background:
+      linear-gradient(var(--emr-state-hover), var(--emr-state-hover)),
+      var(--card);
+  }
+}
 .resultContent {
   position: relative;
   display: grid;
