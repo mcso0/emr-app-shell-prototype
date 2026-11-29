@@ -59,9 +59,39 @@ const chartQueueStatuses: OrderQueueStatusDefinition[] = [
     colorToken: "--emr-status-neutral-text",
     sortOrder: 30,
   },
+  {
+    id: "completed",
+    label: "완료",
+    colorToken: "--emr-status-success-text",
+    sortOrder: 40,
+  },
 ];
 
-const activeEncounterStatuses = ["waiting", "in_consultation", "ordered"] as const;
+const activeEncounterStatuses: readonly Encounter["status"][] = ["waiting", "in_consultation", "ordered"];
+const completedEncounterStatuses: readonly Encounter["status"][] = ["ready_for_billing", "completed"];
+
+type ChartQueueEncounter = Pick<Encounter, "chartCompletedAt" | "status">;
+
+export const isChartQueueEncounterCompleted = (encounter: ChartQueueEncounter) =>
+  encounter.status !== "cancelled" &&
+  (Boolean(encounter.chartCompletedAt) || completedEncounterStatuses.includes(encounter.status));
+
+/** The day's consultation queue keeps finished encounters so they stay visible as 완료. */
+export const isChartQueueEntryVisible = (
+  encounter: ChartQueueEncounter,
+  queueEntry: Pick<WaitingQueueEntry, "queueType" | "status">,
+) =>
+  queueEntry.queueType === "consultation" &&
+  (isChartQueueEncounterCompleted(encounter) ||
+    (queueEntry.status !== "done" && activeEncounterStatuses.includes(encounter.status)));
+
+export const getChartQueueStatusId = (
+  encounter: ChartQueueEncounter,
+  queueEntry: Pick<WaitingQueueEntry, "status">,
+) => {
+  if (isChartQueueEncounterCompleted(encounter)) return "completed";
+  return queueEntry.status === "called" ? "in_progress" : queueEntry.status;
+};
 const chartQueueReferenceAt = "2026-05-01T10:32:00+09:00";
 
 export const getChartStaffName = (userId?: EmrId) =>
@@ -81,11 +111,7 @@ const getWaitMinutes = (enteredAt?: string) => {
 };
 
 export const getChartQueueRows = (): ChartQueueRow[] => {
-  const consultationQueue = mockWaitingQueueEntries.filter(
-    (entry) => entry.queueType === "consultation" && entry.status !== "done"
-  );
-
-  return consultationQueue
+  return mockWaitingQueueEntries
     .reduce<ChartQueueRow[]>((rows, queueEntry) => {
       const encounter = mockEncounters.find((item) => item.id === queueEntry.encounterId);
       const patient = encounter
@@ -94,9 +120,7 @@ export const getChartQueueRows = (): ChartQueueRow[] => {
       const bundle = encounter ? getMockPatientBundle(encounter.patientId) : null;
 
       if (!encounter || !patient) return rows;
-      if (!activeEncounterStatuses.some((status) => status === encounter.status)) {
-        return rows;
-      }
+      if (!isChartQueueEntryVisible(encounter, queueEntry)) return rows;
 
       rows.push({
         encounter,
@@ -170,8 +194,8 @@ export const getChartQueueItems = (): OrderQueueItem[] =>
     assigneeName: veterinarianName,
     startedAt: encounter.startedAt ? getShortTime(encounter.startedAt) : undefined,
     time: getShortTime(queueEntry.enteredAt),
-    statusId: queueEntry.status === "called" ? "in_progress" : queueEntry.status,
-    waitMinutes: queueEntry.status === "waiting" ? getWaitMinutes(queueEntry.enteredAt) : undefined,
+    statusId: getChartQueueStatusId(encounter, queueEntry),
+    waitMinutes: getChartQueueStatusId(encounter, queueEntry) === "waiting" ? getWaitMinutes(queueEntry.enteredAt) : undefined,
   }));
 
 export const getChartHistoryRows = (patientId: EmrId): ChartHistoryRow[] => {
