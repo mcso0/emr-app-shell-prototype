@@ -173,17 +173,11 @@ export function WorkspaceSwitcher({
       <EmrPopoverShell
         align="start"
         aria-label="워크스페이스 전환"
-        bodyClassName="gap-1 px-2 pb-2"
+        bodyClassName="gap-1 px-1 pb-1.5"
         bodyScroll
         className="max-w-[calc(100vw-20px)]"
         data-testid="workspace-switcher-popover"
-        description="내가 참여 중인 활성 워크스페이스"
-        footer={
-          <div className="flex w-full items-center justify-between gap-3 text-[11px] leading-4 text-[var(--emr-text-tertiary)]">
-            <span>활성 멤버십</span>
-            <span>{workspaces.length}개</span>
-          </div>
-        }
+        headerClassName="pb-2"
         sideOffset={6}
         title="워크스페이스 전환"
         width="lg"
@@ -210,7 +204,7 @@ export function WorkspaceSwitcher({
                 </Button>
               </div>
             ) : null}
-            <Command className="bg-transparent" loop>
+            <Command className="gap-1 bg-transparent p-0" loop>
               {showSearch ? (
                 <CommandInput
                   aria-label="워크스페이스 검색"
@@ -220,7 +214,7 @@ export function WorkspaceSwitcher({
               ) : null}
               <CommandList className="max-h-64">
                 <CommandEmpty>일치하는 워크스페이스가 없습니다.</CommandEmpty>
-                <CommandGroup heading="워크스페이스">
+                <CommandGroup className="p-0">
                   {workspaces.map((workspace) => {
                     const current = workspace.id === workspaceId;
                     const roleLabel = getWorkspaceListOptionRoleLabel(workspace);
@@ -230,7 +224,7 @@ export function WorkspaceSwitcher({
                         key={workspace.id}
                         value={`${workspace.displayName} ${workspace.id} ${roleLabel}`}
                         aria-current={current ? "true" : undefined}
-                        className="min-h-12 cursor-pointer gap-2.5 px-2.5 py-2"
+                        className="min-h-12 cursor-pointer gap-2.5 px-2 py-2"
                         data-testid={`workspace-switcher-option-${workspace.id}`}
                         onSelect={() => handleSelect(workspace)}
                       >
@@ -245,7 +239,7 @@ export function WorkspaceSwitcher({
                             {workspace.displayName}
                           </span>
                           <span className="block truncate text-[11px] leading-4 text-[var(--emr-text-tertiary)]">
-                            {current ? `현재 · ${roleLabel}` : roleLabel}
+                            {roleLabel}
                           </span>
                         </span>
                         {current ? (
@@ -274,9 +268,9 @@ export function WorkspaceSwitcher({
 
 function WorkspaceListLoading() {
   return (
-    <div role="status" aria-label="워크스페이스 목록 불러오는 중" className="grid gap-2 p-1">
+    <div role="status" aria-label="워크스페이스 목록 불러오는 중" className="grid">
       {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="flex h-12 items-center gap-2.5 px-1.5">
+        <div key={index} className="flex h-[52px] items-center gap-2.5 px-2">
           <Skeleton className="size-7 shrink-0 rounded-md" />
           <div className="grid flex-1 gap-1.5">
             <Skeleton className="h-3.5 w-3/5" />
