@@ -12,7 +12,7 @@ source_docs:
 dependencies:
   - "CHART-PR-012"
   - "CHART-PR-013"
-updated: "2026-07-21"
+updated: "2026-11-29"
 ---
 
 # Current And Immediate-Prior Visit Vital Comparison
@@ -77,3 +77,24 @@ Figma CDS V2 node `27751:83046` is the approved visual contract for compact curr
 - Focused ESLint for the formatter, chart panel, and focused tests: passed with no output.
 - `npx tsc --noEmit`: passed with no output.
 - `npm run docs:check`: passed.
+
+## 2026-11-29 Delta Badge Follow-Up
+
+승욱 approved this change in the session on 2026-11-29. It supersedes the parentheses rendering in the 2026-07-21 compact delta contract. Reference mockup: `docs/design/flows/preconsultation-vital-delta-review.html`.
+
+- Problem: in the wide table, `flex-wrap` with `space-between` placed the weight delta at the right edge of the same line and pushed narrower columns' deltas to a second line. One row had two delta positions.
+- Each delta part renders as a shared `Badge` (`size="sm"`, `variant="secondary"`) with one CDS direction icon and the display-precision magnitude. Parentheses are removed. Increase uses `--emr-status-danger-bg` / `--emr-status-danger-text`; decrease uses `--emr-status-info-bg` / `--emr-status-info-text`. Badges have no border so they stay distinct from bordered judgment badges.
+- Blood pressure renders one badge per component in systolic/diastolic order with a 2px gap. An unchanged component keeps the neutral secondary badge with `0`.
+- The badge follows the value on the same line with a 4px gap. Wrapping is only a fallback for unusually long values.
+- Column weights: date 13, weight 17, temperature 14, heart rate 16, respiratory rate 16, blood pressure 24 (was 15/20/13/13/13/26). The stacked layout now starts below a 940px table container (was 860px), because every column fits value plus badge on one line only from about 940px.
+- Direction color still communicates increase/decrease only. Clinical threshold interpretation remains out of scope; the mockup's judgment-badge stage needs species reference ranges and clinical review first.
+- Accessible copy is unchanged (`체중 변화: 0.06 증가`); badges stay `aria-hidden` inside the labelled `role="img"` group.
+
+### Badge Follow-Up Verification
+
+- `npx tsc --noEmit`: passed.
+- Focused ESLint for the panel, its stories, and `tests/chart.spec.ts`: passed.
+- `npx playwright test tests/vital-comparison-delta.spec.ts tests/chart.spec.ts -g "single vital|blood pressure|chart consultation CTA moves from call to start before chart completion"`: 6 passed. The chart test asserts badge text without parentheses, 20px height, and increase/decrease colors in the app route at the stacked width.
+- `npx vitest run --project storybook src/features/chart/components/preconsultation-context-panel.stories.tsx`: 11 passed. `VitalsComparison` (958px table) asserts every badge is on the value line and inside its cell; `VitalsNarrowComparison` asserts badges sit below values.
+- `tests/chart.spec.ts` tests `waiting chart saves and clears only today's vital values through the dialog` and `active chart context bar previews actual profiles (identity) and saves current encounter vitals` fail on both the baseline and this change at the vital dialog field lookup (`getByLabel("체중")`). They are pre-existing and unrelated to the comparison table.
+- Not verified: the deployed site and hosted workspace data; the wide one-line layout in the real app shell at a panel width of 940px or more (verified in Storybook at the real 958px table width).

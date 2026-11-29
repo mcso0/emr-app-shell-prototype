@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>바이탈 변화량 표시 — 수정 전/후 시안</title>
+<link rel="stylesheet" href="../../../src/styles/tokens/clair.css" />
+<link rel="stylesheet" href="../../../src/styles/tokens/emr-foundation.css" />
+<style>
+  :root { --ring: oklch(0.708 0 0); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--clair-color-atomic-neutral-50, #fafafa);
+    color: var(--emr-text-primary);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 80px; display: flex; flex-direction: column; gap: 48px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--emr-text-tertiary); font-size: 13px; }
+
+  .issue { display: flex; flex-direction: column; gap: 16px; }
+  .issue-head { display: flex; align-items: baseline; gap: 10px; }
+  .issue-no { font-size: 13px; font-weight: 600; color: var(--emr-text-tertiary); }
+  .issue h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  .issue-summary { margin: 0; color: var(--emr-text-secondary); font-size: 14px; line-height: 1.6; }
+  .issue-summary code { font-size: 12.5px; background: var(--emr-surface-muted, #f4f4f5); padding: 1px 5px; border-radius: 4px; }
+
+  .frame { background: var(--emr-surface-panel, #fff); border: 1px solid var(--emr-border-default); border-radius: 12px; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .frame-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .frame-label .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1px solid; }
+  .tag.before { color: var(--emr-status-danger-text); background: var(--emr-status-danger-bg); border-color: var(--emr-status-danger-border); }
+  .tag.after { color: var(--emr-status-success-text); background: var(--emr-status-success-bg); border-color: var(--emr-status-success-border); }
+  .tag.later { color: var(--emr-status-neutral-text); background: var(--emr-status-neutral-bg); border-color: var(--emr-status-neutral-border); }
+  .frame-note { margin: 0; color: var(--emr-text-tertiary); font-size: 13px; line-height: 1.6; }
+  .frame-note b { color: var(--emr-text-secondary); font-weight: 600; }
+
+  /* ---- Section title (matches app SectionTitle) ---- */
+  .section-title-row { display: flex; align-items: center; justify-content: space-between; }
+  .section-title { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  .section-title svg { width: 18px; height: 18px; }
+  .btn-outline { height: 32px; padding: 0 12px; border: 1px solid var(--emr-border-default); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; font-weight: 500; }
+
+  /* ---- Vital table: copied from preconsultation-vitals.module.css + panel classes ---- */
+  .vitals { width: 958px; max-width: 100%; border: 1px solid var(--emr-border-default); border-radius: var(--clair-radius-atomic-8, 8px); background: #fff; overflow: hidden; }
+  .vitals table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+  .vitals th, .vitals td { border-right: 1px solid var(--emr-border-default); border-bottom: 1px solid var(--emr-border-default); text-align: left; }
+  .vitals tr > *:last-child { border-right: 0; }
+  .vitals tbody tr:last-child > * { border-bottom: 0; }
+  .vitals thead th { height: 44px; padding: 10px 12px; background: var(--clair-color-atomic-neutral-50); color: var(--emr-text-tertiary); font-size: 14px; font-weight: 500; }
+  .head-label { display: inline-flex; align-items: center; gap: 6px; }
+  .head-label svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .vitals tbody th { background: var(--clair-color-atomic-common-100, #fff); color: var(--clair-color-atomic-neutral-800); font-weight: 500; }
+  .cell { height: 52px; padding: 0 12px; vertical-align: middle; font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0.014em; }
+  .date-detail { color: var(--clair-color-atomic-neutral-500); }
+
+  /* BEFORE: current .metric rule */
+  .metric-before { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
+  .delta-before { display: inline-flex; align-items: center; gap: 2px; color: var(--emr-text-tertiary); font-size: 14px; flex-shrink: 0; }
+  .delta-before .dir { display: inline-flex; align-items: center; gap: 2px; }
+  .dir.up { color: var(--emr-status-danger-text); }
+  .dir.down { color: var(--emr-status-info-text); }
+  .arrow { width: 12px; height: 12px; }
+
+  /* AFTER: fixed two-line stack */
+  .metric-after { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .value-line { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .delta-after { display: inline-flex; align-items: center; gap: 2px; color: var(--emr-text-tertiary); font-size: 12px; font-weight: 500; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .delta-after .arrow { width: 10px; height: 10px; }
+  .cell.tall { height: 60px; }
+  .delta-badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border: 1px solid transparent; border-radius: 999px;
+    background: var(--clair-color-background-surface); color: var(--clair-color-label-normal); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .delta-badge .arrow { width: 12px; height: 12px; }
+  .delta-badge.tone-up { background: var(--emr-status-danger-bg); color: var(--emr-status-danger-text); }
+  .delta-badge.tone-down { background: var(--emr-status-info-bg); color: var(--emr-status-info-text); }
+  .metric-inline { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; white-space: nowrap; }
+  .overflow { outline: 2px solid var(--emr-status-danger-text); outline-offset: -2px; }
+  .width-label { font-size: 12px; color: var(--emr-text-tertiary); font-weight: 500; margin: 4px 0 -4px; }
+
+  /* Judgment badge: same vocabulary/colors as lab-imaging judgmentBadgeClassName */
+  .judge { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border: 1px solid; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1; }
+  .judge.high { color: var(--emr-status-warning-text); background: var(--emr-status-warning-bg); border-color: var(--emr-status-warning-border); }
+  .judge.low { color: var(--emr-status-info-text); background: var(--emr-status-info-bg); border-color: var(--emr-status-info-border); }
+  .judge.critical { color: var(--emr-status-danger-text); background: var(--emr-status-danger-bg); border-color: var(--emr-status-danger-border); }
+
+  /* Callout markers on BEFORE */
+  .mark { position: relative; }
+  .mark::after {
+    content: attr(data-mark);
+    position: absolute; top: 2px; right: 2px;
+    width: 14px; height: 14px; border-radius: 999px;
+    background: var(--emr-status-danger-text); color: #fff;
+    font-size: 9px; font-weight: 700; line-height: 14px; text-align: center;
+  }
+  .mark-outline { outline: 2px solid var(--emr-status-danger-border); outline-offset: -2px; }
+
+  .points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .points li { display: flex; gap: 8px; font-size: 13px; line-height: 1.6; color: var(--emr-text-secondary); }
+  .points .dot { flex-shrink: 0; width: 18px; height: 18px; border-radius: 999px; background: var(--emr-status-danger-text); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; margin-top: 2px; }
+
+  .pair { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .compare-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .chip-card { border: 1px solid var(--emr-border-default); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #fff; }
+  .chip-card .cap { font-size: 12px; color: var(--emr-text-tertiary); font-weight: 500; }
+  .chip-card .sample { font-size: 14px; font-weight: 500; }
+  .out-of-scope { border-top: 1px solid var(--emr-border-default); padding-top: 24px; color: var(--emr-text-tertiary); font-size: 13px; line-height: 1.7; }
+  .out-of-scope h3 { margin: 0 0 6px; font-size: 14px; color: var(--emr-text-secondary); font-weight: 600; }
+  .out-of-scope ul { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>바이탈 변화량 표시 — 수정 전/후 시안</h1>
+    <p>진료 대기 › 바이탈 정보 · 초코 (Pomeranian, 9세) · 화면에 보인 값 그대로 사용</p>
+  </header>
+
+  <!-- ISSUE 1 -->
+  <section class="issue">
+    <div class="issue-head"><span class="issue-no">문제 1</span><h2>변화량 위치가 칸마다 달라요</h2></div>
+    <p class="issue-summary">
+      값과 변화량이 <code>flex-wrap: wrap</code> + <code>space-between</code>으로 배치돼요. 칸 너비에 따라 배치가 우연히 정해져요.
+      체중 칸(약 192px)은 한 줄에 들어가고, 체온·심박수·호흡수 칸(약 125px)은 넘쳐서 다음 줄로 떨어져요.
+      표가 860px 이하일 때는 이미 위아래로 쌓는 규칙이라, <b>넓은 화면에서만</b> 섞여 보여요.
+    </p>
+
+    <div class="frame">
+      <div class="frame-label"><span class="tag before">수정 전</span>현재 화면</div>
+      <div id="before-1"></div>
+      <ul class="points">
+        <li><span class="dot">1</span>체중: 변화량이 같은 줄 오른쪽 끝에 붙어요. 값과 멀리 떨어져 있어 어느 값의 변화인지 한 번 더 봐야 해요.</li>
+        <li><span class="dot">2</span>체온·심박수·호흡수: 변화량이 다음 줄 왼쪽으로 내려가요. 같은 행 안에서 시선 위치가 두 가지가 돼요.</li>
+      </ul>
+    </div>
+
+    <div class="frame">
+      <div class="frame-label"><span class="tag after">수정 후</span>값 바로 옆에 변화량 · 열 비율 조정</div>
+      <p class="width-label">표 너비 958px (스크린샷과 같은 너비)</p>
+      <div id="after-1-wide"></div>
+      <p class="width-label">표 너비 940px (한 줄 배치가 적용되는 가장 좁은 너비)</p>
+      <div id="after-1-narrow"></div>
+      <p class="frame-note">
+        <b>변화량을 값 바로 뒤에 붙이고 줄바꿈하지 않아요.</b> 모든 칸에서 같은 위치에 나와요.
+        변화량은 공용 <code>Badge</code>(<code>size="sm"</code> · <code>variant="secondary"</code>) 모양으로 묶어서 값과 높이·무게감을 맞췄어요.
+        배경은 상승 <code>--emr-status-danger-bg</code>, 하락 <code>--emr-status-info-bg</code>예요. 판정 배지(테두리 있음)와 구분되도록 테두리는 넣지 않았어요.
+        괄호는 뺐어요. 표 너비가 940px 미만이면 위아래로 쌓아요.
+      </p>
+      <div class="compare-strip" style="grid-template-columns: repeat(2, minmax(0, 220px));">
+        <div class="chip-card"><span class="cap">이전 시안 · 텍스트</span><span class="sample metric-inline" id="cmp-text"></span></div>
+        <div class="chip-card"><span class="cap">이번 시안 · 배지</span><span class="sample metric-inline" id="cmp-badge"></span></div>
+      </div>
+      <p class="frame-note"><b>열 비율</b> 일자 15→13 · 체중 20→17 · 체온 13→14 · 심박수·호흡수 13→16 · 혈압 26→24</p>
+      <p class="frame-note" id="fit-report"></p>
+    </div>
+
+    <div class="frame">
+      <div class="frame-label"><span class="tag later">참고</span>표 너비 940px 미만</div>
+      <p class="width-label">표 너비 880px</p>
+      <div id="ref-1-narrow"></div>
+      <p class="frame-note">배지가 들어가면 한 줄에 필요한 폭이 칸마다 약 20px 늘어요. 그래서 940px 미만에서는 값 아래에 배지를 두는 2줄 배치로 바꿔요 (지금은 860px 기준).</p>
+    </div>
+  </section>
+
+  <!-- ISSUE 2 -->
+  <section class="issue">
+    <div class="issue-head"><span class="issue-no">문제 2</span><h2>색이 '위험'이 아니라 '방향'만 뜻해요</h2></div>
+    <p class="issue-summary">
+      지금은 숫자가 오르면 빨강(<code>danger</code>), 내리면 파랑(<code>info</code>)이에요. 그래서 32.0 °C 같은 심한 저체온은 차분한 파랑으로 보이고,
+      정상 범위 안에서 오른 값도 빨강으로 보여요. 사용자는 빨강을 '위험'으로 읽기 쉬워요.
+    </p>
+
+    <div class="frame">
+      <div class="frame-label"><span class="tag before">수정 전</span>방향 = 색</div>
+      <div class="compare-strip">
+        <div class="chip-card"><span class="cap">체온 32.0 °C (심한 저체온)</span><span class="sample" id="s-temp-before"></span></div>
+        <div class="chip-card"><span class="cap">체중 3.20 → 12.00 kg</span><span class="sample" id="s-weight-before"></span></div>
+        <div class="chip-card"><span class="cap">심박수 92 → 123 bpm</span><span class="sample" id="s-hr-before"></span></div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="frame-label"><span class="tag after">수정 후 · 1단계</span>변화량은 중립색, 방향은 화살표 모양으로만</div>
+      <div id="after-2a"></div>
+      <p class="frame-note">
+        <b>지금 데이터만으로 바로 할 수 있어요.</b> 변화량에서 빨강·파랑을 빼서 '위험'으로 잘못 읽히지 않게 해요.
+        방향은 ▲▼ 모양으로 충분히 구분돼요. 스크린리더 문구(<code>체온 변화: 6.8 감소</code>)는 그대로 유지해요.
+      </p>
+    </div>
+
+    <div class="frame">
+      <div class="frame-label"><span class="tag later">수정 후 · 2단계</span>기준 범위를 벗어난 '값'에만 판정 배지</div>
+      <div id="after-2b"></div>
+      <p class="frame-note">
+        <b>위험 여부는 변화량이 아니라 오늘 값 자체로 판단해요.</b> 판정 단어와 색은 검사 결과 화면의
+        <code>낮음 / 높음 / 위험</code> 배지 규칙을 그대로 써요.
+        배지가 들어가면 좁은 칸에 한 줄로 들어가지 않아서, 이 단계에서는 값/변화량을 2줄로 쌓아요.
+        단, 지금 바이탈 설정에는 <b>종별 기준 범위가 없어요</b>. 이 단계는 기준 범위 데이터와 임상 검토가 먼저 필요해요.
+        시안의 판정은 설명용 예시예요 (체온 37.5–39.2 °C, 호흡수 10–30 rpm, 34 °C 미만은 위험으로 가정).
+      </p>
+    </div>
+  </section>
+
+  <section class="out-of-scope">
+    <h3>이번 시안 범위 밖</h3>
+    <ul>
+      <li>오늘 값(심박수 123, 호흡수 123, 혈압 123/111, 체중 12.00 kg)은 테스트 입력처럼 보여요. 바이탈 입력 단계에서 비현실적인 값을 확인하는 흐름은 별도로 판단해요.</li>
+      <li>환자/보호자 메모에 영어 seed 문구가 그대로 보여요.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const ICONS = {"weight": "M12 1.25C14.071 1.25002 15.75 2.92894 15.75 5C15.75 5.84426 15.4708 6.62323 15 7.25H17.4863L17.7119 7.26074C18.2366 7.30837 18.7385 7.50677 19.1562 7.83301C19.6292 8.20257 19.9676 8.71686 20.1211 9.29688H20.122L22.6465 18.2568V18.2578C22.761 18.6664 22.7802 19.0958 22.7011 19.5127C22.622 19.9296 22.4467 20.3229 22.1904 20.6611C21.9341 20.9992 21.6025 21.274 21.2226 21.4629C20.8428 21.6515 20.4241 21.7498 20 21.75H3.9863C3.57114 21.7424 3.16227 21.641 2.79196 21.4531C2.42157 21.2651 2.09799 20.9948 1.84665 20.6641C1.59543 20.3334 1.42174 19.9501 1.33981 19.543C1.2579 19.1357 1.27008 18.7147 1.37399 18.3125L1.37692 18.3008L3.87204 9.26074L3.87302 9.25781C4.03361 8.685 4.37551 8.17934 4.84762 7.81738C5.31981 7.4555 5.89729 7.25627 6.49216 7.25H8.99997C8.52913 6.62323 8.24997 5.84427 8.24997 5C8.24997 2.92893 9.9289 1.25 12 1.25ZM6.40622 8.75488C6.17215 8.77644 5.94739 8.86399 5.75973 9.00781C5.54637 9.17151 5.38977 9.39955 5.31637 9.6582L5.31735 9.65918L2.82516 18.6865L2.82614 18.6875C2.77892 18.8703 2.7733 19.062 2.81052 19.2471C2.84776 19.4321 2.92683 19.6066 3.04098 19.7568C3.15517 19.907 3.30244 20.0298 3.47067 20.1152C3.63891 20.2006 3.82504 20.2465 4.01364 20.25H19.999C20.1918 20.2499 20.383 20.2049 20.5556 20.1191C20.7282 20.0333 20.8786 19.9085 20.9951 19.7549C21.1115 19.6012 21.1915 19.4228 21.2275 19.2334C21.2635 19.0439 21.2542 18.8479 21.2021 18.6621V18.6611L18.6777 9.70312C18.6763 9.69799 18.6751 9.69266 18.6738 9.6875C18.605 9.42093 18.4494 9.18415 18.2324 9.01465C18.0426 8.86657 17.8145 8.7765 17.5761 8.75488L17.4736 8.75H6.50778L6.40622 8.75488ZM12 2.75C10.7573 2.75 9.74997 3.75736 9.74997 5C9.74997 6.24264 10.7573 7.25 12 7.25C13.2426 7.24998 14.25 6.24263 14.25 5C14.25 3.75737 13.2426 2.75002 12 2.75Z", "thermo": "M11.9999 1.25C12.7291 1.25006 13.4286 1.53999 13.9442 2.05566C14.4599 2.57138 14.7499 3.27071 14.7499 4V14.1318C15.4758 14.6474 16.0456 15.3584 16.3886 16.1865C16.7886 17.1525 16.8584 18.2235 16.5878 19.2334C16.3172 20.2433 15.721 21.1359 14.8915 21.7725C14.062 22.409 13.0454 22.7539 11.9999 22.7539C10.9543 22.7539 9.93782 22.4089 9.10828 21.7725C8.27875 21.1359 7.68263 20.2434 7.41199 19.2334C7.14139 18.2235 7.21115 17.1525 7.61121 16.1865C7.95425 15.3584 8.52394 14.6474 9.24989 14.1318V4C9.24989 3.27065 9.53983 2.57139 10.0556 2.05566C10.5713 1.54001 11.2706 1.25 11.9999 1.25ZM11.9999 2.75C11.6684 2.75 11.3505 2.88186 11.1161 3.11621C10.8817 3.35063 10.7499 3.66848 10.7499 4V14.54C10.7499 14.8079 10.6068 15.0555 10.3749 15.1895C9.75533 15.5472 9.27075 16.0998 8.99696 16.7607C8.72332 17.4216 8.67511 18.1548 8.86024 18.8457C9.04542 19.5365 9.45401 20.1466 10.0214 20.582C10.5889 21.0175 11.2845 21.2539 11.9999 21.2539C12.7152 21.2539 13.4109 21.0175 13.9784 20.582C14.5457 20.1466 14.9544 19.5365 15.1395 18.8457C15.3246 18.1548 15.2764 17.4216 15.0028 16.7607C14.7291 16.0998 14.2444 15.5472 13.6249 15.1895C13.3929 15.0555 13.2499 14.808 13.2499 14.54V4C13.2499 3.66853 13.118 3.35062 12.8837 3.11621C12.6493 2.88185 12.3313 2.75006 11.9999 2.75Z", "heart": "M15.0342 3.41088C16.2658 3.1111 17.5596 3.19361 18.7432 3.64721C19.9268 4.10088 20.9444 4.90475 21.6602 5.95091C22.3752 6.99616 22.7554 8.23436 22.75 9.50071L22.7451 9.74485C22.6879 11.1377 22.1459 12.3234 21.4287 13.3503C21.3928 13.4176 21.3497 13.4798 21.2959 13.5329C20.7512 14.2774 20.1228 14.9384 19.5303 15.531L19.5215 15.5398L14.04 20.8415C13.7898 21.1187 13.4861 21.3428 13.1465 21.4987C12.792 21.6614 12.4066 21.7472 12.0166 21.7497C11.6266 21.7521 11.2402 21.6716 10.8838 21.5134C10.5378 21.3598 10.2272 21.1361 9.97168 20.8571L4.47852 15.5388L4.46973 15.531C3.88082 14.9421 3.25542 14.2875 2.71289 13.5495C2.63818 13.4805 2.57696 13.3977 2.53516 13.3034C1.79441 12.2303 1.25018 10.982 1.25 9.50071C1.25002 8.23625 1.63415 7.00063 2.35059 5.95873C3.06707 4.91698 4.08307 4.1173 5.26367 3.66478C6.44438 3.21231 7.73458 3.12844 8.96387 3.42455C10.1217 3.70352 11.1744 4.30673 11.999 5.16185C12.8215 4.30144 13.8747 3.69314 15.0342 3.41088ZM12.7217 16.7058C12.635 17.009 12.3672 17.2255 12.0527 17.2478C11.7382 17.2696 11.4435 17.0926 11.3154 16.8044L9.9043 13.6296C9.78594 13.7054 9.64696 13.7496 9.50098 13.7497H4.83594C5.05892 13.9902 5.2911 14.2303 5.53027 14.4695H5.5293L11.0293 19.7937L11.0674 19.8327C11.1854 19.9648 11.3303 20.0704 11.4922 20.1423C11.6543 20.2142 11.8305 20.2508 12.0078 20.2497C12.185 20.2486 12.3604 20.2094 12.5215 20.1355C12.6823 20.0615 12.8261 19.9545 12.9424 19.821L12.9863 19.7741L18.4697 14.4695L19.0225 13.903C19.0701 13.8527 19.1154 13.8002 19.1621 13.7497H15.501C15.2011 13.7497 14.9298 13.5711 14.8115 13.2956L14.1416 11.7331L12.7217 16.7058ZM18.2061 5.04759C17.3071 4.70316 16.3241 4.64119 15.3887 4.86888C14.4534 5.09665 13.6098 5.60391 12.9697 6.32298C12.9657 6.32751 12.9612 6.33223 12.957 6.33665C12.8345 6.46759 12.686 6.57191 12.5215 6.64329C12.3569 6.71468 12.1794 6.75169 12 6.75169C11.8206 6.75169 11.6431 6.71468 11.4785 6.64329C11.314 6.57191 11.1655 6.46759 11.043 6.33665C11.0397 6.33317 11.0364 6.32945 11.0332 6.32591C10.3909 5.61108 9.54661 5.10763 8.6123 4.88256C7.67799 4.6575 6.69719 4.72123 5.7998 5.06517C4.90256 5.40915 4.13042 6.01753 3.58594 6.80931C3.04163 7.60107 2.75002 8.53989 2.75 9.50071C2.75017 10.5193 3.09526 11.413 3.6377 12.2497H9.03711L9.33008 11.6648L9.38476 11.572C9.52695 11.3674 9.76383 11.244 10.0176 11.2497C10.3075 11.2565 10.5687 11.43 10.6865 11.695L11.8467 14.3054L13.2793 9.29368L13.3203 9.18333C13.4348 8.93738 13.6763 8.7693 13.9531 8.75169C14.2695 8.73184 14.5654 8.91246 14.6904 9.20384L15.9961 12.2497H20.3594C20.9031 11.4105 21.2498 10.5157 21.25 9.50071V9.4968C21.2546 8.534 20.9655 7.59225 20.4219 6.79759C19.8782 6.003 19.1051 5.39219 18.2061 5.04759Z", "wind": "M14 15.2499C14.4356 15.2499 14.8651 15.3532 15.2529 15.5517C15.6406 15.7502 15.9757 16.0383 16.2305 16.3916C16.4852 16.7449 16.653 17.1543 16.7188 17.5849C16.7844 18.0155 16.7461 18.4559 16.6084 18.8691C16.4706 19.2824 16.2368 19.6577 15.9258 19.9628C15.6149 20.2679 15.236 20.495 14.8203 20.625C14.4045 20.7548 13.9635 20.7837 13.5342 20.7099C13.1048 20.636 12.6982 20.4616 12.3496 20.2001C12.0185 19.9517 11.9519 19.4816 12.2002 19.1503C12.4487 18.819 12.9186 18.7514 13.25 19C13.4084 19.1187 13.5929 19.1978 13.7881 19.2314C13.9833 19.265 14.184 19.2524 14.373 19.1933C14.5618 19.1343 14.7338 19.0309 14.875 18.8925C15.0163 18.7539 15.1229 18.5832 15.1855 18.3955C15.2482 18.2076 15.2652 18.0072 15.2354 17.8115C15.2055 17.6158 15.1294 17.4301 15.0137 17.2695C14.8979 17.1088 14.7456 16.9779 14.5693 16.8876C14.393 16.7974 14.198 16.75 14 16.75H2C1.58585 16.75 1.2501 16.4141 1.25 15.9999C1.25 15.5857 1.58579 15.2499 2 15.2499H14ZM19.792 6.26264C20.3437 6.31241 20.8734 6.50326 21.3311 6.81537C21.7886 7.12749 22.1595 7.55141 22.4072 8.04682C22.6548 8.54217 22.772 9.09322 22.7471 9.64643C22.7221 10.1996 22.5558 10.7379 22.2647 11.2089C21.9735 11.6799 21.5667 12.0691 21.083 12.3388C20.5992 12.6086 20.0539 12.7499 19.5 12.7499H2C1.58587 12.7499 1.25013 12.4141 1.25 11.9999C1.25 11.5857 1.58579 11.2499 2 11.2499H19.5C19.7983 11.2499 20.092 11.1735 20.3525 11.0283C20.6128 10.8831 20.8315 10.6734 20.9883 10.4199C21.145 10.1663 21.2345 9.87681 21.248 9.57905C21.2614 9.28126 21.1986 8.98437 21.0654 8.71772C20.9321 8.45111 20.7325 8.22267 20.4863 8.05463C20.2399 7.88657 19.9543 7.78358 19.6572 7.75678C19.3601 7.72999 19.0606 7.78004 18.7881 7.90131C18.5158 8.0226 18.2785 8.21166 18.0996 8.45014C17.851 8.78107 17.381 8.84787 17.0498 8.59956C16.7188 8.351 16.6521 7.88101 16.9004 7.54975C17.2327 7.10674 17.6727 6.75539 18.1787 6.53022C18.6848 6.30505 19.2403 6.2129 19.792 6.26264ZM10.5342 3.28998C10.9635 3.21619 11.4045 3.24506 11.8203 3.37494C12.236 3.50487 12.6149 3.73201 12.9258 4.03705C13.2367 4.34221 13.4706 4.71747 13.6084 5.1308C13.7461 5.54404 13.7844 5.9844 13.7188 6.41498C13.653 6.84556 13.4852 7.25499 13.2305 7.60834C12.9757 7.96153 12.6406 8.24975 12.2529 8.44819C11.8652 8.64662 11.4356 8.74995 11 8.74995H2C1.58587 8.74995 1.25013 8.41405 1.25 7.99995C1.25 7.58573 1.58579 7.24995 2 7.24995H11C11.198 7.24995 11.3931 7.20245 11.5693 7.11225C11.7456 7.02202 11.8979 6.89102 12.0137 6.73041C12.1294 6.56982 12.2055 6.38409 12.2354 6.18842C12.2652 5.9927 12.2481 5.79228 12.1855 5.60444C12.1229 5.4167 12.0162 5.24599 11.875 5.10737C11.7338 4.96893 11.5618 4.8656 11.373 4.80658C11.184 4.74753 10.9833 4.73492 10.7881 4.7685C10.5929 4.80209 10.4084 4.88113 10.25 4.99994C9.91869 5.24833 9.44873 5.18076 9.2002 4.84955C8.95187 4.51828 9.01852 4.04829 9.34961 3.79975C9.69819 3.53831 10.1048 3.36386 10.5342 3.28998Z", "calendar": "M16 1.25C16.4142 1.25 16.75 1.58579 16.75 2V3.25H19C20.5188 3.25 21.75 4.48122 21.75 6V20C21.75 21.5188 20.5188 22.75 19 22.75H5C3.48122 22.75 2.25 21.5188 2.25 20V6C2.25 4.48122 3.48122 3.25 5 3.25H7.25V2C7.25 1.58579 7.58579 1.25 8 1.25C8.41421 1.25 8.75 1.58579 8.75 2V3.25H15.25V2C15.25 1.58579 15.5858 1.25 16 1.25ZM3.75 10.75V20C3.75 20.6904 4.30964 21.25 5 21.25H19C19.6904 21.25 20.25 20.6904 20.25 20V10.75H3.75ZM5 4.75C4.30964 4.75 3.75 5.30964 3.75 6V9.25H20.25V6C20.25 5.30964 19.6904 4.75 19 4.75H16.75V6C16.75 6.41421 16.4142 6.75 16 6.75C15.5858 6.75 15.25 6.41421 15.25 6V4.75H8.75V6C8.75 6.41421 8.41421 6.75 8 6.75C7.58579 6.75 7.25 6.41421 7.25 6V4.75H5Z", "activity": "M9 1.25C9.21631 1.25 9.42654 1.32045 9.59961 1.4502C9.7294 1.54754 9.83314 1.67435 9.90234 1.81934L9.95996 1.96973L9.96191 1.97754L15 19.9004L16.8682 13.2568C17.0305 12.6785 17.3774 12.169 17.8564 11.8066C18.3351 11.4445 18.9193 11.2492 19.5195 11.25H22C22.4142 11.25 22.75 11.5858 22.75 12C22.75 12.4142 22.4142 12.75 22 12.75H19.5186C19.2455 12.7494 18.9795 12.8382 18.7617 13.0029C18.544 13.1676 18.3863 13.3993 18.3125 13.6621V13.6631L15.9619 22.0234L15.96 22.0303C15.8993 22.2379 15.7726 22.42 15.5996 22.5498C15.4265 22.6796 15.2163 22.75 15 22.75C14.7837 22.75 14.5735 22.6796 14.4004 22.5498C14.2274 22.42 14.1007 22.2379 14.04 22.0303L14.0381 22.0225L8.99902 4.09863L7.13184 10.7432C6.97014 11.3192 6.62471 11.8273 6.14844 12.1895C5.67207 12.5515 5.09054 12.7483 4.49219 12.75H2C1.58579 12.75 1.25 12.4142 1.25 12C1.25 11.5858 1.58579 11.25 2 11.25H4.48828C4.76021 11.2491 5.02475 11.1597 5.24121 10.9951C5.45771 10.8304 5.61406 10.5988 5.6875 10.3369L8.03809 1.97656L8.04004 1.96973C8.10065 1.76212 8.22737 1.57996 8.40039 1.4502L8.53613 1.36426C8.67858 1.28966 8.83761 1.25 9 1.25Z"};
+const svg = (key, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${ICONS[key]}" fill="currentColor"/></svg>`;
+const UP = "M18.7832 17H5.2168C4.13492 17 3.59311 15.5801 4.35811 14.7496L11.1413 7.38611C11.6156 6.8713 12.3844 6.8713 12.8587 7.38611L19.6419 14.7496C20.4069 15.5801 19.8651 17 18.7832 17Z";
+const DOWN = "M18.7832 7H5.2168C4.13492 7 3.59311 8.41995 4.35811 9.2504L11.1413 16.6139C11.6156 17.1287 12.3844 17.1287 12.8587 16.6139L19.6419 9.2504C20.4069 8.41995 19.8651 7 18.7832 7Z";
+const arrow = (dir) => `<svg class="arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${dir === "up" ? UP : DOWN}" fill="currentColor"/></svg>`;
+
+const COLS = [
+  { key: "weight", label: "체중", icon: "weight", w: 20 },
+  { key: "temp", label: "체온", icon: "thermo", w: 13 },
+  { key: "hr", label: "심박수", icon: "heart", w: 13 },
+  { key: "rr", label: "호흡수", icon: "wind", w: 13 },
+  { key: "bp", label: "혈압(수축/이완)", icon: "heart", w: 26 },
+];
+const TODAY = {
+  weight: { v: "12.00 kg", d: ["up", "8.80"] },
+  temp: { v: "32.0 °C", d: ["down", "6.8"], judge: ["critical", "위험"] },
+  hr: { v: "123 bpm", d: ["up", "31"] },
+  rr: { v: "123 rpm", d: ["up", "102"], judge: ["high", "높음"] },
+  bp: { v: "123/111 mmHg" },
+};
+const PREV = { weight: "3.20 kg", temp: "38.8 °C", hr: "92 bpm", rr: "21 rpm", bp: "—" };
+
+function deltaBefore([dir, n]) {
+  return `<span class="delta-before"><span>(</span><span class="dir ${dir}">${arrow(dir)}<span>${n}</span></span><span>)</span></span>`;
+}
+function deltaAfter([dir, n], colored, badge = false) {
+  if (badge) {
+    return `<span class="delta-badge${colored ? ` tone-${dir}` : ""}">${arrow(dir)}<span>${n}</span></span>`;
+  }
+  const inner = `${arrow(dir)}<span>${n}</span>`;
+  return `<span class="delta-after">${colored ? `<span class="dir ${dir}" style="display:inline-flex;align-items:center;gap:2px">${inner}</span>` : inner}</span>`;
+}
+
+function table({ mode, marks = {}, judge = false, colored = false, width = 958, weights = null, badge = false }) {
+  const head = `<tr><th style="width:${weights?.date ?? 15}%"><span class="head-label">${svg("calendar")}일자</span></th>${COLS.map(c => `<th style="width:${weights ? weights[c.key] : c.w}%"><span class="head-label">${svg(c.icon)}${c.label}</span></th>`).join("")}</tr>`;
+  const tall = mode === "after" ? " tall" : "";
+  const todayCells = COLS.map(c => {
+    const t = TODAY[c.key];
+    const m = marks[c.key];
+    const cls = m ? ` mark mark-outline" data-mark="${m}` : "";
+    if (mode === "inline") {
+      return `<td class="cell" data-fit="${c.key}"><div class="metric-inline"><span>${t.v}</span>${t.d ? deltaAfter(t.d, colored, badge) : ""}</div></td>`;
+    }
+    if (mode === "before") {
+      return `<td class="cell${cls}"><div class="metric-before"><span style="white-space:nowrap">${t.v}</span>${t.d ? deltaBefore(t.d) : ""}</div></td>`;
+    }
+    const judgeBadge = judge && t.judge ? `<span class="judge ${t.judge[0]}">${t.judge[1]}</span>` : "";
+    return `<td class="cell${tall}"><div class="metric-after"><span class="value-line">${t.v}${judgeBadge}</span>${t.d ? deltaAfter(t.d, colored, badge) : ""}</div></td>`;
+  }).join("");
+  const prevCells = COLS.map(c => `<td class="cell">${PREV[c.key]}</td>`).join("");
+  return `
+  <div class="section-title-row" style="width:${width}px;max-width:100%;margin-bottom:12px">
+    <span class="section-title">${svg("activity")}바이탈 정보</span>
+    <button class="btn-outline" type="button">오늘 바이탈 수정</button>
+  </div>
+  <div class="vitals" style="width:${width}px"><table>
+    <thead>${head}</thead>
+    <tbody>
+      <tr><th class="cell${tall}">오늘 <span class="date-detail">(26.11.29)</span></th>${todayCells}</tr>
+      <tr><th class="cell">2026.10.17</th>${prevCells}</tr>
+    </tbody>
+  </table></div>`;
+}
+
+document.getElementById("before-1").innerHTML = table({ mode: "before", marks: { weight: "1", temp: "2", hr: "2", rr: "2" } });
+const TUNED = { date: 13, weight: 17, temp: 14, hr: 16, rr: 16, bp: 24 };
+document.getElementById("after-1-wide").innerHTML = table({ mode: "inline", colored: true, width: 958, weights: TUNED, badge: true });
+document.getElementById("after-1-narrow").innerHTML = table({ mode: "inline", colored: true, width: 940, weights: TUNED, badge: true });
+document.getElementById("ref-1-narrow").innerHTML = table({ mode: "after", colored: true, width: 880, weights: TUNED, badge: true });
+function measure(id) {
+  return [...document.querySelectorAll(`#${id} td[data-fit]`)].map(td => {
+    const kids = [...td.querySelector(".metric-inline").children];
+    const need = Math.ceil(kids.reduce((s, k) => s + k.getBoundingClientRect().width, 0) + 4 * (kids.length - 1));
+    const avail = td.clientWidth - 24;
+    if (need > avail) td.classList.add("overflow");
+    return { key: td.dataset.fit, need, avail, ok: need <= avail };
+  });
+}
+document.fonts.ready.then(() => {
+  window.__fit = { wide: measure("after-1-wide"), narrow: measure("after-1-narrow"), ref: measure("ref-1-narrow"), stage1: measure("after-2a") };
+  const minSpare = (rows) => Math.min(...rows.map(r => r.avail - r.need));
+  document.getElementById("fit-report").innerHTML =
+    `<b>실측</b> 이 데이터에서 가장 빠듯한 칸의 여유 — 958px: ${minSpare(window.__fit.wide)}px · 940px: ${minSpare(window.__fit.narrow)}px. ` +
+    `긴 값 기준 (체중 <code>12000 g ▲8800</code>, 심박수 <code>180 bpm ▲100</code>, 혈압 <code>145/111 mmHg ▲22/▲12</code>)으로 잰 최소 표 너비는 약 940px이에요.`;
+});
+document.getElementById("after-2a").innerHTML = table({ mode: "inline", width: 958, weights: TUNED, badge: true });
+document.getElementById("after-2b").innerHTML = table({ mode: "after", judge: true, weights: TUNED, badge: true });
+document.getElementById("cmp-text").innerHTML = `<span>12.00 kg</span>${deltaAfter(["up", "8.80"], true)}`;
+document.getElementById("cmp-badge").innerHTML = `<span>12.00 kg</span>${deltaAfter(["up", "8.80"], true, true)}`;
+document.getElementById("s-temp-before").innerHTML = `32.0 °C ${deltaBefore(["down", "6.8"])}`;
+document.getElementById("s-weight-before").innerHTML = `12.00 kg ${deltaBefore(["up", "8.80"])}`;
+document.getElementById("s-hr-before").innerHTML = `123 bpm ${deltaBefore(["up", "31"])}`;
+</script>
+</body>
+</html>

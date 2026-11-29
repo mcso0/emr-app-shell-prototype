@@ -47,6 +47,7 @@ import {
   buildBloodPressureDelta,
   buildSingleVitalDelta,
   type VitalDelta,
+  type VitalDeltaDirection,
 } from "@/features/chart/vital-comparison-delta";
 import { ChartVitalDialog } from "@/features/chart/components/chart-vital-dialog";
 import {
@@ -786,8 +787,9 @@ function VitalComparison({
   vitalSettings: WorkspaceVitalSettingsSnapshot;
 }) {
   const vitalDefinitions = getVitalDefinitions(vitalSettings);
-  const columnWeights = { weight: 20, temperature: 13, heart_rate: 13, respiratory_rate: 13, blood_pressure: 26 };
-  const totalWeight = 15 + vitalDefinitions.reduce((sum, vital) => sum + columnWeights[vital.key], 0);
+  const dateColumnWeight = 13;
+  const columnWeights = { weight: 17, temperature: 14, heart_rate: 16, respiratory_rate: 16, blood_pressure: 24 };
+  const totalWeight = dateColumnWeight + vitalDefinitions.reduce((sum, vital) => sum + columnWeights[vital.key], 0);
   return (
     <div
       className={cn("max-w-full rounded-[var(--clair-radius-atomic-8)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]", vitalStyles.comparison)}
@@ -797,7 +799,7 @@ function VitalComparison({
       <table className={cn("w-full table-fixed border-separate border-spacing-0", vitalStyles.wideTable)}>
         <caption className="sr-only">오늘 및 직전 방문 바이탈 비교</caption>
         <colgroup>
-          <col style={{ width: `${15 / totalWeight * 100}%` }} />
+          <col style={{ width: `${dateColumnWeight / totalWeight * 100}%` }} />
           {vitalDefinitions.map((vital) => <col key={vital.key} style={{ width: `${columnWeights[vital.key] / totalWeight * 100}%` }} />)}
         </colgroup>
         <thead>
@@ -926,46 +928,36 @@ function VitalMetric({ vital, measurement, previous }: { vital: VitalDefinition;
   return <div className={vitalStyles.metric}><span className={vitalStyles.value}>{vital.format(measurement)}</span>{delta ? <VitalDeltaIndicator delta={delta} /> : null}</div>;
 }
 
+const vitalDeltaBadgeClassName: Record<VitalDeltaDirection, string> = {
+  increase: "bg-[var(--emr-status-danger-bg)] text-[var(--emr-status-danger-text)]",
+  decrease: "bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]",
+  same: "",
+};
+
 function VitalDeltaIndicator({ delta }: { delta: VitalDelta }) {
   return (
     <span
       role="img"
       aria-label={delta.accessibleLabel}
-      className="shrink-0 text-sm"
+      className="inline-flex shrink-0 items-center gap-0.5"
     >
-      <span
-        aria-hidden="true"
-        className="inline-flex items-center gap-0.5 text-[var(--emr-text-tertiary)]"
-      >
-        <span>(</span>
-        {delta.parts.map((part, index) => (
-          <span
-            key={`${index}-${part.direction}`}
-            className="inline-flex items-center gap-0.5"
-          >
-            {index > 0 ? <span>/</span> : null}
-            <span
-              data-direction={part.direction}
-              className={cn(
-                "inline-flex items-center gap-0.5",
-                part.direction === "increase"
-                  ? "text-[var(--emr-status-danger-text)]"
-                  : part.direction === "decrease"
-                    ? "text-[var(--emr-status-info-text)]"
-                    : "text-[var(--emr-text-tertiary)]",
-              )}
-            >
-              {part.direction === "increase" ? (
-                <CdsNavigationArrowUpIcon className="size-3" />
-              ) : part.direction === "decrease" ? (
-                <CdsNavigationArrowDownIcon className="size-3" />
-              ) : null}
-              <span>{part.value}</span>
-            </span>
-          </span>
-        ))}
-        <span>)</span>
-      </span>
+      {delta.parts.map((part, index) => (
+        <Badge
+          key={`${index}-${part.direction}`}
+          aria-hidden="true"
+          variant="secondary"
+          size="sm"
+          data-direction={part.direction}
+          className={cn("tabular-nums", vitalDeltaBadgeClassName[part.direction])}
+        >
+          {part.direction === "increase" ? (
+            <CdsNavigationArrowUpIcon data-icon="inline-start" />
+          ) : part.direction === "decrease" ? (
+            <CdsNavigationArrowDownIcon data-icon="inline-start" />
+          ) : null}
+          {part.value}
+        </Badge>
+      ))}
     </span>
   );
 }

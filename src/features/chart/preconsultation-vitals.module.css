@@ -32,12 +32,12 @@
   vertical-align: middle;
 }
 
+/* Wrapping is only a fallback for unusually long values; column ratios keep typical values on one line. */
 .metric {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 2px 8px;
+  gap: 2px 4px;
 }
 
 .value {
@@ -66,7 +66,8 @@
   border-bottom: 0;
 }
 
-@container preconsultation-vitals (max-width: 860px) {
+/* Below 940px a value and its delta badge no longer fit on one line in every column. */
+@container preconsultation-vitals (max-width: 939px) {
   .headerCell {
     padding: 10px;
   }
