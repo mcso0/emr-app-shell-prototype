@@ -1,11 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+import catalogV2Json from "./fixtures/clinical-master-diagnosis-catalog-v2-authoring.json";
 import authoringJson from "./fixtures/clinical-master-operational-v3-authoring.json";
 import { adaptClinicalMasterDiagnosisPublishPayload } from "../src/features/clinical-master/server-clinical-master-diagnosis-publish-adapter";
 
 const migration = readFileSync(
   "supabase/migrations/20260825040149_diagnosis_runtime_catalog_adoption.sql",
+  "utf8",
+);
+
+const expansionMigration = readFileSync(
+  "supabase/migrations/20261129075632_diagnosis_catalog_expansion_follow_master.sql",
   "utf8",
 );
 
@@ -85,4 +91,55 @@ test("migration preserves legacy publisher behavior and routes diagnosis-only pa
   );
   expect(migration).toContain("clinical_master_phase_1a_1_publication");
   expect(migration).toContain("clinical_master_phase_1a1_publication");
+});
+
+test("diagnosis catalog v2 keeps the pilot records and expands the hierarchy", () => {
+  const pilot = adaptClinicalMasterDiagnosisPublishPayload(authoringJson as never);
+  const payload = adaptClinicalMasterDiagnosisPublishPayload(catalogV2Json as never);
+  expect(payload.releaseKey).toBe("cm.release.airtable.diagnosis-catalog.v2.diagnosis-runtime-v1");
+  const systems = payload.records.filter((row) => row.detail.categoryKind === "system");
+  const groups = payload.records.filter((row) => row.detail.categoryKind === "disease_group");
+  const diagnoses = payload.records.filter((row) => row.recordType === "diagnosis");
+  expect([systems.length, groups.length, diagnoses.length]).toEqual([16, 54, 257]);
+  expect(payload.diagnosisCategoryLinks).toHaveLength(257);
+
+  const byKey = new Map(payload.records.map((row) => [row.masterKey, row]));
+  for (const record of pilot.records) {
+    expect(byKey.get(record.masterKey)).toEqual(record);
+  }
+  for (const link of pilot.diagnosisCategoryLinks) {
+    expect(payload.diagnosisCategoryLinks).toContainEqual(link);
+  }
+
+  const systemKeys = new Set(systems.map((row) => row.masterKey));
+  const groupKeys = new Set(groups.map((row) => row.masterKey));
+  expect(groups.every((row) => systemKeys.has(row.detail.parentMasterKey as string))).toBe(true);
+  expect(payload.diagnosisCategoryLinks.every((link) => link.isPrimary && groupKeys.has(link.categoryMasterKey))).toBe(true);
+  expect(new Set(payload.diagnosisCategoryLinks.map((link) => link.diagnosisMasterKey)).size).toBe(257);
+  const names = diagnoses.map((row) => row.names[0].name);
+  expect(new Set(names).size).toBe(names.length);
+});
+
+test("adapter rejects a diagnosis without exactly one primary link", () => {
+  const broken = structuredClone(catalogV2Json);
+  broken.diagnosisCategoryLinks[0].isPrimary = false;
+  expect(() => adaptClinicalMasterDiagnosisPublishPayload(broken as never)).toThrow();
+});
+
+test("expansion migration drops the fixed pilot shape and adopts on publish", () => {
+  expect(expansionMigration).not.toMatch(/<> (6|12|24)\b/);
+  expect(expansionMigration).not.toContain("diagnosis_catalog_expected_twelve_rows");
+  for (const token of [
+    "pg_catalog.jsonb_array_length(p_payload->'diagnosisCategoryLinks') < v_diagnosis_count",
+    "v_primary_count <> v_diagnosis_count",
+    "diagnosis_catalog_adopted_count_mismatch",
+    "private.clair_adopt_diagnosis_release_to_allowlisted_workspaces(v_release.id)",
+    "clinical_master_diagnosis_exactly_one_primary_required",
+    "diagnosis_catalog_workspace_not_allowlisted",
+    "diagnosis_catalog_release_manifest_invalid",
+  ]) {
+    expect(expansionMigration).toContain(token);
+  }
+  expect(expansionMigration.match(/from public, anon, authenticated, service_role/g)).toHaveLength(3);
+  expect(expansionMigration).not.toContain("clair-foreign-demo");
 });

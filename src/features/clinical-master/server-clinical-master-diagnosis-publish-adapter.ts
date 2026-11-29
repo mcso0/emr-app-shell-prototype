@@ -62,8 +62,20 @@ export function adaptClinicalMasterDiagnosisPublishPayload(
 
   const categoryCount = records.filter((record) => record.recordType === "diagnosis_category").length;
   const diagnosisCount = records.filter((record) => record.recordType === "diagnosis").length;
-  if (categoryCount !== 12 || diagnosisCount !== 12 || diagnosisCategoryLinks.length !== 12) {
-    throw new Error("The synthetic diagnosis runtime release must contain 12 categories, 12 diagnoses, and 12 links.");
+  const primaryLinkCountByDiagnosis = new Map<string, number>();
+  for (const link of diagnosisCategoryLinks) {
+    if (link.isPrimary) {
+      primaryLinkCountByDiagnosis.set(
+        link.diagnosisMasterKey,
+        (primaryLinkCountByDiagnosis.get(link.diagnosisMasterKey) ?? 0) + 1,
+      );
+    }
+  }
+  const everyDiagnosisHasOnePrimaryLink = records
+    .filter((record) => record.recordType === "diagnosis")
+    .every((record) => primaryLinkCountByDiagnosis.get(record.masterKey) === 1);
+  if (categoryCount === 0 || diagnosisCount === 0 || !everyDiagnosisHasOnePrimaryLink) {
+    throw new Error("The synthetic diagnosis release needs categories, diagnoses, and exactly one primary link per diagnosis.");
   }
 
   return {
