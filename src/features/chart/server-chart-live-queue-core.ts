@@ -118,7 +118,8 @@ type SupabaseChartLiveQueueFilterBuilder = PromiseLike<{
 export function createSupabaseChartLiveQueueGateway(
   client: SupabaseChartLiveQueueClient,
 ): ChartLiveQueueGateway {
-  const receptionQueueGateway = createSupabaseReceptionQueueReadGateway(client);
+  // The chart reader also returns the day's finished consultation visits.
+  const receptionQueueGateway = createSupabaseReceptionQueueReadGateway(client, "clair_list_chart_queue");
 
   return {
     async listChartQueue({ date, workspaceId }) {

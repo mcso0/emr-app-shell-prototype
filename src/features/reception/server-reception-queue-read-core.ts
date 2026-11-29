@@ -373,9 +373,11 @@ export function createMockReceptionQueueReadGateway(
   };
 }
 
+export type ReceptionQueueReadRpcName = "clair_list_reception_queue" | "clair_list_chart_queue";
+
 export type SupabaseReceptionQueueReadRpcClient = {
   rpc(
-    functionName: "clair_list_reception_queue",
+    functionName: ReceptionQueueReadRpcName,
     args: {
       p_workspace_id: string;
       p_day: string;
@@ -385,11 +387,12 @@ export type SupabaseReceptionQueueReadRpcClient = {
 };
 
 export function createSupabaseReceptionQueueReadGateway(
-  client: SupabaseReceptionQueueReadRpcClient
+  client: SupabaseReceptionQueueReadRpcClient,
+  rpcName: ReceptionQueueReadRpcName = "clair_list_reception_queue",
 ): ReceptionQueueReadGateway {
   return {
     async listReceptionQueue({ date, workspaceId }) {
-      const { data, error } = await client.rpc("clair_list_reception_queue", {
+      const { data, error } = await client.rpc(rpcName, {
         p_workspace_id: workspaceId,
         p_day: date,
         p_limit: 100,
@@ -524,6 +527,7 @@ function mapEncounter(value: unknown): Encounter | null {
     checkedInAt: getString(row.checkedInAt) ?? getString(row.checked_in_at),
     startedAt: getString(row.startedAt) ?? getString(row.started_at),
     completedAt: getString(row.completedAt) ?? getString(row.completed_at),
+    chartCompletedAt: getString(row.chartCompletedAt) ?? getString(row.chart_completed_at),
     createdAt,
     updatedAt,
   };
