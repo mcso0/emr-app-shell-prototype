@@ -96,3 +96,19 @@ and Production deployment in the same chat.
 - Shared sidebar presentation remains outside this Home-owned selector.
 - The follow-up PR records exact-candidate release checks, Ready Preview,
   Production smoke, and rollback evidence.
+
+## 2026-11-29 Remove Optical Offsets
+
+승욱 reported that the Home date row still looked vertically misaligned and
+approved removing both -2px translations after reviewing a before/after mock.
+
+- Production readback before the change: label ink 126.9px and chevron ink
+  127px, while the buttons, row, and today badge were centered at 129px.
+  Turning off both translations in the same page measured label 128.9px,
+  chevrons 129px, and badge 129px.
+- Remove the `translateY` from the Home hospital date-label span and from the
+  previous/next chevron SVGs. Buttons, badge, sizes, and interaction areas
+  are unchanged.
+- Local Storybook `HospitalDateNavigator` readback: row, buttons, label,
+  chevrons, and today badge centers are all 36px; computed transforms are
+  `none`.
