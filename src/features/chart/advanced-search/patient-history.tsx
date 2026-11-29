@@ -440,7 +440,7 @@ export function PatientHistory({
         <ScrollArea className="min-h-0 flex-1">
           <div
             data-history-groups
-            className="grid min-w-0 gap-5 px-5 pb-5 pt-2"
+            className="grid min-w-0 gap-[var(--clair-spacing-8)] px-5 pb-5 pt-2"
           >
             {error ? (
               <div role="alert">
