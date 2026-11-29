@@ -74,7 +74,7 @@ test("chart live queue hydrates multiple live encounters without patient-specifi
     ],
   });
   expect(calls).toEqual([
-    "rpc:clair_list_reception_queue:clair-demo:2026-05-01",
+    "rpc:clair_list_chart_queue:clair-demo:2026-05-01",
     "from:patients:clair-demo:19421000-0000-4000-8000-000000000001,19421000-0000-4000-8000-000000000002",
     "from:guardians:clair-demo:19420000-0000-4000-8000-000000000001,19420000-0000-4000-8000-000000000002",
     "from:users::19410000-0000-4000-8000-000000000001,19410000-0000-4000-8000-000000000002",
@@ -115,7 +115,7 @@ test("chart live queue passes the selected operating date to reception queue rea
 
   await gateway.listChartQueue({ workspaceId, date: "2026-06-25" });
 
-  expect(calls[0]).toBe("rpc:clair_list_reception_queue:clair-demo:2026-06-25");
+  expect(calls[0]).toBe("rpc:clair_list_chart_queue:clair-demo:2026-06-25");
 });
 
 test("chart uses scoped embedded queue profiles when direct reads are forbidden and guardian is absent", async () => {
@@ -181,7 +181,7 @@ test("chart live queue falls back to reception profile lookup when direct profil
     ],
   });
   expect(calls).toEqual([
-    "rpc:clair_list_reception_queue:clair-demo:2026-05-01",
+    "rpc:clair_list_chart_queue:clair-demo:2026-05-01",
     "from:patients:clair-demo:19421000-0000-4000-8000-000000000001,19421000-0000-4000-8000-000000000002",
     "from:guardians:clair-demo:19420000-0000-4000-8000-000000000001,19420000-0000-4000-8000-000000000002",
     "from:users::19410000-0000-4000-8000-000000000001,19410000-0000-4000-8000-000000000002",
@@ -413,3 +413,18 @@ const staffRows = [
     display_name: "김도윤",
   },
 ];
+
+test("chart queue migration adds a chart-only reader and leaves the reception queue untouched", () => {
+  const migration = readFileSync("supabase/migrations/20261129131813_chart_queue_finished_visits.sql", "utf8");
+  const statements = migration.replace(/--.*$/gm, "");
+
+  expect(statements).not.toMatch(/clair_list_reception_queue/);
+  expect(statements).not.toMatch(/\b(alter|drop)\s+function/i);
+  expect(statements).toContain("create function private.clair_list_chart_queue_internal(");
+  expect(statements).toContain("create function public.clair_list_chart_queue(");
+  expect(statements).toContain("private.clair_current_user_has_workspace_permission(p_workspace_id, 'chart:view')");
+  expect(statements).toContain("and q.queue_type = 'consultation'");
+  expect(statements).toContain("'chartCompletedAt', e.chart_completed_at");
+  expect(statements).toMatch(/revoke all on function private\.clair_list_chart_queue_internal\(text, date, integer\)\s+from public, anon, authenticated;/);
+  expect(statements).toMatch(/revoke all on function public\.clair_list_chart_queue\(text, date, integer\)\s+from public, anon;/);
+});
