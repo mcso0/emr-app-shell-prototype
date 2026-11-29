@@ -268,3 +268,17 @@ parent master. This supersedes the exact twelve-diagnosis shape above.
   authoring source for diagnosis catalog v2 until that is resolved.
 - Follow-up observation, not changed here: the dialog lists systems and disease
   groups alphabetically and ignores the master `sortOrder`.
+
+## 2026-11-29 Classification Search Master Order
+
+- Migration `20261129080940_diagnosis_catalog_search_master_order.sql` orders
+  the `systems` facet by master sort order and the `diseaseGroups` facet by
+  system order and then group order. Names remain the tie-breaker. Diagnosis
+  rows, paging, permission checks, and grants are unchanged.
+- Local: called as an active Cheongdam member, the RPC returned the 16 systems
+  and the digestive disease groups in master order.
+- Remote: applied as an exact textual transformation of the live definition
+  with before/after `md5(pg_get_functiondef)` guards equal to the local
+  definition built from the repository file. The production catalog route
+  returned systems and disease groups in master order for the Cheongdam
+  workspace.
