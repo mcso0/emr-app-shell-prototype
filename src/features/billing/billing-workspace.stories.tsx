@@ -51,13 +51,13 @@ export const EmptyWorkspace: Story = { args: { scenario: "empty" }, play: async 
 export const ReadErrorAndRetry: Story = { args: { scenario: "error" }, play: async ({ canvas }) => {
   const side = within(canvas.getByRole("complementary", { name: "수납 대기열" }));
   await waitFor(() => expect(side.getByText("수납 업무를 불러오지 못했습니다")).toBeVisible());
-  billingFixture.recover(); await userEvent.click(side.getByRole("button", { name: "재시도" }));
+  billingFixture.recover(); await userEvent.click(side.getByRole("button", { name: "다시 시도" }));
   await expect(await side.findByTestId(`billing-queue-item-${billingInvoiceId}`)).toBeVisible();
   await waitFor(() => expect(canvas.queryByText("수납 업무를 불러오지 못했습니다")).not.toBeInTheDocument()); await expect(billingFixture.unhandled).toEqual([]);
 } };
 export const PermissionDenied: Story = { args: { scenario: "denied" }, play: async ({ canvas }) => {
   await waitFor(() => expect(canvas.getAllByText("수납 업무를 볼 권한이 없습니다")).toHaveLength(2));
-  await expect(canvas.queryByRole("button", { name: "재시도" })).not.toBeInTheDocument(); await expect(billingFixture.requests.every(request => request.method === "GET")).toBe(true);
+  await expect(canvas.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument(); await expect(billingFixture.requests.every(request => request.method === "GET")).toBe(true);
 } };
 export const FinancialDenialCleanup: Story = {
   args: { scenario: "detail" },

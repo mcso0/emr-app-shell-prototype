@@ -96,7 +96,7 @@ function LabResultProfileSelectionContent({ workspaceId, catalogItemId, orderId,
       if (!response.ok || !body.ok) { setError(messages[body.error] ?? "검사 세트를 적용하지 못했습니다. 기존 세트는 유지됩니다."); return; }
       compositionRequest.current = null; setNotice("선택한 구성 버전과 청구 방식으로 검사 세트를 저장했습니다. 개별 결과와 과거 기록은 유지됩니다.");
       refresh(); onSelected?.();
-    } catch { if (scope === generation.current) setError("검사 세트 적용 결과를 확인하지 못했습니다. 같은 요청으로 재시도할 수 있습니다."); }
+    } catch { if (scope === generation.current) setError("검사 세트 적용 결과를 확인하지 못했습니다. 같은 요청으로 다시 시도할 수 있습니다."); }
     finally { if (scope === generation.current) setSaving(false); }
   };
   return <section className="grid gap-3 rounded-lg border border-[var(--emr-border-default)] p-3" data-testid="lab-result-profile-selection">

@@ -1721,7 +1721,7 @@ function DispensingFulfillmentQueueNotice({
             data-testid="dispensing-fulfillment-retry-button"
             onClick={onRetry}
           >
-            재시도
+            다시 시도
           </Button>
         }
         testId="dispensing-fulfillment-state"

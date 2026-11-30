@@ -208,7 +208,7 @@ flags and overall findings save after 800ms without edits, or when focus leaves
 the input. The three existing table toolbar actions stay available.
 
 - Show `저장 대기 중`, `저장 중`, `저장됨`, validation/permission/conflict errors,
-  and `재시도` only for retryable failures. No write on initial loading.
+  and `다시 시도` only for retryable failures. No write on initial loading.
 - Serialize writes per workspace/result/channel. Advance revisions only from
   successful responses; retain the same request ID and payload when retrying an
   ambiguous result-entry failure. Newer edits follow the recovered write.

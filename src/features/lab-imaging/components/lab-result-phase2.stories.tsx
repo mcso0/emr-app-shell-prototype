@@ -20,7 +20,7 @@ async function settleOverall(root: HTMLElement) {
     await userEvent.click(within(root).getByRole("button", { name: "결과 자료 다시 불러오기" }));
   }
   await waitFor(() => { if (status().includes("저장 중")) throw new Error("Actual overall save is still pending"); }, { timeout: 5000 });
-  const retry = Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find(button => button.textContent?.trim() === "재시도");
+  const retry = Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find(button => button.textContent?.trim() === "다시 시도");
   if (retry) { await userEvent.click(retry); await waitFor(() => expect(status()).toBe("저장됨"), { timeout: 5000 }); }
   if (status() && status() !== "저장됨") throw new Error(`Actual autosave queue requires recovery before restoration: ${status()}`);
 }
@@ -112,14 +112,14 @@ export const RowAndOverallFinding: Story = { play: async ({ canvas, canvasElemen
 export const SaveFailureAndRetry: Story = { args: { scenario: "save-error" }, play: async ({ canvas }) => {
   await saveFinding(canvas, "합성 재시도 소견"); await waitFor(() => { expect(fixture.errors).toEqual([]); expect(fixture.commands.find(command => command.method === "PUT")?.body).toMatchObject({ resultId: fixture.result.id, expectedRevision: 3 }); expect(canvas.getByTestId("lab-overall-save-status")).toHaveTextContent("종합소견을 저장하지 못했습니다."); });
   await expect(canvas.getByRole("textbox", { name: "검사결과 종합소견" })).toHaveValue("합성 재시도 소견");
-  await userEvent.click(canvas.getByRole("button", { name: "재시도" })); await waitFor(() => expect(canvas.getByTestId("lab-overall-save-status")).toHaveTextContent("저장됨"));
+  await userEvent.click(canvas.getByRole("button", { name: "다시 시도" })); await waitFor(() => expect(canvas.getByTestId("lab-overall-save-status")).toHaveTextContent("저장됨"));
   const writes = fixture.commands.filter(command => command.method === "PUT"); await expect(writes).toHaveLength(2); await expect(writes[1].body).toEqual(writes[0].body);
 } };
 export const LostResponseReadback: Story = { args: { scenario: "lost-response" }, play: async ({ canvas }) => {
   await saveFinding(canvas, "합성 응답 유실 확인");
   await waitFor(() => expect(canvas.getByTestId("lab-overall-save-status")).toHaveTextContent("네트워크 오류로 저장하지 못했습니다."));
   await expect(fixture.state.overallRevision).toBe(4); await expect(canvas.getByRole("textbox", { name: "검사결과 종합소견" })).toHaveValue("합성 응답 유실 확인");
-  await userEvent.click(canvas.getByRole("button", { name: "재시도" }));
+  await userEvent.click(canvas.getByRole("button", { name: "다시 시도" }));
   await waitFor(() => expect(canvas.getByTestId("lab-overall-save-status")).toHaveTextContent("저장됨"));
   const writes = fixture.commands.filter(command => command.method === "PUT"); await expect(writes).toHaveLength(2); await expect(writes[1].body).toEqual(writes[0].body); await expect(writes[0].body).toMatchObject({ expectedRevision: 3 }); await expect(fixture.state.overallRevision).toBe(4); await expect(fixture.state.events).toHaveLength(1);
 } };
@@ -140,7 +140,7 @@ export const AttachmentCardListAndPreview: Story = { play: async ({ canvas, canv
   await expect(area.getByRole("button", { name: "첨부자료 일괄 다운로드 미지원" })).toBeDisabled();
 } };
 export const UploadSuccess: Story = { play: async ({ canvas }) => { await upload(canvas); await waitFor(() => expect(overall(canvas).getByRole("button", { name: "synthetic-upload.txt 미리보기" })).toBeVisible()); await expect(fixture.byteUploads).toHaveLength(1); await expect(fixture.byteUploads[0]).toMatchObject({ headers: { "x-upsert": "false" }, credentials: false }); await expect(fixture.commands.filter(command => command.body?.action === "finalize")).toHaveLength(1); } };
-export const UploadFailureAndRetry: Story = { args: { scenario: "upload-error" }, play: async ({ canvas }) => { await upload(canvas); const area = overall(canvas); await userEvent.click(await area.findByRole("button", { name: "synthetic-upload.txt 업로드 재시도" })); await waitFor(() => expect(area.getByRole("button", { name: "synthetic-upload.txt 미리보기" })).toBeVisible()); await expect(fixture.commands.filter(command => command.body?.action === "discard")).toHaveLength(1); await expect(fixture.byteUploads).toHaveLength(2); } };
+export const UploadFailureAndRetry: Story = { args: { scenario: "upload-error" }, play: async ({ canvas }) => { await upload(canvas); const area = overall(canvas); await userEvent.click(await area.findByRole("button", { name: "synthetic-upload.txt 업로드 다시 시도" })); await waitFor(() => expect(area.getByRole("button", { name: "synthetic-upload.txt 미리보기" })).toBeVisible()); await expect(fixture.commands.filter(command => command.body?.action === "discard")).toHaveLength(1); await expect(fixture.byteUploads).toHaveLength(2); } };
 export const UploadProgressAndCancel: Story = { args: { scenario: "upload-hold" }, play: async ({ canvas }) => { await upload(canvas); const area = overall(canvas); await waitFor(() => expect(area.getByText("50%")).toBeVisible()); await userEvent.click(area.getByRole("button", { name: "synthetic-upload.txt 업로드 취소" })); await waitFor(() => expect(fixture.commands.filter(command => command.body?.action === "discard")).toHaveLength(1)); await expect(area.queryByRole("button", { name: "synthetic-upload.txt 미리보기" })).not.toBeInTheDocument(); await expect(fixture.state.attachments).toHaveLength(3); } };
 export const CancelDuringFinalize: Story = { args: { scenario: "finalize-hold" }, play: async ({ canvas }) => { await upload(canvas); const area = overall(canvas); await waitFor(() => expect(fixture.commands.some(command => command.body?.action === "finalize")).toBe(true)); await userEvent.click(area.getByRole("button", { name: "synthetic-upload.txt 업로드 취소" })); fixture.releaseFinalize(); await waitFor(() => expect(fixture.commands.some(command => command.method === "DELETE")).toBe(true)); await waitFor(() => expect(fixture.state.attachments).toHaveLength(3)); await expect(area.queryByRole("button", { name: "synthetic-upload.txt 미리보기" })).not.toBeInTheDocument(); } };
 export const DeleteCancelAndConfirm: Story = { play: async ({ canvas, canvasElement }) => {

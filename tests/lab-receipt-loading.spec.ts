@@ -67,7 +67,7 @@ for (const status of ["error", "permission_denied"]) {
     assert.ok(html.includes("검사 결과 -"));
     assert.ok(!html.includes("previous-sensitive-receipt"));
     assert.ok(!html.includes("현재 오더와 연결된 장비결과가 없습니다"));
-    assert.equal(html.includes("재시도"), status === "error");
+    assert.equal(html.includes("다시 시도"), status === "error");
     if (status === "permission_denied") assert.ok(!html.includes("수신 날짜"));
   });
 }

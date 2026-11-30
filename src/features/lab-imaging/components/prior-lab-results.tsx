@@ -37,7 +37,7 @@ function PriorLabResult({ base, resultId }: { base: LabResult; resultId: string 
     return () => abort.abort();
   }, [workspaceId, orderId, encounterId, resultId, base, retry]);
   const result = state.result;
-  if (state.error) return <div role="alert">{state.error} <Button variant="outline" size="sm" onClick={() => setRetry(n => n + 1)}>재시도</Button></div>;
+  if (state.error) return <div role="alert">{state.error} <Button variant="outline" size="sm" onClick={() => setRetry(n => n + 1)}>다시 시도</Button></div>;
   if (!result) return <p role="status">이전 검사 결과를 불러오는 중입니다.</p>;
   return <div className="space-y-4 pt-3">
     <table className="w-full text-left text-sm" aria-label="이전 검사 결과">
@@ -55,7 +55,7 @@ function PriorLabResult({ base, resultId }: { base: LabResult; resultId: string 
       })}
       {!!phase2.data.events.length && <><Button size="sm" variant="outline" onClick={() => setHistoryOpen(true)}>수정 이력</Button>
         <LabResultHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} result={result} events={phase2.data.events} /></>}
-    </> : <div role="alert">소견과 첨부자료를 불러오지 못했습니다. <Button variant="outline" size="sm" onClick={phase2.refresh}>재시도</Button></div>}
+    </> : <div role="alert">소견과 첨부자료를 불러오지 못했습니다. <Button variant="outline" size="sm" onClick={phase2.refresh}>다시 시도</Button></div>}
   </div>;
 }
 

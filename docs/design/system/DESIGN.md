@@ -49,6 +49,9 @@ used. `npm run ux-copy:check` blocks new `해요체` endings outside Storybook f
 - use `~해 주세요` when the user needs to take an action
 - use `~하시겠습니까?` for confirmation questions
 - keep action labels concise, such as `저장`, `취소`, and `다시 시도`
+- name the retry action `다시 시도` on buttons and in accessible names, and write
+  `다시 시도할 수 있습니다` in messages; do not use `재시도` in product copy
+  (decided 2026-12-01). `다시 불러오기` remains for reloading data
 - use workflow terms for status labels as they are: `요청`, `대기중`, `진행중`,
   `조제중`, `일시중지`, `재요청`, `완료`, and `취소`
 - preserve the meaning, permission boundary, recovery path, and mock/live

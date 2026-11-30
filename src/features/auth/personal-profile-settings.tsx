@@ -468,7 +468,7 @@ export function PersonalSettingsForm({
       }
       setNotice(
         failed.length
-          ? `${succeeded ? "일부 항목은 저장되었습니다. " : ""}${failed.join(", ")} 저장에 실패했습니다. 다시 저장하면 남은 변경사항만 재시도합니다.`
+          ? `${succeeded ? "일부 항목은 저장되었습니다. " : ""}${failed.join(", ")} 저장에 실패했습니다. 다시 저장하면 남은 변경사항만 다시 시도합니다.`
           : "변경사항을 저장했습니다.",
       );
     } catch {

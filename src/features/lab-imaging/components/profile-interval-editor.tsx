@@ -29,7 +29,7 @@ export function ProfileIntervalEditor({ workspaceId, catalogItemId, profileVersi
       const body = await response.json(); if (!alive.current) return;
       if (!response.ok || !body.ok) { setError(body.error === "lab_profile_binding_revision_conflict" ? "병원 프로필 설정이 바뀌었습니다. 최신 설정을 다시 불러와 주세요." : "정상범위를 저장하지 못했습니다. 입력값은 유지했습니다."); return; }
       request.current = null; onSaved();
-    } catch { if (alive.current) setError("저장 결과를 확인하지 못했습니다. 같은 요청으로 재시도할 수 있습니다."); }
+    } catch { if (alive.current) setError("저장 결과를 확인하지 못했습니다. 같은 요청으로 다시 시도할 수 있습니다."); }
     finally { if (alive.current) setSaving(false); }
   };
   if (!values.length) return null;

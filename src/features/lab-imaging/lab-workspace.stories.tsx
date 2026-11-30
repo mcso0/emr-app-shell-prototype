@@ -340,8 +340,8 @@ export const QueueSelectionAndPendingResult: Story = { play: async ({ canvas, ca
   const originalCard = canvas.getByTestId(`lab-queue-card-live-lab-${fixture.workItems[0].id}`);
   originalCard.focus(); await userEvent.keyboard("{Enter}"); await waitForCanonical(canvasElement, fixture); await ready(canvas);
 } };
-export const QueueReadErrorAndRetry: Story = { args: { scenario: "queue-error", view: "content" }, play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByText("검사 업무를 불러오지 못했습니다")).toBeVisible()); const reads = fixture.queueReads; fixture.recoverQueue(); await userEvent.click(canvas.getByRole("button", { name: "재시도" })); await ready(canvas); await expect(fixture.queueReads).toBeGreaterThan(reads); } };
-export const QueuePermissionDenied: Story = { args: { scenario: "queue-denied", view: "content" }, play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByText("검사 업무를 볼 권한이 없습니다")).toBeVisible()); await expect(canvas.queryByRole("button", { name: "재시도" })).not.toBeInTheDocument(); } };
+export const QueueReadErrorAndRetry: Story = { args: { scenario: "queue-error", view: "content" }, play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByText("검사 업무를 불러오지 못했습니다")).toBeVisible()); const reads = fixture.queueReads; fixture.recoverQueue(); await userEvent.click(canvas.getByRole("button", { name: "다시 시도" })); await ready(canvas); await expect(fixture.queueReads).toBeGreaterThan(reads); } };
+export const QueuePermissionDenied: Story = { args: { scenario: "queue-denied", view: "content" }, play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByText("검사 업무를 볼 권한이 없습니다")).toBeVisible()); await expect(canvas.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument(); } };
 export const EmptyQueue: Story = { args: { scenario: "empty", view: "content" }, play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByText("검사 업무가 없습니다")).toBeVisible()); const reads = fixture.queueReads; await userEvent.click(canvas.getByRole("button", { name: "새로고침" })); await waitFor(() => expect(fixture.queueReads).toBeGreaterThan(reads)); } };
 
 

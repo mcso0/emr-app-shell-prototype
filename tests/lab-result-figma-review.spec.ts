@@ -621,7 +621,7 @@ test("transfer failure is retryable and closing the detail aborts the retry", as
   await settleTransfer(page, "retry.txt", false);
   const card = detail.getByTestId("lab-upload-card");
   await expect(card).toHaveAttribute("title", "파일을 업로드하지 못했습니다.");
-  await card.getByRole("button", { name: "retry.txt 업로드 재시도" }).click();
+  await card.getByRole("button", { name: "retry.txt 업로드 다시 시도" }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { reviewUploads: unknown[] }).reviewUploads.length)).toBe(2);
   await expect(card.getByText("—%", { exact: true })).toBeVisible();
   await row.getByRole("button", { name: /소견.*접기/ }).click();

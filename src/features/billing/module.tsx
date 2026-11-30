@@ -2015,7 +2015,7 @@ export function BillingSidePanel({
         ) : billingQueue.status === "error" || billingQueue.status === "permission_denied" ? (
           <EmrQueueEmptyState placement="panel-center" kind={billingQueue.status === "permission_denied" ? "no-permission" : "read-error"}
             title={billingQueue.status === "permission_denied" ? "수납 업무를 볼 권한이 없습니다" : "수납 업무를 불러오지 못했습니다"}
-            primaryAction={billingQueue.status === "error" ? <Button variant="outline" size="sm" onClick={() => { void billingQueue.refresh(); }}>재시도</Button> : undefined} />
+            primaryAction={billingQueue.status === "error" ? <Button variant="outline" size="sm" onClick={() => { void billingQueue.refresh(); }}>다시 시도</Button> : undefined} />
         ) : baseRowCount > 0 && totalRowCount === 0 && searchQuery.trim() ? (
           <EmrListSearchEmptyState
             objectLabel="수납 대기열 항목"
@@ -3176,7 +3176,7 @@ function getBillingApiStateNotice(apiState: BillingWorkspaceApiState) {
           data-testid="billing-api-state-retry-button"
           onClick={apiState.retrySnapshots}
         >
-          재시도
+          다시 시도
         </Button>
       ),
       description:
@@ -3266,7 +3266,7 @@ function getBillingCheckoutStateNotice(
           data-testid="billing-checkout-retry-button"
           onClick={onRetryCheckout}
         >
-          재시도
+          다시 시도
         </Button>
       ),
       description:
@@ -3587,7 +3587,7 @@ export function BillingContent({
     return <div className="flex h-full items-center justify-center px-6 py-10"><EmrEmptyState
       kind={denied ? "no-permission" : "read-error"} surface="content" size="md" role="alert"
       title={denied ? "수납 업무를 볼 권한이 없습니다" : "수납 업무를 불러오지 못했습니다"}
-      primaryAction={denied ? undefined : <Button variant="outline" onClick={() => { void billingQueue.refresh(); apiState.retrySnapshots(); }}>재시도</Button>}
+      primaryAction={denied ? undefined : <Button variant="outline" onClick={() => { void billingQueue.refresh(); apiState.retrySnapshots(); }}>다시 시도</Button>}
     /></div>;
   }
 
