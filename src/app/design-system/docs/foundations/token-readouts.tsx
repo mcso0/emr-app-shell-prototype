@@ -76,10 +76,21 @@ export function TokenValue({ name }: { name: string }) {
 }
 
 /** Shows the sRGB hex value a color token resolves to in this browser. */
-export function TokenColorValue({ name }: { name: string }) {
+export function TokenColorValue({
+  name,
+  tone = "default",
+}: {
+  name: string;
+  /** Use `inverse` when the readout sits on a dark or saturated tile. */
+  tone?: "default" | "inverse";
+}) {
   const value = useSyncExternalStore(subscribe, () => toHex(readToken(name)), emptySnapshot);
 
-  return <span className={readoutClassName}>{value}</span>;
+  return (
+    <span className={tone === "inverse" ? "emr-text-metadata font-mono text-current" : readoutClassName}>
+      {value}
+    </span>
+  );
 }
 
 /** Shows the measured contrast ratio between two color tokens. */
@@ -106,14 +117,15 @@ const densityRows = [
   { id: "density-3", patient: "하루", order: "처방 사료 소포장", status: "완료" },
 ];
 
-export function DensityPreview() {
+/** `minWidth` is the table's minimum width. Pass 0 where the preview has to fit a narrow card. */
+export function DensityPreview({ minWidth = 480 }: { minWidth?: number } = {}) {
   const [density, setDensity] = useState<EmrTableDensity>("standard");
 
   return (
     <div className="flex flex-col gap-3">
       <EmrTableDensitySelector className="self-start" value={density} onValueChange={setDensity} />
       <div className="overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]">
-        <Table density={density} layout="fill" minWidth={480}>
+        <Table density={density} layout="fill" minWidth={minWidth}>
           <TableHeader>
             <TableRow>
               <EmrTableHeaderCell>환자</EmrTableHeaderCell>

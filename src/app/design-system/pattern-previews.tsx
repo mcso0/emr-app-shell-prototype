@@ -3,7 +3,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
-import { StorybookTableQueuePatterns } from "@/components/emr/storybook-table-queue-patterns";
 import {
   EmrTaskQueueCard,
   type EmrTaskQueueCardItem,
@@ -71,13 +70,9 @@ export function QueueCardPreview() {
   );
 }
 
-export function TablePatternPreview() {
-  return <StorybookTableQueuePatterns pattern="action-cell" />;
-}
-
 type SavePhase = "idle" | "saving" | "error" | "retrying" | "saved";
 
-export function SaveRecoveryPreview() {
+export function SaveRecoveryPreview({ framed = true }: { framed?: boolean }) {
   const memoId = useId();
   const pendingSave = useRef(false);
   const attempts = useRef(0);
@@ -104,12 +99,18 @@ export function SaveRecoveryPreview() {
   return (
     <form
       aria-label="보호자 메모 저장 예시"
-      className="grid max-w-xl gap-3 rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-card p-4"
+      className={
+        framed
+          ? "grid max-w-xl gap-3 rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-card p-4"
+          : "grid gap-3"
+      }
       onSubmit={save}
     >
-      <p className="emr-text-metadata text-[var(--emr-text-tertiary)]">
-        합성 예시입니다. 첫 저장은 일부러 실패하고, 다시 시도하면 성공합니다.
-      </p>
+      {framed ? (
+        <p className="emr-text-metadata text-[var(--emr-text-tertiary)]">
+          합성 예시입니다. 첫 저장은 일부러 실패하고, 다시 시도하면 성공합니다.
+        </p>
+      ) : null}
       <Field>
         <FieldLabel htmlFor={memoId}>보호자 메모</FieldLabel>
         <Input

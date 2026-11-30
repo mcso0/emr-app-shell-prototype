@@ -1,28 +1,24 @@
-import { Fragment } from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 
+import { EmrEmptyState } from "@/components/emr/empty-state";
+import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
-import {
-  EmrTableCellText,
-  EmrTableHeaderCell,
-} from "@/components/emr/table-primitives";
-import { ChevronRightIcon } from "@/components/icons";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
-import { ClinicalWorkspaceDemo } from "./clinical-workspace-demo";
-import {
-  QueueCardPreview,
-  SaveRecoveryPreview,
-  TablePatternPreview,
-} from "./pattern-previews";
-import { DesignSystemSiteHeader } from "./site-header";
+import { TokenColorValue } from "./docs/foundations/token-readouts";
+import { Faq, FeatureSwitcher, PatternTabs, type FaqItem, type FeatureItem } from "./home-sections";
+import { HomeShowcase } from "./home-showcase";
+import { QueueCardPreview, SaveRecoveryPreview } from "./pattern-previews";
+import { DesignSystemSiteFooter } from "./site-footer";
+import { Reveal } from "./site-interactions";
+import { designSystemRepositoryUrl, PillLink, PreviewCard, SectionHeader } from "./site-parts";
+import styles from "./site.module.css";
 
 export const metadata: Metadata = {
   title: "디자인 시스템",
@@ -30,290 +26,507 @@ export const metadata: Metadata = {
     "동물병원 외래 업무를 위한 CLAiR EMR 디자인 시스템입니다. 제품에서 실제로 쓰는 부품과 업무 패턴을 보여 줍니다.",
 };
 
-const repositoryUrl = "https://github.com/mcso0/emr-app-shell-prototype";
+const captionClassName = "emr-text-metadata font-mono";
 
-const sectionLinks = [
-  { href: "#principles", label: "원칙" },
-  { href: "#status", label: "상태 체계" },
-  { href: "#patterns", label: "업무 패턴" },
-  { href: "#process", label: "만든 과정" },
+const statusPreview = ["대기중", "조제중", "재요청", "완료"];
+
+const statusSets = [
+  { key: "neutral", label: "요청" },
+  { key: "info", label: "진행중" },
+  { key: "hold", label: "일시중지" },
+  { key: "warning", label: "재요청" },
+  { key: "success", label: "완료" },
+  { key: "danger", label: "취소" },
 ];
 
-const principles = [
+const surfaceSteps = [
+  "--emr-surface-app",
+  "--emr-surface-workspace",
+  "--emr-surface-sidepanel",
+  "--emr-surface-muted",
+  "--emr-surface-disabled",
+];
+
+const typeRoles = ["emr-text-metadata", "emr-text-dense", "emr-text-body", "emr-text-panel-title"];
+
+const colorMarks = [
+  "var(--primary)",
+  "var(--brand)",
+  "var(--emr-status-info-text)",
+  "var(--emr-status-success-text)",
+  "var(--emr-status-warning-text)",
+  "var(--emr-status-danger-text)",
+];
+
+// Synthetic demo record. It does not describe a real patient, guardian, or staff member.
+const queueCardItem = {
+  actionAriaLabel: "코코 업무 메뉴",
+  assigneeName: "최유나",
+  eventActorName: "오지훈",
+  eventKind: "reRequest" as const,
+  eventTime: "10:05",
+  guardianName: "이지은",
+  patientName: "코코",
+  receptionType: "외래",
+  secondLineBadgeLabel: "조제",
+  secondLineText: "피부 연고 · 용량 확인",
+};
+
+const miniTileClassName = cn(styles.panelCard, styles.miniTile);
+
+const featureItems: FeatureItem[] = [
   {
-    title: "표현보다 쓸모가 먼저입니다",
-    body: "환자, 보호자, 담당자, 상태, 금액을 그 정보가 영향을 주는 동작 바로 옆에 둡니다.",
+    id: "components",
+    label: "컴포넌트",
+    text: "버튼, 입력, 상태 배지처럼 제품에서 실제로 쓰는 부품입니다.",
+    href: "/design-system/components",
+    linkLabel: "컴포넌트 보기",
+    panel: (
+      <div className="mx-auto grid w-full max-w-[384px] grid-cols-2 items-start gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className={miniTileClassName}>
+            <Button>저장</Button>
+            <Button variant="outline">취소</Button>
+            <Button variant="destructive">삭제</Button>
+          </div>
+          <div className={miniTileClassName}>
+            <div className="flex flex-wrap gap-2">
+              {statusPreview.map((label) => (
+                <EmrStatusBadge key={label} label={label} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className={miniTileClassName}>
+            <Field>
+              <FieldLabel htmlFor="home-feature-patient">환자 이름</FieldLabel>
+              <Input id="home-feature-patient" placeholder="예: 콩이" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="home-feature-guardian">보호자</FieldLabel>
+              <Input id="home-feature-guardian" placeholder="예: 한가연" />
+            </Field>
+          </div>
+          <div className={miniTileClassName}>
+            <EmrInlineAlert severity="success" title="메모를 저장했습니다." />
+          </div>
+        </div>
+      </div>
+    ),
   },
   {
-    title: "맥락을 유지합니다",
-    body: "다른 화면으로 옮기지 않고, 밀도 있는 레이아웃 안에서 정보를 보여 줍니다.",
+    id: "patterns",
+    label: "패턴",
+    text: "대기열, 환자 정보 바, 저장 실패 복구처럼 업무에서 반복되는 조합입니다.",
+    href: "/design-system/patterns",
+    linkLabel: "패턴 보기",
+    panel: (
+      <div className={cn(styles.panelCard, "mx-auto w-full max-w-[384px] items-center gap-5 py-7")}>
+        <h3 className={cn(styles.showcaseCardTitle, "self-stretch px-7")}>조제 대기</h3>
+        <QueueCardPreview />
+      </div>
+    ),
   },
   {
-    title: "의미 색은 고정입니다",
-    body: "완료, 진행, 경고, 위험, 보류의 색은 화면마다 바꾸지 않습니다.",
-  },
-  {
-    title: "설명보다 데이터가 먼저입니다",
-    body: "설명 문구를 늘리지 않고 표, 대기열, 폼으로 보여 줍니다.",
-  },
-  {
-    title: "선택은 분명하게 보여 줍니다",
-    body: "선택된 항목만 눈에 띄게 하고, 나머지 카드는 조용하게 둡니다.",
-  },
-  {
-    title: "실패를 숨기지 않습니다",
-    body: "로딩, 빈 상태, 오류, 권한 없음은 모양과 문구가 서로 다릅니다.",
+    id: "docs",
+    label: "문서",
+    text: "색, 글자, 밀도의 규칙과 결정 기록을 읽을 수 있습니다.",
+    href: "/design-system/docs",
+    linkLabel: "문서 읽기",
+    panel: (
+      <div className={cn(styles.panelCard, "mx-auto w-full max-w-[440px] gap-5 p-7")}>
+        <h3 className={styles.detailTitle}>대기열 카드</h3>
+        <div className="rounded-[var(--ds-radius-xl)] bg-[var(--emr-surface-sidepanel)] p-3">
+          <EmrTaskQueueCard
+            selected
+            item={{ ...queueCardItem, actionAriaLabel: "코코 문서 예시 메뉴" }}
+          />
+        </div>
+        <div>
+          <p className={styles.detailHeading}>이럴 때 씁니다</p>
+          <ul className={styles.detailList}>
+            <li>오더와 업무 대기열의 행에 씁니다.</li>
+            <li>담당자가 없으면 미지정으로 표시합니다.</li>
+          </ul>
+        </div>
+      </div>
+    ),
   },
 ];
 
-const statusFlow = ["요청", "대기중", "진행중", "완료"];
-
-const statusTones = [
-  { tone: "중립", labels: ["요청", "대기중"], usage: "아직 시작하지 않은 업무" },
-  { tone: "정보", labels: ["진행중", "조제중"], usage: "지금 처리하고 있는 업무" },
-  { tone: "보류", labels: ["일시중지"], usage: "잠시 멈춰 둔 업무" },
-  { tone: "경고", labels: ["재요청"], usage: "다시 확인해야 하는 업무" },
-  { tone: "성공", labels: ["완료"], usage: "끝난 업무" },
-  { tone: "위험", labels: ["취소"], usage: "취소된 업무" },
+const faqItems: FaqItem[] = [
+  {
+    id: "product",
+    question: "어떤 제품의 디자인 시스템입니까?",
+    answer:
+      "동물병원 외래 업무를 다루는 CLAiR EMR 프로토타입의 디자인 시스템입니다. 접수, 차트, 조제와 처치, 검사, 수납 화면이 같은 부품과 규칙을 씁니다.",
+  },
+  {
+    id: "data",
+    question: "화면의 환자 정보는 실제 정보입니까?",
+    answer:
+      "아닙니다. 환자, 보호자, 직원, 진료 정보는 모두 합성 데이터입니다. 화면의 동작은 이 브라우저 안에서만 유지되고 저장하지 않습니다.",
+  },
+  {
+    id: "same-parts",
+    question: "여기 보이는 부품은 제품의 부품과 같습니까?",
+    answer:
+      "네. 미리보기는 제품 코드의 공용 부품을 그대로 불러와 보여 줍니다. 이 사이트를 위해 따로 그린 그림이 아닙니다.",
+  },
+  {
+    id: "accessibility",
+    question: "접근성 기준을 통과했습니까?",
+    answer: (
+      <>
+        아직 통과를 선언하지 않습니다. Storybook 예시 705개의 첫 상태를 axe-core로 검사했고,
+        629개에서 한 가지 이상의 지적이 나왔습니다. 자세한 내용은{" "}
+        <Link href="/design-system/docs/decisions" className={styles.inlineLink}>
+          결정 기록
+        </Link>
+        에 있습니다.
+      </>
+    ),
+  },
+  {
+    id: "code",
+    question: "코드는 어디에서 볼 수 있습니까?",
+    answer: (
+      <>
+        <a href={designSystemRepositoryUrl} target="_blank" rel="noreferrer" className={styles.inlineLink}>
+          GitHub 저장소
+        </a>
+        에 공개되어 있습니다.
+      </>
+    ),
+  },
 ];
-
-const patterns = [
-  {
-    title: "대기열 카드",
-    body: "환자, 보호자, 요청 시점, 담당자를 카드 한 장의 고정된 자리에 보여 줍니다. 재요청과 경과 시간은 같은 자리에서 표시만 바뀝니다.",
-    preview: <QueueCardPreview />,
-  },
-  {
-    title: "표의 행 동작",
-    body: "행 동작은 짧은 메뉴로 묶습니다. 위험한 동작은 따로 떼어 두고 실행 전에 확인을 받습니다.",
-    preview: <TablePatternPreview />,
-  },
-  {
-    title: "저장 실패 복구",
-    body: "저장에 실패해도 입력한 내용을 지킵니다. 같은 자리에서 다시 시도할 수 있습니다.",
-    preview: <SaveRecoveryPreview />,
-  },
-];
-
-const processNotes = [
-  {
-    title: "결정은 작업 기록으로 남깁니다",
-    body: "디자인 시스템 작업 기록이 114건 있습니다. 무엇을 왜 정했는지, 어떻게 확인했는지를 적습니다.",
-  },
-  {
-    title: "부품의 상태는 Storybook에서 확인합니다",
-    body: "스토리 파일 160개가 부품의 상태를 보여 줍니다. 키보드와 포커스 동작은 스토리의 상호작용 테스트로 확인합니다.",
-  },
-  {
-    title: "문구는 자동으로 검사합니다",
-    body: "제품 문구는 합니다체로 통일합니다. 검사 명령이 규칙에 맞지 않는 문구를 막습니다.",
-  },
-  {
-    title: "AI는 기존 부품을 먼저 읽습니다",
-    body: "AI가 부품 문서를 읽고 이미 있는 부품을 다시 쓰도록 Storybook 문서를 연결했습니다.",
-  },
-];
-
-const linkClassName =
-  "rounded-sm text-[var(--emr-text-link)] underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
-
-const sectionTitleClassName = "emr-text-dialog-title font-semibold text-foreground";
 
 export default function DesignSystemHomePage() {
   return (
-    <main className="min-h-screen break-keep bg-background px-4 py-6 text-foreground sm:px-8">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-12">
-        <DesignSystemSiteHeader currentHref="/design-system" />
-
-        <section aria-labelledby="workspace-title" className="flex flex-col gap-5">
-          <div className="flex flex-col gap-4">
-            <div className="max-w-[720px]">
-              <h2 id="workspace-title" className="text-[24px] font-semibold leading-8">
-                오래 진료해도 조용하고 정확한 화면
-              </h2>
-              <p className="emr-text-body mt-2 text-[var(--emr-text-secondary)]">
-                CLAiR EMR은 동물병원 외래 업무를 위한 작업 공간입니다. 아래 화면은 제품에서
-                실제로 쓰는 부품으로 만들었습니다. 대기열에서 환자를 고르고 조제를 진행해
-                보실 수 있습니다.
-              </p>
-            </div>
-            <nav aria-label="이 페이지의 섹션" className="flex flex-wrap items-center gap-1">
-              {sectionLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="emr-text-body rounded-[var(--emr-radius-control)] px-2 py-1 text-[var(--emr-text-secondary)] outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </nav>
+    <main className={styles.page}>
+      <section aria-labelledby="hero-title" className={styles.hero}>
+        <div className={styles.heroIntro}>
+          <span className={styles.heroLabel}>CLAiR EMR Design System</span>
+          <h1 id="hero-title" className={cn(styles.heroTitle, styles.heroTitleSweep)}>
+            진료 흐름을 끊지 않는
+            <br />
+            디자인 시스템
+          </h1>
+          <p className={styles.heroLead}>
+            동물병원 외래 업무를 위한 부품과 규칙입니다.
+            <br />
+            아래 화면은 모두 제품의 실제 부품입니다.
+          </p>
+          <div className={styles.heroActions}>
+            <PillLink href="/design-system/components" size="large">
+              컴포넌트 보기
+            </PillLink>
+            <PillLink href="/design-system/docs" variant="secondary" size="large">
+              문서 읽기
+            </PillLink>
           </div>
-          <ClinicalWorkspaceDemo />
-        </section>
+        </div>
+        <HomeShowcase />
+      </section>
 
-        <section id="principles" aria-labelledby="principles-title" className="flex flex-col gap-4">
-          <h2 id="principles-title" className={sectionTitleClassName}>
-            원칙
-          </h2>
-          <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            {principles.map((principle) => (
-              <li
-                key={principle.title}
-                className="border-t border-[var(--emr-border-default)] pt-3"
-              >
-                <h3 className="emr-text-body font-semibold text-foreground">
-                  {principle.title}
-                </h3>
-                <p className="emr-text-body mt-1 text-[var(--emr-text-secondary)]">
-                  {principle.body}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <div className={styles.sections}>
+        <div className={styles.sectionBox}>
+          <FeatureSwitcher
+            eyebrow="구성"
+            titleId="features-title"
+            title={
+              <>
+                화면을 만드는
+                <br />
+                세 가지 재료
+              </>
+            }
+            items={featureItems}
+          />
+        </div>
 
-        <section id="status" aria-labelledby="status-title" className="flex flex-col gap-4">
-          <div className="max-w-[720px]">
-            <h2 id="status-title" className={sectionTitleClassName}>
-              상태 체계
-            </h2>
-            <p className="emr-text-body mt-2 text-[var(--emr-text-secondary)]">
-              업무 상태는 여덟 가지 이름과 여섯 가지 의미 색으로 고정합니다. 색만으로
-              구분하지 않도록 아이콘과 글자를 함께 씁니다. 모든 상태의 글자는 자기 바탕
-              위에서 대비 6:1 이상입니다.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2" aria-label="기본 업무 흐름">
-            {statusFlow.map((label, index) => (
-              <Fragment key={label}>
-                {index > 0 ? (
-                  <ChevronRightIcon
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-[var(--emr-text-tertiary)]"
+        <div className={styles.sectionBox}>
+          <section aria-labelledby="components-title" className={styles.section}>
+            <SectionHeader
+              id="components-title"
+              eyebrow="컴포넌트"
+              title={
+                <>
+                  조용하고 정확하게.
+                  <br />
+                  오래 봐도 지치지 않게.
+                </>
+              }
+            />
+            <Reveal className={styles.revealCards}>
+              <div className={styles.cardGrid}>
+                <PreviewCard name="버튼" href="/design-system/components#button">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button>저장</Button>
+                    <Button variant="outline">취소</Button>
+                    <Button variant="secondary">보조</Button>
+                    <Button variant="destructive">삭제</Button>
+                  </div>
+                </PreviewCard>
+                <PreviewCard name="상태 배지" href="/design-system/components#status-badge">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {statusPreview.map((label) => (
+                      <EmrStatusBadge key={label} label={label} />
+                    ))}
+                  </div>
+                </PreviewCard>
+                <PreviewCard name="대기열 카드" href="/design-system/components#queue-card">
+                  <div className="w-[264px] max-w-full rounded-[var(--ds-radius-xl)] bg-[var(--emr-surface-sidepanel)] p-3">
+                    <EmrTaskQueueCard selected={false} item={queueCardItem} />
+                  </div>
+                </PreviewCard>
+                <PreviewCard name="인라인 알림" href="/design-system/components#inline-alert">
+                  <div className="w-full px-3">
+                    <EmrInlineAlert severity="info" title="외부 검사 결과는 다음 날 오전에 들어옵니다." />
+                  </div>
+                </PreviewCard>
+                <PreviewCard name="빈 상태" href="/design-system/components#empty-state">
+                  <EmrEmptyState
+                    kind="no-search-results"
+                    surface="content"
+                    size="sm"
+                    title="검색 결과가 없습니다"
+                    reserveActionSpace={false}
                   />
-                ) : null}
-                <EmrStatusBadge label={label} />
-              </Fragment>
-            ))}
-          </div>
-          <div className="overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]">
-            <Table density="standard" layout="fill" minWidth={560}>
-              <TableHeader>
-                <TableRow>
-                  <EmrTableHeaderCell>의미</EmrTableHeaderCell>
-                  <EmrTableHeaderCell>상태 이름</EmrTableHeaderCell>
-                  <EmrTableHeaderCell>쓰는 곳</EmrTableHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {statusTones.map((row) => (
-                  <TableRow key={row.tone}>
-                    <TableCell>
-                      <EmrTableCellText>{row.tone}</EmrTableCellText>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {row.labels.map((label) => (
-                          <EmrStatusBadge key={label} label={label} />
+                </PreviewCard>
+                <PreviewCard name="저장 실패 복구" href="/design-system/patterns#save-recovery">
+                  <div className="w-full px-3">
+                    <SaveRecoveryPreview framed={false} />
+                  </div>
+                </PreviewCard>
+              </div>
+              <div className={styles.action}>
+                <PillLink href="/design-system/components" size="large">
+                  모든 컴포넌트 보기
+                </PillLink>
+              </div>
+            </Reveal>
+          </section>
+        </div>
+
+        <div className={styles.sectionBox}>
+          <section aria-labelledby="patterns-title" className={styles.section}>
+            <SectionHeader
+              id="patterns-title"
+              eyebrow="패턴"
+              title={
+                <>
+                  화면마다 새로 만들지 않고
+                  <br />
+                  같은 조합을 다시 씁니다.
+                </>
+              }
+            />
+            <PatternTabs />
+            <div className={styles.action}>
+              <PillLink href="/design-system/patterns" size="large">
+                모든 패턴 보기
+              </PillLink>
+            </div>
+          </section>
+        </div>
+
+        <div className={styles.sectionBox}>
+          <section aria-labelledby="foundations-title" className={cn(styles.split, styles.splitEven)}>
+            <div className={styles.splitText}>
+              <p className={styles.eyebrow}>기초</p>
+              <h2 id="foundations-title" className={styles.sectionTitle}>
+                명령은 잉크로,
+                <br />
+                의미는 색으로.
+              </h2>
+              <p className={styles.sectionLead}>색, 글자, 밀도, 모양의 규칙을 토큰으로 정리했습니다.</p>
+              <ul aria-hidden="true" className={styles.markList}>
+                {colorMarks.map((color) => (
+                  <li key={color}>
+                    <span className={styles.mark} style={{ backgroundColor: color }} />
+                  </li>
+                ))}
+              </ul>
+              <PillLink href="/design-system/docs/foundations" size="medium" className={styles.splitAction}>
+                기초 문서 보기
+              </PillLink>
+            </div>
+            <div className="min-w-0">
+              <div className={cn(styles.panelCard, styles.tallCard)}>
+                <div className="grid grid-cols-2 gap-5">
+                  <div className={cn(styles.tile, "flex min-h-[148px] flex-col justify-between bg-primary p-5 text-primary-foreground")}>
+                    <Button variant="outline" className="self-start">
+                      저장
+                    </Button>
+                    <div className="flex flex-col gap-0.5">
+                      <span className={captionClassName}>primary</span>
+                      <TokenColorValue name="--primary" tone="inverse" />
+                    </div>
+                  </div>
+                  <div className={cn(styles.tile, "flex min-h-[148px] flex-col justify-between bg-brand p-5 text-brand-foreground")}>
+                    <Image src="/clair-logo-mark.svg" alt="" width={24} height={30} />
+                    <div className="flex flex-col gap-0.5">
+                      <span className={captionClassName}>brand</span>
+                      <TokenColorValue name="--brand" tone="inverse" />
+                    </div>
+                  </div>
+                </div>
+                <div className={cn(styles.tile, "flex flex-col border border-[var(--emr-border-default)]")}>
+                  {surfaceSteps.map((token) => (
+                    <div
+                      key={token}
+                      className="flex h-9 items-center justify-between gap-3 border-b border-[var(--emr-border-subtle)] px-5 last:border-b-0"
+                      style={{ backgroundColor: `var(${token})` }}
+                    >
+                      <span className={cn(captionClassName, "text-[var(--emr-text-secondary)]")}>
+                        {token.replace("--emr-", "")}
+                      </span>
+                      <TokenColorValue name={token} />
+                    </div>
+                  ))}
+                </div>
+                <div className={cn(styles.tile, styles.tileMuted, "flex flex-col gap-4")}>
+                  <p className="text-[40px] font-bold leading-[1.15] tracking-[-0.03em] text-foreground">
+                    Aa 가나다 123
+                  </p>
+                  <ul className="flex flex-col gap-1">
+                    {typeRoles.map((role) => (
+                      <li key={role} className="flex items-baseline justify-between gap-4">
+                        <span className={cn(role, "truncate text-foreground")}>콩이 · 말티즈 · 7세</span>
+                        <span className={cn(captionClassName, "shrink-0 text-[var(--emr-text-tertiary)]")}>
+                          {role.replace("emr-text-", "")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="flex flex-col gap-3">
+                  {statusSets.map((set) => (
+                    <div key={set.key} className="flex items-center justify-between gap-4">
+                      <EmrStatusBadge label={set.label} />
+                      <div className="flex items-center gap-1.5" aria-hidden="true">
+                        {(["bg", "border", "text"] as const).map((part) => (
+                          <span
+                            key={part}
+                            className="h-6 w-12 rounded-[var(--ds-radius-md)] border border-[var(--emr-border-default)]"
+                            style={{ backgroundColor: `var(--emr-status-${set.key}-${part})` }}
+                          />
                         ))}
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <EmrTableCellText>{row.usage}</EmrTableCellText>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </section>
-
-        <section id="patterns" aria-labelledby="patterns-title" className="flex flex-col gap-4">
-          <div className="max-w-[720px]">
-            <h2 id="patterns-title" className={sectionTitleClassName}>
-              업무 패턴
-            </h2>
-            <p className="emr-text-body mt-2 text-[var(--emr-text-secondary)]">
-              화면마다 새로 만들지 않고 같은 조합을 다시 씁니다. 아래 예시는 모두 직접 눌러
-              보실 수 있습니다.{" "}
-              <Link className={linkClassName} href="/design-system/patterns">
-                여섯 가지 패턴 모두 보기
-              </Link>
-            </p>
-          </div>
-          <div className="flex flex-col">
-            {patterns.map((pattern) => (
-              <article
-                key={pattern.title}
-                className="grid gap-4 border-t border-[var(--emr-border-default)] py-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8"
-              >
-                <div>
-                  <h3 className="emr-text-panel-title font-semibold text-foreground">
-                    {pattern.title}
-                  </h3>
-                  <p className="emr-text-body mt-1 text-[var(--emr-text-secondary)]">
-                    {pattern.body}
-                  </p>
+                    </div>
+                  ))}
                 </div>
-                <div className="min-w-0 overflow-x-auto overscroll-none">{pattern.preview}</div>
-              </article>
-            ))}
-          </div>
-        </section>
+              </div>
+            </div>
+          </section>
+        </div>
 
-        <section id="process" aria-labelledby="process-title" className="flex flex-col gap-4">
-          <div className="max-w-[720px]">
-            <h2 id="process-title" className={sectionTitleClassName}>
-              만든 과정
+        <div className={styles.sectionBox}>
+          <section aria-labelledby="process-title" className={styles.section}>
+            <SectionHeader
+              id="process-title"
+              align="start"
+              eyebrow="만든 과정"
+              title={
+                <>
+                  업무 화면에서 찾고,
+                  <br />
+                  기록으로 남깁니다.
+                </>
+              }
+            />
+            <Reveal className={styles.revealSteps}>
+              <div className={styles.steps}>
+                <article className="min-w-0">
+                  <div className={styles.stepTile}>
+                    <div className="w-[264px] max-w-full">
+                      <EmrTaskQueueCard
+                        selected
+                        item={{ ...queueCardItem, eventKind: "request", actionAriaLabel: "코코 업무 예시 메뉴" }}
+                      />
+                    </div>
+                  </div>
+                  <h3 className={styles.stepTitle}>1. 업무 화면에서 규칙을 찾습니다</h3>
+                  <p className={styles.stepText}>같은 요소가 화면마다 다르게 보이는 곳을 찾습니다.</p>
+                </article>
+                <article className="min-w-0">
+                  <div className={styles.stepTile}>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <Button size="sm">조제 시작</Button>
+                      <EmrStatusBadge label="조제중" />
+                      <EmrStatusBadge label="완료" />
+                      <Button size="sm" variant="outline">
+                        다시 시도
+                      </Button>
+                    </div>
+                  </div>
+                  <h3 className={styles.stepTitle}>2. 공용 부품으로 옮깁니다</h3>
+                  <p className={styles.stepText}>찾은 규칙을 공용 부품과 토큰으로 옮깁니다.</p>
+                </article>
+                <article className="min-w-0">
+                  <div className={styles.stepTile}>
+                    <div className="flex items-center justify-center gap-10">
+                      <div className="flex flex-col items-center gap-1">
+                        <span className={styles.closingTitle}>114</span>
+                        <span className="emr-text-body text-[var(--emr-text-secondary)]">작업 기록</span>
+                      </div>
+                      <div className="flex flex-col items-center gap-1">
+                        <span className={styles.closingTitle}>160</span>
+                        <span className="emr-text-body text-[var(--emr-text-secondary)]">스토리 파일</span>
+                      </div>
+                    </div>
+                  </div>
+                  <h3 className={styles.stepTitle}>3. 기록하고 검사합니다</h3>
+                  <p className={styles.stepText}>결정은 작업 기록으로 남기고 스토리로 상태를 확인합니다.</p>
+                </article>
+              </div>
+            </Reveal>
+            <div className={styles.action}>
+              <PillLink href="/design-system/docs/decisions" size="large">
+                결정 기록 보기
+              </PillLink>
+            </div>
+          </section>
+        </div>
+
+        <div className={styles.sectionBox}>
+          <section aria-labelledby="faq-title" className={styles.faq}>
+            <h2 id="faq-title" className={styles.faqTitle}>
+              자주 묻는 질문
             </h2>
-            <p className="emr-text-body mt-2 text-[var(--emr-text-secondary)]">
-              이 시스템은 화면을 먼저 그리고 규칙을 붙인 것이 아닙니다. 실제 업무 화면을
-              만들면서 반복되는 판단을 규칙으로 옮겼습니다. 아래 숫자는 2026년 11월 30일
-              기준입니다.
-            </p>
-          </div>
-          <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-            {processNotes.map((note) => (
-              <li key={note.title} className="border-t border-[var(--emr-border-default)] pt-3">
-                <h3 className="emr-text-body font-semibold text-foreground">{note.title}</h3>
-                <p className="emr-text-body mt-1 text-[var(--emr-text-secondary)]">{note.body}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="emr-text-body flex flex-wrap gap-x-4 gap-y-1">
-            <Link className={linkClassName} href="/design-system/decisions">
-              주요 결정 여섯 가지 보기
-            </Link>
-            <a
-              className={linkClassName}
-              href={`${repositoryUrl}/tree/main/docs/work/design-system`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              작업 기록 보기
-            </a>
-            <a
-              className={linkClassName}
-              href={`${repositoryUrl}/blob/main/docs/design/system/DESIGN.md`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              디자인 문서 보기
-            </a>
-            <a className={linkClassName} href={repositoryUrl} target="_blank" rel="noreferrer">
-              저장소 보기
-            </a>
-          </p>
-        </section>
+            <Faq items={faqItems} />
+          </section>
+        </div>
 
-        <footer className="border-t border-[var(--emr-border-default)] pt-4">
-          <p className="emr-text-metadata text-[var(--emr-text-tertiary)]">
-            이 페이지의 환자, 보호자, 직원, 진료 정보는 모두 합성 데이터입니다. 화면의 동작은
-            이 브라우저 안에서만 유지되며 실제로 저장하지 않습니다.
-          </p>
-        </footer>
+        <div className={styles.sectionBox}>
+          <section aria-labelledby="closing-title" className={styles.closing}>
+            <h2 id="closing-title" className={styles.closingTitle}>
+              CLAiR Design System
+            </h2>
+            <p className={styles.closingLead}>부품은 눌러 보고, 규칙은 읽어 볼 수 있습니다.</p>
+            <div className={styles.closingGrid}>
+              <div className={cn(styles.panelCard, styles.closingCard)}>
+                <h3 className={styles.closingCardTitle}>눌러 보기</h3>
+                <p className={styles.closingCardText}>컴포넌트와 패턴을 직접 조작해 볼 수 있습니다.</p>
+                <PillLink href="/design-system/components" size="medium" className="self-start">
+                  컴포넌트 보기
+                </PillLink>
+              </div>
+              <div className={cn(styles.panelCard, styles.closingCard)}>
+                <h3 className={styles.closingCardTitle}>읽어 보기</h3>
+                <p className={styles.closingCardText}>규칙과 결정 기록을 문서로 읽을 수 있습니다.</p>
+                <PillLink href="/design-system/docs" variant="secondary" size="medium" className="self-start">
+                  문서 읽기
+                </PillLink>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
+
+      <DesignSystemSiteFooter />
     </main>
   );
 }

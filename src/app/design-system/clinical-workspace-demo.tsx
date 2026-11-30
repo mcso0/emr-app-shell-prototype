@@ -192,8 +192,8 @@ export function ClinicalWorkspaceDemo() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-6">
+      <div className="flex justify-center overflow-x-auto overscroll-none">
         <SegmentedControl
           aria-label="예시 화면의 상태"
           variant="tabs"
@@ -205,15 +205,12 @@ export function ClinicalWorkspaceDemo() {
             setViewState(next);
           }}
         />
-        <p className="emr-text-metadata text-[var(--emr-text-tertiary)]">
-          같은 화면이 상태마다 어떻게 달라지는지 확인할 수 있습니다.
-        </p>
       </div>
 
       <div
         role="group"
         aria-label="조제 업무 화면 예시"
-        className="overflow-x-auto overscroll-none rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)]"
+        className="overflow-x-auto overscroll-none rounded-[var(--clair-radius-2xl)] border border-[var(--emr-border-default)] shadow-[var(--clair-shadow-lg)]"
       >
         <div className="flex h-[540px] min-w-[960px] bg-[var(--emr-surface-app)]">
           <EmrSubpanel className="border-r border-[var(--emr-border-default)]">

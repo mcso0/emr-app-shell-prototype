@@ -13,8 +13,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { renderInlineCode as renderCode } from "../inline-code";
-import { DesignSystemSiteHeader } from "../site-header";
+import { renderInlineCode as renderCode } from "../../inline-code";
+import styles from "../../site.module.css";
+import { DocHeader, DocSection } from "../doc-parts";
+import { DocsToc, type DocsTocItem } from "../docs-nav";
 
 export const metadata: Metadata = {
   title: "디자인 시스템 결정 기록",
@@ -91,7 +93,7 @@ const decisions = [
     verification:
       "남은 일을 우선순위와 함께 적었습니다. 예: 일부 보조 글자의 대비 3.69:1, 표 너비 조절 버튼의 크기 8×24px.",
     recordPath: "docs/completed/design-system/2026-10-12-storybook-accessibility-audit.md",
-    example: { href: "/design-system/foundations#color", label: "기초에서 지금의 대비 수치 보기" },
+    example: { href: "/design-system/docs/foundations#color", label: "기초에서 지금의 대비 수치 보기" },
   },
 ];
 
@@ -114,76 +116,63 @@ const timeline = [
 const linkClassName =
   "rounded-sm text-[var(--emr-text-link)] underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 
-const bodyClassName = "emr-text-body text-[var(--emr-text-secondary)]";
+const termClassName = "text-[16px] font-medium leading-7 text-[var(--emr-text-tertiary)]";
+
+const toc: DocsTocItem[] = [
+  { id: "decisions", label: "주요 결정" },
+  ...decisions.map((item) => ({ id: item.id, label: item.title, depth: 3 as const })),
+  { id: "timeline", label: "진행 순서" },
+];
 
 export default function DesignSystemDecisionsPage() {
   return (
-    <main className="min-h-screen break-keep bg-background px-4 py-6 text-foreground sm:px-8">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-12">
-        <DesignSystemSiteHeader currentHref="/design-system/decisions" />
+    <>
+        <DocHeader
+          section="기록"
+          title="결정 기록"
+          lead="화면의 규칙은 실제 업무 화면을 만들면서 정했습니다. 아래는 저장소에 남긴 기록에서 고른 여섯 가지입니다. 각 결정은 배경, 결정, 확인의 순서로 적었습니다."
+        />
 
-        <div className="max-w-[720px]">
-          <h2 className="text-[24px] font-semibold leading-8">결정 기록</h2>
-          <p className={`${bodyClassName} mt-2`}>
-            화면의 규칙은 실제 업무 화면을 만들면서 정했습니다. 아래는 저장소에 남긴 기록에서
-            고른 여섯 가지입니다. 각 결정은 배경, 결정, 확인의 순서로 적었습니다.
-          </p>
-        </div>
+        <DocSection id="decisions" title="주요 결정">
+          {decisions.map((item) => (
+            <article key={item.id} id={item.id} className={`${styles.docBlock} scroll-mt-20`}>
+              <h3 className={styles.docSubheading}>{item.title}</h3>
+              <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[48px_minmax(0,1fr)]">
+                <dt className={termClassName}>배경</dt>
+                <dd className={`${styles.docText} text-[var(--emr-text-secondary)]`}>
+                  {renderCode(item.background)}
+                </dd>
+                <dt className={termClassName}>결정</dt>
+                <dd className={styles.docText}>{renderCode(item.decision)}</dd>
+                <dt className={termClassName}>확인</dt>
+                <dd className={`${styles.docText} text-[var(--emr-text-secondary)]`}>
+                  {renderCode(item.verification)}
+                </dd>
+              </dl>
+              <p className={`${styles.docText} flex flex-wrap gap-x-4 gap-y-1`}>
+                <a
+                  className={linkClassName}
+                  href={`${repositoryUrl}/blob/main/${item.recordPath}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  기록 원문 보기
+                </a>
+                {item.example ? (
+                  <Link className={linkClassName} href={item.example.href}>
+                    {item.example.label}
+                  </Link>
+                ) : null}
+              </p>
+            </article>
+          ))}
+        </DocSection>
 
-        <section aria-labelledby="decisions-title" className="flex flex-col gap-4">
-          <h3 id="decisions-title" className="emr-text-dialog-title font-semibold text-foreground">
-            주요 결정
-          </h3>
-          <div className="flex flex-col">
-            {decisions.map((item) => (
-              <article
-                key={item.id}
-                id={item.id}
-                className="grid gap-4 border-t border-[var(--emr-border-default)] py-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8"
-              >
-                <div className="flex flex-col gap-3">
-                  <h4 className="emr-text-panel-title font-semibold text-foreground">
-                    {item.title}
-                  </h4>
-                  <p className="emr-text-body flex flex-col items-start gap-1">
-                    <a
-                      className={linkClassName}
-                      href={`${repositoryUrl}/blob/main/${item.recordPath}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      기록 원문 보기
-                    </a>
-                    {item.example ? (
-                      <Link className={linkClassName} href={item.example.href}>
-                        {item.example.label}
-                      </Link>
-                    ) : null}
-                  </p>
-                </div>
-                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[64px_minmax(0,1fr)]">
-                  <dt className="emr-text-body font-medium text-[var(--emr-text-tertiary)]">배경</dt>
-                  <dd className={bodyClassName}>{renderCode(item.background)}</dd>
-                  <dt className="emr-text-body font-medium text-[var(--emr-text-tertiary)]">결정</dt>
-                  <dd className="emr-text-body text-foreground">{renderCode(item.decision)}</dd>
-                  <dt className="emr-text-body font-medium text-[var(--emr-text-tertiary)]">확인</dt>
-                  <dd className={bodyClassName}>{renderCode(item.verification)}</dd>
-                </dl>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="timeline-title" className="flex flex-col gap-4">
-          <div className="max-w-[720px]">
-            <h3 id="timeline-title" className="emr-text-dialog-title font-semibold text-foreground">
-              진행 순서
-            </h3>
-            <p className={`${bodyClassName} mt-2`}>
-              날짜와 번호는 디자인 시스템 작업 기록의 표기를 따랐습니다. 기록은 모두 저장소에
-              있습니다.
-            </p>
-          </div>
+        <DocSection
+          id="timeline"
+          title="진행 순서"
+          lead="날짜와 번호는 디자인 시스템 작업 기록의 표기를 따랐습니다. 기록은 모두 저장소에 있습니다."
+        >
           <div className="overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]">
             <Table density="standard" layout="fill" minWidth={640}>
               <TableHeader>
@@ -210,7 +199,7 @@ export default function DesignSystemDecisionsPage() {
               </TableBody>
             </Table>
           </div>
-          <p className="emr-text-body">
+          <p className={styles.docText}>
             <a
               className={linkClassName}
               href={`${repositoryUrl}/tree/main/docs/work/design-system`}
@@ -220,8 +209,9 @@ export default function DesignSystemDecisionsPage() {
               작업 기록 전체 보기
             </a>
           </p>
-        </section>
-      </div>
-    </main>
+        </DocSection>
+
+        <DocsToc items={toc} />
+    </>
   );
 }

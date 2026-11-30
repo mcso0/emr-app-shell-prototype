@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 
 import { EmrStatusBadge } from "@/components/emr/status-badge";
@@ -15,7 +15,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { DesignSystemSiteHeader } from "../site-header";
+import styles from "../../site.module.css";
+import { DocHeader, DocSection } from "../doc-parts";
+import { DocsToc, type DocsTocItem } from "../docs-nav";
 import {
   DensityPreview,
   TokenColorValue,
@@ -28,14 +30,6 @@ export const metadata: Metadata = {
   description:
     "CLAiR EMR 디자인 시스템의 색, 글자, 간격과 밀도, 모양과 깊이, 글쓰기 규칙입니다.",
 };
-
-const sectionLinks = [
-  { href: "#color", label: "색" },
-  { href: "#type", label: "글자" },
-  { href: "#density", label: "간격과 밀도" },
-  { href: "#shape", label: "모양과 깊이" },
-  { href: "#writing", label: "글쓰기" },
-];
 
 const surfaceTokens = [
   { token: "--emr-surface-app", usage: "앱 바탕" },
@@ -138,9 +132,26 @@ const writingRules = [
   },
 ];
 
-const sectionTitleClassName = "emr-text-dialog-title font-semibold text-foreground";
-const subsectionTitleClassName = "emr-text-panel-title font-semibold text-foreground";
-const bodyClassName = "emr-text-body text-[var(--emr-text-secondary)]";
+const subsectionTitleClassName = styles.docSubheading;
+const bodyClassName = styles.docText;
+const blockClassName = styles.docBlock;
+
+const toc: DocsTocItem[] = [
+  { id: "color", label: "색" },
+  { id: "color-surface", label: "표면 단계", depth: 3 },
+  { id: "color-text", label: "글자색", depth: 3 },
+  { id: "color-status", label: "상태 색 세트", depth: 3 },
+  { id: "color-state", label: "상호작용 상태", depth: 3 },
+  { id: "type", label: "글자" },
+  { id: "density", label: "간격과 밀도" },
+  { id: "density-control", label: "컨트롤 높이", depth: 3 },
+  { id: "density-table", label: "표 밀도", depth: 3 },
+  { id: "density-spacing", label: "간격 단계", depth: 3 },
+  { id: "shape", label: "모양과 깊이" },
+  { id: "shape-radius", label: "모서리", depth: 3 },
+  { id: "shape-elevation", label: "깊이 네 단계", depth: 3 },
+  { id: "writing", label: "글쓰기" },
+];
 const tableFrameClassName =
   "overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]";
 
@@ -162,64 +173,22 @@ function Swatch({ style }: { style: CSSProperties }) {
   );
 }
 
-function Section({
-  id,
-  title,
-  lead,
-  children,
-}: {
-  id: string;
-  title: string;
-  lead: string;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="flex flex-col gap-6">
-      <div className="max-w-[720px]">
-        <h3 id={`${id}-title`} className={sectionTitleClassName}>
-          {title}
-        </h3>
-        <p className={`${bodyClassName} mt-2`}>{lead}</p>
-      </div>
-      {children}
-    </section>
-  );
-}
-
 export default function DesignSystemFoundationsPage() {
   return (
-    <main className="min-h-screen break-keep bg-background px-4 py-6 text-foreground sm:px-8">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-12">
-        <DesignSystemSiteHeader currentHref="/design-system/foundations" />
+    <>
+        <DocHeader
+          section="규칙"
+          title="기초"
+          lead="화면을 이루는 가장 작은 약속입니다. 이 페이지의 값은 지금 이 브라우저에서 실제 토큰을 읽어 보여 줍니다. 대비 수치도 그 값으로 계산합니다."
+        />
 
-        <div className="flex flex-col gap-4">
-          <div className="max-w-[720px]">
-            <h2 className="text-[24px] font-semibold leading-8">기초</h2>
-            <p className={`${bodyClassName} mt-2`}>
-              화면을 이루는 가장 작은 약속입니다. 이 페이지의 값은 지금 이 브라우저에서
-              실제 토큰을 읽어 보여 줍니다. 대비 수치도 그 값으로 계산합니다.
-            </p>
-          </div>
-          <nav aria-label="이 페이지의 섹션" className="flex flex-wrap items-center gap-1">
-            {sectionLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="emr-text-body rounded-[var(--emr-radius-control)] px-2 py-1 text-[var(--emr-text-secondary)] outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-
-        <Section
+        <DocSection
           id="color"
           title="색"
           lead="주요 명령은 브랜드 파랑이 아니라 거의 검은 잉크로 표시합니다. 파랑은 정보와 링크, 제한된 브랜드 순간에만 씁니다. 의미 색은 화면마다 바꾸지 않습니다."
         >
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>표면 단계</h4>
+          <div className={blockClassName}>
+            <h3 id="color-surface" className={subsectionTitleClassName}>표면 단계</h3>
             <div className={tableFrameClassName}>
               <Table density="standard" layout="fill" minWidth={560}>
                 <TableHeader>
@@ -251,8 +220,8 @@ export default function DesignSystemFoundationsPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>글자색</h4>
+          <div className={blockClassName}>
+            <h3 id="color-text" className={subsectionTitleClassName}>글자색</h3>
             <p className={bodyClassName}>
               대비는 앱 바탕 위에서 잰 값입니다. 안내 문구용 색은 대비가 낮아서 실제
               내용에는 쓰지 않습니다.
@@ -292,8 +261,8 @@ export default function DesignSystemFoundationsPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>상태 색 세트</h4>
+          <div className={blockClassName}>
+            <h3 id="color-status" className={subsectionTitleClassName}>상태 색 세트</h3>
             <p className={bodyClassName}>
               바탕, 테두리, 글자 세 개를 한 세트로 씁니다. 대비는 글자를 자기 바탕 위에서
               잰 값입니다. 색만으로 구분하지 않도록 배지에는 아이콘과 글자를 함께 넣습니다.
@@ -345,8 +314,8 @@ export default function DesignSystemFoundationsPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>상호작용 상태</h4>
+          <div className={blockClassName}>
+            <h3 id="color-state" className={subsectionTitleClassName}>상호작용 상태</h3>
             <p className={bodyClassName}>
               불투명한 색을 따로 만들지 않습니다. 바탕 위에 검정 투명 오버레이를 겹칩니다.
             </p>
@@ -356,14 +325,14 @@ export default function DesignSystemFoundationsPage() {
                   <Swatch style={{ backgroundColor: `var(${row.token})` }} />
                   <TokenName token={row.token} />
                   <TokenValue name={row.token} />
-                  <span className={bodyClassName}>{row.usage}</span>
+                  <span className="emr-text-body text-[var(--emr-text-secondary)]">{row.usage}</span>
                 </li>
               ))}
             </ul>
           </div>
-        </Section>
+        </DocSection>
 
-        <Section
+        <DocSection
           id="type"
           title="글자"
           lead="글꼴은 Pretendard입니다. 글자는 정렬하고 훑어보기 위해 씁니다. 화면 너비에 따라 크기를 바꾸지 않습니다."
@@ -402,15 +371,15 @@ export default function DesignSystemFoundationsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>
+        </DocSection>
 
-        <Section
+        <DocSection
           id="density"
           title="간격과 밀도"
           lead="기본 격자는 8px이고 세밀한 조정은 4px 단위입니다. 밀도는 화면 표시만 바꾸고 내용은 바꾸지 않습니다."
         >
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>컨트롤 높이</h4>
+          <div className={blockClassName}>
+            <h3 id="density-control" className={subsectionTitleClassName}>컨트롤 높이</h3>
             <ul className="flex flex-wrap items-start gap-x-8 gap-y-4">
               {controlSizes.map((row) => (
                 <li key={row.size} className="flex flex-col items-start gap-2">
@@ -433,8 +402,8 @@ export default function DesignSystemFoundationsPage() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>표 밀도</h4>
+          <div className={blockClassName}>
+            <h3 id="density-table" className={subsectionTitleClassName}>표 밀도</h3>
             <p className={bodyClassName}>
               운영용 큰 표에서는 사용자가 행 높이를 고를 수 있습니다. 아래에서 직접 바꿔
               보실 수 있습니다.
@@ -442,8 +411,8 @@ export default function DesignSystemFoundationsPage() {
             <DensityPreview />
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>간격 단계</h4>
+          <div className={blockClassName}>
+            <h3 id="density-spacing" className={subsectionTitleClassName}>간격 단계</h3>
             <ul className="flex flex-col gap-2">
               {spacingTokens.map((token) => (
                 <li key={token} className="flex items-center gap-3">
@@ -462,15 +431,15 @@ export default function DesignSystemFoundationsPage() {
               ))}
             </ul>
           </div>
-        </Section>
+        </DocSection>
 
-        <Section
+        <DocSection
           id="shape"
           title="모양과 깊이"
           lead="구조는 주로 테두리로 나눕니다. 그림자는 눌리거나 떠 있는 것에만 씁니다. 선택과 경고 같은 상태는 그림자가 아니라 상태 토큰으로 표시합니다."
         >
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>모서리</h4>
+          <div className={blockClassName}>
+            <h3 id="shape-radius" className={subsectionTitleClassName}>모서리</h3>
             <ul className="flex flex-wrap gap-x-8 gap-y-4">
               {radiusTokens.map((row) => (
                 <li key={row.token} className="flex items-center gap-3">
@@ -493,9 +462,9 @@ export default function DesignSystemFoundationsPage() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h4 className={subsectionTitleClassName}>깊이 네 단계</h4>
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={blockClassName}>
+            <h3 id="shape-elevation" className={subsectionTitleClassName}>깊이 네 단계</h3>
+            <ul className="grid gap-6 sm:grid-cols-2">
               {elevationLevels.map((row) => (
                 <li key={row.level} className="flex flex-col gap-3">
                   <span
@@ -513,9 +482,9 @@ export default function DesignSystemFoundationsPage() {
               ))}
             </ul>
           </div>
-        </Section>
+        </DocSection>
 
-        <Section
+        <DocSection
           id="writing"
           title="글쓰기"
           lead="사용자에게 보이는 제품 문구는 합니다체로 통일합니다. 검사 명령이 규칙에 맞지 않는 문구를 막습니다. 이모지와 장식용 아이콘은 쓰지 않습니다."
@@ -546,14 +515,11 @@ export default function DesignSystemFoundationsPage() {
               </TableBody>
             </Table>
           </div>
-        </Section>
+        </DocSection>
 
-        <footer className="border-t border-[var(--emr-border-default)] pt-4">
-          <p className="emr-text-metadata text-[var(--emr-text-tertiary)]">
-            이 페이지의 환자 정보는 모두 합성 데이터입니다.
-          </p>
-        </footer>
-      </div>
-    </main>
+        <p className={styles.docNote}>이 페이지의 환자 정보는 모두 합성 데이터입니다.</p>
+
+        <DocsToc items={toc} />
+    </>
   );
 }
