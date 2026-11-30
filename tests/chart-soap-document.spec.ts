@@ -9,6 +9,7 @@ import {
   createLegacySoapDocumentInput,
   getFreeformSoapDocumentText,
   getSoapDocumentScope,
+  getSoapDocumentTextGroups,
   hasMeaningfulSoapBlockDocumentContent,
   hasMeaningfulSoapScopeContent,
   replaceSoapDocumentScope,
@@ -448,6 +449,42 @@ test("freeform SOAP text reads default paragraphs, visible links, and tables wit
     ok: true,
     projection: { subjective: "기존 S 라벨 내용" },
   });
+  // A read-only view needs every scope: the freeform text, each section, and system scopes.
+  expect(getSoapDocumentTextGroups(document)).toEqual([
+    { systemLabel: null, kind: null, text: "자유 입력\n원문 링크\n검사\t결과" },
+    { systemLabel: null, kind: "subjective", text: "기존 S 라벨 내용" },
+    { systemLabel: "근골격계", kind: null, text: "계통 전용 자유 입력" },
+  ]);
+});
+
+test("SOAP text groups keep document order and read legacy documents", () => {
+  expect(getSoapDocumentTextGroups(validDocument())).toEqual([
+    { systemLabel: null, kind: "subjective", text: "보호자 진술" },
+    { systemLabel: null, kind: "objective", text: "신체검사 소견" },
+    { systemLabel: null, kind: "assessment", text: "평가" },
+    { systemLabel: null, kind: "plan", text: "계획" },
+    { systemLabel: "근골격계", kind: "objective", text: "시스템 전용 소견" },
+  ]);
+  expect(getSoapDocumentTextGroups({
+    schemaVersion: 2,
+    scopes: [{
+      scopeKey: "default",
+      scope: "default",
+      systemLabel: "기본 SOAP",
+      blocks: [
+        textBlock("before", "앞 자유 입력"),
+        section("middle", "plan", "계획 내용"),
+        textBlock("after", "뒤 자유 입력"),
+        createEmptySoapParagraphBlock(),
+      ],
+    }],
+  })).toEqual([
+    { systemLabel: null, kind: null, text: "앞 자유 입력" },
+    { systemLabel: null, kind: "plan", text: "계획 내용" },
+    { systemLabel: null, kind: null, text: "뒤 자유 입력" },
+  ]);
+  expect(getSoapDocumentTextGroups(null)).toEqual([]);
+  expect(getSoapDocumentTextGroups({ schemaVersion: 3, scopes: [] })).toEqual([]);
 });
 
 test("SOAP record existence includes system text and media-only documents", () => {

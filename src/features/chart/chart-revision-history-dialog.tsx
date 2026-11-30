@@ -5,6 +5,7 @@ import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { formatOperatingShortTime, formatShortOperatingDate, getOperatingDateFromIso } from "@/lib/emr-domain/demo-date";
+import { getSoapDocumentTextGroups } from "./chart-soap-document";
 import type { ChartRevision, ChartRevisionKind } from "./server-encounter-charts-core";
 
 const revisionKindLabels: Record<ChartRevisionKind, string> = {
@@ -19,6 +20,30 @@ const soapFields = [
   ["assessment", "A · 평가"],
   ["plan", "P · 계획"],
 ] as const;
+const soapFieldLabels = Object.fromEntries(soapFields) as Record<(typeof soapFields)[number][0], string>;
+
+// A snapshot is the stored chart row. `block_document` holds the scopes of a
+// version 2 document or the blocks of a version 1 document.
+function getSnapshotContent(snapshot: Record<string, unknown>) {
+  const stored = snapshot.block_document;
+  const document = Array.isArray(stored)
+    ? snapshot.block_document_schema_version === 2
+      ? { schemaVersion: 2, scopes: stored }
+      : { schemaVersion: 1, blocks: stored }
+    : stored;
+  const groups = getSoapDocumentTextGroups(document).map((group, index) => ({
+    key: `document-${index}`,
+    label: [group.systemLabel, group.kind ? soapFieldLabels[group.kind] : "자유 서술"]
+      .filter(Boolean).join(" · "),
+    text: group.text,
+  }));
+  if (groups.length > 0) return groups;
+  // A chart saved before the block document keeps only the four text fields.
+  return soapFields.flatMap(([field, label]) => {
+    const value = snapshot[field];
+    return typeof value === "string" && value.trim() ? [{ key: field, label, text: value }] : [];
+  });
+}
 
 function formatRevisionTime(value: string) {
   const operatingDate = getOperatingDateFromIso(value);
@@ -62,10 +87,7 @@ function ChartRevisionEntry({ revision, expanded, onToggle }: {
   onToggle: () => void;
 }) {
   const contentId = `chart-revision-${revision.id}`;
-  const fields = soapFields.flatMap(([field, label]) => {
-    const value = revision.snapshot[field];
-    return typeof value === "string" && value.trim() ? [{ field, label, value }] : [];
-  });
+  const fields = getSnapshotContent(revision.snapshot);
   const diagnosisNames = getSnapshotDiagnosisNames(revision.snapshot);
   return (
     <section className="mb-5" data-testid="chart-revision-entry">
@@ -82,10 +104,10 @@ function ChartRevisionEntry({ revision, expanded, onToggle }: {
       </Button>
       {expanded ? (
         <div id={contentId} className="mt-2 grid gap-3 sm:grid-cols-2">
-          {fields.map(({ field, label, value }) => (
-            <div key={field} className="rounded-lg border p-3">
+          {fields.map(({ key, label, text }) => (
+            <div key={key} className="rounded-lg border p-3">
               <h4 className="mb-2 text-xs text-muted-foreground">{label}</h4>
-              <p className="whitespace-pre-wrap break-words">{value}</p>
+              <p className="whitespace-pre-wrap break-words">{text}</p>
             </div>
           ))}
           {diagnosisNames.length ? (

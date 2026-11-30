@@ -16183,6 +16183,14 @@ export function ChartContent({
   const chartRevisionsKey = activeWorkspaceId && activeEncounterId && activeChartId
     ? `${encounterCharts.scope}:${activeChartId}` : "";
   const activeChartRevisions = chartRevisionsState?.key === chartRevisionsKey ? chartRevisionsState : null;
+  // A save on a later day than the chart's creation day keeps a revision (draft 4.3).
+  // While the loaded revisions lack one for the day of the last save, each save reads them again.
+  const activeChartCreatedDate = getOperatingDateFromIso(effectiveLatestSoap?.createdAt);
+  const activeChartSavedDate = getOperatingDateFromIso(effectiveLatestSoap?.updatedAt);
+  const awaitsLateEditRevision = activeChartInProgress && Boolean(activeChartRevisions) &&
+    Boolean(activeChartCreatedDate && activeChartSavedDate && activeChartSavedDate > activeChartCreatedDate) &&
+    !activeChartRevisions?.revisions.some((revision) => getOperatingDateFromIso(revision.createdAt) === activeChartSavedDate);
+  const chartRevisionsFreshness = `${chartSigned ? "completed" : "open"}:${awaitsLateEditRevision ? effectiveLatestSoap?.updatedAt ?? "" : ""}`;
   const actorUserId = authSession
     ? authSession.role === "supabase" ? authSession.userId : getDemoActorUserId(authSession)
     : null;
@@ -16204,7 +16212,7 @@ export function ChartContent({
       setChartRevisionsState({ key: chartRevisionsKey, revisions: result.revisions, reopenAccess: result.reopenAccess });
     });
     return () => controller.abort();
-  }, [activeChartId, activeEncounterId, activeWorkspaceId, actorHeaders, authHydrated, chartRevisionsKey, chartRevisionsReloadKey]);
+  }, [activeChartId, activeEncounterId, activeWorkspaceId, actorHeaders, authHydrated, chartRevisionsFreshness, chartRevisionsKey, chartRevisionsReloadKey]);
   const [unconfirmedOrderNotice, setUnconfirmedOrderNotice] = useState<{
     chartId: string;
     count: number;

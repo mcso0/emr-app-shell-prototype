@@ -627,6 +627,92 @@ export function getFreeformSoapDocumentText(value: unknown) {
   return text.join("\n");
 }
 
+export type SoapDocumentTextGroup = {
+  /** `null` for the default scope. */
+  systemLabel: string | null;
+  /** `null` for text outside an S/O/A/P section. */
+  kind: SoapDocumentFieldKind | null;
+  text: string;
+};
+
+/**
+ * Reads the text of every scope in document order, for a read-only view of a
+ * stored document. Text outside a section and each S/O/A/P section form their
+ * own group. Images and videos have no text and are left out.
+ */
+export function getSoapDocumentTextGroups(value: unknown): SoapDocumentTextGroup[] {
+  if (!isRecord(value)) return [];
+
+  const scopes: Array<{ systemLabel: string | null; blocks: unknown }> =
+    value.schemaVersion === SOAP_BLOCK_DOCUMENT_LEGACY_SCHEMA_VERSION
+      ? [{ systemLabel: null, blocks: value.blocks }]
+      : value.schemaVersion === SOAP_BLOCK_DOCUMENT_SCHEMA_VERSION && Array.isArray(value.scopes)
+        ? value.scopes.flatMap((scope) =>
+            isRecord(scope)
+              ? [{
+                  systemLabel: scope.scope === "system" && typeof scope.systemLabel === "string"
+                    ? scope.systemLabel
+                    : null,
+                  blocks: scope.blocks,
+                }]
+              : [],
+          )
+        : [];
+  const groups: SoapDocumentTextGroup[] = [];
+
+  const collect = (blocks: unknown[], lines: string[]) => {
+    for (const block of blocks) {
+      if (!isRecord(block)) continue;
+
+      if (block.type === "table") {
+        const table = validateTableContent(block.content);
+        if (table.ok && table.text.trim()) lines.push(table.text.trim());
+      } else if (typeof block.type === "string" && inlineBlockTypes.has(block.type)) {
+        const inline = validateInlineContent(block.content);
+        if (inline.ok && inline.text.trim()) lines.push(inline.text.trim());
+      }
+
+      if (Array.isArray(block.children)) collect(block.children, lines);
+    }
+  };
+
+  for (const scope of scopes) {
+    if (!Array.isArray(scope.blocks)) continue;
+
+    let freeform: string[] = [];
+    const flushFreeform = () => {
+      if (freeform.length > 0) {
+        groups.push({ systemLabel: scope.systemLabel, kind: null, text: freeform.join("\n") });
+      }
+      freeform = [];
+    };
+
+    for (const block of scope.blocks) {
+      const sectionProps = isRecord(block) && block.type === "soapSection" && isRecord(block.props)
+        ? block.props
+        : undefined;
+      const kind = soapDocumentFieldKinds.find((field) => field === sectionProps?.kind);
+
+      if (!sectionProps || !kind) {
+        collect([block], freeform);
+        continue;
+      }
+
+      flushFreeform();
+      const lines: string[] = [];
+      if (isRecord(block) && Array.isArray(block.children)) collect(block.children, lines);
+      // A version 1 document has no scopes; a system section names its own system.
+      const systemLabel = sectionProps.scope === "system" && typeof sectionProps.systemLabel === "string"
+        ? sectionProps.systemLabel
+        : scope.systemLabel;
+      if (lines.length > 0) groups.push({ systemLabel, kind, text: lines.join("\n") });
+    }
+    flushFreeform();
+  }
+
+  return groups;
+}
+
 export function hasMeaningfulSoapBlockDocumentContent(value: unknown) {
   if (!isRecord(value)) return false;
 
