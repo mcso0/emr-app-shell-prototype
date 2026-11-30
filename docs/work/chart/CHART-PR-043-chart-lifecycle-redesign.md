@@ -1,6 +1,6 @@
 ---
 id: CHART-PR-043
-status: in_progress
+status: human_review
 area: chart
 priority: P0
 updated: 2026-11-30
@@ -476,8 +476,7 @@ fixture. `supabase/migrations/20261130030721_chart_completion_cleanup.sql`
 drops `clair_complete_chart`, `clair_complete_chart_encounter_base`, and
 `clair_get_chart_completion`; restore script
 `supabase/snippets/chart-pr-043_stage4_restore.sql`. The status check keeps the
-retired values. The hosted apply is recorded under Remote State. The merge and
-the Production deployment of this stage are recorded on PR #1168.
+retired values. The hosted apply is recorded under Remote State.
 
 - Reference check on `chart_lifecycle_rehearsal` with stages 2A and 2B applied
   (rolled back): only the three functions name each other in `pg_proc.prosrc`;
@@ -527,10 +526,33 @@ the Production deployment of this stage are recorded on PR #1168.
   `postgres` on the reader and by `postgres` only on the other two; no other
   function body names them; no demo replay function exists.
 
+Release of stage 4:
+
+- PR #1168, candidate `f35d9220a98d08d994fb3f1fa32d6ff16da4d8a1`, base
+  `a612163d`. Required Release Check passed on that head (run 46345166450,
+  `pull_request`); merge state `CLEAN`. No Ready Preview (held).
+- Squash merge `d2fbb3bd3bb352829cd4f5184727049839e8223d` on 2026-11-30 12:15
+  KST with head protection, after the hosted migration was applied.
+- Production deployment `emr-app-shell-prototype-gcmww8div` (GitHub deployment
+  8156136555) reported success for the merge commit; `/login` returned 200.
+- Production smoke on `workspace-clair-cheongdam`, signed-in session,
+  read-only: the chart page of visit `a5464e9a` showed `완료`, `수정 이력 1`
+  and `진행중으로 되돌리기` with no error; `GET /chart/completion` returned
+  404; the charts, revisions and live-queue reads returned 200; Home rendered
+  its counts and work list.
+- Rollback candidate: previous deployment `emr-app-shell-prototype-5345xippr`
+  (`a612163d`), or a revert of the merge followed by
+  `supabase/snippets/chart-pr-043_stage4_restore.sql`.
+
+## Decisions After Release
+
+- 2026-11-30: 승욱 kept the three items of draft section 10 as implemented
+  (his words: "그대로 둬"): the `수정 이력` button with a count next to the
+  진료의 chip, the Home `원내` count over today's visits, and the reception
+  `완료` badge for a visit whose charts are all completed.
+
 ## Open Items
 
-- Draft section 10: the revision viewer layout, the Home `원내` count, and the
-  reception badge use agent defaults until 승욱 decides.
 - The reception `수납대기` handoff group has no source for new visits. Its
   source was the billing queue entry that `진료 종료` created.
 
