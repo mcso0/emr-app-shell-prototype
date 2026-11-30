@@ -2,6 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 import { SESSION_WORKSPACES_STORAGE_KEY } from "../src/features/auth/workspace-session";
+import {
+  formatBillingShortDate,
+  formatBillingShortDateTime,
+} from "../src/features/billing/billing-date-format";
 import { PREPARED_EMPTY_CLINIC_WORKSPACE_ID } from "../src/lib/emr-domain/demo-workspaces";
 
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -751,4 +755,80 @@ test("billing financial confirmation failure shows persistent recovery action", 
   await expect(
     page.getByRole("button", { name: "수납 진행 다시 시도" }),
   ).toBeVisible();
+});
+
+test("billing date and time labels use the Asia/Seoul operating clock", () => {
+  expect(formatBillingShortDateTime("2026-11-14T04:06:00.000Z")).toBe("26.11.14 13:06");
+  expect(formatBillingShortDateTime("2026-11-14T15:30:00.000Z")).toBe("26.11.15 00:30");
+  expect(formatBillingShortDateTime("2026-04-14T12:10:00+09:00")).toBe("26.04.14 12:10");
+  expect(formatBillingShortDateTime(undefined)).toBe("-");
+  expect(formatBillingShortDate("2026-11-14T15:30:00.000Z")).toBe("26.11.15");
+  expect(formatBillingShortDate("2026-11-14")).toBe("26.11.14");
+  expect(formatBillingShortDate(undefined)).toBe("-");
+});
+
+test("billing reverse status change asks for a reason before sending", async ({
+  page, request,
+}) => {
+  const invoiceId = "invoice-coco-history-paid-260414";
+  const headers = { "x-clair-demo-session-user-id": "user-admin" };
+  const assignmentUrl = `/api/workspaces/clair-demo/billing/assignment?invoiceId=${invoiceId}`;
+  const before = await request.get(assignmentUrl, { headers });
+  expect(before.ok()).toBe(true);
+  const assignment = (await before.json()).assignment;
+  if (!assignment.assignedToUserId) {
+    const claim = await request.patch("/api/workspaces/clair-demo/billing/assignment", {
+      headers, data: { invoiceId, action: "claim", expectedRevision: assignment.revision },
+    });
+    expect(claim.ok()).toBe(true);
+  }
+  const transitionBodies: Array<Record<string, unknown>> = [];
+  await page.route(
+    "**/api/workspaces/clair-demo/billing/guardian-checkout",
+    async (route) => {
+      if (route.request().method() === "PATCH") {
+        transitionBodies.push(route.request().postDataJSON());
+      }
+      await route.continue();
+    },
+  );
+
+  await page.goto(
+    `/w/clair-demo/billing?invoiceId=${invoiceId}&modulePanel=open&right=open&aside=closed`,
+  );
+
+  const checkoutSection = page.getByTestId("billing-checkout-workspace");
+  const voidButton = checkoutSection.getByRole("button", { name: "취소", exact: true });
+  await expect(voidButton).toBeEnabled();
+  await voidButton.click();
+
+  const dialog = page.getByRole("dialog", { name: "수납 상태를 취소로 변경" });
+  const reasonInput = dialog.getByRole("textbox", { name: "변경 사유" });
+  const confirmButton = dialog.getByRole("button", { name: "취소로 변경" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("INV-260414-0027");
+  await expect(dialog).toContainText("완료 → 취소");
+  await expect(reasonInput).toBeFocused();
+  await expect(confirmButton).toBeDisabled();
+  expect(transitionBodies).toHaveLength(0);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(voidButton).toBeFocused();
+  expect(transitionBodies).toHaveLength(0);
+
+  await voidButton.click();
+  await expect(reasonInput).toHaveValue("");
+  await reasonInput.fill("  보호자 요청으로 결제 취소  ");
+  await expect(confirmButton).toBeEnabled();
+  await confirmButton.click();
+
+  await expect.poll(() => transitionBodies.length).toBe(1);
+  expect(transitionBodies[0]).toMatchObject({
+    invoiceId,
+    reason: "보호자 요청으로 결제 취소",
+    target: "voided",
+  });
+  expect(transitionBodies[0]).not.toHaveProperty("paymentMethod");
+  await expect(dialog).toBeHidden();
 });

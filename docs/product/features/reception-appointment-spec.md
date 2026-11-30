@@ -34,6 +34,7 @@ last_updated: 2026-11-30
 - State model must account for 예약확정, 접수완료, 노쇼, 취소, 진료대기, 수의사 지정, 수의사 미지정.
 - Engineering direction: current implementation may remain mock/session-only, but product planning should be compatible with later DB/API persistence.
 - Schedule board meaning: 스케줄 영역은 선택한 환자 카드의 상세나 필터 결과가 아니라, 선택된 출근 수의사들의 병원 내 접수/예약 스케줄을 일/주/월 단위로 보여주는 운영 공간이다.
+- Current implementation (2026-11-29): only the 일 view is exposed. The 주/월 views rendered hard-coded placeholder data, so the view switch and both boards were removed from the UI until they are backed by real appointment data. 주/월 remain the product direction above.
 
 ## Primary Users
 

@@ -35,7 +35,7 @@ function createFixture(scenario: Scenario) {
     usePatientProfileStore.setState({ patients: [patient], guardians: [guardian], patientGuardians: [link], consents: [] });
     useLayoutStore.setState({ activeDrawer: null, retainedReceptionDrawer: null, rightPanelOpen: false, modulePanelOpen: true });
     const initial = useReceptionStore.getInitialState();
-    useReceptionStore.setState({ ...initial, draftCheckIns: [], persistedCalendarAppointments: [], calendarViewByWorkspace: { [workspaceId]: "day" }, operatingDateByWorkspace: { [workspaceId]: operatingDate }, selectedPatientId: patient.id, selectedAppointmentId: undefined, selectedEncounterId: undefined, calendarDraftSelection: undefined, searchQuery: "", calendarReadStatus: "idle", queueReadStatus: "idle", calendarReadError: undefined, queueReadError: undefined, queueSummary: undefined, readRetryNonce: 0, messageDeliveries: [] }, true);
+    useReceptionStore.setState({ ...initial, draftCheckIns: [], persistedCalendarAppointments: [], operatingDateByWorkspace: { [workspaceId]: operatingDate }, selectedPatientId: patient.id, selectedAppointmentId: undefined, selectedEncounterId: undefined, calendarDraftSelection: undefined, searchQuery: "", calendarReadStatus: "idle", queueReadStatus: "idle", calendarReadError: undefined, queueReadError: undefined, queueSummary: undefined, readRetryNonce: 0, messageDeliveries: [] }, true);
     const originalQueueApply = useReceptionStore.getState().applyPersistedReceptionQueue, originalQueueStatus = useReceptionStore.getState().setReceptionQueueReadStatus;
     useReceptionStore.setState({
       applyPersistedReceptionQueue: (...args) => { originalQueueApply(...args); if (activeReads) activeReads--; },
@@ -86,7 +86,7 @@ function Example({ scenario }: { scenario: Scenario }) {
 }
 const meta = {
   title: "Features/Reception/Actual Workspace", component: Example, tags: ["autodocs"], args: { scenario: "live" as Scenario }, argTypes: { scenario: { control: false } },
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: "/w/" + workspaceId + "/reception", segments: [["workspaceId", workspaceId]], query: { date: operatingDate } } }, docs: { story: { inline: false, height: "1020px" }, description: { component: "실제 ReceptionContent/ReceptionSidePanel을 렌더링합니다. 준비된 빈 병원이 아닌 고유 합성 workspace의 실제 local staff 분기를 쓰며, 합성 예약·환자·보호자를 exact calendar/day와 queue GET 응답으로 제공합니다. 영업시간은 원본 설정 factory/해석 함수를 사용합니다. 실제 일·주·월 보기 전환, 빈 캘린더/목록, 조회 오류 복구, 권한 오류 표시를 확인합니다. 목록 선택 예제는 실제 SidePanel과 원본 선택·drawer callback까지 표시하며 상세 예약/접수 폼은 별도 경계입니다. DB 저장, 접수 생성/취소, 메시지 발송, staff live 조회·서버 권한 검증은 포함하지 않습니다. 종료 시 실제 화면을 unmount하고 원본 read coordinator의 queue 적용/오류 종료까지 기다린 뒤 fetch/auth/reception/profile/layout을 복원합니다." } } },
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: "/w/" + workspaceId + "/reception", segments: [["workspaceId", workspaceId]], query: { date: operatingDate } } }, docs: { story: { inline: false, height: "1020px" }, description: { component: "실제 ReceptionContent/ReceptionSidePanel을 렌더링합니다. 준비된 빈 병원이 아닌 고유 합성 workspace의 실제 local staff 분기를 쓰며, 합성 예약·환자·보호자를 exact calendar/day와 queue GET 응답으로 제공합니다. 영업시간은 원본 설정 factory/해석 함수를 사용합니다. 실제 일 보기, 빈 캘린더/목록, 조회 오류 복구, 권한 오류 표시를 확인합니다. 목록 선택 예제는 실제 SidePanel과 원본 선택·drawer callback까지 표시하며 상세 예약/접수 폼은 별도 경계입니다. DB 저장, 접수 생성/취소, 메시지 발송, staff live 조회·서버 권한 검증은 포함하지 않습니다. 종료 시 실제 화면을 unmount하고 원본 read coordinator의 queue 적용/오류 종료까지 기다린 뒤 fetch/auth/reception/profile/layout을 복원합니다." } } },
   beforeEach: ({ args }) => { fixture = createFixture(args.scenario); return fixture.install(); }, render: args => <Example {...args} />,
 } satisfies Meta<typeof Example>;
 export default meta;
@@ -98,7 +98,7 @@ async function ready(canvasElement: HTMLElement) {
   await expect(fixture.unhandled).toHaveLength(0);
   return { canvas, main, aside };
 }
-export const DayWeekMonthActualCalendar: Story = {
+export const DayActualCalendar: Story = {
   parameters: { docs: { description: { story: "실제 접수/예약 생성 버튼은 더하기 아이콘만 18px이며 펼침 화살표는 16px, 아이콘·라벨 간격은 4px을 유지합니다. 원본 SVG 여백은 유지합니다." } } },
   play: async ({ canvasElement }) => {
     const { main, aside } = await ready(canvasElement);
@@ -106,17 +106,9 @@ export const DayWeekMonthActualCalendar: Story = {
     await expect(main.getByTestId("appointment-purpose-" + fixture.appointment.id)).toHaveTextContent("합성 캘린더 환자 · 합성 캘린더 보호자");
     await expect(main.getByTestId("appointment-card-" + fixture.appointment.id + "-description")).toHaveTextContent("합성 예약 진료");
     await expect(aside.getByTestId("appointment-queue-card-" + fixture.appointment.id)).toBeVisible();
-    const modes = within(main.getByRole("group", { name: "접수 캘린더 보기" }));
-    const week = modes.getByRole("button", { name: "주" });
-    week.focus(); await userEvent.keyboard("{Enter}");
-    await expect(useReceptionStore.getState().calendarViewByWorkspace[workspaceId]).toBe("week");
-    await expect(main.getByTestId("reception-week-calendar")).toBeVisible();
-    await expect(week).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(modes.getByRole("button", { name: "월" }));
-    await expect(useReceptionStore.getState().calendarViewByWorkspace[workspaceId]).toBe("month");
-    await expect(main.getByTestId("reception-month-calendar")).toBeVisible();
-    await userEvent.click(modes.getByRole("button", { name: "일" }));
-    await expect(main.getByTestId("reception-day-calendar")).toBeVisible();
+    await expect(main.queryByRole("group", { name: "접수 캘린더 보기" })).not.toBeInTheDocument();
+    await expect(main.queryByTestId("reception-week-calendar")).not.toBeInTheDocument();
+    await expect(main.queryByTestId("reception-month-calendar")).not.toBeInTheDocument();
     await expect(fixture.requests.every(request => request.method === "GET")).toBe(true);
   },
 };

@@ -20,9 +20,11 @@ import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import {
@@ -133,8 +135,14 @@ import {
 import {
   addDaysToIsoDate,
   addMonthsToIsoDate,
+  DEMO_OPERATING_TIME_ZONE,
   formatKoreanOperatingDateLabel,
+  formatOperatingShortTime,
 } from "@/lib/emr-domain/demo-date";
+import {
+  formatBillingShortDate as formatShortDate,
+  formatBillingShortDateTime as formatShortDateTime,
+} from "@/features/billing/billing-date-format";
 import { getStatusLabel } from "@/lib/emr-domain/status-labels";
 import { cn } from "@/lib/utils";
 import { mockOrders } from "@/mocks/emr-domain";
@@ -207,10 +215,6 @@ const paymentMethodItems: Array<{ label: string; value: PaymentMethod }> = [
 ];
 
 const formatAmount = (amount: number) => `${amount.toLocaleString()}원`;
-const formatShortDateTime = (dateTime?: string) =>
-  dateTime ? dateTime.slice(2, 16).replace("T", " ").replaceAll("-", ".") : "-";
-const formatShortDate = (dateTime?: string) =>
-  dateTime ? dateTime.slice(2, 10).replaceAll("-", ".") : "-";
 const getBillingPaymentMethodLabel = (method: PaymentMethod) =>
   paymentMethodItems.find((item) => item.value === method)?.label ?? method;
 const billingCandidateInvoiceLineIdPrefix = "invoice-line-billcand-";
@@ -770,7 +774,7 @@ async function transitionGuardianCheckoutInvoiceStatus({
   actorHeaders?: Record<string, string>;
   invoiceId: string;
   expectedUpdatedAt?: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod?: PaymentMethod;
   reason: string;
   target: BillingInvoiceStatusTransitionTarget;
   workspaceId: string;
@@ -1578,6 +1582,36 @@ function getBillingCheckoutTransitionLabel(
   return "취소";
 }
 
+function getBillingStatusTransitionScope(invoice: Invoice) {
+  return JSON.stringify([invoice.id, invoice.status, invoice.updatedAt]);
+}
+
+// waiting/voided ignore the payment method on the server, so none is sent.
+// paid/unpaid require one: reuse the approved payment, then the panel choice.
+function resolveBillingStatusTransitionPaymentMethod({
+  invoice,
+  panelPaymentMethod,
+  payments,
+  target,
+}: {
+  invoice: Invoice;
+  panelPaymentMethod: PaymentMethod;
+  payments: Payment[];
+  target: BillingInvoiceStatusTransitionTarget;
+}): PaymentMethod | undefined {
+  if (target !== "paid" && target !== "unpaid") return undefined;
+  const approvedPaymentMethod = payments.find(
+    (payment) =>
+      payment.invoiceId === invoice.id && payment.status === "approved",
+  )?.paymentMethod;
+  if (approvedPaymentMethod) return approvedPaymentMethod;
+  if (target === "unpaid" && invoice.selectedPaymentMethod) {
+    return invoice.selectedPaymentMethod;
+  }
+
+  return panelPaymentMethod;
+}
+
 function getBillingCheckoutGroupStatusLabel(invoice: Invoice) {
   if (invoice.status === "voided") return "취소";
 
@@ -1789,9 +1823,9 @@ function QueueItem({
         assigneeName,
         eventActorName: row.requestedByName,
         eventKind: getBillingQueueEventKind(row),
-        eventTime: formatShortDateTime(
+        eventTime: formatOperatingShortTime(
           row.invoice.issuedAt ?? row.invoice.createdAt,
-        ).slice(9),
+        ),
         guardianName,
         patientName,
         receptionType: getBillingReceptionTypeLabel(row),
@@ -2642,6 +2676,7 @@ function SelectedCheckoutWorkspace({
   onTransitionStatus: (
     invoiceId: string,
     target: BillingInvoiceStatusTransitionTarget,
+    opener: HTMLElement,
   ) => void;
   persistenceState: "idle" | "saving" | "saved" | "error";
   onUpdateQuantity: (lineId: string, quantity: number) => void;
@@ -2759,8 +2794,12 @@ function SelectedCheckoutWorkspace({
                             variant="outline"
                             className="bg-card"
                             disabled={!hasBillingAssignee || (target === "paid" && !isLegacySalesDemoWorkspace(group.invoice.workspaceId) && !group.invoice.updatedAt)}
-                            onClick={() =>
-                              onTransitionStatus(group.invoice.id, target)
+                            onClick={(event) =>
+                              onTransitionStatus(
+                                group.invoice.id,
+                                target,
+                                event.currentTarget,
+                              )
                             }
                           >
                             {getBillingCheckoutTransitionLabel(target)}
@@ -3320,7 +3359,7 @@ function BillingPreworkHistory({ detail }: { detail: BillingDetail }) {
     {!guardianId ? <p className="text-sm text-muted-foreground">보호자 정보를 확인할 수 없어 이력을 표시하지 못했습니다.</p>
       : !result ? <p className="text-sm text-muted-foreground">이력을 불러오는 중입니다.</p>
       : !result.ok ? <div role="alert" className="text-sm">이력을 불러오지 못했습니다. <Button variant="outline" onClick={() => setRetry(value => value + 1)}>다시 조회</Button></div>
-      : rows.length ? rows.map(row => <div key={row.invoiceId} className="flex flex-wrap justify-between gap-4 rounded-lg border border-border p-4 text-sm"><time>{new Date(row.activityAt).toLocaleDateString("ko-KR")}</time><span>{formatAmount(row.totalAmount)}</span><span>{row.status === "paid" ? "수납 완료" : row.status === "refunded" ? "환불" : row.status === "voided" ? "취소" : row.status === "unpaid" ? "미수" : "대기"}</span></div>)
+      : rows.length ? rows.map(row => <div key={row.invoiceId} className="flex flex-wrap justify-between gap-4 rounded-lg border border-border p-4 text-sm"><time>{new Date(row.activityAt).toLocaleDateString("ko-KR", { timeZone: DEMO_OPERATING_TIME_ZONE })}</time><span>{formatAmount(row.totalAmount)}</span><span>{row.status === "paid" ? "수납 완료" : row.status === "refunded" ? "환불" : row.status === "voided" ? "취소" : row.status === "unpaid" ? "미수" : "대기"}</span></div>)
       : <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">이전 수납 이력이 없습니다.</p>}
   </EmrWorkEntrySection>;
 }
@@ -3369,6 +3408,19 @@ export function BillingContent({
   const [linePersistenceState, setLinePersistenceState] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
+  const panelPaymentMethod = useBillingStore((state) => state.paymentMethod);
+  const [pendingStatusTransition, setPendingStatusTransition] = useState<{
+    invoiceId: string;
+    open: boolean;
+    previousStatusLabel: string;
+    scope: string;
+    target: BillingInvoiceStatusTransitionTarget;
+  } | null>(null);
+  const [statusTransitionReason, setStatusTransitionReason] = useState("");
+  const [statusTransitionState, setStatusTransitionState] = useState<
+    "idle" | "saving" | "error"
+  >("idle");
+  const statusTransitionOpenerRef = useRef<HTMLElement | null>(null);
   const invoiceLineEditVersionRef = useRef(new Map<string, number>());
   const [checkoutSession, setCheckoutSession] =
     useState<GuardianCheckoutSessionSnapshot>();
@@ -3619,35 +3671,94 @@ export function BillingContent({
     setLinePersistenceState("saved");
   }
 
-  async function handleTransitionInvoiceStatus(
+  const statusTransitionGroup = pendingStatusTransition
+    ? checkoutGroups.find(
+        (group) => group.invoice.id === pendingStatusTransition.invoiceId,
+      )
+    : undefined;
+  const activeStatusTransition =
+    pendingStatusTransition && statusTransitionGroup
+      ? {
+          group: statusTransitionGroup,
+          open:
+            pendingStatusTransition.open &&
+            getBillingStatusTransitionScope(statusTransitionGroup.invoice) ===
+              pendingStatusTransition.scope &&
+            getBillingCheckoutTransitionTargets(
+              statusTransitionGroup.invoice,
+            ).includes(pendingStatusTransition.target),
+          paymentMethod: resolveBillingStatusTransitionPaymentMethod({
+            invoice: statusTransitionGroup.invoice,
+            panelPaymentMethod,
+            payments: effectiveDetail.payments,
+            target: pendingStatusTransition.target,
+          }),
+          previousStatusLabel: pendingStatusTransition.previousStatusLabel,
+          target: pendingStatusTransition.target,
+        }
+      : null;
+
+  function openStatusTransitionDialog(
     invoiceId: string,
     target: BillingInvoiceStatusTransitionTarget,
+    opener: HTMLElement,
   ) {
+    const group = checkoutGroups.find((item) => item.invoice.id === invoiceId);
+    if (!group) return;
+
+    statusTransitionOpenerRef.current = opener;
+    setStatusTransitionReason("");
+    setStatusTransitionState("idle");
+    setPendingStatusTransition({
+      invoiceId,
+      open: true,
+      previousStatusLabel: getBillingCheckoutGroupStatusLabel(group.invoice),
+      scope: getBillingStatusTransitionScope(group.invoice),
+      target,
+    });
+  }
+
+  function closeStatusTransitionDialog() {
+    setPendingStatusTransition((current) =>
+      current ? { ...current, open: false } : null,
+    );
+    setStatusTransitionReason("");
+    setStatusTransitionState("idle");
+  }
+
+  async function handleConfirmStatusTransition() {
+    if (!activeStatusTransition?.open || statusTransitionState === "saving") return;
+    const { paymentMethod, target } = activeStatusTransition;
+    const invoiceId = activeStatusTransition.group.invoice.id;
+    const reason = statusTransitionReason.trim();
     const targetInvoice =
       checkoutInvoices.find((invoice) => invoice.id === invoiceId) ??
       (effectiveDetail?.invoice.id === invoiceId
         ? effectiveDetail.invoice
         : undefined);
-    if (!targetInvoice || !editOwnership.canExecute || invoiceId !== detail?.invoice.id || orderReviewBlocked || (target === "paid" && orderReviewKey && !targetInvoice.updatedAt)) return;
+    if (!reason || !targetInvoice || !editOwnership.canExecute || invoiceId !== detail?.invoice.id || orderReviewBlocked || (target === "paid" && orderReviewKey && !targetInvoice.updatedAt)) return;
 
+    setStatusTransitionState("saving");
     setLinePersistenceState("saving");
     const result = await transitionGuardianCheckoutInvoiceStatus({
       actorHeaders,
       invoiceId,
-      paymentMethod: "card",
+      paymentMethod,
       expectedUpdatedAt: targetInvoice.updatedAt,
-      reason: `수납 화면에서 ${getBillingCheckoutTransitionLabel(target)} 상태로 변경`,
+      reason,
       target,
       workspaceId: targetInvoice.workspaceId,
     });
 
     if (!result.ok) {
       setLinePersistenceState("error");
+      setStatusTransitionState("error");
       return;
     }
 
     applyPaymentStatusSnapshot(result.invoice, result.payments);
     setLinePersistenceState("saved");
+    closeStatusTransitionDialog();
   }
 
   if (entry.show) return <PatientOrderPrework
@@ -3695,11 +3806,34 @@ export function BillingContent({
             editableInvoiceId={!orderReviewBlocked && editOwnership.canExecute ? detail?.invoice.id : undefined}
             persistenceState={linePersistenceState}
             onRetryCheckout={retryCheckout}
-            onTransitionStatus={handleTransitionInvoiceStatus}
+            onTransitionStatus={openStatusTransitionDialog}
             onUpdateQuantity={handleUpdateInvoiceLineQuantity}
           />
         </div>
       </ScrollArea>
+      {activeStatusTransition ? (
+        <BillingStatusTransitionDialog
+          group={activeStatusTransition.group}
+          open={activeStatusTransition.open}
+          paymentMethod={activeStatusTransition.paymentMethod}
+          previousStatusLabel={activeStatusTransition.previousStatusLabel}
+          reason={statusTransitionReason}
+          state={statusTransitionState}
+          target={activeStatusTransition.target}
+          finalFocus={() =>
+            statusTransitionOpenerRef.current?.isConnected
+              ? statusTransitionOpenerRef.current
+              : true
+          }
+          onConfirm={() => void handleConfirmStatusTransition()}
+          onOpenChange={(open) => {
+            if (!open && statusTransitionState !== "saving") {
+              closeStatusTransitionDialog();
+            }
+          }}
+          onReasonChange={setStatusTransitionReason}
+        />
+      ) : null}
     </div>
   );
 }
@@ -3765,11 +3899,13 @@ function PaymentStatusNote({
   invoiceStatus,
   paidAmount,
   payments,
+  sessionOnly,
 }: {
   balance: number;
   invoiceStatus: InvoiceStatus;
   paidAmount: number;
   payments: Payment[];
+  sessionOnly: boolean;
 }) {
   const approvedPayment = payments.find(
     (payment) => payment.status === "approved",
@@ -3782,12 +3918,18 @@ function PaymentStatusNote({
   return (
     <div className="rounded-md border bg-[var(--emr-surface-muted)] px-3 py-2">
       <div className="emr-text-dense font-semibold">
-        {isPaid ? "세션 내 수납 완료" : "보호자 안내 후 수납 완료 처리"}
+        {isPaid
+          ? sessionOnly
+            ? "세션 내 수납 완료"
+            : "수납 완료"
+          : "보호자 안내 후 수납 완료 처리"}
       </div>
       <div className="mt-1 emr-text-metadata leading-5 text-muted-foreground">
         {isPaid
           ? `${formatAmount(paidAmount)} ${approvedPaymentLabel} 상태로 기록되었습니다.`
-          : "실제 PG, 현금영수증, 영수증 출력 연동 없이 데모 세션에서만 상태를 변경합니다."}
+          : sessionOnly
+            ? "실제 PG, 현금영수증, 영수증 출력 연동 없이 데모 세션에서만 상태를 변경합니다."
+            : "수납 상태는 저장됩니다. 카드 결제와 영수증 발행은 이 화면에서 처리하지 않습니다."}
       </div>
     </div>
   );
@@ -4277,6 +4419,9 @@ export function BillingRightPanel() {
                     invoiceStatus={actionDetail.invoice.status}
                     paidAmount={summaryPaidAmount}
                     payments={actionDetail.payments}
+                    sessionOnly={isLegacySalesDemoWorkspace(
+                      actionDetail.invoice.workspaceId,
+                    )}
                   />
                 ) : (
                   <div className="rounded-md border bg-[var(--emr-surface-muted)] px-3 py-2">
@@ -4528,6 +4673,151 @@ function BillingFinancialPreflightDialog({
           실패하면 이 패널에 다시 시도 안내를 남기고, 실제 결제나 영수증 발행이
           된 것처럼 표시하지 않습니다.
         </EmrInlineAlert>
+      </EmrDialogShell>
+    </Dialog>
+  );
+}
+
+const billingStatusTransitionActionLabels: Record<
+  BillingInvoiceStatusTransitionTarget,
+  string
+> = {
+  paid: "완료로 변경",
+  unpaid: "미납으로 변경",
+  voided: "취소로 변경",
+  waiting: "대기로 변경",
+};
+
+function getBillingStatusTransitionConsequence(
+  invoice: Invoice,
+  target: BillingInvoiceStatusTransitionTarget,
+) {
+  if (invoice.status === "paid") {
+    return "완료된 수납이 취소되고 승인된 결제 기록도 취소 상태로 바뀝니다.";
+  }
+  if (target === "paid") {
+    return "취소된 청구서가 수납 완료로 저장되며, 카드 결제와 영수증 발행은 이 화면에서 처리하지 않습니다.";
+  }
+
+  return `취소된 청구서가 다시 ${getBillingCheckoutTransitionLabel(target)} 상태로 저장됩니다.`;
+}
+
+function BillingStatusTransitionDialog({
+  finalFocus,
+  group,
+  onConfirm,
+  onOpenChange,
+  onReasonChange,
+  open,
+  paymentMethod,
+  previousStatusLabel,
+  reason,
+  state,
+  target,
+}: {
+  finalFocus: ComponentProps<typeof EmrDialogShell>["finalFocus"];
+  group: BillingCheckoutGroup;
+  onConfirm: () => void;
+  onOpenChange: (open: boolean) => void;
+  onReasonChange: (reason: string) => void;
+  open: boolean;
+  paymentMethod?: PaymentMethod;
+  previousStatusLabel: string;
+  reason: string;
+  state: "idle" | "saving" | "error";
+  target: BillingInvoiceStatusTransitionTarget;
+}) {
+  const reasonInputId = useId();
+  const reasonInputRef = useRef<HTMLInputElement | null>(null);
+  const isSaving = state === "saving";
+  const hasReason = Boolean(reason.trim());
+  const actionLabel = billingStatusTransitionActionLabels[target];
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <EmrDialogShell
+        variant="confirm"
+        title={`수납 상태를 ${actionLabel}`}
+        description={getBillingStatusTransitionConsequence(group.invoice, target)}
+        initialFocus={reasonInputRef}
+        finalFocus={finalFocus}
+        primaryAction={
+          <Button
+            type="button"
+            size="sm"
+            disabled={isSaving || !hasReason}
+            onClick={onConfirm}
+          >
+            {isSaving ? "변경 중" : actionLabel}
+          </Button>
+        }
+        secondaryAction={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSaving}
+            onClick={() => onOpenChange(false)}
+          >
+            닫기
+          </Button>
+        }
+      >
+        <div className="grid gap-2 rounded-md border bg-[var(--emr-surface-muted)] px-3 py-2">
+          <BillingPreflightLine label="청구서" value={group.invoice.invoiceNo} />
+          <BillingPreflightLine
+            label="보호자 / 환자"
+            value={`${group.guardian?.name ?? "보호자 미지정"} / ${group.patient?.name ?? "환자 미상"}`}
+          />
+          <BillingPreflightLine
+            label="청구 금액"
+            value={formatAmount(group.totalAmount)}
+          />
+          {paymentMethod ? (
+            <BillingPreflightLine
+              label="결제 수단"
+              value={getBillingPaymentMethodLabel(paymentMethod)}
+            />
+          ) : null}
+          <BillingPreflightLine
+            label="수납 상태"
+            value={`${previousStatusLabel} → ${getBillingCheckoutTransitionLabel(target)}`}
+            emphasis
+          />
+        </div>
+        <div className="mt-3">
+          <label
+            htmlFor={reasonInputId}
+            className="emr-text-metadata font-semibold text-[var(--emr-text-secondary)]"
+          >
+            변경 사유
+          </label>
+          <Input
+            ref={reasonInputRef}
+            id={reasonInputId}
+            className="mt-2"
+            required
+            disabled={isSaving}
+            placeholder="예: 보호자 요청으로 결제 취소"
+            value={reason}
+            onChange={(event) => onReasonChange(event.target.value)}
+          />
+          {!hasReason ? (
+            <div className="mt-1 emr-text-metadata text-[var(--emr-status-warning-text)]">
+              변경 사유를 입력해야 저장할 수 있습니다.
+            </div>
+          ) : null}
+        </div>
+        {state === "error" ? (
+          <EmrInlineAlert
+            severity="error"
+            title="수납 상태가 변경되지 않았습니다"
+            className="mt-3 emr-text-metadata"
+            testId="billing-status-transition-error"
+          >
+            청구서 상태는 그대로입니다. 내용을 확인한 뒤 다시 시도해 주세요.
+          </EmrInlineAlert>
+        ) : null}
       </EmrDialogShell>
     </Dialog>
   );
