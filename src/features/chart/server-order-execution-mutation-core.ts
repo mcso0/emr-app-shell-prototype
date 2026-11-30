@@ -12,6 +12,7 @@ import {
 import { getMockChartOrderDraftRuntimeRows } from "@/features/chart/server-order-draft-persistence-core";
 import { getMockEncounterCharts } from "@/features/chart/server-soap-note-persistence-core";
 import { mockEncounters, mockOrders } from "@/mocks/emr-domain";
+import type { EmrOrder, Encounter } from "@/types/emr-domain";
 
 export const chartOrderExecutionMutationActions = [
   "amend",
@@ -56,6 +57,7 @@ export type ChartOrderExecutionMutationDenialReason =
   | "order_chart_mismatch"
   | "chart_unavailable"
   | "chart_id_required"
+  | "signed_chart_read_only"
   | "aggregate_direct_mutation_forbidden"
   | "amendment_requires_pending"
   | "actual_dispense_out_of_policy"
@@ -273,7 +275,8 @@ export function createSupabaseChartOrderExecutionMutationGateway(
 }
 
 export function createMockChartOrderExecutionMutationGateway(
-  now = () => new Date().toISOString()
+  now = () => new Date().toISOString(),
+  dataset: { encounters: Encounter[]; orders: EmrOrder[] } = { encounters: mockEncounters, orders: mockOrders },
 ): ChartOrderExecutionMutationGateway {
   const requests = new Map<
     string,
@@ -282,14 +285,19 @@ export function createMockChartOrderExecutionMutationGateway(
 
   return {
     async mutateOrderExecution(input) {
-      const runtime = mockEncounters.filter((encounter) => encounter.workspaceId === input.workspaceId)
+      const runtime = dataset.encounters.filter((encounter) => encounter.workspaceId === input.workspaceId)
         .flatMap((encounter) => getMockChartOrderDraftRuntimeRows({ workspaceId: input.workspaceId, encounterId: encounter.id }) ?? [])
         .find((row) => row.orderId === input.orderId);
-      const seeded = mockOrders.find((row) => row.workspaceId === input.workspaceId && row.id === input.orderId);
+      const seeded = dataset.orders.find((row) => row.workspaceId === input.workspaceId && row.id === input.orderId);
       const origin = runtime?.originChartId ?? seeded?.originChartId ?? null;
       if (origin !== (input.chartId ?? null)) return { ok: false, status: 409, denialReason: "order_chart_mismatch" };
-      if (input.chartId && !getMockEncounterCharts(input.workspaceId, runtime?.encounterId ?? seeded?.encounterId ?? "").some((chart) => chart.id === input.chartId)) {
-        return { ok: false, status: 409, denialReason: "chart_unavailable" };
+      const chart = input.chartId
+        ? getMockEncounterCharts(input.workspaceId, runtime?.encounterId ?? seeded?.encounterId ?? "").find((row) => row.id === input.chartId)
+        : undefined;
+      if (input.chartId && !chart) return { ok: false, status: 409, denialReason: "chart_unavailable" };
+      // Mirrors private.clair_require_order_chart_in_progress.
+      if (chart?.status === "signed" || chart?.status === "amended") {
+        return { ok: false, status: 409, denialReason: "signed_chart_read_only" };
       }
       const key = `${input.workspaceId}:${input.idempotencyKey}`;
       const request = JSON.stringify({
@@ -543,7 +551,7 @@ function mapMutationError(message?: string): ChartOrderExecutionMutationGatewayR
     return { ok: false, status: 403, denialReason: "permission_missing" };
   }
   const reasons: ChartOrderExecutionMutationDenialReason[] = [
-    "order_chart_mismatch", "chart_unavailable", "chart_id_required",
+    "order_chart_mismatch", "chart_unavailable", "chart_id_required", "signed_chart_read_only",
     "aggregate_direct_mutation_forbidden",
     "amendment_requires_pending",
     "actual_dispense_out_of_policy",

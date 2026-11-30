@@ -235,7 +235,7 @@ export type ChartOrderDraftSaveResult =
       fieldErrors: Partial<Record<"encounterId" | "expectedEtag" | "removedOrderIds" | "rows", string>>;
     }
   | { ok: false; status: 401 | 403; denialReason: WorkspacePermissionDenialReason }
-  | { ok: false; status: 409; denialReason: "encounter_unavailable" | "stale_status" | "revision_conflict" | "catalog_revision_requires_refresh" | "idempotency_conflict" }
+  | { ok: false; status: 409; denialReason: "encounter_unavailable" | "stale_status" | "revision_conflict" | "catalog_revision_requires_refresh" | "idempotency_conflict" | "signed_chart_read_only" }
   | { ok: false; status: 422; error: string }
   | { ok: false; status: 428; error: "if_match_required" }
   | { ok: false; status: 500; error: "db_write_failed" | "supabase_client_missing" };
@@ -401,6 +401,9 @@ export async function saveChartOrderDraft({
       if (result.error === "catalog_revision_requires_refresh") {
         return { ok: false, status: 409, denialReason: "catalog_revision_requires_refresh" };
       }
+      if (result.error === "signed_chart_read_only") {
+        return { ok: false, status: 409, denialReason: "signed_chart_read_only" };
+      }
     }
     if (result.status === 428) return { ok: false, status: 428, error: "if_match_required" };
     if (result.status === 422) return { ok: false, status: 422, error: result.error };
@@ -468,7 +471,8 @@ export function createMockChartOrderDraftGateway(
         seedDraftLinesToRuntimeRows(seedRows, workspaceId);
       const charts = getMockEncounterCharts(workspaceId, encounterId);
       const chart = charts.find((row) => row.id === chartId);
-      if (chartId && (!chart || (chart.status !== "draft" && chart.status !== "autosaved"))) return { ok: false, status: 409, error: "chart_unavailable" };
+      if (chartId && !chart) return { ok: false, status: 409, error: "chart_unavailable" };
+      if (chart && chart.status !== "draft" && chart.status !== "autosaved") return { ok: false, status: 409, error: "signed_chart_read_only" };
       const targetIds = [...draftRows.map((row) => row.orderId), ...removedOrderIds];
       if (currentRows.some((row) => targetIds.includes(row.orderId) && (row.originChartId ?? null) !== (chartId ?? null))) {
         return { ok: false, status: 409, error: "order_chart_mismatch" };

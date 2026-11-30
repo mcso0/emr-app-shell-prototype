@@ -316,6 +316,17 @@ test("diagnosis Supabase gateway keeps workspace, encounter, rows, and actor sco
   });
 });
 
+test("CHART-PR-043 diagnosis save maps a completed chart refusal", async () => {
+  const gateway = createSupabaseChartDiagnosisGateway({
+    async rpc() { return { data: null, error: { message: "signed_chart_read_only" } }; },
+  } as never);
+  const result = await saveChartDiagnoses({
+    actorUserId: "user-vet", workspaceId, gateway,
+    input: { ...validDiagnosisInput, chartId: "chart-diagnosis-completed-lock", expectedVersion: "synthetic-version" },
+  });
+  expect(result).toMatchObject({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+});
+
 test("diagnosis core preserves more than one primary diagnosis", async () => {
   const result = await saveChartDiagnoses({
     actorUserId: "user-vet",
@@ -344,6 +355,11 @@ test("diagnosis core preserves more than one primary diagnosis", async () => {
 });
 
 test("chart assessment saves preserve other charts and encounter diagnosis identities", async () => {
+  // A visit of its own: mock chart stores live for the whole worker process, and
+  // extra charts on the seeded 코코 visit break later saves that name no chart.
+  const encounterId = `encounter-diagnosis-charts-${crypto.randomUUID()}`;
+  const encounter: Encounter = { ...waitingEncounter, id: encounterId, patientId: "patient-diagnosis-charts",
+    encounterNo: "E-DX-CHARTS", status: "in_consultation" };
   const chartA = createMockEncounterChart(
     workspaceId,
     encounterId,
@@ -357,7 +373,7 @@ test("chart assessment saves preserve other charts and encounter diagnosis ident
     crypto.randomUUID(),
   );
   const gateway = createMockChartDiagnosisGateway(
-    undefined,
+    { diagnoses: [], encounters: [encounter] },
     () => "2026-09-12T08:00:00.000Z",
   );
   const chartAInitial = await readChartDiagnoses({

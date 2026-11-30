@@ -2741,6 +2741,11 @@ test("chart prepares the new encounter while an earlier first-chart request is d
     `**/api/workspaces/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/chart/encounter-charts**`,
     async (route) => {
       const request = route.request();
+      // This glob also matches the chart revisions read (CHART-PR-043); the chart has none.
+      if (new URL(request.url()).pathname.endsWith("/encounter-charts/revisions")) {
+        await route.fulfill({ json: { ok: true, status: 200, revisions: [], reopenAccess: { chartUpdate: true, administersCharts: false } } });
+        return;
+      }
       const encounterId = request.method() === "GET"
         ? new URL(request.url()).searchParams.get("encounterId") ?? ""
         : ((await request.postDataJSON()) as { encounterId: string }).encounterId;
@@ -5589,6 +5594,11 @@ test("chart consultation CTA moves from call to start before chart completion", 
     "**/api/workspaces/clair-demo/chart/encounter-charts**",
     async (route) => {
       const request = route.request();
+      // This glob also matches the chart revisions read (CHART-PR-043); the chart has none.
+      if (new URL(request.url()).pathname.endsWith("/encounter-charts/revisions")) {
+        await route.fulfill({ contentType: "application/json", json: { ok: true, status: 200, revisions: [], reopenAccess: { chartUpdate: true, administersCharts: false } } });
+        return;
+      }
       if (request.method() === "GET") {
         await route.fulfill({
           contentType: "application/json",

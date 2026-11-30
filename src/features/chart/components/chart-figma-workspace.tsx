@@ -126,6 +126,7 @@ export function ChartWorkspacePanel({
 export function ChartActionBar({
   chartDate,
   completionAction,
+  doctorAction,
   doctorName,
   encounterId,
   historyAction,
@@ -139,6 +140,8 @@ export function ChartActionBar({
 }: {
   chartDate: string;
   completionAction?: ReactNode;
+  /** Rendered right after the 진료의 chip. */
+  doctorAction?: ReactNode;
   doctorName: string;
   encounterId: string;
   historyAction: ReactNode;
@@ -186,6 +189,7 @@ export function ChartActionBar({
           <CdsPeopleUserIcon className="size-3.5" aria-hidden="true" />
           {doctorName}
         </span>
+        {doctorAction}
         {widthAction}
         {completionAction ? (
           <>

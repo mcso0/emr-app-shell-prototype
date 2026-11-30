@@ -69,6 +69,7 @@ Known legacy or compatibility names:
 * Personal profile is never the authorization source.
 * Permission role and job position / 직무 are separate concepts.
 * Job position / 직무 is display/filter metadata and is not a general authorization source. `vital:write` is the approved guarded exception: the server requires that permission plus either active `hospital_admin` membership or a veterinarian/technician job position, with legacy clinical role-string fallback during migration.
+* The second approved guarded exception is reopening a completed chart (CHART-PR-043, 2026-11-30): `chart:update` plus the encounter's 주치의, the chart's 진료의, an owner/admin role, or the `병원장` job position. See [Workspace Auth and Permission Domain](workspace-auth-permissions.md).
 * MVP permission roles are allow-only. Do not add deny rules without a product decision.
 * Every active workspace must retain at least one active `소유자`.
 * Custom roles cannot grant owner-only authority, wildcard authority, or cross-workspace authority.

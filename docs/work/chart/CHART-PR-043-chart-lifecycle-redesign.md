@@ -190,6 +190,26 @@ check → scoped Production check.
   progress with a `done` entry, a `done` entry without `chart_completed_at`.
   Three `clair-demo` visits that were `ordered` with a `waiting` consultation
   entry keep that entry, as before.
+- 2026-11-30 05:30 KST: the stage 2B migration
+  (`20261130130000_chart_reopen_and_completed_chart_lock.sql`, sha256
+  `bb47bbd94659499af5392e60a817f6ca455cb318031047acaeaae0269f097eff`) was NOT
+  applied. Preconditions held (latest hosted version `20261129184832`, eight
+  function md5s and ACLs as recorded, `soap_note_revisions.kind` absent). The
+  single `apply_migration` call returned `{"status":"declined","message":
+  "Migration was declined."}`. Readback confirmed hosted is unchanged. The
+  file contains an `alter table` and, inside the replaced diagnosis save
+  function, the `delete from` statement that function already has; the tool
+  asks the owner to confirm such statements. The call was not retried and the
+  SQL was not reshaped to avoid the confirmation. Waiting for 승욱 to confirm
+  the apply (or to run the file in the SQL Editor).
+- 2026-11-30 10:00-10:15 KST: after 승욱 asked for a retry, the same call with
+  the same file content was made twice more, once by the operator agent and
+  once by the main session. Both returned the same `declined` message. Hosted
+  is unchanged after each attempt (latest version `20261129184832`, 312
+  migration rows, no `kind` column, none of the five new functions, SOAP save
+  base md5 `9b3cd627c72845070ea06e42f7627c8d`). No confirmation result was
+  visible to the session. Three attempts in total; no further retry without a
+  confirmation that reaches 승욱.
 
 ## Verification
 
@@ -260,6 +280,32 @@ Release of stage 1:
 - Known and left for the cleanup stage: `tests/sql/encounter_multi_chart_soap_contract.sql`
   and `tests/sql/set-parent-billing-authority.sql` call `clair_complete_chart`
   as an app role and now fail on the revoke.
+
+Release of stage 2A:
+
+- PR #1165, candidate `b6edc25a933208851f8cb24ffb549d70431d7ae1`, base
+  `9cda8c95`. Required Release Check passed on that head (run 46297478503,
+  `pull_request`); CodeQL and GitBook passed; merge state `CLEAN`. No Ready
+  Preview (held); merged under the approval recorded above.
+- Squash merge `20a9b7485fc45f5738a11f24c906a809fbb75ced` on 2026-11-30 03:54
+  KST with head protection, after both hosted migrations were applied.
+- Production deployment `emr-app-shell-prototype-ihfcex7pm` (GitHub deployment
+  8149806336) reported success for the merge commit; `/login` returned 200.
+- Production check on `workspace-clair-cheongdam`, signed-in session:
+  - Chart queue of 2026-11-29: the visit completed in the stage 1 check
+    (`a5464e9a`) is in the 완료 group; the other visit stays under 진행중.
+  - Home `원내 / 진료 대기 / 진료 중`: 0 / 0 / 0 with no visit today. Before
+    the app deploy the same screen showed 3 / 0 / 3 from earlier days' visits.
+  - `대기로 변경` on visit `33fb3228`, which has three confirmed orders: refused
+    with `확정된 오더가 있어 대기로 변경할 수 없습니다.`; encounter and queue
+    entry unchanged. The dialog's inline alert still showed the generic retry
+    text; stage 2B corrects it.
+  - Not exercised in Production at this stage: payment (it is part of the
+    stage 2B check) and the reception badge. Finished walk-in visits are not
+    listed on the reception day view, as before this work.
+- Rollback candidate: previous deployment `emr-app-shell-prototype-8sc4ueskz`
+  (`9cda8c95`), or a revert of the merge followed by
+  `supabase/snippets/chart-pr-043_stage2a_restore.sql`.
 
 ## Open Items
 

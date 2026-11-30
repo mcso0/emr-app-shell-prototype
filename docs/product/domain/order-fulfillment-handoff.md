@@ -166,6 +166,15 @@ member without creating a second work-history model.
 | `cancelled`                 | Must not create or link a new active billing candidate                                               | Not applicable          |
 | Existing invoice link       | Replaying the same `Order 청구` command returns the same invoice handoff and must not duplicate an invoice line or audit event | Not required by default |
 
+Chart state rule (CHART-PR-043 stage 2B): `Order 청구` offers only orders whose
+origin chart is in progress. An order written in a completed chart is not
+requestable until an authorized user reopens the chart. An order with no origin
+chart is unaffected. Fulfillment work on a completed chart's orders continues,
+and finishing 조제 or 처치 work still links that order to an invoice without a
+chart request. See
+[Reception, Chart, and Billing Lifecycle Draft](reception-chart-billing-lifecycle-draft.md)
+sections 4.1 and 11.4.
+
 ## Billing Checkout Timing
 
 | Step                     | Product meaning                                                                                                                                          | Data authority                                                                                                     |
