@@ -310,9 +310,6 @@ test("reception renders the first-path workspace instead of the placeholder", as
   const selectedDateButton = dateControl.getByRole("button", {
     name: "26.05.01 (금) 날짜 선택",
   });
-  const calendarViewTabs = page.getByRole("group", {
-    name: "접수 캘린더 보기",
-  });
   await expect(selectedDateButton).toHaveCSS("font-size", "16px");
   await expect(selectedDateButton).toHaveCSS("font-weight", "600");
   await expect(selectedDateButton).toHaveCSS("height", "32px");
@@ -336,75 +333,25 @@ test("reception renders the first-path workspace instead of the placeholder", as
   await expect(
     scheduleToolbar.getByRole("button", { name: "오늘 일자로 이동" }),
   ).toBeDisabled();
-  const [veterinarianFilterBox, todayShortcutBox, calendarViewTabsBox] =
-    await Promise.all([
-      scheduleToolbar
-        .getByRole("button", { name: /이수지 \+\d+/ })
-        .boundingBox(),
-      scheduleToolbar
-        .getByRole("button", { name: "오늘 일자로 이동" })
-        .boundingBox(),
-      calendarViewTabs.boundingBox(),
-    ]);
+  await expect(
+    page.getByRole("group", { name: "접수 캘린더 보기" }),
+  ).toHaveCount(0);
+  const [veterinarianFilterBox, todayShortcutBox] = await Promise.all([
+    scheduleToolbar
+      .getByRole("button", { name: /이수지 \+\d+/ })
+      .boundingBox(),
+    scheduleToolbar
+      .getByRole("button", { name: "오늘 일자로 이동" })
+      .boundingBox(),
+  ]);
   expect(veterinarianFilterBox).not.toBeNull();
   expect(todayShortcutBox).not.toBeNull();
-  expect(calendarViewTabsBox).not.toBeNull();
   expect(todayShortcutBox!.x + todayShortcutBox!.width).toBeLessThan(
-    calendarViewTabsBox!.x,
-  );
-  expect(calendarViewTabsBox!.x + calendarViewTabsBox!.width).toBeLessThan(
     veterinarianFilterBox!.x,
   );
   await selectedDateButton.click();
   await expect(page.getByText("2026년 5월")).toBeVisible();
   await page.keyboard.press("Escape");
-  await calendarViewTabs.getByRole("button", { name: "주" }).click();
-  await expect(
-    page.getByRole("button", { name: "26.04.26 - 26.05.02 주 선택" }),
-  ).toBeVisible();
-  await expect
-    .poll(() =>
-      dateControl
-        .getByRole("button")
-        .evaluateAll((buttons) =>
-          buttons.map((button) => button.getAttribute("aria-label")),
-        ),
-    )
-    .toEqual([
-      "이전 주",
-      "다음 주",
-      "26.04.26 - 26.05.02 주 선택",
-    ]);
-  await dateControl
-    .getByRole("button", { name: "26.04.26 - 26.05.02 주 선택" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "26.04.26 - 26.05.02 선택됨" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await calendarViewTabs.getByRole("button", { name: "월" }).click();
-  await expect(
-    page.getByRole("button", { name: "26.05 월 선택" }),
-  ).toBeVisible();
-  await expect
-    .poll(() =>
-      dateControl
-        .getByRole("button")
-        .evaluateAll((buttons) =>
-          buttons.map((button) => button.getAttribute("aria-label")),
-        ),
-    )
-    .toEqual([
-      "이전 월",
-      "다음 월",
-      "26.05 월 선택",
-    ]);
-  await dateControl.getByRole("button", { name: "26.05 월 선택" }).click();
-  await expect(
-    page.getByRole("button", { name: "26.05 선택됨" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await calendarViewTabs.getByRole("button", { name: "일" }).click();
   await expect(page.getByText("영업시간 09:00-19:00")).toHaveCount(0);
   await expect(page.getByTestId("schedule-toolbar")).toHaveCSS(
     "height",
@@ -891,78 +838,6 @@ test("reception calendar options expose Excel import and export actions", async 
   await expect(
     page.getByRole("menuitem", { name: "Excel 업로드" }),
   ).toBeVisible();
-});
-
-test("reception week calendar shows a time axis and today's current-time marker", async ({
-  page,
-}) => {
-  await page.goto("/w/clair-demo/reception");
-
-  await page.getByRole("button", { name: "주" }).click();
-
-  const calendar = page.getByTestId("reception-week-calendar");
-  await expect(calendar).toBeVisible();
-  await expect(calendar.getByText("00:00")).toBeVisible();
-  await expect(calendar.getByText("24:00")).toBeVisible();
-  await expect(calendar.getByText("01", { exact: true })).toBeVisible();
-  await expect(calendar.getByTestId("week-current-time-indicator")).toHaveCount(
-    1,
-  );
-  await expect(calendar.getByTestId("week-current-time-label")).toHaveText(
-    "10:45",
-  );
-});
-
-test("reception week calendar initially centers the current-time marker", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 640 });
-  await page.goto("/w/clair-demo/reception");
-
-  await page.getByRole("button", { name: "주" }).click();
-
-  const weekCalendar = page.getByTestId("reception-week-calendar");
-  const weekBodyViewport = weekCalendar
-    .getByTestId("reception-week-calendar-body-scroll")
-    .locator('[data-slot="scroll-area-viewport"]');
-  await expectScrollFadeViewport(weekBodyViewport);
-
-  const weekHeaderInsideFadeViewport = await weekCalendar
-    .getByTestId("reception-week-calendar-header")
-    .evaluate((header) =>
-      Boolean(header.closest('[data-testid="reception-week-calendar-body-scroll"]')),
-    );
-  expect(weekHeaderInsideFadeViewport).toBe(false);
-
-  const currentTimeDistanceFromCenter = async () =>
-    page.getByTestId("week-current-time-indicator").evaluate((indicator) => {
-      const viewport = indicator.closest<HTMLElement>(
-        '[data-slot="scroll-area-viewport"]',
-      );
-
-      if (!viewport) return Number.POSITIVE_INFINITY;
-
-      const viewportBox = viewport.getBoundingClientRect();
-      const indicatorBox = indicator.getBoundingClientRect();
-      const indicatorLineCenter = indicatorBox.top + indicator.clientHeight / 2;
-
-      return Math.abs(
-        indicatorLineCenter - (viewportBox.top + viewportBox.height / 2),
-      );
-    });
-  await expect.poll(currentTimeDistanceFromCenter).toBeLessThanOrEqual(24);
-
-  const scrollTop = await page
-    .getByTestId("week-current-time-indicator")
-    .evaluate((indicator) => {
-      const viewport = indicator.closest<HTMLElement>(
-        '[data-slot="scroll-area-viewport"]',
-      );
-
-      return viewport?.scrollTop ?? 0;
-    });
-
-  expect(scrollTop).toBeGreaterThan(20);
 });
 
 test("reception day calendar emphasizes schedule card hierarchy and current line", async ({
@@ -1858,29 +1733,6 @@ test("reception day calendar initially centers the current-time marker", async (
   expect(scrollTop).toBeGreaterThan(20);
 });
 
-test("reception month calendar fills the available calendar height", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/w/clair-demo/reception");
-
-  await page.getByRole("button", { name: "월", exact: true }).click();
-
-  const calendar = page.getByTestId("reception-month-calendar");
-  await expect(calendar).toBeVisible();
-
-  const sizes = await calendar.evaluate((element) => {
-    const viewport = element.closest('[data-slot="scroll-area-viewport"]');
-
-    return {
-      calendarHeight: element.getBoundingClientRect().height,
-      viewportHeight: viewport?.getBoundingClientRect().height ?? 0,
-    };
-  });
-
-  expect(sizes.calendarHeight).toBeGreaterThanOrEqual(sizes.viewportHeight - 1);
-});
-
 test("reception day calendar hides a lane from its ghost action without recoloring remaining lanes", async ({
   page,
 }) => {
@@ -1962,22 +1814,16 @@ test("reception veterinarian selector controls visible schedule lanes", async ({
   const todayShortcut = scheduleToolbar.getByRole("button", {
     name: "오늘 일자로 이동",
   });
-  const calendarViewTabs = scheduleToolbar.getByRole("group", {
-    name: "접수 캘린더 보기",
-  });
-  const [veterinarianBox, todayShortcutBox, calendarViewTabsBox] =
-    await Promise.all([
-      veterinarianButton.boundingBox(),
-      todayShortcut.boundingBox(),
-      calendarViewTabs.boundingBox(),
-    ]);
+  await expect(
+    scheduleToolbar.getByRole("group", { name: "접수 캘린더 보기" }),
+  ).toHaveCount(0);
+  const [veterinarianBox, todayShortcutBox] = await Promise.all([
+    veterinarianButton.boundingBox(),
+    todayShortcut.boundingBox(),
+  ]);
   expect(veterinarianBox).not.toBeNull();
   expect(todayShortcutBox).not.toBeNull();
-  expect(calendarViewTabsBox).not.toBeNull();
   expect(todayShortcutBox!.x + todayShortcutBox!.width).toBeLessThan(
-    calendarViewTabsBox!.x,
-  );
-  expect(calendarViewTabsBox!.x + calendarViewTabsBox!.width).toBeLessThan(
     veterinarianBox!.x,
   );
   await expect(async () => {
@@ -4448,33 +4294,6 @@ test("reception day and week calendars place walk-in cards by actual start minut
     "15:13 실제 시간 배치",
   );
   await page.getByRole("button", { name: "상세 닫기" }).click();
-
-  await page.getByRole("group", { name: "접수 캘린더 보기" }).getByRole(
-    "button",
-    { name: "주" },
-  ).click();
-
-  const weekShortCard = page.getByTestId(
-    "walkin-card-encounter-time-axis-minutes",
-  );
-  await expect(weekShortCard).toContainText("15:13");
-  const weekMetrics = await weekShortCard.evaluate((card) => {
-    const row = document.querySelector('[data-testid="week-hour-row-15"]');
-    if (!row) return null;
-
-    const cardBox = card.getBoundingClientRect();
-    const rowBox = row.getBoundingClientRect();
-
-    return {
-      height: Math.round(cardBox.height * 100) / 100,
-      top: Math.round((cardBox.top - rowBox.top) * 100) / 100,
-    };
-  });
-
-  if (!weekMetrics) throw new Error("Expected week card metrics");
-  expect(weekMetrics.top).toBeGreaterThan(25);
-  expect(weekMetrics.top).toBeLessThan(27);
-  expect(weekMetrics.height).toBe(60);
 });
 
 test("reception persisted reads deny cross-workspace demo actors", async ({
@@ -5279,9 +5098,60 @@ test("reception encounter edit keeps long content and footer usable at a narrow 
 
   await rightPanel.getByLabel("체중", { exact: true }).focus();
   await page.keyboard.press("Tab");
-  await expect(rightPanel.getByRole("button", { name: "바이탈 추가" })).toBeFocused();
-  await page.keyboard.press("Tab");
   await expect(rightPanel.getByLabel("진료과", { exact: true })).toBeFocused();
+});
+
+test("reception encounter edit offers only vitals that the save request persists", async ({
+  page,
+}) => {
+  const workspaceId = "clair-demo";
+  const encounterId = "encounter-haru-260430";
+  let latestUpdateBody: Record<string, unknown> | undefined;
+
+  await page.route(
+    `**/api/workspaces/${workspaceId}/reception/encounters/${encounterId}`,
+    async (route) => {
+      latestUpdateBody = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false, error: "db_write_failed" }),
+      });
+    },
+  );
+
+  const rightPanel = await openReceptionEncounterEdit(page, workspaceId, encounterId);
+  await expect(rightPanel.getByTestId("reception-encounter-edit-save")).toBeVisible();
+  await expect(rightPanel.getByRole("button", { name: "바이탈 추가" })).toHaveCount(0);
+  for (const label of ["체온", "호흡수", "심박수", "혈압"]) {
+    await expect(rightPanel.getByLabel(label, { exact: true })).toHaveCount(0);
+  }
+  const inputValues = await rightPanel
+    .locator("input")
+    .evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value),
+    );
+  expect(inputValues).not.toContain("38.5");
+  expect(inputValues).not.toContain("20");
+  expect(inputValues).not.toContain("88");
+
+  await rightPanel.getByLabel("체중", { exact: true }).fill("6.4");
+  await rightPanel.getByTestId("reception-encounter-edit-save").click();
+
+  await expect.poll(() => latestUpdateBody).toBeDefined();
+  expect(latestUpdateBody).toMatchObject({ weightKg: 6.4 });
+  expect(
+    Object.keys(latestUpdateBody ?? {}).every((key) =>
+      [
+        "department",
+        "durationMinutes",
+        "memo",
+        "primaryVeterinarianId",
+        "visitPurpose",
+        "weightKg",
+      ].includes(key),
+    ),
+  ).toBe(true);
 });
 
 test("reception encounter detail uses the CDS V2 side-panel field tokens", async ({

@@ -174,8 +174,6 @@ import {
 import {
   dayScheduleStartHour,
   dayScheduleEndHour,
-  dayBusinessOpenHour,
-  dayBusinessCloseHour,
   scheduleSlotMinutes,
   defaultWalkInDuration,
   getReceptionIsoAtMinutes,
@@ -274,7 +272,6 @@ import {
 import {
   useReceptionStore,
   type ReceptionCalendarDraftSelection,
-  type ReceptionCalendarView,
 } from "@/features/reception/store";
 import {
   emptyReceptionStaffMembers,
@@ -291,7 +288,6 @@ import {
 } from "@/features/reception/reception-list-search";
 import { getDemoScenarioFromParams } from "@/lib/emr-domain/demo-scenarios";
 import {
-  formatOperatingMonthLabel,
   formatOperatingShortTime,
   formatShortOperatingDate,
   getOperatingDateFromIso,
@@ -368,56 +364,11 @@ const getReceptionDrawerSurfaceClassName = (
     presentation === "side-panel" ? "h-full" : "h-[calc(100%-48px)]",
   );
 
-type ReceptionSidePanelVitalId =
-  | "weight"
-  | "temperature"
-  | "respiration"
-  | "heartRate"
-  | "bloodPressure";
-
-const receptionSidePanelVitalOptions: Array<{
-  defaultValue: string;
-  icon: ReactNode;
-  id: ReceptionSidePanelVitalId;
-  label: string;
-  unit: string;
-}> = [
-  {
-    defaultValue: "",
-    icon: <CdsMedicalActivityIcon className="size-3.5" />,
-    id: "weight",
-    label: "체중",
-    unit: "Kg",
-  },
-  {
-    defaultValue: "38.5",
-    icon: <CdsMedicalThermometerIcon className="size-3.5" />,
-    id: "temperature",
-    label: "체온",
-    unit: "°C",
-  },
-  {
-    defaultValue: "20",
-    icon: <CdsMedicalActivityIcon className="size-3.5" />,
-    id: "respiration",
-    label: "호흡수",
-    unit: "rpm",
-  },
-  {
-    defaultValue: "88",
-    icon: <CdsMedicalHeartPulseIcon className="size-3.5" />,
-    id: "heartRate",
-    label: "심박수",
-    unit: "bpm",
-  },
-  {
-    defaultValue: "",
-    icon: <CdsMedicalHeartPulseIcon className="size-3.5" />,
-    id: "bloodPressure",
-    label: "혈압",
-    unit: "mmHg",
-  },
-];
+const receptionSidePanelWeightVitalOption = {
+  icon: <CdsMedicalActivityIcon className="size-3.5" />,
+  label: "체중",
+  unit: "Kg",
+};
 const veterinarianHeaderToneClasses = [
   "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-blue-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-blue-500)]",
   "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-forest-green-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-forest-green-500)]",
@@ -482,11 +433,6 @@ const veterinarianCalendarBadgeToneClasses = [
   "border-[var(--clair-color-atomic-purple-300)] bg-[var(--clair-color-atomic-purple-100)] text-[var(--clair-color-atomic-purple-800)]",
   "border-[var(--clair-color-atomic-red-300)] bg-[var(--clair-color-atomic-red-100)] text-[var(--clair-color-atomic-red-800)]",
 ];
-const calendarViewItems = [
-  { value: "day" as const, label: "일" },
-  { value: "week" as const, label: "주" },
-  { value: "month" as const, label: "월" },
-];
 const receptionQueueTabItems = [
   { value: "all" as const, label: "전체" },
   { value: "reception" as const, label: "접수" },
@@ -505,16 +451,6 @@ const dayScheduleHourLabels = Array.from(
   { length: dayScheduleEndHour - dayScheduleStartHour + 1 },
   (_, index) => dayScheduleStartHour + index,
 );
-const weekDays = [
-  { label: "월", day: "27" },
-  { label: "화", day: "28" },
-  { label: "수", day: "29" },
-  { label: "목", day: "30" },
-  { label: "금", day: "01", active: true },
-  { label: "토", day: "02" },
-  { label: "일", day: "03" },
-];
-const monthDays = Array.from({ length: 35 }, (_, index) => index + 1);
 
 type ReceptionSideListMode = (typeof receptionQueueTabItems)[number]["value"];
 type CalendarTaskBadgeType = "예약" | "외래" | "노쇼";
@@ -2056,22 +1992,6 @@ const getScheduleSelectionFromPointer = ({
   return clampScheduleMinutes(rawMinutes);
 };
 
-const isBusinessHourRow = (hour: number) =>
-  hour >= dayBusinessOpenHour && hour < dayBusinessCloseHour;
-
-const getDayCurrentTimeOffset = (currentOperatingMinutes = legacyDayCurrentTimeMinutes) => {
-  const openMinutes = dayScheduleStartHour * 60;
-  const closeMinutes = dayScheduleEndHour * 60;
-  const boundedMinutes = Math.min(
-    Math.max(currentOperatingMinutes, openMinutes),
-    closeMinutes,
-  );
-
-  return Math.round(
-    ((boundedMinutes - openMinutes) / 60) * dayScheduleHourRowHeight,
-  );
-};
-
 const getAppointmentDurationLabel = (appointment: Appointment) => {
   if (!appointment.scheduledEndAt) return "15분";
 
@@ -2817,9 +2737,6 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
   const requestReceptionReadRetry = useReceptionStore(
     (state) => state.requestReceptionReadRetry,
   );
-  const calendarViewByWorkspace = useReceptionStore(
-    (state) => state.calendarViewByWorkspace,
-  );
   const setCalendarDraftSelection = useReceptionStore(
     (state) => state.setCalendarDraftSelection,
   );
@@ -2832,7 +2749,6 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
   const operatingDateOverride = useReceptionStore(
     (state) => state.operatingDateByWorkspace[workspaceId],
   );
-  const calendarView = calendarViewByWorkspace[workspaceId] ?? "day";
   const routeDateParam = searchParams.get("date");
   const routeOperatingDate = isIsoOperatingDate(routeDateParam)
     ? routeDateParam
@@ -2841,11 +2757,6 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
     routeDateParam === null
       ? (operatingDateOverride ?? defaultOperatingDate)
       : (routeOperatingDate ?? defaultOperatingDate);
-  const miniCalendarWeekStartDate =
-    calendarView === "week" ? getStartOfWeekIsoDate(operatingDate) : undefined;
-  const miniCalendarWeekEndDate = miniCalendarWeekStartDate
-    ? addDaysToIsoDate(miniCalendarWeekStartDate, 6)
-    : undefined;
   const currentOperatingMinutes = getWorkspaceCurrentOperatingMinutes(workspaceId);
   const liveStaffSourceEnabled = isPreparedEmptyClinicWorkspace(workspaceId) ||
     (workspaceId === "workspace-clinical-master-pilot-v1" && shouldUseSupabaseAuth());
@@ -3131,8 +3042,6 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
       <EmrSidePanelMiniCalendar
         selectedDate={operatingDate}
         todayDate={defaultOperatingDate}
-        rangeStartDate={miniCalendarWeekStartDate}
-        rangeEndDate={miniCalendarWeekEndDate}
         previousDate={previousOperatingDate}
         onDateSelect={handleSidePanelDateSelect}
         onReturnToPreviousDate={handleReturnToPreviousOperatingDate}
@@ -4135,30 +4044,6 @@ function getIsoDateFromUtcDate(date: Date) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
-function addDaysToIsoDate(date: string, days: number) {
-  const parts = parseIsoDateParts(date);
-  const utcDate = new Date(
-    Date.UTC(parts.year, parts.month - 1, parts.day + days),
-  );
-
-  return getIsoDateFromUtcDate(utcDate);
-}
-
-function getStartOfWeekIsoDate(date: string) {
-  const parts = parseIsoDateParts(date);
-  const utcDate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
-  const dayOffset = utcDate.getUTCDay();
-
-  return addDaysToIsoDate(date, -dayOffset);
-}
-
-function getReceptionWeekLabel(date: string) {
-  const weekStart = getStartOfWeekIsoDate(date);
-  const weekEnd = addDaysToIsoDate(weekStart, 6);
-
-  return `${formatShortOperatingDate(weekStart)} - ${formatShortOperatingDate(weekEnd)}`;
-}
-
 function getReceptionDayHeadingLabel(date: string) {
   const parts = parseIsoDateParts(date);
   const weekday = ["일", "월", "화", "수", "목", "금", "토"][
@@ -4166,37 +4051,6 @@ function getReceptionDayHeadingLabel(date: string) {
   ];
 
   return `${String(parts.year).slice(2)}년 ${parts.month}월 ${parts.day}일(${weekday})`;
-}
-
-function getReceptionDateControlLabels(operatingDate: string) {
-  return {
-    day: {
-      dateLabel: getReceptionDayHeadingLabel(operatingDate),
-      pickerLabel: "날짜 선택",
-      previousLabel: "이전 날짜",
-      nextLabel: "다음 날짜",
-    },
-    week: {
-      dateLabel: getReceptionWeekLabel(operatingDate),
-      pickerLabel: "주 선택",
-      previousLabel: "이전 주",
-      nextLabel: "다음 주",
-    },
-    month: {
-      dateLabel: formatOperatingMonthLabel(operatingDate),
-      pickerLabel: "월 선택",
-      previousLabel: "이전 월",
-      nextLabel: "다음 월",
-    },
-  } satisfies Record<
-    ReceptionCalendarView,
-    {
-      dateLabel: string;
-      pickerLabel: string;
-      previousLabel: string;
-      nextLabel: string;
-    }
-  >;
 }
 
 function getReceptionMonthDatePickerCells(
@@ -4244,13 +4098,11 @@ function addMonthsToIsoDate(date: string, months: number) {
 function ReceptionScheduleDateControl({
   operatingSchedule,
   operatingDate,
-  view,
 }: {
   operatingSchedule: EffectiveOperatingHours;
   operatingDate: string;
-  view: ReceptionCalendarView;
 }) {
-  const dateControlLabel = getReceptionDateControlLabels(operatingDate)[view];
+  const dateLabel = getReceptionDayHeadingLabel(operatingDate);
 
   return (
     <div
@@ -4259,10 +4111,10 @@ function ReceptionScheduleDateControl({
     >
       <span
         className="min-w-0 truncate whitespace-nowrap [font-family:var(--clair-typography-heading-2-font-family)] text-[length:var(--clair-typography-headline-1-font-size)] font-[number:var(--clair-typography-heading-2-font-weight)] leading-[26px] tracking-[var(--clair-typography-heading-2-letter-spacing)] text-[var(--clair-color-atomic-neutral-800)] tabular-nums"
-        aria-label={`${dateControlLabel.dateLabel} 표시 중`}
+        aria-label={`${dateLabel} 표시 중`}
         data-testid="reception-date-heading"
       >
-        {dateControlLabel.dateLabel}
+        {dateLabel}
       </span>
       <Badge
         size="md"
@@ -4297,8 +4149,6 @@ function ScheduleToolbar({
   staffMembers,
   todayDate,
   veterinarians,
-  view,
-  onViewChange,
 }: {
   onOperatingDateChange: (operatingDate: string) => void;
   operatingDate: string;
@@ -4318,8 +4168,6 @@ function ScheduleToolbar({
   staffMembers: ReceptionStaffMember[];
   todayDate: string;
   veterinarians: Veterinarian[];
-  view: ReceptionCalendarView;
-  onViewChange: (view: ReceptionCalendarView) => void;
 }) {
   const selectedVeterinarians = veterinarians.filter((veterinarian) =>
     selectedVeterinarianIds.includes(veterinarian.id),
@@ -4354,7 +4202,6 @@ function ScheduleToolbar({
         <ReceptionScheduleDateControl
           operatingDate={operatingDate}
           operatingSchedule={operatingSchedule}
-          view={view}
         />
       </div>
       <div className="flex shrink-0 items-center gap-3">
@@ -4369,14 +4216,6 @@ function ScheduleToolbar({
         >
           오늘
         </Button>
-        <SegmentedControl
-          aria-label="접수 캘린더 보기"
-          items={calendarViewItems}
-          size="md"
-          value={view}
-          variant="tabs"
-          onValueChange={onViewChange}
-        />
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={veterinarianFilterDisabled}
@@ -4532,48 +4371,6 @@ function ScheduleToolbar({
         </DropdownMenu>
       </div>
     </div>
-  );
-}
-
-function EmptyReceptionSlotButton({
-  affordanceSuspended,
-  ariaLabel,
-  onAffordancePointerMove,
-  testId,
-  onCreateWalkIn,
-}: {
-  affordanceSuspended: boolean;
-  ariaLabel: string;
-  onAffordancePointerMove: () => void;
-  testId: string;
-  onCreateWalkIn: () => void;
-}) {
-  const [affordanceSuppressed, setAffordanceSuppressed] = useState(false);
-  const affordanceHidden = affordanceSuppressed || affordanceSuspended;
-
-  return (
-    <button
-      type="button"
-      aria-label={ariaLabel}
-      className={cn(
-        "group/empty-slot min-h-12 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent text-[var(--emr-text-tertiary)] outline-none transition-colors",
-        !affordanceHidden &&
-          "hover:border-[var(--emr-status-info-border)] hover:bg-[var(--emr-status-info-bg)] focus-visible:border-[var(--emr-status-info-border)] focus-visible:bg-[var(--emr-status-info-bg)] focus-visible:ring-3 focus-visible:ring-ring/50",
-      )}
-      data-testid={testId}
-      onClick={() => {
-        setAffordanceSuppressed(true);
-        onCreateWalkIn();
-      }}
-      onPointerMove={() => {
-        if (affordanceSuspended) onAffordancePointerMove();
-      }}
-      onPointerLeave={() => setAffordanceSuppressed(false)}
-    >
-      <span className="sr-only" data-testid={`${testId}-affordance`}>
-        접수 생성
-      </span>
-    </button>
   );
 }
 
@@ -5409,264 +5206,6 @@ function DayScheduleBoard({
   );
 }
 
-function WeekScheduleBoard({
-  currentOperatingMinutes,
-  emptySlotAffordanceSuspended,
-  appointments,
-  draftCheckIns,
-  operatingDate,
-  onEmptySlotAffordancePointerMove,
-  onClearCalendarTransientSelection,
-  onCreateWalkIn,
-  onSelectEncounter,
-  onSelectAppointment,
-  profileDataset,
-  veterinarians = allVeterinarians,
-}: {
-  currentOperatingMinutes: number;
-  emptySlotAffordanceSuspended: boolean;
-  appointments: Appointment[];
-  draftCheckIns: ReceptionDraftCheckIn[];
-  operatingDate: string;
-  onEmptySlotAffordancePointerMove: () => void;
-  onClearCalendarTransientSelection: () => void;
-  onCreateWalkIn: () => void;
-  onSelectEncounter: (draft: ReceptionDraftCheckIn) => void;
-  onSelectAppointment: (appointment: Appointment) => void;
-  profileDataset: ReceptionProfileDataset;
-  veterinarians?: Veterinarian[];
-}) {
-  const currentTimeOffset = getDayCurrentTimeOffset(currentOperatingMinutes);
-  const activeDayIndex = weekDays.findIndex((day) => day.active);
-  const dayColumnWidth = "calc((100% - 56px) / 7)";
-  const weekScheduleHeight = dayScheduleHours.length * dayScheduleHourRowHeight;
-  const weekScheduleMinWidth = "max(100%, 1120px)";
-  const walkInDrafts = draftCheckIns.filter(
-    (draft) =>
-      draft.receptionType === "walk_in" &&
-      isDraftOnOperatingDate(draft, operatingDate),
-  );
-
-  return (
-    <div
-      className="h-full min-h-[720px] overflow-x-auto overflow-y-hidden bg-card"
-      data-testid="reception-week-calendar"
-    >
-      <div
-        className="flex h-full min-h-0 flex-col"
-        style={{ minWidth: weekScheduleMinWidth }}
-      >
-        <div
-          className="grid shrink-0 border-b bg-card shadow-xs"
-          data-testid="reception-week-calendar-header"
-          style={{ gridTemplateColumns: "56px repeat(7, minmax(0, 1fr))" }}
-        >
-          <div className="border-r" />
-          {weekDays.map((day) => (
-            <div
-              key={`${day.label}-${day.day}-header`}
-              className={cn(
-                "flex h-16 flex-col items-center justify-center border-r last:border-r-0",
-                day.active && "bg-[var(--emr-status-info-bg)]/60",
-              )}
-            >
-              <span className="emr-text-micro text-muted-foreground">
-                {day.label}
-              </span>
-              <span
-                className={cn(
-                  "mt-1 flex size-7 items-center justify-center rounded-full emr-text-body font-semibold",
-                  day.active && "bg-primary text-primary-foreground",
-                )}
-              >
-                {day.day}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <ScrollArea
-          className="min-h-0 flex-1"
-          data-testid="reception-week-calendar-body-scroll"
-          viewportClassName="scroll-fade-y scroll-fade-8"
-        >
-          <div className="relative" style={{ minHeight: weekScheduleHeight }}>
-        {activeDayIndex >= 0 ? (
-          <CalendarCurrentTimeIndicator
-            currentOperatingMinutes={currentOperatingMinutes}
-            labelTestId="week-current-time-label"
-            style={{
-              left: `calc(56px + ${dayColumnWidth} * ${activeDayIndex} - var(--emr-calendar-current-time-leading-width))`,
-              top: currentTimeOffset,
-              width: `calc(${dayColumnWidth} + var(--emr-calendar-current-time-leading-width))`,
-            }}
-            testId="week-current-time-indicator"
-          />
-        ) : null}
-
-        {dayScheduleHours.map((hour) => (
-          <div
-            key={`week-hour-${hour}`}
-            data-testid={`week-hour-row-${hour}`}
-            className="grid border-b last:border-b-0"
-            style={{
-              gridTemplateColumns: "56px repeat(7, minmax(0, 1fr))",
-              height: dayScheduleHourRowHeight,
-            }}
-          >
-            <div className="relative border-r">
-              <span className="absolute left-0 right-0 top-2 text-center emr-text-micro text-muted-foreground tabular-nums">
-                {getScheduleHourLabel(hour)}
-              </span>
-            </div>
-            {weekDays.map((day) => {
-              return (
-                <div
-                  key={`week-${day.day}-${hour}`}
-                  className={cn(
-                    "relative h-full min-h-0 min-w-0 overflow-hidden border-r last:border-r-0",
-                    day.active && "bg-[var(--emr-status-info-bg)]/40",
-                    !isBusinessHourRow(hour) &&
-                      "bg-[var(--clair-color-fill-alternative)]",
-                  )}
-                >
-                  <CalendarQuarterHourLines />
-                  <EmptyReceptionSlotButton
-                    affordanceSuspended={emptySlotAffordanceSuspended}
-                    ariaLabel={`${day.label} ${getScheduleHourLabel(hour)} 빈 시간 접수 생성`}
-                    onAffordancePointerMove={onEmptySlotAffordancePointerMove}
-                    testId={`week-empty-slot-${day.day}-${hour}`}
-                    onCreateWalkIn={onCreateWalkIn}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        ))}
-        <div
-          className="pointer-events-none absolute right-0 top-0 z-20 grid"
-          style={{
-            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-            height: weekScheduleHeight,
-            left: 56,
-          }}
-        >
-          {weekDays.map((day) => {
-            const dayAppointments = day.active
-              ? appointments
-              : appointments.slice(0, 1);
-            const dayWalkIns = day.active ? walkInDrafts : [];
-
-            return (
-              <div key={`week-overlay-${day.day}`} className="relative min-w-0">
-                {dayAppointments.map((appointment) => {
-                  const layout = getScheduleCardLayout(
-                    getAppointmentScheduleBlock(appointment),
-                  );
-                  if (!layout) return null;
-
-                  return (
-                    <PositionedScheduleCard
-                      key={`week-positioned-${day.day}-${appointment.id}`}
-                      layout={layout}
-                    >
-                      <ScheduleAppointmentCard
-                        fillHeight
-                        appointment={appointment}
-                        profileDataset={profileDataset}
-                        veterinarians={veterinarians}
-                        onClearCalendarTransientSelection={
-                          onClearCalendarTransientSelection
-                        }
-                        onSelect={() => onSelectAppointment(appointment)}
-                      />
-                    </PositionedScheduleCard>
-                  );
-                })}
-                {dayWalkIns.map((draft) => {
-                  const layout = getScheduleCardLayout(
-                    getDraftScheduleBlock(draft),
-                  );
-                  if (!layout) return null;
-
-                  return (
-                    <PositionedScheduleCard
-                      key={`week-positioned-${day.day}-${draft.encounter.id}`}
-                      layout={layout}
-                    >
-                      <ScheduleWalkInQueueCard
-                        fillHeight
-                        draft={draft}
-                        veterinarians={veterinarians}
-                        onClearCalendarTransientSelection={
-                          onClearCalendarTransientSelection
-                        }
-                        onSelectEncounter={onSelectEncounter}
-                      />
-                    </PositionedScheduleCard>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-        <div
-          className="grid"
-          style={{ gridTemplateColumns: "56px repeat(7, minmax(0, 1fr))" }}
-        >
-          <div className="relative h-6 border-r">
-            <span className="absolute left-0 right-0 -top-3 text-center emr-text-micro text-muted-foreground tabular-nums">
-              {getScheduleHourLabel(dayScheduleEndHour)}
-            </span>
-          </div>
-          {weekDays.map((day) => (
-            <div
-              key={`week-bottom-${day.day}`}
-              className={cn(
-                "border-r last:border-r-0",
-                day.active && "bg-[var(--emr-status-info-bg)]/40",
-              )}
-            />
-          ))}
-        </div>
-          </div>
-        </ScrollArea>
-      </div>
-    </div>
-  );
-}
-
-function MonthScheduleBoard({
-  appointmentCount,
-}: {
-  appointmentCount: number;
-}) {
-  return (
-    <div
-      className="grid h-full min-h-[720px] grid-cols-7 grid-rows-5 bg-card"
-      data-testid="reception-month-calendar"
-    >
-      {monthDays.map((day) => (
-        <div
-          key={day}
-          className={cn(
-            "min-h-0 border-b border-r p-3 last:border-r-0",
-            day === 1 && "bg-[var(--emr-status-info-bg)]/50",
-          )}
-        >
-          <div className="emr-text-dense font-semibold tabular-nums">{day}</div>
-          <div className="mt-3 space-y-1 emr-text-metadata leading-5 text-[var(--emr-text-secondary)] tabular-nums">
-            <div>진료 0건</div>
-            <div>예약 {day === 1 ? appointmentCount : 1}건</div>
-            <div>행사 0건</div>
-            <div>휴무 0건</div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function CalendarResourceLoadingState() {
   const skeletonLanes = Array.from({ length: 3 }, (_, index) => index);
   const skeletonRows = Array.from({ length: 8 }, (_, index) => index);
@@ -5782,14 +5321,12 @@ function ReceptionScheduleBoard({
   onClearCalendarTransientSelection,
   onEmptySlotAffordancePointerMove,
   onCreateCalendarDraft,
-  onCreateWalkIn,
   onHideVeterinarian,
   onOpenVeterinarianProfile,
   onSelectEncounter,
   onSelectAppointment,
   profileDataset,
   selectedVeterinarians,
-  view,
 }: {
   assignmentVeterinarians: Veterinarian[];
   calendarDraftSelection?: ReceptionCalendarDraftSelection;
@@ -5805,7 +5342,6 @@ function ReceptionScheduleBoard({
   onClearCalendarTransientSelection: () => void;
   onEmptySlotAffordancePointerMove: () => void;
   onCreateCalendarDraft: (draft: ReceptionCalendarDraftInput) => void;
-  onCreateWalkIn: () => void;
   onHideVeterinarian: (veterinarianId: string) => void;
   onOpenVeterinarianProfile: (
     veterinarian: Veterinarian,
@@ -5815,7 +5351,6 @@ function ReceptionScheduleBoard({
   onSelectAppointment: (appointment: Appointment) => void;
   profileDataset: ReceptionProfileDataset;
   selectedVeterinarians: Veterinarian[];
-  view: ReceptionCalendarView;
 }) {
   const calendarFrameRef = useRef<HTMLElement | null>(null);
   const centeredCalendarScrollKeyRef = useRef<string | null>(null);
@@ -5823,7 +5358,7 @@ function ReceptionScheduleBoard({
   const userScrolledCalendarKeyRef = useRef<string | null>(null);
   const [showResourceSkeleton, setShowResourceSkeleton] = useState(false);
 
-  const calendarInitialScrollKey = `${operatingDate}:${view}`;
+  const calendarInitialScrollKey = operatingDate;
   const markCalendarUserScrolled = useCallback(() => {
     userScrolledCalendarKeyRef.current = calendarInitialScrollKey;
     centeredCalendarScrollKeyRef.current = calendarInitialScrollKey;
@@ -5853,7 +5388,7 @@ function ReceptionScheduleBoard({
   );
 
   useEffect(() => {
-    if (view === "month" || calendarResourceState !== "ready") return;
+    if (calendarResourceState !== "ready") return;
 
     if (
       centeredCalendarScrollKeyRef.current === calendarInitialScrollKey ||
@@ -5897,9 +5432,7 @@ function ReceptionScheduleBoard({
         '[data-slot="scroll-area-viewport"]',
       );
       const currentTimeIndicator = frame.querySelector<HTMLElement>(
-        view === "week"
-          ? '[data-testid="week-current-time-indicator"]'
-          : '[data-testid="day-current-time-indicator"]',
+        '[data-testid="day-current-time-indicator"]',
       );
 
       if (!viewport || !currentTimeIndicator) return;
@@ -5954,7 +5487,6 @@ function ReceptionScheduleBoard({
     calendarInitialScrollKey,
     calendarResourceState,
     currentOperatingMinutes,
-    view,
   ]);
 
   useEffect(() => {
@@ -5986,57 +5518,30 @@ function ReceptionScheduleBoard({
         />
       )
     ) : calendarResourceState === "ready" ? (
-      <>
-        {view === "day" ? (
-          <DayScheduleBoard
-            assignmentVeterinarians={assignmentVeterinarians}
-            calendarDraftSelection={calendarDraftSelection}
-            currentDate={currentDate}
-            currentOperatingMinutes={currentOperatingMinutes}
-            emptySlotAffordanceSuspended={emptySlotAffordanceSuspended}
-            appointments={appointments}
-            draftCheckIns={draftCheckIns}
-            operatingDate={operatingDate}
-            operatingSchedule={operatingSchedule}
-            onEmptySlotAffordancePointerMove={
-              onEmptySlotAffordancePointerMove
-            }
-            onClearCalendarTransientSelection={
-              onClearCalendarTransientSelection
-            }
-            onCreateCalendarDraft={onCreateCalendarDraft}
-            onHideVeterinarian={onHideVeterinarian}
-            onOpenVeterinarianProfile={onOpenVeterinarianProfile}
-            profileDataset={profileDataset}
-            selectedVeterinarians={selectedVeterinarians}
-            onSelectAppointment={onSelectAppointment}
-            onSelectEncounter={onSelectEncounter}
-          />
-        ) : null}
-        {view === "week" ? (
-          <WeekScheduleBoard
-            currentOperatingMinutes={currentOperatingMinutes}
-            emptySlotAffordanceSuspended={emptySlotAffordanceSuspended}
-            appointments={appointments}
-            draftCheckIns={draftCheckIns}
-            operatingDate={operatingDate}
-            onEmptySlotAffordancePointerMove={
-              onEmptySlotAffordancePointerMove
-            }
-            onClearCalendarTransientSelection={
-              onClearCalendarTransientSelection
-            }
-            profileDataset={profileDataset}
-            veterinarians={selectedVeterinarians}
-            onSelectAppointment={onSelectAppointment}
-            onSelectEncounter={onSelectEncounter}
-            onCreateWalkIn={onCreateWalkIn}
-          />
-        ) : null}
-        {view === "month" ? (
-          <MonthScheduleBoard appointmentCount={appointments.length} />
-        ) : null}
-      </>
+      <DayScheduleBoard
+        assignmentVeterinarians={assignmentVeterinarians}
+        calendarDraftSelection={calendarDraftSelection}
+        currentDate={currentDate}
+        currentOperatingMinutes={currentOperatingMinutes}
+        emptySlotAffordanceSuspended={emptySlotAffordanceSuspended}
+        appointments={appointments}
+        draftCheckIns={draftCheckIns}
+        operatingDate={operatingDate}
+        operatingSchedule={operatingSchedule}
+        onEmptySlotAffordancePointerMove={
+          onEmptySlotAffordancePointerMove
+        }
+        onClearCalendarTransientSelection={
+          onClearCalendarTransientSelection
+        }
+        onCreateCalendarDraft={onCreateCalendarDraft}
+        onHideVeterinarian={onHideVeterinarian}
+        onOpenVeterinarianProfile={onOpenVeterinarianProfile}
+        profileDataset={profileDataset}
+        selectedVeterinarians={selectedVeterinarians}
+        onSelectAppointment={onSelectAppointment}
+        onSelectEncounter={onSelectEncounter}
+      />
     ) : (
       <CalendarResourceEmptyState state={calendarResourceState} />
     );
@@ -6054,8 +5559,7 @@ function ReceptionScheduleBoard({
         onTouchMoveCapture={markCalendarUserScrolled}
         onWheelCapture={markCalendarUserScrolled}
       >
-        {calendarResourceState === "ready" &&
-        (view === "day" || view === "week") ? (
+        {calendarResourceState === "ready" ? (
           calendarBoard
         ) : (
           <ScrollArea className="h-full">
@@ -6143,9 +5647,6 @@ export function ReceptionContent() {
   const rightPanelOpen = useLayoutStore((state) => state.rightPanelOpen || Boolean(state.retainedReceptionDrawer));
   const setReceptionCalendarScope = useLayoutStore((state) => state.setReceptionCalendarScope);
   const draftCheckIns = useReceptionStore((state) => state.draftCheckIns);
-  const calendarViewByWorkspace = useReceptionStore(
-    (state) => state.calendarViewByWorkspace,
-  );
   const [emptySlotAffordanceSuspended, setEmptySlotAffordanceSuspended] =
     useState(false);
   const [selectedVeterinarianIds, setSelectedVeterinarianIds] = useState(() =>
@@ -6188,9 +5689,6 @@ export function ReceptionContent() {
   const selectPatient = useReceptionStore((state) => state.selectPatient);
   const setCalendarDraftSelection = useReceptionStore(
     (state) => state.setCalendarDraftSelection,
-  );
-  const setWorkspaceCalendarView = useReceptionStore(
-    (state) => state.setWorkspaceCalendarView,
   );
   const setWorkspaceOperatingDate = useReceptionStore(
     (state) => state.setWorkspaceOperatingDate,
@@ -6239,7 +5737,6 @@ export function ReceptionContent() {
     promise: Promise<void>;
   } | null>(null);
   const workspaceId = resolveWorkspaceRouteParam(params.workspaceId);
-  const calendarView = calendarViewByWorkspace[workspaceId] ?? "day";
   const defaultOperatingDate = getWorkspaceOperatingDate(workspaceId);
   const operatingDateOverride = useReceptionStore(
     (state) => state.operatingDateByWorkspace[workspaceId],
@@ -6460,9 +5957,6 @@ export function ReceptionContent() {
       }),
       { scroll: false },
     );
-  };
-  const handleCalendarViewChange = (nextView: ReceptionCalendarView) => {
-    setWorkspaceCalendarView(workspaceId, nextView);
   };
   const handleSelectAppointment = (appointment: Appointment) => {
     clearCalendarTransientSelection();
@@ -6748,8 +6242,6 @@ export function ReceptionContent() {
         onOperatingDateChange={handleOperatingDateChange}
         operatingDate={operatingDate}
         operatingSchedule={selectedDateOperatingSchedule}
-        view={calendarView}
-        onViewChange={handleCalendarViewChange}
         selectedVeterinarianIds={effectiveSelectedVeterinarianIds}
         onSelectAllVeterinarians={() => setSelectedVeterinarianIds(veterinarianIds)}
         onClearVeterinarians={() => setSelectedVeterinarianIds([])}
@@ -6822,11 +6314,9 @@ export function ReceptionContent() {
           }
           profileDataset={profileDataset}
           selectedVeterinarians={selectedVeterinarians}
-          view={calendarView}
           onSelectAppointment={handleSelectAppointment}
           onSelectEncounter={handleSelectEncounterFromSchedule}
           onCreateCalendarDraft={openCalendarDraftDrawer}
-          onCreateWalkIn={openWalkInDialog}
           onHideVeterinarian={toggleVeterinarian}
           onOpenVeterinarianProfile={openStaffOperationalProfile}
         />
@@ -10030,14 +9520,10 @@ function ReceptionCreateVitalFields({
   );
 }
 
-function ReceptionVitalField({
+function ReceptionWeightVitalField({
   editDraft,
   editMode,
   errorMessage,
-  onRemove,
-  onUpdateExtraVital,
-  option,
-  removable,
   value,
   variant = "default",
   setEditDraft,
@@ -10045,22 +9531,16 @@ function ReceptionVitalField({
   editDraft: ReceptionEncounterUpdateInput;
   editMode: boolean;
   errorMessage?: string;
-  onRemove: () => void;
-  onUpdateExtraVital: (id: ReceptionSidePanelVitalId, value: string) => void;
-  option: (typeof receptionSidePanelVitalOptions)[number];
-  removable: boolean;
   value: string;
   variant?: ReceptionSidePanelLayoutVariant;
   setEditDraft: (
     updater: (current: ReceptionEncounterUpdateInput) => ReceptionEncounterUpdateInput,
   ) => void;
 }) {
-  const inputValue =
-    option.id === "weight"
-      ? editMode
-        ? getReceptionSidePanelWeightInputValue(editDraft.weightKg)
-        : value
-      : value;
+  const option = receptionSidePanelWeightVitalOption;
+  const inputValue = editMode
+    ? getReceptionSidePanelWeightInputValue(editDraft.weightKg)
+    : value;
 
   return (
     <ReceptionSidePanelField
@@ -10078,19 +9558,13 @@ function ReceptionVitalField({
           }
           aria-invalid={Boolean(errorMessage) || undefined}
           readOnly={!editMode}
-          inputMode={option.id === "bloodPressure" ? "text" : "decimal"}
+          inputMode="decimal"
           value={inputValue}
           unit={option.unit}
           variant={variant}
           onChange={(event) => {
             if (!editMode) return;
             const nextValue = event.target.value;
-
-            if (option.id !== "weight") {
-              onUpdateExtraVital(option.id, nextValue);
-              return;
-            }
-
             const nextWeight = parseWeightKgInput(nextValue);
             setEditDraft((current) => ({
               ...current,
@@ -10098,69 +9572,8 @@ function ReceptionVitalField({
             }));
           }}
         />
-        {editMode && removable ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="size-8 text-[var(--emr-text-tertiary)]"
-            aria-label={`${option.label} 삭제`}
-            onClick={onRemove}
-          >
-            <CdsActionsTrash2Icon className="size-3.5" />
-          </Button>
-        ) : null}
       </div>
     </ReceptionSidePanelField>
-  );
-}
-
-function ReceptionAddVitalMenu({
-  onAdd,
-  options,
-}: {
-  onAdd: (id: ReceptionSidePanelVitalId) => void;
-  options: typeof receptionSidePanelVitalOptions;
-}) {
-  const [open, setOpen] = useState(false);
-
-  if (options.length === 0) return null;
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            className="h-8 w-full border-dashed bg-card emr-text-dense-label font-semibold text-[var(--emr-text-secondary)]"
-          >
-            <CdsActionsPlusIcon className="size-3.5" />
-            바이탈 추가
-          </Button>
-        }
-      />
-      <PopoverContent align="end" sideOffset={6} className="w-[244px] p-1.5">
-        <div className="flex flex-col gap-1">
-          {options.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className="flex h-8 w-full items-center gap-2 rounded-[var(--emr-radius-control)] px-2 text-left emr-text-dense font-semibold text-foreground hover:bg-[var(--emr-state-hover)] focus-visible:bg-[var(--emr-state-hover)] focus-visible:outline-none"
-              onClick={() => {
-                onAdd(option.id);
-                setOpen(false);
-              }}
-            >
-              <span className="flex size-4 items-center justify-center text-[var(--emr-text-secondary)]">
-                {option.icon}
-              </span>
-              <span>{option.label}</span>
-            </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -10261,20 +9674,6 @@ function ReceptionSidePanelDetail({
   veterinarians: Veterinarian[];
   visitReason: string;
 }) {
-  const [selectedVitalIds, setSelectedVitalIds] = useState<
-    ReceptionSidePanelVitalId[]
-  >(["weight"]);
-  const [extraVitalValues, setExtraVitalValues] = useState<
-    Partial<Record<ReceptionSidePanelVitalId, string>>
-  >({});
-
-  const selectedVitalOptions = receptionSidePanelVitalOptions.filter((option) =>
-    selectedVitalIds.includes(option.id),
-  );
-  const availableVitalOptions = receptionSidePanelVitalOptions.filter(
-    (option) => !selectedVitalIds.includes(option.id),
-  );
-  const canRemoveVital = selectedVitalIds.length > 1;
   const appointmentReadyForCheckIn =
     selectedAppointment?.status === "confirmed";
   const detailVariant: ReceptionSidePanelLayoutVariant = "create";
@@ -10350,48 +9749,14 @@ function ReceptionSidePanelDetail({
                 workspaceId={patient.workspaceId}
               />
             ) : (
-              <>
-                {selectedVitalOptions.map((option) => (
-                  <ReceptionVitalField
-                    key={option.id}
-                    editDraft={editDraft}
-                    editMode={editMode}
-                    errorMessage={option.id === "weight" ? editFieldErrors.weightKg : undefined}
-                    option={option}
-                    removable={canRemoveVital}
-                    setEditDraft={setEditDraft}
-                    variant={detailVariant}
-                    value={
-                      option.id === "weight"
-                        ? patientWeightLabel.replace(/\s*kg$/i, "")
-                        : (extraVitalValues[option.id] ?? option.defaultValue)
-                    }
-                    onRemove={() =>
-                      setSelectedVitalIds((current) =>
-                        current.length > 1
-                          ? current.filter((id) => id !== option.id)
-                          : current,
-                      )
-                    }
-                    onUpdateExtraVital={(id, nextValue) =>
-                      setExtraVitalValues((current) => ({
-                        ...current,
-                        [id]: nextValue,
-                      }))
-                    }
-                  />
-                ))}
-                {editMode ? (
-                  <ReceptionAddVitalMenu
-                    options={availableVitalOptions}
-                    onAdd={(id) =>
-                      setSelectedVitalIds((current) =>
-                        current.includes(id) ? current : [...current, id],
-                      )
-                    }
-                  />
-                ) : null}
-              </>
+              <ReceptionWeightVitalField
+                editDraft={editDraft}
+                editMode={editMode}
+                errorMessage={editFieldErrors.weightKg}
+                setEditDraft={setEditDraft}
+                variant={detailVariant}
+                value={patientWeightLabel.replace(/\s*kg$/i, "")}
+              />
             )}
           </ReceptionSidePanelSection>
           {usesCreateDetailLayout ? <ReceptionSidePanelDivider /> : null}

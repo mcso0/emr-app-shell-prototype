@@ -7,6 +7,7 @@ import {
   LEGACY_SALES_DEMO_WORKSPACE_ID,
   isLegacySalesDemoWorkspace,
 } from "@/lib/emr-domain/demo-workspaces";
+import { getPatientAgeLabel } from "@/lib/emr-domain/patient-age";
 import {
   getMockPatientBundle,
   mockAppointments,
@@ -127,14 +128,15 @@ const resolveReceptionDataScope = (scope?: ReceptionDataScope) => {
   };
 };
 
-export const getPatientDisplayAge = (patient: Patient) => {
+export const getPatientDisplayAge = (patient: Patient, referenceDate?: string) => {
   if (patient.estimatedAgeText) return patient.estimatedAgeText;
-  if (!patient.birthDate) return "나이 미상";
 
-  const birthYear = Number(patient.birthDate.slice(0, 4));
-  if (Number.isNaN(birthYear)) return "나이 미상";
-
-  return `${2026 - birthYear}세`;
+  return (
+    getPatientAgeLabel(
+      patient.birthDate,
+      referenceDate ?? getWorkspaceOperatingDate(patient.workspaceId)
+    ) ?? "나이 미상"
+  );
 };
 
 export const getPatientSexLabel = (patient: Patient) => {

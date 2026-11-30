@@ -1,3 +1,5 @@
+import { getWorkspaceOperatingDate } from "@/lib/emr-domain/demo-date";
+import { getPatientAgeLabel } from "@/lib/emr-domain/patient-age";
 import type { Patient } from "@/types/emr-domain";
 import type { ReceptionPatientSummary } from "./data";
 import type { ReceptionPatientGuardianLookupItem } from "./patient-guardian-lookup";
@@ -17,13 +19,15 @@ export const getSpeciesLabel = (species: Patient["species"]) => {
   return "기타";
 };
 
-const getReceptionPatientAgeText = (patient: Patient) => {
+const getReceptionPatientAgeText = (patient: Patient, referenceDate?: string) => {
   if (patient.estimatedAgeText) return patient.estimatedAgeText;
-  if (!patient.birthDate) return "나이 미상";
 
-  const birthYear = Number(patient.birthDate.slice(0, 4));
-
-  return Number.isNaN(birthYear) ? "나이 미상" : `${2026 - birthYear}세`;
+  return (
+    getPatientAgeLabel(
+      patient.birthDate,
+      referenceDate ?? getWorkspaceOperatingDate(patient.workspaceId)
+    ) ?? "나이 미상"
+  );
 };
 
 export const getReceptionPatientOptionLabel = (summary: ReceptionPatientSummary) =>

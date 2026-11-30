@@ -1,3 +1,4 @@
+import { formatOperatingShortTime } from "@/lib/emr-domain/demo-date";
 import {
   createMockWorkspacePermissionAdapter,
   resolveWorkspacePermission,
@@ -539,5 +540,6 @@ function createHref(workspaceId: string, moduleId: string, params?: Record<strin
 }
 
 function formatShortTime(value?: string) {
-  return value ? value.slice(11, 16) : "";
+  const time = formatOperatingShortTime(value);
+  return time === "-" ? "" : time;
 }

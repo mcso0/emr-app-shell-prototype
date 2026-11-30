@@ -114,6 +114,92 @@ test("command search maps today appointment and encounter queue results", async 
   ]);
 });
 
+test("command search shows queue times on the Asia/Seoul clock", async () => {
+  const patient = createPatient();
+  const guardian = createGuardian();
+  const encounterBase = {
+    workspaceId,
+    patientId: patient.id,
+    guardianId: guardian.id,
+    receptionType: "walk_in" as const,
+    visitPurpose: "구토",
+    status: "waiting" as const,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const queueBase = {
+    workspaceId,
+    queueType: "consultation" as const,
+    status: "waiting" as const,
+    priority: "normal" as const,
+  };
+  const result = await searchCommand({
+    actorUserId,
+    workspaceId,
+    query: "해피",
+    permissionAdapter: createCommandPermissionAdapter(["patient:view", "reception:view"]),
+    patientGuardianGateway: createPatientGateway([]),
+    receptionQueueGateway: createQueueGateway([
+      {
+        kind: "appointment",
+        appointment: {
+          id: "appointment-utc",
+          workspaceId,
+          patientId: patient.id,
+          guardianId: guardian.id,
+          scheduledStartAt: "2026-11-29T08:00:00.000Z",
+          visitPurpose: "예방접종",
+          status: "confirmed",
+          createdAt: now,
+          updatedAt: now,
+        },
+        patient,
+        primaryGuardian: guardian,
+      },
+      {
+        kind: "encounter_queue",
+        encounter: {
+          ...encounterBase,
+          id: "encounter-utc",
+          encounterNo: "CD-EN-UTC",
+          checkedInAt: "2026-11-29T00:30:00.000Z",
+        },
+        patient,
+        primaryGuardian: guardian,
+        queueEntry: {
+          ...queueBase,
+          id: "queue-utc",
+          encounterId: "encounter-utc",
+          enteredAt: "2026-11-29T00:30:00.000Z",
+        },
+      },
+      {
+        kind: "encounter_queue",
+        encounter: {
+          ...encounterBase,
+          id: "encounter-no-time",
+          encounterNo: "CD-EN-NOTIME",
+        },
+        patient,
+        primaryGuardian: guardian,
+        queueEntry: {
+          ...queueBase,
+          id: "queue-no-time",
+          encounterId: "encounter-no-time",
+          enteredAt: "not-a-timestamp",
+        },
+      },
+    ]),
+  });
+  const subtitles = result.ok
+    ? Object.fromEntries(result.results.map((item) => [item.id, item.subtitle]))
+    : {};
+
+  expect(subtitles["appointment-appointment-utc"]).toMatch(/^17:00 · /);
+  expect(subtitles["encounter-encounter-utc"]).toMatch(/^09:30 · /);
+  expect(subtitles["encounter-encounter-no-time"]).toBe("박보호 · CD-EN-NOTIME");
+});
+
 test("command search returns matching staff members and routes to member management", async () => {
   const result = await searchCommand({
     actorUserId,
