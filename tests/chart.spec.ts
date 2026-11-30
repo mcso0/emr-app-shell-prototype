@@ -2783,19 +2783,6 @@ test("chart prepares the new encounter while an earlier first-chart request is d
     `**/api/workspaces/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/chart/diagnoses?*`,
     (route) => route.fulfill({ json: { ok: true, status: 200, diagnoses: [], assessments: [], version: "scope-switch-v1" } }),
   );
-  await page.route(
-    `**/api/workspaces/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/chart/completion?*`,
-    async (route) => {
-      const encounterId = new URL(route.request().url()).searchParams.get("encounterId") ?? "";
-      await route.fulfill({
-        json: {
-          ok: true,
-          status: 200,
-          completion: { encounterId, workspaceId: PREPARED_EMPTY_CLINIC_WORKSPACE_ID, status: "in_consultation", updatedAt: "2026-09-13T08:00:00.000Z" },
-        },
-      });
-    },
-  );
 
   try {
     await page.goto(
@@ -2989,28 +2976,6 @@ test("live patient chart history shows every chart by created_at and keeps past 
           diagnoses: [],
           assessments: [],
           version: "history-test-version",
-        },
-      });
-    },
-  );
-  await page.route(
-    `**/api/workspaces/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/chart/completion?*`,
-    async (route) => {
-      const encounterId = new URL(route.request().url()).searchParams.get(
-        "encounterId",
-      );
-      await route.fulfill({
-        status: 200,
-        json: {
-          ok: true,
-          status: 200,
-          completion: {
-            encounterId,
-            workspaceId: PREPARED_EMPTY_CLINIC_WORKSPACE_ID,
-            status:
-              encounterId === oldEncounterId ? "completed" : "in_consultation",
-            updatedAt: "2026-09-13T02:00:00.000Z",
-          },
         },
       });
     },
@@ -3691,27 +3656,6 @@ test("an uncalled past reception stays waiting and warns before creating today's
           diagnoses: [],
           assessments: [],
           version: "uncalled-history-test",
-        },
-      }),
-  );
-  await page.route(
-    `**/api/workspaces/${workspaceId}/chart/completion?*`,
-    (route) =>
-      route.fulfill({
-        status: 200,
-        json: {
-          ok: true,
-          status: 200,
-          completion: {
-            encounterId: new URL(route.request().url()).searchParams.get(
-              "encounterId",
-            ),
-            workspaceId,
-            status: called ? "in_consultation" : "waiting",
-            updatedAt: called
-              ? "2026-09-20T02:30:00.000Z"
-              : "2026-09-08T06:00:00.000Z",
-          },
         },
       }),
   );
@@ -4937,20 +4881,6 @@ test("chart detail loading centers the md empty state and disables chart actions
     (route) => delayedFulfill(route, { ok: true, status: 200, diagnoses: [] }),
   );
   await page.route(
-    `**/api/workspaces/${workspaceId}/chart/completion?*`,
-    (route) =>
-      delayedFulfill(route, {
-        ok: true,
-        status: 200,
-        completion: {
-          encounterId,
-          workspaceId,
-          status: "in_consultation",
-          updatedAt,
-        },
-      }),
-  );
-  await page.route(
     `**/api/workspaces/${workspaceId}/chart/order-drafts?*`,
     async (route) => {
       await route.fulfill({
@@ -5389,7 +5319,6 @@ test("preconsultation vitals fit available width and preserve comparison setting
   queueRecord.queueEntry = { ...queueRecord.queueEntry, workspaceId: "clair-demo", status: "waiting" };
   await page.route("**/api/workspaces/clair-demo/chart/live-queue**", (route) => fulfillLiveChartQueue(route, [queueRecord]));
   await page.route("**/api/workspaces/clair-demo/chart/encounter-charts**", (route) => route.fulfill({ json: { ok: true, status: 200, charts: [] } }));
-  await page.route("**/api/workspaces/clair-demo/chart/completion?*", (route) => route.fulfill({ json: { ok: true, status: 200, completion: { encounterId, workspaceId: "clair-demo", status: "waiting", updatedAt: queueRecord.encounter.updatedAt } } }));
   await routePreconsultationContext(page, () => ({
     encounter: { id: encounterId, encounterNo: "SYN-001", receptionType: "walk_in", checkedInAt: "2026-04-30T16:05:00+09:00", status: "waiting", visitPurpose: "합성 검진" },
     queue: { id: "queue-haru-consultation", status: "waiting" },
@@ -5629,22 +5558,6 @@ test("chart consultation CTA moves from call to start before chart completion", 
     }),
   );
   await page.route(
-    "**/api/workspaces/clair-demo/chart/completion?*",
-    (route) => route.fulfill({
-      contentType: "application/json",
-      json: {
-        ok: true,
-        status: 200,
-        completion: {
-          encounterId,
-          workspaceId,
-          status: encounter.status,
-          updatedAt: encounter.updatedAt,
-        },
-      },
-    }),
-  );
-  await page.route(
     "**/api/workspaces/clair-demo/chart/live-queue**",
     async (route) => {
       await route.fulfill({
@@ -5767,28 +5680,6 @@ test("chart consultation CTA moves from call to start before chart completion", 
       },
     ],
   }));
-  await page.route(
-    "**/api/workspaces/clair-demo/chart/completion**",
-    async (route) => {
-      if (route.request().method() === "GET") {
-        await route.fulfill({
-          contentType: "application/json",
-          body: JSON.stringify({
-            ok: true,
-            status: 200,
-            completion: {
-              encounterId,
-              workspaceId,
-              status: encounter.status,
-              updatedAt: encounter.updatedAt,
-            },
-          }),
-        });
-        return;
-      }
-      await route.continue();
-    },
-  );
   await page.route(
     "**/api/workspaces/clair-demo/chart/consultation-flow",
     async (route) => {
@@ -6498,24 +6389,6 @@ test("chart renders legacy called consultation queue rows as in consultation", a
             },
           ],
           enforcedBy: "chart-live-queue-read",
-        }),
-      });
-    },
-  );
-  await page.route(
-    "**/api/workspaces/clair-demo/chart/completion**",
-    async (route) => {
-      await route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({
-          ok: true,
-          status: 200,
-          completion: {
-            encounterId,
-            workspaceId,
-            status: encounter.status,
-            updatedAt: encounter.updatedAt,
-          },
         }),
       });
     },

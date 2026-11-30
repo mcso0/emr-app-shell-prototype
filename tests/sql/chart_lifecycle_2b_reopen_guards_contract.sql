@@ -7,6 +7,15 @@ begin;
 set local statement_timeout = '30s';
 set local lock_timeout = '3s';
 
+-- The encounter's completion fields, read as the session owner. It replaces
+-- public.clair_get_chart_completion, which stage 4 drops.
+create function pg_temp.encounter_completion(p_workspace_id text, p_encounter_id uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select pg_catalog.jsonb_build_object('status', e.status, 'chartCompletedAt', e.chart_completed_at,
+    'chartCompletedByUserId', e.chart_completed_by_user_id::text)
+  from public.encounters e where e.workspace_id = p_workspace_id and e.id = p_encounter_id
+$$;
+
 -- In workspace-clair-cheongdam:
 --   ...0003 주치의 and 진료의 of the charts
 --   ...0010 a plain vet here; in clair-demo a permission-role admin, a legacy hospital_admin and 병원장
@@ -106,7 +115,7 @@ begin
   reopened := public.clair_reopen_encounter_chart(w, '49110000-0000-4000-8000-000000000003', e, amended_chart,
     'Synthetic reopen of an amended chart', (select updated_at from lifecycle_chart_versions where id = amended_chart));
   if reopened->>'status' <> 'autosaved' or reopened ? 'signedAt' then raise exception 'amended_reopen_result: %', reopened; end if;
-  if public.clair_get_chart_completion(w, e)->>'chartCompletedAt' is not null then
+  if pg_temp.encounter_completion(w, e)->>'chartCompletedAt' is not null then
     raise exception 'amended_reopen_not_projected';
   end if;
   if public.clair_list_chart_revisions(w, e, amended_chart)#>>'{0,snapshot,status}' <> 'amended'

@@ -240,7 +240,6 @@ export async function installChartSaveSession(page: Page, { holdOldReads = false
     if (path === "chart/encounter-charts") return reply({ ok: true, status: 200, charts: [chart(key, requestWorkspaceId)] });
     if (path === "chart/soap-notes") return reply({ ok: true, status: 200, soapNote: chart(key, requestWorkspaceId), enforcedBy: "chart-soap-note-persistence" });
     if (path === "chart/diagnoses") return reply({ ok: true, status: 200, diagnoses: [], assessments: [] });
-    if (path === "chart/completion") return reply({ ok: true, status: 200, completion: { encounterId, workspaceId: requestWorkspaceId, status: "in_consultation", updatedAt: timestamp } });
     if (path === "patient-vitals/latest") return reply({ ok: true, status: 200, canWriteVitals: true, vital: null });
     if (path === "chart/preconsultation-context") return reply({ ok: true, status: 200, canWriteVitals: true, enforcedBy: "chart-preconsultation-context-read", context: { encounter: { ...record.encounter, receptionType: "walk_in" }, queue: record.queueEntry, patient: record.patient, guardian: record.primaryGuardian, veterinarian: { id: "user-vet", displayName: "합성 수의사" }, priorEncounterCount: 0, vitals: [], history: [] } });
     return reject();

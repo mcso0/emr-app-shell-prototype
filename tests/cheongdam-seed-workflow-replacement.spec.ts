@@ -320,22 +320,6 @@ async function mockCheongdamChartApi(page: Page, calls: string[]) {
   await page.route(`**/api/workspaces/${workspaceId}/chart/diagnoses?*`, async (route) => {
     await route.fulfill({ contentType: "application/json", json: { ok: true, status: 200, diagnoses: [] }, status: 200 });
   });
-  await page.route(`**/api/workspaces/${workspaceId}/chart/completion?*`, async (route) => {
-    await route.fulfill({
-      contentType: "application/json",
-      json: {
-        ok: true,
-        status: 200,
-        completion: {
-          encounterId: seedEncounter.id,
-          workspaceId,
-          status: "waiting",
-          updatedAt: seedEncounter.updatedAt,
-        },
-      },
-      status: 200,
-    });
-  });
   await page.route(`**/api/workspaces/${workspaceId}/chart/order-drafts?*`, async (route) => {
     await route.fulfill({ contentType: "application/json", json: { ok: true, status: 200, orderDrafts: [] }, status: 200 });
   });

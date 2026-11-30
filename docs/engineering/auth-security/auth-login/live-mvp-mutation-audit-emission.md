@@ -27,10 +27,12 @@ The implementation keeps the audit payload as workflow metadata only. It records
 | Reception | Walk-in encounter create | `reception.walk_in_created` |
 | Reception | Appointment check-in | `reception.appointment_checked_in` |
 | Chart | SOAP save/autosave | `chart.soap_saved` |
-| Chart | Chart completion handoff | `chart.completed` |
+| Chart | Chart create, complete, and reopen (`/chart/encounter-charts`) | `chart.soap_saved` with mode `created`, `signed`, or `reopened`, written in the database transaction |
 | Order | Order confirmation | `order.confirmed` |
 | Order | Billing candidate request | `order.billing_candidate_requested` |
 | Billing | Payment method/unpaid/paid state save | `billing.payment_state_changed` |
+
+The encounter-level `진료 종료` (`/chart/completion`, `clair_complete_chart`, event `chart.completed`) was removed in CHART-PR-043 (2026-11-30). Older audit rows keep `chart.completed`, so the event type stays valid.
 
 ## Implementation Notes
 
@@ -41,7 +43,7 @@ Files:
 - `src/features/reception/server-walk-in-encounter-core.ts`
 - `src/features/reception/server-appointment-check-in-core.ts`
 - `src/features/chart/server-soap-note-persistence-core.ts`
-- `src/features/chart/server-chart-completion-core.ts`
+- `src/features/chart/server-encounter-charts-core.ts`
 - `src/features/chart/server-order-action-persistence-core.ts`
 - `src/features/billing/server-payment-status-persistence-core.ts`
 - `src/app/api/workspaces/[workspaceId]/memberships/[membershipId]/roles/route.ts`

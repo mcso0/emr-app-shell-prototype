@@ -112,6 +112,9 @@ begin
 end;
 $assert$;
 
+-- Stage 4 dropped clair_complete_chart, which the stage 2A restore grants back:
+-- its restore runs first, as in a real rollback.
+--! run-stage4-restore-script
 --! run-restore-script
 
 do $assert$

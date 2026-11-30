@@ -64,6 +64,8 @@ DEN-70 adds local-first chart completion fields and RPC functions:
 
 Chart completion moves clinical work to `ready_for_billing` and keeps `encounters.completed_at` reserved for invoice/payment completion.
 
+CHART-PR-043 (2026-11-30) retired this encounter-level completion. One chart completes through `public.clair_sign_encounter_chart`; `encounters.chart_completed_at` follows chart state, and no path writes `ready_for_billing` any more. Stage 4 drops `clair_complete_chart`, `clair_complete_chart_encounter_base`, and `clair_get_chart_completion` (`supabase/migrations/20261130030721_chart_completion_cleanup.sql`, on hosted since 2026-11-30).
+
 DEN-71 adds local-first diagnosis RPC functions:
 
 - `public.clair_get_chart_diagnoses(p_workspace_id, p_encounter_id)`
@@ -155,7 +157,7 @@ These rows are development fixtures only. They do not represent real patient, ho
 - `npx playwright test tests/clinical-billing-schema-migration.spec.ts --reporter=line`
 - `npx playwright test tests/chart-order-snapshot-bridge-migration.spec.ts --reporter=line`
 - `npx playwright test tests/chart-soap-note-persistence-server.spec.ts --reporter=line`
-- `npx playwright test tests/chart-completion-persistence-server.spec.ts --reporter=line`
+- `npx playwright test tests/chart-completion-persistence-server.spec.ts --reporter=line` (removed in CHART-PR-043 stage 4 with the route)
 - `npx playwright test tests/chart-diagnosis-persistence-server.spec.ts --reporter=line`
 - `npx playwright test tests/chart-order-draft-persistence-server.spec.ts --reporter=line`
 - `npx playwright test tests/chart-order-action-persistence-server.spec.ts --reporter=line`
