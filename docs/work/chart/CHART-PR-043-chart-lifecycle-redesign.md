@@ -471,6 +471,19 @@ retired values.
   the roles route has no audit gateway (also at `109c8766`).
 - `npx tsc --noEmit`, `npm run lint`, `npm run ux-copy:check`,
   `npm run docs:check`, `npm run security:secrets`, `git diff --check`.
+- Rerun by the orchestrator after the rebase onto `main` (`a612163d`): the
+  lifecycle contracts passed 18 of 18; the multi-chart contracts author,
+  diagnosis, history, security and soap passed; the gates above passed.
+- Browser specs on a fresh mock-auth dev server: `tests/chart.spec.ts` with
+  `tests/encounter-multi-chart-browser.spec.ts` gave 91 passed and 44 failed,
+  the same 44 titles as stage 2A (run on stage 2B plus this change, before the
+  rebase). `tests/cheongdam-seed-workflow-replacement.spec.ts` with
+  `tests/ui-demo-api-wiring-e2e.spec.ts` gave 5 passed and 6 failed, the same
+  six titles as on `main`.
+- Hosted read on 2026-11-30 (read-only): the md5s of the three functions equal
+  the values in the restore script; EXECUTE is held by `authenticated` and
+  `postgres` on the reader and by `postgres` only on the other two; no other
+  function body names them; no demo replay function exists.
 
 ## Open Items
 
