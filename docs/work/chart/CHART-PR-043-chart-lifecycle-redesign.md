@@ -426,6 +426,29 @@ Release of stage 2B:
   (`20a9b748`), or a revert of the merge followed by
   `supabase/snippets/chart-pr-043_stage2b_restore.sql`.
 
+Release of the revision viewer fix:
+
+- PR #1167, candidate `68b706600d988e73be23c58cf12f3af9fa00f7a6`, base
+  `f080ac1e`. Required Release Check passed on that head (run 46340509678,
+  `pull_request`); merge state `CLEAN`. No Ready Preview (held).
+- The full run of `tests/chart.spec.ts` with
+  `tests/encounter-multi-chart-browser.spec.ts` on the fix branch gave 91
+  passed and 44 failed, the same 44 titles as stage 2A.
+- Squash merge `a612163d00311e0dc05c6a3f571582d5edf38f01` on 2026-11-30 11:41
+  KST with head protection.
+- Production deployment `emr-app-shell-prototype-5345xippr` (GitHub deployment
+  8155680160) reported success for the merge commit; `/login` returned 200.
+- Production recheck, read-only: on chart `51cb75f2`, `수정 이력 1` showed the
+  reopen revision with `자유 서술` and the two lines the chart held before the
+  reopen. On chart `6b1eb9ee`, the button was present on load and the
+  late-edit revision showed no content, which is correct: the chart was empty
+  before that edit.
+- Not exercised in Production: the refresh after a late-edit save without a
+  reload. The only in-progress charts from earlier days are two curated demo
+  charts, and the check did not edit them. The parts were seen separately: the
+  client's extra read in mock-auth mode, and the hosted late-edit revision in
+  the stage 2B check.
+
 ### Stage 4 (2026-11-30, local candidate on stage 2B)
 
 Removed: the `/chart/completion` route, `server-chart-completion*.ts` (its mock
