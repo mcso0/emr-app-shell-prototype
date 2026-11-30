@@ -6,6 +6,15 @@ begin;
 set local statement_timeout = '20s';
 set local lock_timeout = '3s';
 
+-- The encounter's completion fields, read as the session owner. It replaces
+-- public.clair_get_chart_completion, which stage 4 drops.
+create function pg_temp.encounter_completion(p_workspace_id text, p_encounter_id uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select pg_catalog.jsonb_build_object('status', e.status, 'chartCompletedAt', e.chart_completed_at,
+    'chartCompletedByUserId', e.chart_completed_by_user_id::text)
+  from public.encounters e where e.workspace_id = p_workspace_id and e.id = p_encounter_id
+$$;
+
 insert into public.patients(id, workspace_id, patient_no, name, species, sex)
 values ('96430000-0000-4000-8000-000000000001', 'workspace-clair-cheongdam',
   'LIFECYCLE-043-P', 'Synthetic lifecycle progress patient', 'dog', 'unknown');
@@ -71,7 +80,7 @@ begin
     or visit->'encounter'->>'status' <> 'in_consultation' then
     raise exception 'finished_visit_not_finished: %', visit;
   end if;
-  completion := public.clair_get_chart_completion(w, a);
+  completion := pg_temp.encounter_completion(w, a);
   if completion->>'status' <> 'in_consultation' or completion->>'chartCompletedByUserId' <> actor then
     raise exception 'completion_projection_wrong: %', completion;
   end if;
@@ -96,7 +105,7 @@ begin
     or visit->'encounter'->>'chartCompletedAt' is not null then
     raise exception 'new_chart_did_not_reopen: %', visit;
   end if;
-  completion := public.clair_get_chart_completion(w, a);
+  completion := pg_temp.encounter_completion(w, a);
   if completion->>'chartCompletedByUserId' is not null then raise exception 'completion_actor_not_cleared'; end if;
   perform public.clair_upsert_chart_encounter_vitals(w, actor, a, '{"weightKg": 4.4}'::jsonb);
   -- A retried creation is a replay and changes nothing.

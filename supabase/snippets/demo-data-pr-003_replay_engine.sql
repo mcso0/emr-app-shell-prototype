@@ -1,8 +1,11 @@
 -- DEMO-DATA-PR-003 replay engine (Cheongdam only). TEMPORARY helper functions.
 --
 -- One past visit is created the way the app does it: reception -> call ->
--- SOAP -> diagnoses -> orders -> execution -> sign -> billing -> payment, all
--- through the public clair_* RPCs while impersonating the seed staff. The rows
+-- SOAP -> diagnoses -> orders -> execution -> billing request -> chart
+-- completion -> payment, all through the public clair_* RPCs while
+-- impersonating the seed staff. CHART-PR-043: the billing request comes before
+-- the chart is completed (a completed chart's orders are not billable), and
+-- the visit has no encounter-level completion. The rows
 -- are ordinary clinical rows, so chart search, filters and history treat them
 -- like any other chart.
 --
@@ -260,16 +263,14 @@ begin
       end if;
     end loop;
 
-    step := 'sign';
-    chart := public.clair_sign_encounter_chart(w, vet, e, c, (select sn.updated_at from public.soap_notes sn where sn.id = c), 'replay-sign-' || e);
     step := 'billing.request';
     s := public.clair_get_chart_order_billing_summary(w, e);
     r := public.clair_request_selected_chart_order_billing(w, vetu, e, s ->> 'etag', 'replay-bill-' || e,
       array(select x::uuid from pg_catalog.jsonb_array_elements_text(s -> 'requestableOrderIds') x order by 1),
       pg_catalog.jsonb_array_length(s -> 'unfinishedOrders') > 0);
     inv := (r ->> 'invoiceId')::uuid;
-    step := 'complete_chart';
-    r := public.clair_complete_chart(w, vet, e);
+    step := 'sign';
+    chart := public.clair_sign_encounter_chart(w, vet, e, c, (select sn.updated_at from public.soap_notes sn where sn.id = c), 'replay-sign-' || e);
     perform private.clair_demo_replay_shift(t0, t_visit + interval '28 minutes', c);
 
     step := 'billing.claim';

@@ -246,7 +246,8 @@ begin
 end;
 $test$;
 
--- The encounter-level completion RPC and the transition are closed to app roles.
+-- The transition is closed to app roles. The encounter-level completion RPC,
+-- closed to them in stage 2A, is dropped in stage 4 (chart_lifecycle_4_cleanup_contract).
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '49110000-0000-4000-8000-000000000003', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
@@ -254,16 +255,6 @@ do $test$
 declare
   denied boolean;
 begin
-  if has_function_privilege('authenticated', 'public.clair_complete_chart(text, text, uuid)', 'execute')
-    or has_function_privilege('anon', 'public.clair_complete_chart(text, text, uuid)', 'execute') then
-    raise exception 'complete_chart_executable_by_app_role';
-  end if;
-  denied := false;
-  begin perform public.clair_complete_chart('workspace-clair-cheongdam',
-    '49110000-0000-4000-8000-000000000003', '96430000-0000-4000-8000-000000000144');
-  exception when insufficient_privilege then denied := true; end;
-  if not denied then raise exception 'complete_chart_called_by_authenticated'; end if;
-
   denied := false;
   begin perform private.clair_apply_chart_lifecycle_transition();
   exception when insufficient_privilege then denied := true; end;

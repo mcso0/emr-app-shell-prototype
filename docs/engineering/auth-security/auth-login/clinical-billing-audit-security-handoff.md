@@ -24,7 +24,7 @@ This handoff is documentation-only. It does not start audit persistence, remote 
 | Area | Completed handoff |
 | --- | --- |
 | Scope and schema | Encounter dependency, permission boundary, schema foundation, and chart-applied order snapshot bridge are documented and migration-backed. |
-| SOAP and chart completion | SOAP subjective/objective/assessment/plan saves, autosave metadata, and chart completion state have route-backed read/save contracts. |
+| SOAP and chart completion | SOAP subjective/objective/assessment/plan saves, autosave metadata, and per-chart completion and reopen have route-backed read/save contracts. The encounter-level completion route and `clair_complete_chart` were removed in CHART-PR-043 (2026-11-30). |
 | Diagnosis rows | Catalog-selected and free-text diagnosis rows keep row order, confirmed/focus flags, and encounter/workspace scope. |
 | Order draft and action | Editable order draft rows, order confirmation, billing-submit hook, and lifecycle status transitions have route-backed contracts. |
 | Billing candidates | Confirmed orders can create deterministic invoice candidate lines without duplicate generation. |
@@ -36,7 +36,7 @@ This handoff is documentation-only. It does not start audit persistence, remote 
 | Domain | Route/RPC boundary | Mutation | Audit event candidate | Required audit payload |
 | --- | --- | --- | --- | --- |
 | Chart SOAP | `/chart/soap-notes`, `clair_save_chart_soap_note` | Save/autosave SOAP fields | `chart.soap_saved` | workspace id, encounter id, actor id, changed fields, save mode, timestamp |
-| Chart completion | `/chart/completion`, `clair_complete_chart` | Mark chart ready for billing | `chart.completed` | workspace id, encounter id, actor id, previous status, next status, timestamp |
+| Chart completion | `/chart/encounter-charts`, `clair_sign_encounter_chart`, `clair_reopen_encounter_chart` | Complete one chart, or reopen it with a reason | `chart.soap_saved` (mode `signed`, `reopened`) | workspace id, encounter id, chart id, actor id, mode, timestamp |
 | Diagnosis | `/chart/diagnoses`, `clair_save_chart_diagnoses` | Add/update/delete/reorder diagnosis rows | `diagnosis.changed` | workspace id, encounter id, actor id, row ids, before/after summary |
 | Order draft | `/chart/order-drafts`, `clair_save_chart_order_draft` | Edit billing name, quantity, remove draft rows | `order.draft_changed` | workspace id, encounter id, actor id, order ids, server-calculated amounts |
 | Order action | `/chart/order-actions`, `clair_save_chart_order_action` | Confirm selected orders or mark billing candidate intent | `order.confirmed`, `billing.invoice_candidate_requested` | workspace id, encounter id, actor id, selected order ids, action, timestamp |

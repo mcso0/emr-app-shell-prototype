@@ -61,10 +61,10 @@ begin
     raise exception 'new_function_search_path_not_empty';
   end if;
 
-  -- The encounter-level completion RPC is closed to app roles and still exists.
-  if has_function_privilege('authenticated', 'public.clair_complete_chart(text,text,uuid)', 'execute')
-    or has_function_privilege('anon', 'public.clair_complete_chart(text,text,uuid)', 'execute') then
-    raise exception 'complete_chart_executable_by_app_role';
+  -- Stage 2A closed the encounter-level completion RPC to app roles; stage 4
+  -- drops it (chart_lifecycle_4_cleanup_contract).
+  if to_regprocedure('public.clair_complete_chart(text,text,uuid)') is not null then
+    raise exception 'complete_chart_still_exists';
   end if;
 
   -- The transition log is internal.

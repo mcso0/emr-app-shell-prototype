@@ -18,7 +18,7 @@ related_work:
   - "docs/work/home/HOME-PR-012-home-operations-source-to-home-parity.md"
 supersedes: []
 superseded_by: []
-last_updated: 2026-09-22
+last_updated: 2026-11-30
 ---
 
 # Feature: Home Operations Work Status
@@ -182,7 +182,7 @@ Hospital board and list share a session-scoped sort selection, keyed by actor an
 |---|---|---|---|---|---|
 | Walk-in reception / 외래 접수 | A same-day encounter/reception queue item is created. | Created operating day. | Reception/front-desk queue unless personally assigned. | Encounter leaves active reception/queue state or is cancelled. | Reception |
 | Appointment / 예약 | Appointment becomes operational on its scheduled operating day; if checked in today, it becomes today's reception work. | Scheduled operating day, not original booking date. | Reception/front-desk queue. | Checked in, completed, no-show/cancelled, or converted to encounter. | Reception calendar |
-| Consultation / 진료 | Reception queue enters consultation-ready or consultation-waiting state. | Encounter operating day plus unfinished carry-over. | Veterinarian or consultation queue. | Consultation starts/completes, assignee changes, or encounter closes/cancels. | Chart |
+| Consultation / 진료 | Reception queue enters consultation-ready or consultation-waiting state. | Encounter operating day plus unfinished carry-over. | Veterinarian or consultation queue; the encounter's 주치의 and the 진료의 of each in-progress chart (CHART-PR-043). | Every chart of the encounter is completed (the consultation queue entry becomes `done`), assignee changes, or the encounter is cancelled. Payment does not close it. | Chart |
 | Lab / 임상병리 | Chart order confirmation creates a lab fulfillment work item. | Order confirmed operating day plus unfinished carry-over. | Lab team queue unless personally assigned. | Lab work item completed/cancelled/returned. | Lab |
 | Imaging / 영상 | Chart order confirmation creates an imaging fulfillment work item. | Order confirmed operating day plus unfinished carry-over. | Imaging team queue unless personally assigned. | Imaging work item completed/cancelled/returned. | Imaging |
 | Dispensing / 조제 | Chart order confirmation creates a dispensing fulfillment work item. | Order confirmed operating day plus unfinished carry-over. | Dispensing team queue unless personally assigned. | Dispensing work item completed/cancelled/returned. | Dispensing/treatment |

@@ -12,7 +12,7 @@ source_docs:
 dependencies:
   - "DEMO-DATA-PR-002"
   - "CHART-PR-042"
-updated: "2026-11-29"
+updated: "2026-11-30"
 ---
 
 # Cheongdam Past Chart History Seed
@@ -79,6 +79,16 @@ Not done in this item, candidates for later work:
 - Chart search lists every member of a lab set as its own order name.
 - The remote migration history has no row for `20261128150000` (run in the SQL Editor) and records `20261124141843` for the file `20261124163000_cheongdam_demo_history.sql`.
 - Screen checks not made: 내 차트 with a veterinarian account, copied card text, list view, export.
+
+## Replay Rule After CHART-PR-043 (2026-11-30)
+
+The notes below record the order used on 2026-11-28: chart sign, billing request, `clair_complete_chart`, payment. That order no longer works. A completed chart's orders cannot be billed, and CHART-PR-043 stage 4 removes `clair_complete_chart`. A replayed past visit now runs:
+
+- reception, call, SOAP, diagnoses, orders and their execution, as before;
+- billing request (`clair_request_selected_chart_order_billing`);
+- chart completion (`clair_sign_encounter_chart`), then billing claim, issue and payment.
+
+The encounter stays `in_consultation` after payment; the consultation queue entry is `done` and `encounters.chart_completed_at` is set when every chart is completed. `supabase/snippets/demo-data-pr-003_replay_engine.sql` and `..._replay_spike_single_visit.sql` follow this order. Not run end to end since the change: the local rehearsal database cannot save orders (it lacks the remote-anchored clinical-master functions), and a hosted run needs 승욱's approval.
 
 ## Verification
 

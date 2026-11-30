@@ -1060,22 +1060,6 @@ async function mockChartApi(page: Page, calls: string[]) {
       status: 200,
     });
   });
-  await page.route("**/api/workspaces/clair-demo/chart/completion?*", async (route) => {
-    await route.fulfill({
-      contentType: "application/json",
-      json: {
-        ok: true,
-        status: 200,
-        completion: {
-          encounterId: uiApiEncounter.id,
-          workspaceId,
-          status: "waiting",
-          updatedAt: uiApiEncounter.updatedAt,
-        },
-      },
-      status: 200,
-    });
-  });
   await page.route("**/api/workspaces/clair-demo/chart/order-drafts?*", async (route) => {
     await route.fulfill({
       contentType: "application/json",

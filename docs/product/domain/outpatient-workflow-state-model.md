@@ -198,7 +198,7 @@ Rules:
 - MVP/local-first billing may record synthetic payment completion; it is not provider confirmation.
 - Server-side recalculation is required for amount integrity before payment/closure claims.
 - Chart `Order 청구` should make selected billable orders visible as `수납대기` / payable billing candidates. They are not `미납` simply because same-day payment has not happened yet.
-- `ready_for_billing` -> `completed` may happen through paid completion or approved unpaid closure with reason.
+- Paid completion or approved unpaid closure changes the invoice only. The encounter stays as it is (CHART-PR-043 stage 2A).
 - Refund approval is not a generic front desk action; exact live refund policy remains a later product decision.
 
 ## Role-Based Transition Matrix
@@ -208,7 +208,7 @@ Rules:
 | Appointment create/change/cancel/no-show | Admin | View or limited update if assigned | View | Create/update/cancel/no-show |
 | Check-in and encounter creation | Admin | View | View | Create/check-in |
 | Start consultation | Admin | Start/update assigned or allowed encounter | View | View |
-| SOAP/chart sign/amend/void | Admin for oversight; not default author | Create/sign/amend | No chart mutation | No chart mutation |
+| SOAP/chart complete/reopen/void | Admin for oversight and reopen; not default author | Create/complete/reopen | No chart mutation | No chart mutation |
 | Order request/change/cancel | Admin | Request/update/cancel | Complete assigned operational work; limited update | View |
 | Lab/imaging/treatment result entry | Admin | Review/update if allowed | Enter/complete assigned work | View |
 | Invoice issue/payment state | Admin | View | Support actions if explicitly scoped | Issue/payment front-desk actions |

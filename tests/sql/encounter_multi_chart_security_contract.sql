@@ -36,11 +36,12 @@ do $test$
 declare w text:='workspace-clair-cheongdam'; actor text:='49110000-0000-4000-8000-000000000003';
  e uuid:='96374000-0000-4000-8000-000000000002'; denied boolean; signature text; n jsonb;
 begin
+ -- public.clair_complete_chart_encounter_base was in this list; CHART-PR-043 stage 4
+ -- drops it (chart_lifecycle_4_cleanup_contract).
  foreach signature in array array[
  'public.clair_save_chart_soap_note_single_chart_base(text,text,uuid,jsonb,timestamptz,text)',
  'public.clair_save_chart_soap_note_v2_single_chart_base(text,text,uuid,jsonb,timestamptz,text,text)',
  'public.clair_save_chart_soap_note_v3_single_chart_base(text,text,uuid,jsonb,timestamptz,text,text)',
- 'public.clair_complete_chart_encounter_base(text,text,uuid)',
  'public.clair_save_chart_order_draft_encounter_base(text,text,uuid,jsonb)',
  'public.clair_confirm_chart_order_candidates_origin_base(text,uuid,uuid,uuid[],text,text)',
  'public.clair_mutate_chart_order_execution_origin_base(text,uuid,uuid,text,text,integer,jsonb,text)',

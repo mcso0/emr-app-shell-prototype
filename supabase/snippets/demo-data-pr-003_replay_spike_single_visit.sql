@@ -11,8 +11,11 @@
 --     without them (billing_authority_incomplete, vat_calculation_policy_missing).
 --   * Lab/imaging: an unassigned work item is claimed, which also starts it.
 --     Imaging completes by recording the execution result; do not call complete.
---   * Sign the chart after orders and diagnoses, then request billing, then
---     complete the chart. Only complete_payment sets encounters.status=completed.
+--   * Request billing after orders and diagnoses, then complete the chart with
+--     clair_sign_encounter_chart. CHART-PR-043: a completed chart's orders are
+--     not billable, there is no encounter-level completion, and payment leaves
+--     the encounter `in_consultation`. (On 2026-11-28 the chart was signed
+--     first and clair_complete_chart closed the visit; both are retired.)
 
 do $replay$
 declare
@@ -125,17 +128,15 @@ begin
     d := public.clair_mutate_fulfillment_instruction(w, wi, jsonb_build_object('action','complete','itemId',wi,'commandId',gen_random_uuid(),'expectedRevision',d->>'revision'));
   exception when others then out := out || jsonb_build_object('treatmentError', sqlerrm); end;
 
-  -- sign, request billing, complete chart, then front desk claims and takes payment
+  -- request billing, complete the chart, then front desk claims and takes payment
   begin
-    step := 'sign';
-    chart := public.clair_sign_encounter_chart(w, vet, e, c, (select updated_at from public.soap_notes where id=c), 'replay-sign-1');
     step := 'billing.request';
     s := public.clair_get_chart_order_billing_summary(w, e);
     r := public.clair_request_selected_chart_order_billing(w, vetu, e, s->>'etag', 'replay-bill-'||e::text,
       array(select x::uuid from jsonb_array_elements_text(s->'requestableOrderIds') x order by 1), jsonb_array_length(s->'unfinishedOrders')>0);
     inv := (r->>'invoiceId')::uuid;
-    step := 'complete_chart';
-    r := public.clair_complete_chart(w, vet, e);
+    step := 'sign';
+    chart := public.clair_sign_encounter_chart(w, vet, e, c, (select updated_at from public.soap_notes where id=c), 'replay-sign-1');
     step := 'billing.claim';
     perform set_config('request.jwt.claim.sub',desk,true);
     perform set_config('request.jwt.claims', json_build_object('sub', desk, 'role', 'authenticated')::text, true);

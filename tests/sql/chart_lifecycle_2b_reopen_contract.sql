@@ -6,6 +6,15 @@ begin;
 set local statement_timeout = '30s';
 set local lock_timeout = '3s';
 
+-- The encounter's completion fields, read as the session owner. It replaces
+-- public.clair_get_chart_completion, which stage 4 drops.
+create function pg_temp.encounter_completion(p_workspace_id text, p_encounter_id uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select pg_catalog.jsonb_build_object('status', e.status, 'chartCompletedAt', e.chart_completed_at,
+    'chartCompletedByUserId', e.chart_completed_by_user_id::text)
+  from public.encounters e where e.workspace_id = p_workspace_id and e.id = p_encounter_id
+$$;
+
 -- Callers (all active members of workspace-clair-cheongdam):
 --   ...0003 주치의 of the visit            ...0006 진료의 (author) of the chart
 --   ...0002 permission role `admin` only   ...0007 legacy `hospital_admin` role only
@@ -153,7 +162,7 @@ begin
   exception when others then observed := sqlstate || ':' || sqlerrm; end;
   if observed is distinct from 'P0001:signed_chart_read_only' then raise exception 'mutate_on_completed: %', coalesce(observed, 'accepted'); end if;
 
-  if public.clair_get_chart_completion(w, e)->>'chartCompletedAt' is null then raise exception 'refused_calls_changed_projection'; end if;
+  if pg_temp.encounter_completion(w, e)->>'chartCompletedAt' is null then raise exception 'refused_calls_changed_projection'; end if;
 end;
 $test$;
 reset role;

@@ -1,5 +1,7 @@
 # MVP Current Status
 
+Chart lifecycle redesign ([CHART-PR-043](../work/chart/CHART-PR-043-chart-lifecycle-redesign.md), 2026-11-30): a 접수 has no completion. `차트 작성 완료` completes one chart, chart state drives the consultation queue and Home, and payment no longer changes the encounter. Stages 1 and 2A are live in Production. Stage 2B (completed chart read-only, reopen with a reason, revisions, billing skips completed charts) waits for its hosted migration. Stage 4 (cleanup) is a local candidate: it removes the retired `진료 종료` route and server code, and prepares a migration that drops `clair_complete_chart`, `clair_complete_chart_encounter_base` and `clair_get_chart_completion`. That migration is not applied. Users see no change from stage 4.
+
 Advanced chart search and reviewed copy (CHART-PR-042) shipped in PR #1105 with two migrations and a synthetic Production check. Open the dedicated search tab from the navigation rail or global search. To return after a general search, select the existing 진료/차트 tab. The chart header keeps the history toggle and offers copy actions when a pending copy exists. The [implementation plan](../design/screens/chart/planning/advanced-chart-search/implementation-plan.html#acceptance) records the search, handoff and audit policies. The release PR records exact deployment evidence.
 
 The 2026-11-17 local shared-workflow candidate connects clinical-lab, external-lab,

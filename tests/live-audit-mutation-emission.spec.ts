@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 
 import { createMockLiveAuditAppendGateway } from "../src/features/audit/server-audit-log-persistence-core";
 import { saveBillingPaymentStatus } from "../src/features/billing/server-payment-status-persistence-core";
-import { completeChart } from "../src/features/chart/server-chart-completion-core";
 import { saveChartOrderAction } from "../src/features/chart/server-order-action-persistence-core";
 import { saveChartSoapNote } from "../src/features/chart/server-soap-note-persistence-core";
 import { createReceptionAppointmentCheckIn } from "../src/features/reception/server-appointment-check-in-core";
@@ -77,16 +76,6 @@ test("critical workspace mutation cores emit safe live audit summaries after suc
   });
   expect(soap.ok).toBe(true);
 
-  const completion = await completeChart({
-    actorUserId: "user-vet",
-    workspaceId,
-    auditGateway,
-    auditNow: now,
-    auditRequestId: "req-den-85-complete",
-    input: { encounterId: "encounter-coco-260501" },
-  });
-  expect(completion.ok).toBe(true);
-
   const order = await saveChartOrderAction({
     actorUserId: "user-vet",
     workspaceId,
@@ -121,7 +110,6 @@ test("critical workspace mutation cores emit safe live audit summaries after suc
       "reception.appointment_checked_in",
       "reception.appointment_created",
       "chart.soap_saved",
-      "chart.completed",
       "order.confirmed",
       "billing.payment_state_changed",
     ])
@@ -154,7 +142,7 @@ test("live mutation routes wire Supabase writes to the audit append gateway", ()
     "src/app/api/workspaces/[workspaceId]/reception/encounters/[encounterId]/cancel/route.ts",
     "src/app/api/workspaces/[workspaceId]/reception/encounters/[encounterId]/restore/route.ts",
     "src/app/api/workspaces/[workspaceId]/chart/soap-notes/route.ts",
-    "src/app/api/workspaces/[workspaceId]/chart/completion/route.ts",
+    "src/app/api/workspaces/[workspaceId]/chart/encounter-charts/route.ts",
     "src/app/api/workspaces/[workspaceId]/chart/consultation-flow/route.ts",
     "src/app/api/workspaces/[workspaceId]/chart/order-actions/route.ts",
     "src/app/api/workspaces/[workspaceId]/billing/payment-status/route.ts",

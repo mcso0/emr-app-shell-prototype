@@ -7,6 +7,15 @@ begin;
 set local statement_timeout = '20s';
 set local lock_timeout = '3s';
 
+-- The encounter's completion fields, read as the session owner. It replaces
+-- public.clair_get_chart_completion, which stage 4 drops.
+create function pg_temp.encounter_completion(p_workspace_id text, p_encounter_id uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select pg_catalog.jsonb_build_object('status', e.status, 'chartCompletedAt', e.chart_completed_at,
+    'chartCompletedByUserId', e.chart_completed_by_user_id::text)
+  from public.encounters e where e.workspace_id = p_workspace_id and e.id = p_encounter_id
+$$;
+
 insert into public.patients(id, workspace_id, patient_no, name, species, sex)
 values ('96430000-0000-4000-8000-000000000006', 'workspace-clair-cheongdam',
   'LIFECYCLE-043-V', 'Synthetic lifecycle called visit patient', 'dog', 'unknown');
@@ -166,7 +175,7 @@ begin
   if ids <> array['3', '4'] then raise exception 'copy_targets_after_completion: %', ids; end if;
   execute calendar into completed_at using w, today, prefix || 1;
   if completed_at is null or completed_at in ('missing', 'null')
-    or completed_at::timestamptz <> (public.clair_get_chart_completion(w, called)->>'chartCompletedAt')::timestamptz then
+    or completed_at::timestamptz <> (pg_temp.encounter_completion(w, called)->>'chartCompletedAt')::timestamptz then
     raise exception 'calendar_after_completion: %', completed_at;
   end if;
   for n in 1..2 loop

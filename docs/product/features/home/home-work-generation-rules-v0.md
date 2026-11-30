@@ -8,7 +8,7 @@ related_docs:
   - "docs/product/features/home/home-operations-work-status-contract-v0.md"
 related_work:
   - "docs/work/home/HOME-PR-001-role-command-home-foundation.md"
-last_updated: "2026-07-05"
+last_updated: "2026-11-30"
 ---
 
 # Home Work Generation Rules v0
@@ -168,7 +168,7 @@ Principle:
 | 현장 접수 생성 | 보호자/환자가 방문했지만 접수 form 미완료 | 데스크 | normal | 접수 정보를 입력하고 담당의/목적을 지정 | 예약/접수 | 접수 완료 |
 | 서류 미완료 | 동의서, 문진표, 수술/입원 관련 서류 누락 | 데스크 | normal/high | 보호자에게 서류 완료 요청 | 접수/환자 | 서류 완료 또는 보류 처리 |
 | 대기 30분 초과 | 접수 후 대기 30분 이상 | 데스크 | high | 보호자에게 예상 대기 안내 | 예약/접수 대기실 | 보호자 안내 완료, 진료 시작, 취소/귀가 |
-| 수납 연결 필요 | 진료 완료 후 수납 요청이 생성됨 | 데스크 또는 수납 담당 | normal/high | 보호자를 수납 흐름으로 안내 | 수납 | 수납 진행 또는 담당자 인계 |
+| 수납 연결 필요 | 수의사가 수납 청구해 수납 건이 생성됨 | 데스크 또는 수납 담당 | normal/high | 보호자를 수납 흐름으로 안내 | 수납 | 수납 진행 또는 담당자 인계 |
 
 대기 지연은 단계형으로 escalation한다. 상세 기준은 `home-command-entry-planning.md`의 Waiting Delay Escalation을 따른다.
 

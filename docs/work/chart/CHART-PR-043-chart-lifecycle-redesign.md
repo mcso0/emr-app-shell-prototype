@@ -426,6 +426,52 @@ Release of stage 2B:
   (`20a9b748`), or a revert of the merge followed by
   `supabase/snippets/chart-pr-043_stage2b_restore.sql`.
 
+### Stage 4 (2026-11-30, local candidate on stage 2B)
+
+Removed: the `/chart/completion` route, `server-chart-completion*.ts` (its mock
+store was the last TypeScript writer of `ready_for_billing`), its server spec,
+and the dead `chart/completion` stubs in the browser specs and the order-save
+fixture. Prepared, not applied: `supabase/migrations/20261130140000_chart_completion_cleanup.sql`
+drops `clair_complete_chart`, `clair_complete_chart_encounter_base`, and
+`clair_get_chart_completion`; restore script
+`supabase/snippets/chart-pr-043_stage4_restore.sql`. The status check keeps the
+retired values.
+
+- Reference check on `chart_lifecycle_rehearsal` with stages 2A and 2B applied
+  (rolled back): only the three functions name each other in `pg_proc.prosrc`;
+  no `pg_depend` row or trigger refers to them. Their definitions equal the
+  hosted copies captured before stage 2A. No app code calls them.
+- `node scripts/test-chart-lifecycle-local.mjs`: 18 of 18 contracts passed,
+  including the new `chart_lifecycle_4_cleanup_contract` (functions gone,
+  nothing names them, retired status values accepted, a chart completes
+  without them, the restore script brings back the stage 2A md5s and the hosted grants read
+  on 2026-11-30).
+  The 2A restore contract now runs the stage 4 restore first. Five 2A/2B
+  contracts read the encounter's completion fields through a temporary
+  function instead of `clair_get_chart_completion`; two drop the stage 2A
+  "closed to app roles" check of `clair_complete_chart`.
+- `node scripts/test-encounter-multi-chart-local.mjs`, now aimed at the
+  rehearsal database with the CHART-PR-043 migrations: soap, security,
+  author, diagnosis, history passed. `actual` and `order` fail on missing
+  clinical-master functions in the rehearsal database (the same with and
+  without this change). The 2026-09 migration contract is not run there.
+  The soap contract now asserts the new model (one chart completes alone; a
+  completed chart refuses edits with or without a reason until it is
+  reopened; completing every chart leaves the visit `in_consultation`; a new
+  chart reopens the projection; no billing handoff entry).
+- Not run: `tests/sql/set-parent-billing-authority.sql` (rewritten: billing
+  request before chart completion, final encounter `in_consultation`; the
+  rehearsal database lacks its fixed-price set) and the demo replay engine end
+  to end (the rehearsal database cannot save orders).
+- No-server specs (12 tests): 10 passed in
+  `set-parent-billing-authority-migration`, `cheongdam-demo-history-removal`
+  and `cheongdam-chart-replay-visit-purpose`. Both tests of
+  `live-audit-mutation-emission` fail before the changed lines, on code this
+  stage does not touch: the walk-in input lacks `assignedStaffUserIds`, and
+  the roles route has no audit gateway (also at `109c8766`).
+- `npx tsc --noEmit`, `npm run lint`, `npm run ux-copy:check`,
+  `npm run docs:check`, `npm run security:secrets`, `git diff --check`.
+
 ## Open Items
 
 - Draft section 10: the revision viewer layout, the Home `원내` count, and the
@@ -444,3 +490,8 @@ Release of stage 2B:
   execute on hosted, so the staff status RPC is unreachable for app users.
 - `GET /chart/completion` passes no database permission adapter, which is the
   likely cause of the Production 403.
+- `public.clair_save_chart_order_draft_phase2_base` still sets a `waiting`
+  encounter to `ordered`. Hosted read on 2026-11-30: it and every function
+  between it and the app entry points are executable by `postgres` only, and
+  the three entry points `authenticated` can run refuse an encounter that is
+  not `in_consultation` or `ordered` (`stale_status`). Left unchanged.

@@ -6,6 +6,11 @@
 -- The block always ends with "SET_PARENT_BILLING_CONTRACT_ROLLBACK {...}" and
 -- saves nothing. A failed expectation ends with "SET_PARENT_BILLING_CONTRACT_FAILED".
 -- Passed on the hosted demo database on 2026-11-28 after the migration was applied.
+-- CHART-PR-043 stage 4 moved it to the chart lifecycle model: the billing
+-- request comes before the chart is completed (a completed chart's orders are
+-- not billable), the chart completes through clair_sign_encounter_chart, and
+-- payment leaves the encounter `in_consultation`. Not run since that change: the
+-- local rehearsal database lacks the fixture set and the follow-up consult item.
 
 do $contract$
 declare
@@ -83,7 +88,6 @@ begin
     raise exception 'SET_PARENT_BILLING_CONTRACT_FAILED set members must not be billed separately';
   end if;
 
-  perform public.clair_sign_encounter_chart(w, vet, e, c, (select updated_at from public.soap_notes where id = c), 'contract-sign');
   s := public.clair_get_chart_order_billing_summary(w, e);
   r := public.clair_request_selected_chart_order_billing(w, vet::uuid, e, s ->> 'etag', 'contract-bill-' || e::text,
     array(select x::uuid from jsonb_array_elements_text(s -> 'requestableOrderIds') x order by 1), true);
@@ -93,7 +97,7 @@ begin
     raise exception 'SET_PARENT_BILLING_CONTRACT_FAILED invoice lines %',
       (select jsonb_agg(jsonb_build_object('name', l.billing_name_snapshot, 'total', l.line_total)) from public.invoice_lines l where l.invoice_id = inv);
   end if;
-  r := public.clair_complete_chart(w, vet, e);
+  perform public.clair_sign_encounter_chart(w, vet, e, c, (select updated_at from public.soap_notes where id = c), 'contract-sign');
 
   perform set_config('request.jwt.claim.sub', desk, true);
   a := public.clair_get_billing_assignment(w, inv);
@@ -109,7 +113,7 @@ begin
 
   select jsonb_build_object('encounter', en.status, 'invoice', i.status, 'total', i.total_amount, 'setPrice', set_price) into out
   from public.encounters en join public.invoices i on i.encounter_id = en.id where en.id = e;
-  if out ->> 'encounter' <> 'completed' or out ->> 'invoice' <> 'paid' then
+  if out ->> 'encounter' <> 'in_consultation' or out ->> 'invoice' <> 'paid' then
     raise exception 'SET_PARENT_BILLING_CONTRACT_FAILED final state %', out;
   end if;
   raise exception 'SET_PARENT_BILLING_CONTRACT_ROLLBACK passed %', out;
