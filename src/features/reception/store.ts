@@ -165,6 +165,19 @@ const isVisibleReceptionQueueWork = ({
   visibleReceptionEncounterStatuses.has(encounter.status) &&
   visibleReceptionQueueStatuses.has(queueEntry.status);
 
+// A check-in made in this session is stored at once, so the screen does not
+// wait for the next read. After that the server row is the truth: a read that
+// returns the same encounter replaces the session row. Without this the row
+// keeps the state it had when it was created, for example 진료대기 after the
+// veterinarian has called the visit.
+const withoutSessionDraftsIn = (
+  drafts: ReceptionDraftCheckIn[],
+  readEncounterIds: Set<EmrId>,
+) =>
+  drafts.filter(
+    (draft) => draft.source !== "session" || !readEncounterIds.has(draft.encounter.id),
+  );
+
 const createDraftEncounter = ({
   appointmentId,
   eventTime,
@@ -294,7 +307,10 @@ export const useReceptionStore = create<ReceptionStore>()((set) => ({
       const persistedCalendarAppointments = records.flatMap((record) =>
         record.appointment ? [record.appointment] : []
       );
-      const nonCalendarDrafts = state.draftCheckIns.filter(
+      const readEncounterIds = new Set(
+        records.flatMap((record) => (record.encounter ? [record.encounter.id] : [])),
+      );
+      const nonCalendarDrafts = withoutSessionDraftsIn(state.draftCheckIns, readEncounterIds).filter(
         (draft) => draft.source !== "persisted_calendar"
       );
       const existingEncounterIds = new Set(nonCalendarDrafts.map((draft) => draft.encounter.id));
@@ -335,7 +351,10 @@ export const useReceptionStore = create<ReceptionStore>()((set) => ({
     }),
   applyPersistedReceptionQueue: (queue, summary) =>
     set((state) => {
-      const nonPersistedDrafts = state.draftCheckIns.filter(
+      const readEncounterIds = new Set(
+        queue.flatMap((record) => (record.kind === "encounter_queue" ? [record.encounter.id] : [])),
+      );
+      const nonPersistedDrafts = withoutSessionDraftsIn(state.draftCheckIns, readEncounterIds).filter(
         (draft) => draft.source !== "persisted_queue"
       );
       const existingEncounterIds = new Set(nonPersistedDrafts.map((draft) => draft.encounter.id));
