@@ -365,6 +365,67 @@ Release of stage 2A:
 - `npm run security:secrets`, `npm run docs:check`, `npm run ux-copy:check`,
   `git diff --check`, `npm run lint`, `npx tsc --noEmit`, `npm run build`.
 
+Release of stage 2B:
+
+- PR #1166, candidate `329bbfb1ae3bec1c5589c044a46889f82e75c09e`, base
+  `20a9b748`. Required Release Check passed on that head (run 46337135968,
+  `pull_request`); CodeQL and GitBook passed; merge state `CLEAN`. No Ready
+  Preview (held); merged under the approval recorded above.
+- Squash merge `f080ac1efe194ca4881e39053cedd227c0db9d1f` on 2026-11-30 10:54
+  KST with head protection, after the hosted migration was applied.
+- Production deployment `emr-app-shell-prototype-m1lyfmek7` (GitHub deployment
+  8155040624) reported success for the merge commit; `/login` returned 200.
+- Production check on `workspace-clair-cheongdam`, signed-in session:
+  - Reopen, visit `a5464e9a`, completed chart `51cb75f2`: the page offered
+    `진행중으로 되돌리기`; `되돌리기` stayed disabled without a reason; with a
+    reason the chart became `autosaved`, the page showed `작성 중` and
+    `수정 이력 1`, and the revisions read returned one `reopen` revision with
+    the reason and a `signed` snapshot. The chart was completed again.
+  - Billing and payment, visit `33fb3228`, in-progress chart `6b1eb9ee` with
+    three confirmed orders: `전체 수납 청구` with the unfinished-work
+    acknowledgement created invoice `INV-261130-664370B8` (20,000원). The
+    invoice was claimed, moved to `수납 진행`, and completed with `수납 완료`.
+    Database after payment: invoice `paid`, payment `approved`, orders
+    `billed`, encounter `in_consultation`, chart `draft`, consultation entry
+    `in_progress`. Payment did not close the visit (stage 2A rule).
+  - Writing after payment and the late-edit rule: one character was typed
+    into the SOAP editor and removed again. Both saves succeeded. The first
+    save kept one `late_edit` revision (snapshot `draft`); the second kept
+    none.
+  - Completion and lock: after `차트 작성 완료` the page showed `완료`, a
+    read-only editor, and disabled `Order 추가`, `상세 오더`, `전체 수납 청구`
+    and row checkboxes. `PATCH /chart/soap-notes` with the stored document
+    returned 409 `signed_chart_read_only` and the chart was unchanged. The
+    consultation entry became `done` with `chart_completed_at` set; the
+    encounter stayed `in_consultation`.
+  - Not exercised in Production: the unconfirmed-order notice (these visits
+    have no unconfirmed order), a reopen by a user who is not an
+    administrator, and order refusals through the page (the controls are
+    disabled).
+  - Data left by the check: one `reopen` revision on chart `51cb75f2`, one
+    `late_edit` revision on chart `6b1eb9ee`, the paid invoice, and chart
+    `6b1eb9ee` completed with an empty SOAP document.
+- Defects found by the Production check and fixed in the follow-up PR:
+  - `수정 이력` showed `기록된 내용이 없습니다.` for a chart whose text is free
+    text in the block document. The dialog read only the four S/O/A/P
+    projection fields; the snapshot held the whole document. The dialog now
+    reads the stored document: every scope, free text as `자유 서술`, and each
+    S/O/A/P section. The mock snapshot now has the stored row's shape.
+  - `수정 이력` did not appear after a late-edit save or after completion
+    until the page was reloaded. The revisions are now read again when the
+    chart changes between in progress and completed, and after a save on a
+    later day than the creation day until that day's revision is loaded.
+  - Checks for the fix: `tests/chart-soap-document.spec.ts` 14 passed (two
+    new cases); `tests/encounter-multi-chart-browser.spec.ts` on a warm
+    mock-auth dev server: the reopen flow passed with new assertions that the
+    dialog shows the earlier free text, and the other five failing titles
+    fail on `main` too; in mock-auth mode a save on a chart from an earlier
+    day triggered one more revisions read per save (the mock keeps no
+    late-edit revision, so the count never settles there).
+- Rollback candidate: previous deployment `emr-app-shell-prototype-ihfcex7pm`
+  (`20a9b748`), or a revert of the merge followed by
+  `supabase/snippets/chart-pr-043_stage2b_restore.sql`.
+
 ## Open Items
 
 - Draft section 10: the revision viewer layout, the Home `원내` count, and the

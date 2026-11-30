@@ -130,6 +130,10 @@ test("new charts isolate SOAP, preserve saves across switches and refresh, and c
   await expect(revisionDialog.getByTestId("chart-revision-entry")).toHaveCount(1);
   await expect(revisionDialog).toContainText("송민재");
   await expect(revisionDialog).toContainText("되돌리기 · Synthetic correction after review");
+  // The content from before the reopen is free text in the document, outside the S/O/A/P fields.
+  await expect(revisionDialog).toContainText("자유 서술");
+  await expect(revisionDialog).toContainText("Synthetic afternoon chart note");
+  await expect(revisionDialog).not.toContainText("기록된 내용이 없습니다.");
   await revisionDialog.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(revisionDialog).toHaveCount(0);
   await paragraph.click();

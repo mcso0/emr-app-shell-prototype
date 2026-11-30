@@ -364,12 +364,15 @@ function appendMockChartRevision(workspaceId: string, chartId: string, revision:
   mockChartRevisionStore.set(key, [...current, { ...revision, id: crypto.randomUUID(), revisionNo }]);
 }
 // Mirrors private.clair_chart_revision_snapshot: the chart row in snake_case and
-// the chart's diagnosis assessments.
+// the chart's diagnosis assessments. The row stores the scopes of a version 2
+// document (the blocks of a version 1 document) beside the schema version.
 function createMockChartRevisionSnapshot(workspaceId: string, chart: SoapNote): Record<string, unknown> {
+  const document = chart.blockDocument;
   return {
     id: chart.id, workspace_id: workspaceId, encounter_id: chart.encounterId, author_user_id: chart.authorUserId ?? null,
     subjective: chart.subjective ?? "", objective: chart.objective ?? "", assessment: chart.assessment ?? "", plan: chart.plan ?? "",
-    block_document: chart.blockDocument ?? null, status: chart.status, signed_at: chart.signedAt ?? null,
+    block_document: document ? (document.schemaVersion === 2 ? document.scopes : document.blocks) : null,
+    block_document_schema_version: document?.schemaVersion ?? null, status: chart.status, signed_at: chart.signedAt ?? null,
     autosaved_at: chart.autosavedAt ?? null, clinical_at: chart.clinicalAt ?? chart.createdAt,
     created_at: chart.createdAt, updated_at: chart.updatedAt,
     diagnosis_assessments: getMockChartDiagnosisAssessments(workspaceId, chart.encounterId, chart.id),
