@@ -3,7 +3,7 @@ id: DESIGN-SYSTEM-PR-112
 status: implemented
 area: design-system
 priority: P1
-target_pr: Local commit on feat/design-system-home; push, PR, merge and Production need explicit approval
+target_pr: PR from feat/design-system-home to main; 승욱 approved merge and Production on 2026-12-01 once the release gates pass
 created: 2026-11-30
 source_docs:
   - docs/design/system/DESIGN.md
@@ -20,9 +20,8 @@ on 2026-11-30 as the portfolio edition of the design system site. A separate
 open-source edition is built outside this repository and is not part of this
 item.
 
-The first version (commit `8c54a644`) was four document-like pages. On
-2026-12-01 승욱 asked for the site to be recomposed after the Compass Design
-System site (`compass.designcompass.org`): take its page structure and its
+The first version was four document-like pages. On 2026-12-01 승욱 asked
+for the site to be recomposed after the Compass Design System site (`compass.designcompass.org`): take its page structure and its
 layout, spacing, radius, animation and interaction values first, show things
 visually, keep explanations in a docs tab or behind a click, and adapt the
 result to CLAiR afterwards. This item now covers that recomposition.
@@ -48,15 +47,18 @@ The earlier routes `/design-system/foundations` and `/design-system/decisions`
 no longer exist. `/design-system/patterns` is now the gallery; its rules are at
 `/design-system/docs/patterns`.
 
-Authorization covers local implementation, local verification, and a local
-commit on the feature branch (approved 2026-11-30). Push, PR, merge, Preview
-and Production are not authorized yet. Shared components, tokens, proxy and
-auth code, data, and dependencies stay unchanged.
+Authorization: local implementation, verification and commits were approved
+on 2026-11-30. On 2026-12-01 승욱 approved delivery in chat ("나중에 일단 배포
+머지하자"). It is applied as bounded conditional approval for this work item:
+push, PR, merge to `main` and the Production deployment once the release gates
+pass. Automatic Preview is held (RELEASE-OPS-PR-005), so the release task makes
+a one-off Preview for the exact head as part of that path. Not covered: paid
+resources, project setting changes, and data or provider actions. Shared
+components, tokens, proxy and auth code, data, and dependencies stay unchanged.
 
 Work happens in the isolated worktree `.claude/worktrees/design-system-home` on
-`feat/design-system-home`, based on `815f4b11`. Primary checkout WIP is
-untouched. The recomposition is the commit that follows `8c54a644` on this
-branch.
+`feat/design-system-home`, rebased onto `5f76cd4a` before delivery. Primary
+checkout WIP is untouched. Both versions ship in one PR.
 
 ## Ownership And Decisions
 
@@ -170,9 +172,11 @@ Not checked in this pass: the remaining gallery dialogs, every pattern tab and
 table composition, the contents list highlight while scrolling, keyboard-only
 use, a screen reader, dark mode, Safari and Firefox.
 
-Not run: production build, Storybook tests, Playwright suites, and any Preview
-or Production check.
+Not run in the local pass above: Storybook tests and Playwright suites. The
+production build and the release gates run as part of delivery. Their results,
+the Preview, the merge, the Production check and the rollback candidate are
+recorded in the PR description, outside the checkout.
 
-Remaining: 승욱's adaptation pass on the copied frame values, the case study
-page, realistic synthetic rows for the table example, the README, and the
-release decision.
+Remaining: the adaptation pass on the copied frame (승욱 deferred it on
+2026-12-01), the case study page, realistic synthetic rows for the table
+example, and the README.
