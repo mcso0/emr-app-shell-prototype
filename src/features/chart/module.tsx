@@ -4380,6 +4380,7 @@ function SoapPanel({
   recordInsertionItems,
   recordSources,
   soapNote,
+  readOnly,
   writeDisabled: parentWriteDisabled,
   workspaceId,
 }: {
@@ -4398,6 +4399,7 @@ function SoapPanel({
   recordInsertionItems?: readonly ChartSoapRecordInsertionItem[];
   recordSources?: readonly ChartSoapRecordSource[];
   soapNote?: SoapNote;
+  readOnly: boolean;
   writeDisabled: boolean;
   workspaceId: string;
 }) {
@@ -4950,6 +4952,7 @@ function SoapPanel({
           readyForReturn={!loading && !readError}
           allowSoapTemplateCommands={false}
           disabled={writeDisabled}
+          reserveToolbarSpace={!readOnly && !isSigned}
           initialContent={editorContent}
           onDocumentChange={handleDocumentChange}
           onNotice={(message) => toast.info(message)}
@@ -16349,10 +16352,11 @@ export function ChartContent({
     `${workspaceId}:${authSession?.id}:${selectedDate}:${activeEncounterId}:${activeChartId}`,
   );
   const detailHydrationPending = detailLoading;
-  const chartWriteDisabled = detailHydrationPending || isHistoricalReadOnlyView || encounterCharts.status !== "ready"
-    || encounterCharts.initialChartPreparationStatus === "saving"
-    || (Boolean(activeChartId) && (persistedSoapState.status === "error" || persistedSoapState.status === "loading"))
+  const chartReadOnly = isHistoricalReadOnlyView
     || (bundle?.encounter.status !== "in_consultation" && bundle?.encounter.status !== "ordered");
+  const chartWriteDisabled = detailHydrationPending || chartReadOnly || encounterCharts.status !== "ready"
+    || encounterCharts.initialChartPreparationStatus === "saving"
+    || (Boolean(activeChartId) && (persistedSoapState.status === "error" || persistedSoapState.status === "loading"));
   const orderLoading = detailHydrationPending;
   const setClampedChartTopPercent = (nextPercent: number) => {
     const min = chartSplitMin;
@@ -18125,6 +18129,7 @@ export function ChartContent({
                 recordInsertionItems={soapRecordInsertionItems}
                 recordSources={soapRecordSources}
                 soapNote={effectiveLatestSoap}
+                readOnly={chartReadOnly}
                 writeDisabled={chartWriteDisabled || diagnosisPersistenceState.status === "saving"}
                 workspaceId={bundle.encounter.workspaceId}
               />

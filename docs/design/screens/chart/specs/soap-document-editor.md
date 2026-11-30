@@ -14,6 +14,7 @@ Approved through iterative HTML v7 review and implementation request on 2026-09-
 ## Toolbar
 
 - One fixed row; the body scrolls independently. Use existing EMR semantic tokens and shared button/menu/tooltip conventions.
+- Read-only charts (signed, historical or not in consultation) have no toolbar row: the scroll area and its top fade start directly below the tabs. Temporary locks (loading or saving) keep the row height so the document does not jump.
 - Neutral icon color for every action. Active formatting uses a selected background; unavailable actions use disabled styling and cannot execute.
 - Every icon has an accessible name and hover/focus tooltip. Escape dismisses menus/tooltips with focus returned appropriately.
 - Keep high-priority writing actions and photo/video entry visible as space permits. Move remaining actions to the final overflow button, never wrap or shrink all targets to fit.

@@ -55,6 +55,7 @@ type HarnessProps = {
   withRecordSource?: boolean;
   uploadBehavior?: "success" | "fail-once" | "hang";
   toggleReadOnly?: boolean;
+  reserveToolbarSpace?: boolean;
 };
 
 function LiveEditorHarness({
@@ -68,6 +69,7 @@ function LiveEditorHarness({
   withRecordSource = false,
   uploadBehavior,
   toggleReadOnly = false,
+  reserveToolbarSpace = false,
 }: HarnessProps) {
   const [activeWidth, setActiveWidth] = useState(width);
   const [activeTab, setActiveTab] = useState("기본 S/O");
@@ -143,6 +145,7 @@ function LiveEditorHarness({
           key={`${activeTab}:${resetVersion}`}
           allowSoapTemplateCommands={allowSoapTemplateCommands}
           disabled={readOnly}
+          reserveToolbarSpace={reserveToolbarSpace}
           encounterId={withAttachmentScope ? "encounter-example" : undefined}
           initialContent={stableContent}
           onDocumentChange={recordDocument}
@@ -179,7 +182,7 @@ const meta = {
   args: { width: 566.5, initialContent: emptyBlock },
   parameters: {
     layout: "fullscreen",
-    docs: { story: { inline: false, height: "650px" }, description: { component: "운영 ChartSoapLiveBlockEditor와 실제 ChartCollapsiblePanel·ChartPanelActionGroup·ChartLineTabGroup을 합성 문서로 연결합니다. 탭별 로컬 문서, 패널 접기·펼치기와 초기화·취소가 동작합니다. 확대는 실제 main의 준비 중 상태이며 S/O 추가는 진단계통 카탈로그 조회 전 상태로 비활성입니다. 합성 진단계통 탭은 기존 scope 비교용입니다. LiveEditorHarness의 width, height, interactiveWidth, withAttachmentScope, withRecordSource, uploadBehavior, toggleReadOnly는 예제 설정입니다. 서버 저장·카탈로그·완료 차트 정정과 권한은 전체 SoapPanel 호출 기능의 책임입니다. 기록은 서버에 저장되지 않습니다." } },
+    docs: { story: { inline: false, height: "650px" }, description: { component: "운영 ChartSoapLiveBlockEditor와 실제 ChartCollapsiblePanel·ChartPanelActionGroup·ChartLineTabGroup을 합성 문서로 연결합니다. 탭별 로컬 문서, 패널 접기·펼치기와 초기화·취소가 동작합니다. 확대는 실제 main의 준비 중 상태이며 S/O 추가는 진단계통 카탈로그 조회 전 상태로 비활성입니다. 합성 진단계통 탭은 기존 scope 비교용입니다. LiveEditorHarness의 width, height, interactiveWidth, withAttachmentScope, withRecordSource, uploadBehavior, toggleReadOnly, reserveToolbarSpace는 예제 설정입니다. 서버 저장·카탈로그·완료 차트 정정과 권한은 전체 SoapPanel 호출 기능의 책임입니다. 기록은 서버에 저장되지 않습니다." } },
   },
 } satisfies Meta<typeof LiveEditorHarness>;
 export default meta;
@@ -293,6 +296,34 @@ export const OverflowingDocumentScrollFade: Story = {
     viewport.scrollTop = viewport.scrollHeight;
     await waitFor(() => expect(viewport.scrollTop + viewport.clientHeight).toBeGreaterThanOrEqual(viewport.scrollHeight - 1));
     await waitFor(() => expect(Number.parseFloat(getComputedStyle(viewport).getPropertyValue("--scroll-fade-b"))).toBe(0));
+  },
+};
+
+export const ReadOnlyScrollFade: Story = {
+  parameters: { docs: { description: { story: "읽기 전용 문서의 스크롤 영역과 위쪽 페이드가 탭 바로 아래에서 시작하는지 확인합니다." } } },
+  args: { width: 566.5, initialContent: overflowingBlocks, disabled: true },
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector<HTMLElement>(".bn-container");
+    const panel = canvasElement.querySelector<HTMLElement>("#chart-soap-editor-panel");
+    if (!viewport || !panel) throw new Error("SOAP 에디터 스크롤 viewport를 찾지 못했습니다.");
+    await waitFor(() => expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight));
+    await expect(Math.abs(viewport.getBoundingClientRect().top - panel.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+    viewport.scrollTop = 120;
+    await waitFor(() => expect(Number.parseFloat(getComputedStyle(viewport).getPropertyValue("--scroll-fade-t"))).toBeGreaterThan(0));
+  },
+};
+
+export const TemporaryLockKeepsDocumentPosition: Story = {
+  parameters: { docs: { description: { story: "저장처럼 잠깐 잠길 때 본문 위치가 바뀌지 않는지 확인합니다." } } },
+  args: { width: 566.5, initialContent: overflowingBlocks, toggleReadOnly: true, reserveToolbarSpace: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const viewport = canvasElement.querySelector<HTMLElement>(".bn-container");
+    if (!viewport) throw new Error("SOAP 에디터 스크롤 viewport를 찾지 못했습니다.");
+    const top = viewport.getBoundingClientRect().top;
+    await userEvent.click(canvas.getByRole("button", { name: "읽기 전용 전환" }));
+    await expect(canvas.queryByRole("toolbar", { name: "SOAP 문서 편집 도구" })).toBeNull();
+    await expect(viewport.getBoundingClientRect().top).toBe(top);
   },
 };
 
