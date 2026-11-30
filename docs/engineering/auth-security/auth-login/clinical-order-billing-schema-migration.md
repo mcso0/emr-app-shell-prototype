@@ -64,7 +64,7 @@ DEN-70 adds local-first chart completion fields and RPC functions:
 
 Chart completion moves clinical work to `ready_for_billing` and keeps `encounters.completed_at` reserved for invoice/payment completion.
 
-CHART-PR-043 (2026-11-30) retired this encounter-level completion. One chart completes through `public.clair_sign_encounter_chart`; `encounters.chart_completed_at` follows chart state, and no path writes `ready_for_billing` any more. Stage 4 drops `clair_complete_chart`, `clair_complete_chart_encounter_base`, and `clair_get_chart_completion` (`supabase/migrations/20261130140000_chart_completion_cleanup.sql`, version to be set at hosted apply).
+CHART-PR-043 (2026-11-30) retired this encounter-level completion. One chart completes through `public.clair_sign_encounter_chart`; `encounters.chart_completed_at` follows chart state, and no path writes `ready_for_billing` any more. Stage 4 drops `clair_complete_chart`, `clair_complete_chart_encounter_base`, and `clair_get_chart_completion` (`supabase/migrations/20261130030721_chart_completion_cleanup.sql`, on hosted since 2026-11-30).
 
 DEN-71 adds local-first diagnosis RPC functions:
 

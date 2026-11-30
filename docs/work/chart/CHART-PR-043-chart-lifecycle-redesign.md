@@ -230,6 +230,24 @@ check → scoped Production check.
     with a note instead of the SQL text, and the repository file was renamed
     from the placeholder `20261130130000_…` to
     `20261130013323_chart_reopen_and_completed_chart_lock.sql`.
+- 2026-11-30 12:05 KST: 승욱 ran the stage 4 file in the Supabase SQL Editor
+  (sha256 `ff78ef28…05624`), while stage 2B and the revision viewer fix were
+  live. The live client has not called the completion route since stage 1.
+  Read before the apply: the md5s of the three functions equal the values in
+  the restore script; EXECUTE was held by `authenticated` and `postgres` on
+  the reader and by `postgres` only on the other two; no other function body
+  named them. Readback after the apply:
+  - `clair_complete_chart`, `clair_complete_chart_encounter_base` and
+    `clair_get_chart_completion` do not exist; no function body in `public`
+    or `private` names them.
+  - `clair_sign_encounter_chart` and `clair_reopen_encounter_chart` exist.
+    The encounter status check still lists all six values.
+  - No data changed: charts 78 `signed`, 8 `draft`, 1 `autosaved` (the
+    difference from the stage 2B readback is the chart completed in the
+    Production check); 91 encounters `in_consultation`.
+  - The migration row was recorded by hand as version `20261130030721`
+    (`chart_completion_cleanup`), and the repository file was renamed from
+    the placeholder `20261130140000_…` to that version.
 
 ## Verification
 
@@ -449,16 +467,17 @@ Release of the revision viewer fix:
   client's extra read in mock-auth mode, and the hosted late-edit revision in
   the stage 2B check.
 
-### Stage 4 (2026-11-30, local candidate on stage 2B)
+### Stage 4 (2026-11-30)
 
 Removed: the `/chart/completion` route, `server-chart-completion*.ts` (its mock
 store was the last TypeScript writer of `ready_for_billing`), its server spec,
 and the dead `chart/completion` stubs in the browser specs and the order-save
-fixture. Prepared, not applied: `supabase/migrations/20261130140000_chart_completion_cleanup.sql`
+fixture. `supabase/migrations/20261130030721_chart_completion_cleanup.sql`
 drops `clair_complete_chart`, `clair_complete_chart_encounter_base`, and
 `clair_get_chart_completion`; restore script
 `supabase/snippets/chart-pr-043_stage4_restore.sql`. The status check keeps the
-retired values.
+retired values. The hosted apply is recorded under Remote State. The merge and
+the Production deployment of this stage are recorded on PR #1168.
 
 - Reference check on `chart_lifecycle_rehearsal` with stages 2A and 2B applied
   (rolled back): only the three functions name each other in `pg_proc.prosrc`;
