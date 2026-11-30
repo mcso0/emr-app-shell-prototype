@@ -78,6 +78,7 @@ export function ChartSoapLiveBlockEditor({
   allowSoapTemplateCommands = true,
   uploadAttachment = uploadSoapAttachment,
   disabled = false,
+  reserveToolbarSpace = false,
   chartId,
   scopeKey,
   readyForReturn = false,
@@ -94,6 +95,8 @@ export function ChartSoapLiveBlockEditor({
   allowSoapTemplateCommands?: boolean;
   uploadAttachment?: typeof uploadSoapAttachment;
   disabled?: boolean;
+  /** Keeps the toolbar height while editing is locked only briefly, so the document does not jump. */
+  reserveToolbarSpace?: boolean;
   chartId?: string;
   scopeKey?: string;
   readyForReturn?: boolean;
@@ -288,7 +291,7 @@ export function ChartSoapLiveBlockEditor({
   };
 
   return (
-    <div onFocusCapture={(event) => { if (event.target instanceof HTMLElement && event.target.isContentEditable) editedHere.current = true; }} className={styles.editorBoundary} data-soap-editor-boundary data-read-only={disabled ? "true" : "false"} onKeyDownCapture={onToggleKeyDown} onDropCapture={onFileDrop} onPasteCapture={onFilePaste}>
+    <div onFocusCapture={(event) => { if (event.target instanceof HTMLElement && event.target.isContentEditable) editedHere.current = true; }} className={styles.editorBoundary} data-soap-editor-boundary data-read-only={disabled ? "true" : "false"} data-toolbar-space={!disabled || reserveToolbarSpace ? "true" : "false"} onKeyDownCapture={onToggleKeyDown} onDropCapture={onFileDrop} onPasteCapture={onFilePaste}>
       {!disabled ? <ChartSoapToolbar
         allowSoapTemplateCommands={allowSoapTemplateCommands}
         editor={editor}
@@ -297,7 +300,7 @@ export function ChartSoapLiveBlockEditor({
         recordInsertionItems={recordInsertionItems}
         recordSources={recordSources}
         suggestionItems={suggestionItems}
-      /> : <div className={styles.toolbarWrap} aria-hidden="true" data-read-only-toolbar-slot />}
+      /> : reserveToolbarSpace ? <div className={styles.toolbarWrap} aria-hidden="true" data-read-only-toolbar-slot /> : null}
       <BlockNoteView
         className={`${styles.editor} scroll-fade-y scroll-fade-8`}
         editor={editor}

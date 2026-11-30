@@ -91,6 +91,10 @@
   line-height: 22px;
 }
 
+.editorBoundary[data-toolbar-space="false"] .editor :global(.bn-editor) {
+  padding-top: 12px;
+}
+
 .editor :global(.bn-block-outer) {
   min-width: 0;
   margin-block: 0;
