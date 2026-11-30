@@ -132,7 +132,7 @@ for (const { id, object } of modules) {
       await expect(main.getByText(/권한|불러오지 못했습니다/).first()).toBeVisible();
       if (status === 500) {
         denied = false;
-        await main.getByRole("button", { name: /재시도/ }).click();
+        await main.getByRole("button", { name: /다시 시도/ }).click();
         await expect(main.getByRole("heading", { name: `${object} 업무가 없습니다` })).toBeVisible();
       }
     });

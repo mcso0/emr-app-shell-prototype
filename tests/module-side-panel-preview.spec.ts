@@ -586,10 +586,10 @@ for (const [name, id] of [["진료/차트", "treatment"], ...datePanels] as cons
     await expect(shown(page, id).getByText(/업무가 없습니다/)).toHaveCount(0);
     const before = dates.length;
     failing = false;
-    await shown(page, id).getByRole("button", { name: "재시도", exact: true }).click();
+    await shown(page, id).getByRole("button", { name: "다시 시도", exact: true }).click();
     await expect.poll(() => dates.length).toBeGreaterThan(before);
     await expect(shown(page, id).getByText(/업무가 없습니다/).first()).toBeVisible();
-    await expect(shown(page, id).getByRole("button", { name: "재시도", exact: true })).toHaveCount(0);
+    await expect(shown(page, id).getByRole("button", { name: "다시 시도", exact: true })).toHaveCount(0);
     await expect(host(page)).toHaveAttribute("data-panel-mode", "floating");
     expect(page.url()).toBe(initialUrl);
   });
@@ -598,7 +598,7 @@ for (const [name, id] of [["진료/차트", "treatment"], ...datePanels] as cons
     await enter(page);
     await hover(page, name, id);
     await expect(shown(page, id).getByText(/권한이 없습니다/)).toBeVisible();
-    await expect(shown(page, id).getByRole("button", { name: "재시도", exact: true })).toHaveCount(0);
+    await expect(shown(page, id).getByRole("button", { name: "다시 시도", exact: true })).toHaveCount(0);
     await expect(shown(page, id).getByText(/업무가 없습니다/)).toHaveCount(0);
   });
 }

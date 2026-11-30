@@ -1845,7 +1845,7 @@ export function LabSidePanel({
       <EmrSubpanelBody density="queue">
         {fulfillmentQueue.status === "error" ? <EmrQueueEmptyState
           kind="read-error" placement="panel-center" title="업무 대기열을 불러오지 못했습니다"
-          primaryAction={<Button variant="outline" size="sm" onClick={() => { void fulfillmentQueue.refresh(); }}>재시도</Button>}
+          primaryAction={<Button variant="outline" size="sm" onClick={() => { void fulfillmentQueue.refresh(); }}>다시 시도</Button>}
         /> : <PatientQueueContent key={`${workspaceId}:${selectedDate}`} active={patientView} allRows={patientRows} rows={visiblePatientRows} selectedId={effectiveSelectedLabResultId} groupSort={patientSort} orderSort={patientOrderSort} onSelect={handleSelectLabResult} onClearConditions={() => { setPatientFilter("all"); closeSearch(); }} readable={fulfillmentQueue.status !== "permission_denied"}>
 
         {showLabQueueLoadingState ? (
@@ -2099,7 +2099,7 @@ export function ImagingSidePanel({
       <EmrSubpanelBody density="queue">
         {fulfillmentQueue.status === "error" ? <EmrQueueEmptyState
           kind="read-error" placement="panel-center" title="업무 대기열을 불러오지 못했습니다"
-          primaryAction={<Button variant="outline" size="sm" onClick={() => { void fulfillmentQueue.refresh(); }}>재시도</Button>}
+          primaryAction={<Button variant="outline" size="sm" onClick={() => { void fulfillmentQueue.refresh(); }}>다시 시도</Button>}
         /> : <PatientQueueContent key={`${workspaceId}:${selectedDate}`} active={patientView} allRows={patientRows} rows={visiblePatientRows} selectedId={effectiveSelectedImagingStudyId} groupSort={patientSort} orderSort={patientOrderSort} onSelect={handleSelectImagingStudy} onClearConditions={() => { setPatientFilter("all"); closeSearch(); }} readable={fulfillmentQueue.status !== "permission_denied"}>
 
         {showImagingQueueLoadingState ? (
@@ -2347,7 +2347,7 @@ function LabResultInputSection({
       <span role="status" data-testid="lab-result-save-status" className={cn("emr-text-metadata font-medium",
         ["error", "invalid", "permission_denied", "conflict"].includes(currentSaveState) ? "text-destructive" : "text-muted-foreground"
       )}>{autosave.state.message}</span>
-      {autosave.state.retryable ? <Button variant="outline" size="xs" data-testid="lab-result-save-retry-button" onClick={autosave.retry}>재시도</Button> : null}
+      {autosave.state.retryable ? <Button variant="outline" size="xs" data-testid="lab-result-save-retry-button" onClick={autosave.retry}>다시 시도</Button> : null}
 
     </div> : null}
     </div>
@@ -3149,7 +3149,7 @@ export function LabRightPanel({ workspaceId }: ShellComponentProps) {
                 role="alert"
                 title={readStatus === "permission_denied" ? "검사 정보를 볼 권한이 없습니다" : "검사 정보를 불러오지 못했습니다"}
                 primaryAction={readStatus === "permission_denied" ? undefined : (
-                  <Button variant="outline" onClick={() => void currentDetail?.retry()}>재시도</Button>
+                  <Button variant="outline" onClick={() => void currentDetail?.retry()}>다시 시도</Button>
                 )}
               />
             ) : null}
@@ -3670,7 +3670,7 @@ export function LabContent({
     return <div className="flex h-full items-center justify-center px-6 py-10"><EmrEmptyState
       kind={denied ? "no-permission" : "read-error"} surface="content" size="md" role="alert"
       title={denied ? "검사 업무를 볼 권한이 없습니다" : "검사 업무를 불러오지 못했습니다"}
-      primaryAction={denied ? undefined : <Button variant="outline" onClick={() => void fulfillmentQueue.refresh()}>재시도</Button>}
+      primaryAction={denied ? undefined : <Button variant="outline" onClick={() => void fulfillmentQueue.refresh()}>다시 시도</Button>}
     /></div>;
   }
 
@@ -4505,7 +4505,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
     return <div className="flex h-full items-center justify-center px-6 py-10"><EmrEmptyState
       kind={denied ? "no-permission" : "read-error"} surface="content" size="md" role="alert"
       title={denied ? "영상 업무를 볼 권한이 없습니다" : "영상 업무를 불러오지 못했습니다"}
-      primaryAction={denied ? undefined : <Button variant="outline" onClick={() => void fulfillmentQueue.refresh()}>재시도</Button>}
+      primaryAction={denied ? undefined : <Button variant="outline" onClick={() => void fulfillmentQueue.refresh()}>다시 시도</Button>}
     /></div>;
   }
 

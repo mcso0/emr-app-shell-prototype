@@ -164,7 +164,7 @@ export const ReadFailureRetry: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByText("업무 대기열을 불러오지 못했습니다")).toBeVisible());
     await expect(canvas.queryByTestId("order-queue-item-sample-1")).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "재시도" }));
+    await userEvent.click(canvas.getByRole("button", { name: "다시 시도" }));
     await expect(canvas.getByTestId("order-queue-item-sample-1")).toBeVisible();
   },
 };
@@ -174,7 +174,7 @@ export const PermissionDenied: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByText("업무 대기열을 볼 권한이 없습니다")).toBeVisible());
-    await expect(canvas.queryByRole("button", { name: "재시도" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
     await expect(canvas.queryByTestId("order-queue-item-sample-1")).not.toBeInTheDocument();
   },
 };

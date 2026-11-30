@@ -30,7 +30,7 @@ export function ChartRoutedExecutionActions({ workspaceId, queue, taskId, onSave
       if (!mounted.current) return;
       if (!response.ok || !isExecutionRecord(body) || body.ok !== true) { setError("업무 시작을 확인하지 못했습니다. 권한과 최신 상태를 확인해 주세요."); return; }
       await onSaved(); if (mounted.current) setOpen(true);
-    } catch { if (mounted.current) setError("업무 시작 결과를 확인하지 못했습니다. 같은 요청으로 재시도할 수 있습니다."); }
+    } catch { if (mounted.current) setError("업무 시작 결과를 확인하지 못했습니다. 같은 요청으로 다시 시도할 수 있습니다."); }
     finally { if (mounted.current) setBusy(false); }
   };
   return <div className="mt-2 grid gap-2">

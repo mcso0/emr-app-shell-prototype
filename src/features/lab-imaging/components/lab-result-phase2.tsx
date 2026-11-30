@@ -504,7 +504,7 @@ function UploadCard({ task, onCancel, onRetry }: { task: UploadTask; onCancel: (
 }
 function UploadStatus({ task, onCancel, onRetry }: { task: UploadTask; onCancel: () => void; onRetry: () => void }) {
   return <div className="flex items-center gap-1" role="status" aria-label={`${task.file.name}: ${uploadPhaseLabel(task)}`}>
-    {task.status === "failed" ? <button type="button" className="rounded bg-card px-1 text-[10px] text-destructive shadow-[var(--clair-shadow-xs)]" onClick={onRetry} aria-label={`${task.file.name} 업로드 재시도`}>재시도</button> : null}
+    {task.status === "failed" ? <button type="button" className="rounded bg-card px-1 text-[10px] text-destructive shadow-[var(--clair-shadow-xs)]" onClick={onRetry} aria-label={`${task.file.name} 업로드 다시 시도`}>다시 시도</button> : null}
     <button type="button" className="flex size-6 items-center justify-center rounded bg-card shadow-[var(--clair-shadow-xs)]" onClick={onCancel} aria-label={`${task.file.name} 업로드 취소`}><CdsActionsXIcon className="size-3" aria-hidden="true" /></button>
   </div>;
 }
@@ -521,7 +521,7 @@ function UploadListRow({ task, onCancel, onRetry }: { task: UploadTask; onCancel
     </span>
     <span className={`relative w-12 shrink-0 text-right font-medium tabular-nums ${task.status === "failed" ? "text-destructive" : "text-[var(--clair-color-primary-strong)]"}`}>{uploadProgressLabel(task)}</span>
     {task.error ? <span className="sr-only">{task.error}</span> : null}
-    {task.status === "failed" ? <button type="button" className="relative flex size-5 shrink-0 items-center justify-center rounded hover:bg-[var(--emr-state-hover)]" onClick={onRetry} aria-label={`${task.file.name} 업로드 재시도`}><CdsActionsRefreshCcwIcon className="size-3" aria-hidden="true" /></button> : null}
+    {task.status === "failed" ? <button type="button" className="relative flex size-5 shrink-0 items-center justify-center rounded hover:bg-[var(--emr-state-hover)]" onClick={onRetry} aria-label={`${task.file.name} 업로드 다시 시도`}><CdsActionsRefreshCcwIcon className="size-3" aria-hidden="true" /></button> : null}
     <button type="button" className="relative flex size-6 shrink-0 items-center justify-center rounded hover:bg-[var(--emr-state-hover)]" onClick={onCancel} aria-label={`${task.file.name} 업로드 취소`}><CdsActionsXIcon className="size-3" aria-hidden="true" /></button>
   </div>;
 }
@@ -580,7 +580,7 @@ export function LabOverallFinding({ result, phase2, readStatus, refresh, paused 
     <div className="mb-3 flex items-center justify-between gap-2"><h2 className="emr-text-body font-semibold">검사결과 종합소견</h2>
       {autosave.state.value !== "idle" ? <div className="flex items-center gap-2">
         <span role="status" data-testid="lab-overall-save-status" className={`emr-text-metadata ${["error", "conflict", "permission_denied"].includes(autosave.state.value) ? "text-destructive" : "text-muted-foreground"}`}>{autosave.state.message}</span>
-        {autosave.state.retryable ? <Button size="xs" variant="outline" onClick={autosave.retry}>재시도</Button> : null}
+        {autosave.state.retryable ? <Button size="xs" variant="outline" onClick={autosave.retry}>다시 시도</Button> : null}
       </div> : null}</div>
     <div className="grid min-w-0 grid-cols-1 items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_17px_minmax(0,1fr)]">
       <div className="min-w-0">

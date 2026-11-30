@@ -662,9 +662,9 @@ export const AttachmentFailureRetry: Story = {
     const canvas = within(canvasElement);
     await userEvent.upload(canvas.getByLabelText("영상 첨부 파일 선택"), new File(["video"], "example.webm", { type: "video/webm" }));
     await userEvent.click(canvas.getByRole("button", { name: "첨부 저장" }));
-    await expect(await canvas.findByRole("button", { name: "재시도" })).toBeVisible();
+    await expect(await canvas.findByRole("button", { name: "다시 시도" })).toBeVisible();
     await expect(canvas.getByTestId("soap-document-json")).not.toHaveTextContent('"type":"video"');
-    await userEvent.click(canvas.getByRole("button", { name: "재시도" }));
+    await userEvent.click(canvas.getByRole("button", { name: "다시 시도" }));
     await waitFor(() => expect(canvas.getByTestId("soap-document-json")).toHaveTextContent('"type":"video"'));
   },
 };

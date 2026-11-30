@@ -61,7 +61,7 @@ export function ChartActualHistory({ workspaceId, taskId, onSaved }: { workspace
       if (!next) { setError("수행 기록 저장을 확인하지 못했습니다. 충돌이 발생했다면 이력을 다시 불러온 뒤 확인해 주세요."); return; }
       setContext(next); setEditing(false); setReason(""); setSelfPerformed(false); command.current = null;
       await onSaved?.();
-    } catch { if (generation === scope.current) setError("수행 기록 저장 결과를 확인하지 못했습니다. 같은 입력으로 재시도할 수 있습니다."); }
+    } catch { if (generation === scope.current) setError("수행 기록 저장 결과를 확인하지 못했습니다. 같은 입력으로 다시 시도할 수 있습니다."); }
     finally { if (generation === scope.current) setSaving(false); }
   };
   const head = context?.results.at(-1);
