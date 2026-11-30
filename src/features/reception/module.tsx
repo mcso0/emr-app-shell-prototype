@@ -2792,7 +2792,6 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
     Record<ReceptionQueueSideDisplayGroup, boolean>
   >({
     appointment: false,
-    billing_handoff: true,
     exception: true,
     reception: false,
   });
@@ -3315,7 +3314,6 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
 type ReceptionQueueSideDisplayGroup =
   | "reception"
   | "appointment"
-  | "billing_handoff"
   | "exception";
 
 type ReceptionQueueSideItem = {
@@ -3346,7 +3344,6 @@ const receptionQueueGroupMeta: Record<
 > = {
   reception: { iconState: "in-progress", label: "접수" },
   appointment: { iconState: "to-do", label: "예약" },
-  billing_handoff: { iconState: "to-do", label: "수납대기" },
   exception: { iconState: "cancel", label: "취소·노쇼" },
 };
 
@@ -3372,9 +3369,7 @@ function ReceptionQueueSideGroup({
   const colorToken =
     group.statusGroup === "exception"
       ? "--emr-status-danger-bg"
-      : group.statusGroup === "billing_handoff"
-        ? "--emr-status-warning-bg"
-        : "--emr-status-info-bg";
+      : "--emr-status-info-bg";
 
   return (
     <EmrSidePanelCollapsibleGroup
@@ -3532,8 +3527,6 @@ function getReceptionQueueSideItems({
             eventText:
               isCancelledReceptionQueueRow(row)
                 ? `${getShortTime(row.queueEntry.finishedAt ?? sortAt)} 취소`
-                : statusGroup === "billing_handoff"
-                  ? `${getShortTime(sortAt)} 수납대기`
                 : `${getShortTime(sortAt)} 접수`,
             eventTime: getShortTime(sortAt),
             eventActorName: "접수",
@@ -3657,7 +3650,7 @@ function getReceptionActiveSideQueueItems(
 
 function getReceptionSideQueueGroups(items: ReceptionQueueSideItem[]) {
   return (
-    ["reception", "appointment", "billing_handoff", "exception"] as const
+    ["reception", "appointment", "exception"] as const
   ).flatMap((statusGroup) => {
     const groupItems = items.filter((item) => item.statusGroup === statusGroup);
     if (!groupItems.length) return [];
@@ -3694,7 +3687,6 @@ function getReceptionQueueSideItemStatusLabel({
   statusGroup: ReceptionQueueSideDisplayGroup;
 }) {
   if (statusGroup === "reception") return "진료대기";
-  if (statusGroup === "billing_handoff") return "수납대기";
   if (appointment?.status === "no_show") return "노쇼";
   if (statusGroup === "exception") return "취소";
   if (appointment) return getStatusLabel("appointment", appointment.status);
@@ -3710,20 +3702,14 @@ function getReceptionQueueSideItemStatusLabel({
 function getReceptionQueueSideStatusOrder(statusGroup: ReceptionQueueSideDisplayGroup) {
   if (statusGroup === "reception") return 0;
   if (statusGroup === "appointment") return 1;
-  if (statusGroup === "billing_handoff") return 2;
-  return 3;
+  return 2;
 }
 
 function getReceptionQueueRowSideStatusGroup(
   row: ReturnType<typeof getReceptionQueueRows>[number],
 ): ReceptionQueueSideDisplayGroup | undefined {
   if (isCancelledReceptionQueueRow(row)) return "exception";
-  if (
-    row.encounter.status === "ready_for_billing" ||
-    row.queueEntry.queueType === "billing"
-  ) {
-    return row.queueEntry.status === "waiting" ? "billing_handoff" : undefined;
-  }
+  // A payment-waiting visit is not listed here: the billing queue shows 수납 건 (CHART-PR-043).
   if (
     row.encounter.status === "waiting" &&
     row.queueEntry.status === "waiting" &&

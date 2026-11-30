@@ -10,7 +10,7 @@ related_work:
   - "docs/work/reception/RECEPTION-PR-020-patient-profile-reception-entry.md"
 supersedes: []
 superseded_by: []
-last_updated: 2026-09-20
+last_updated: 2026-11-30
 ---
 
 # Reception / Appointment Feature Spec
@@ -141,8 +141,7 @@ last_updated: 2026-09-20
 |---|---|---|
 | 진료대기 | 접수 완료 후 진료를 기다림 | 담당 수의사 지정, 차트 진입 |
 | 진료중 | 수의사가 진료를 시작함 | 차트 작성 |
-| 수납대기 | 진료와 주요 오더가 끝나 수납 대기 | 수납 화면 연결 |
-| 완료 | 수납 또는 내원 종료 처리됨 | 이력 확인 |
+| 완료 | 차트가 모두 완료됨 | 이력 확인 |
 | 취소 | 접수 후 취소됨 | 취소 이력 확인 |
 
 ### Reception Side Queue Presentation
@@ -156,7 +155,6 @@ queue 상태를 대체하지 않는다.
 | Appointment `requested`, `confirmed`, `changed` | Expanded `예약`, truthful appointment label | Included |
 | Encounter `waiting` + consultation queue `waiting` | Expanded `접수`, `진료대기` | Included |
 | Encounter `in_consultation` or `ordered`, or queue `called`/`in_progress` | Removed from the active side queue; calendar/detail shows `진료중` or `진료 진행중` | Excluded |
-| Encounter `ready_for_billing` + billing queue `waiting` | Collapsed `수납대기` handoff group | Excluded |
 | Cancelled appointment/encounter or appointment `no_show` | Collapsed `취소·노쇼` exception group with item-specific `취소` or `노쇼` label | Excluded |
 | Encounter `completed` or queue `done` | Removed from the default side queue | Excluded |
 
@@ -165,7 +163,7 @@ Rules:
 - 진료 호출은 `waiting`에서 `in_consultation`으로 즉시 전환하는 진료 시작으로 본다.
 - 진료 시작 또는 오더 진행 후에도 캘린더와 상세는 진료 내용 없이 높은 수준의 진행 상태만 표시한다.
 - 대기로 되돌릴 때 기존 `checkedInAt`/queue `enteredAt` 정렬 기준을 유지해 원래 순서로 복귀한다.
-- `수납대기`는 non-legacy billing queue가 동일 업무를 안정적으로 소유할 때까지 접수 화면의 임시 인계 확인 그룹으로 유지한다.
+- 접수 화면에는 `수납대기` 그룹이 없다. 수납 대기 건은 수납 화면의 대기열(`수납대기`, `미납`, `완료`)이 보여준다. 접수의 한 단계였던 `수납대기`는 CHART-PR-043에서 없어졌고, 임시 인계 확인 그룹은 2026-11-30에 지웠다.
 - `취소·노쇼`는 선택한 운영일 동안 검색과 상세 접근을 유지하고 자동 시간 만료로 숨기지 않는다.
 - 취소 항목만 기존 복구 action을 제공한다. 노쇼 확정/복구 writer는 별도 product/API scope다.
 
