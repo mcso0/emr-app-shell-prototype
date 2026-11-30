@@ -209,7 +209,27 @@ check → scoped Production check.
   migration rows, no `kind` column, none of the five new functions, SOAP save
   base md5 `9b3cd627c72845070ea06e42f7627c8d`). No confirmation result was
   visible to the session. Three attempts in total; no further retry without a
-  confirmation that reaches 승욱.
+  confirmation that reaches 승욱. Cause, from the Claude Code documentation: a
+  local desktop session does not show this kind of MCP confirmation, so it is
+  cancelled without a dialog.
+- 2026-11-30 10:32 KST: 승욱 ran the stage 2B file in the Supabase SQL Editor
+  (same content, sha256 `bb47bbd9…f097eff`). Readback right after:
+  - All thirteen functions in the expectation list equal the rehearsal md5s
+    and ACLs: six replaced, five new, the legacy order action base with
+    `authenticated` removed, and one untouched control function.
+  - `soap_note_revisions.kind` is `text`, not null, default `'amendment'`,
+    with the three-value check.
+  - `authenticated` can execute `clair_reopen_encounter_chart` and
+    `clair_list_chart_revisions`; `anon` and `service_role` cannot;
+    `authenticated` cannot execute the private helpers or the legacy order
+    action base.
+  - No data changed: 0 revision rows; charts 77 `signed`, 9 `draft`, 1
+    `autosaved`; 91 encounters `in_consultation`.
+  - The SQL Editor does not write migration history. The row was recorded by
+    hand as version `20261130013323` (`chart_reopen_and_completed_chart_lock`),
+    with a note instead of the SQL text, and the repository file was renamed
+    from the placeholder `20261130130000_…` to
+    `20261130013323_chart_reopen_and_completed_chart_lock.sql`.
 
 ## Verification
 
@@ -306,6 +326,44 @@ Release of stage 2A:
 - Rollback candidate: previous deployment `emr-app-shell-prototype-8sc4ueskz`
   (`9cda8c95`), or a revert of the merge followed by
   `supabase/snippets/chart-pr-043_stage2a_restore.sql`.
+
+### Stage 2B (2026-11-30)
+
+- SQL contracts: `node scripts/test-chart-lifecycle-local.mjs` passed all 17
+  files in the owned local database `chart_lifecycle_rehearsal`: the nine from
+  stage 2A and eight for stage 2B (reopen, reopen guards, late edit, late edit
+  change, billing, fulfillment, security, restore). Rerun after the file
+  rename with the same result.
+- Independent review by a second model: no critical finding. Five fixes
+  followed: refresh the billing summary after reopen and completion, reopen
+  only for called visits, no retry after a `대기로 변경` refusal, `상세 오더`
+  disabled on a completed chart, and the fallback name `이름 미확인`.
+- Server specs (thirteen files: multi-chart, SOAP, diagnosis, order draft,
+  order action, order revision attempt, consultation flow, Home, reception
+  cancel, profile today, calendar read, chart live queue, reception update):
+  194 passed on a fresh mock-auth dev server.
+- Browser specs on a fresh mock-auth dev server, `tests/chart.spec.ts` with
+  `tests/encounter-multi-chart-browser.spec.ts`: 90 passed, 45 failed. 44 of
+  the failing titles are the stage 2A failures. The 45th was `chart shows
+  dispensing and treatment cancellation only to the veterinarian (user-tech)`.
+  Cause: the test pressed Escape and opened the next row's menu at once, and
+  a strict locator then saw two menus while the first one played its exit
+  animation. It failed 3 of 4 times in that state with or without the new
+  revisions request, and the menu itself closes correctly. The test now waits
+  for the menu to close and passed 12 of 12 runs in the same state.
+- An earlier run of the same two files had three failures from this change:
+  two came from a client that rendered a revisions response of another shape
+  (fixed: the client refuses such a body), one from a wrong read-only
+  assertion in the new test.
+- Browser check in mock-auth mode: completing a chart with three unconfirmed
+  orders showed the notice; the completed chart had a read-only editor and
+  disabled `Order 추가`, `상세 오더`, and `전체 수납 청구`; the reopen dialog
+  kept `되돌리기` disabled without a reason; after the reopen the chart was
+  `작성 중` with its actions enabled and `수정 이력 1`; the history dialog
+  showed the time, the person, `되돌리기`, the reason, and the earlier SOAP
+  content.
+- `npm run security:secrets`, `npm run docs:check`, `npm run ux-copy:check`,
+  `git diff --check`, `npm run lint`, `npx tsc --noEmit`, `npm run build`.
 
 ## Open Items
 

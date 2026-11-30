@@ -8043,6 +8043,8 @@ for (const [actor, canCancel] of [["user-tech", false], ["user-vet", true]] as c
         await expect(page.getByRole("menuitem", { name: "이력", exact: true })).toBeVisible();
         await expect(cancel).toHaveCount(0);
         await page.keyboard.press("Escape");
+        // The closing menu stays mounted during its exit animation; the next row's menu must not overlap it.
+        await expect(page.getByRole("menu")).toHaveCount(0);
       }
     }
   });
