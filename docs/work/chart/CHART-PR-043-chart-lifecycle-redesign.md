@@ -190,6 +190,46 @@ check → scoped Production check.
   progress with a `done` entry, a `done` entry without `chart_completed_at`.
   Three `clair-demo` visits that were `ordered` with a `waiting` consultation
   entry keep that entry, as before.
+- 2026-11-30 05:30 KST: the stage 2B migration
+  (`20261130130000_chart_reopen_and_completed_chart_lock.sql`, sha256
+  `bb47bbd94659499af5392e60a817f6ca455cb318031047acaeaae0269f097eff`) was NOT
+  applied. Preconditions held (latest hosted version `20261129184832`, eight
+  function md5s and ACLs as recorded, `soap_note_revisions.kind` absent). The
+  single `apply_migration` call returned `{"status":"declined","message":
+  "Migration was declined."}`. Readback confirmed hosted is unchanged. The
+  file contains an `alter table` and, inside the replaced diagnosis save
+  function, the `delete from` statement that function already has; the tool
+  asks the owner to confirm such statements. The call was not retried and the
+  SQL was not reshaped to avoid the confirmation. Waiting for 승욱 to confirm
+  the apply (or to run the file in the SQL Editor).
+- 2026-11-30 10:00-10:15 KST: after 승욱 asked for a retry, the same call with
+  the same file content was made twice more, once by the operator agent and
+  once by the main session. Both returned the same `declined` message. Hosted
+  is unchanged after each attempt (latest version `20261129184832`, 312
+  migration rows, no `kind` column, none of the five new functions, SOAP save
+  base md5 `9b3cd627c72845070ea06e42f7627c8d`). No confirmation result was
+  visible to the session. Three attempts in total; no further retry without a
+  confirmation that reaches 승욱. Cause, from the Claude Code documentation: a
+  local desktop session does not show this kind of MCP confirmation, so it is
+  cancelled without a dialog.
+- 2026-11-30 10:32 KST: 승욱 ran the stage 2B file in the Supabase SQL Editor
+  (same content, sha256 `bb47bbd9…f097eff`). Readback right after:
+  - All thirteen functions in the expectation list equal the rehearsal md5s
+    and ACLs: six replaced, five new, the legacy order action base with
+    `authenticated` removed, and one untouched control function.
+  - `soap_note_revisions.kind` is `text`, not null, default `'amendment'`,
+    with the three-value check.
+  - `authenticated` can execute `clair_reopen_encounter_chart` and
+    `clair_list_chart_revisions`; `anon` and `service_role` cannot;
+    `authenticated` cannot execute the private helpers or the legacy order
+    action base.
+  - No data changed: 0 revision rows; charts 77 `signed`, 9 `draft`, 1
+    `autosaved`; 91 encounters `in_consultation`.
+  - The SQL Editor does not write migration history. The row was recorded by
+    hand as version `20261130013323` (`chart_reopen_and_completed_chart_lock`),
+    with a note instead of the SQL text, and the repository file was renamed
+    from the placeholder `20261130130000_…` to
+    `20261130013323_chart_reopen_and_completed_chart_lock.sql`.
 
 ## Verification
 
@@ -260,6 +300,70 @@ Release of stage 1:
 - Known and left for the cleanup stage: `tests/sql/encounter_multi_chart_soap_contract.sql`
   and `tests/sql/set-parent-billing-authority.sql` call `clair_complete_chart`
   as an app role and now fail on the revoke.
+
+Release of stage 2A:
+
+- PR #1165, candidate `b6edc25a933208851f8cb24ffb549d70431d7ae1`, base
+  `9cda8c95`. Required Release Check passed on that head (run 46297478503,
+  `pull_request`); CodeQL and GitBook passed; merge state `CLEAN`. No Ready
+  Preview (held); merged under the approval recorded above.
+- Squash merge `20a9b7485fc45f5738a11f24c906a809fbb75ced` on 2026-11-30 03:54
+  KST with head protection, after both hosted migrations were applied.
+- Production deployment `emr-app-shell-prototype-ihfcex7pm` (GitHub deployment
+  8149806336) reported success for the merge commit; `/login` returned 200.
+- Production check on `workspace-clair-cheongdam`, signed-in session:
+  - Chart queue of 2026-11-29: the visit completed in the stage 1 check
+    (`a5464e9a`) is in the 완료 group; the other visit stays under 진행중.
+  - Home `원내 / 진료 대기 / 진료 중`: 0 / 0 / 0 with no visit today. Before
+    the app deploy the same screen showed 3 / 0 / 3 from earlier days' visits.
+  - `대기로 변경` on visit `33fb3228`, which has three confirmed orders: refused
+    with `확정된 오더가 있어 대기로 변경할 수 없습니다.`; encounter and queue
+    entry unchanged. The dialog's inline alert still showed the generic retry
+    text; stage 2B corrects it.
+  - Not exercised in Production at this stage: payment (it is part of the
+    stage 2B check) and the reception badge. Finished walk-in visits are not
+    listed on the reception day view, as before this work.
+- Rollback candidate: previous deployment `emr-app-shell-prototype-8sc4ueskz`
+  (`9cda8c95`), or a revert of the merge followed by
+  `supabase/snippets/chart-pr-043_stage2a_restore.sql`.
+
+### Stage 2B (2026-11-30)
+
+- SQL contracts: `node scripts/test-chart-lifecycle-local.mjs` passed all 17
+  files in the owned local database `chart_lifecycle_rehearsal`: the nine from
+  stage 2A and eight for stage 2B (reopen, reopen guards, late edit, late edit
+  change, billing, fulfillment, security, restore). Rerun after the file
+  rename with the same result.
+- Independent review by a second model: no critical finding. Five fixes
+  followed: refresh the billing summary after reopen and completion, reopen
+  only for called visits, no retry after a `대기로 변경` refusal, `상세 오더`
+  disabled on a completed chart, and the fallback name `이름 미확인`.
+- Server specs (thirteen files: multi-chart, SOAP, diagnosis, order draft,
+  order action, order revision attempt, consultation flow, Home, reception
+  cancel, profile today, calendar read, chart live queue, reception update):
+  194 passed on a fresh mock-auth dev server.
+- Browser specs on a fresh mock-auth dev server, `tests/chart.spec.ts` with
+  `tests/encounter-multi-chart-browser.spec.ts`: 90 passed, 45 failed. 44 of
+  the failing titles are the stage 2A failures. The 45th was `chart shows
+  dispensing and treatment cancellation only to the veterinarian (user-tech)`.
+  Cause: the test pressed Escape and opened the next row's menu at once, and
+  a strict locator then saw two menus while the first one played its exit
+  animation. It failed 3 of 4 times in that state with or without the new
+  revisions request, and the menu itself closes correctly. The test now waits
+  for the menu to close and passed 12 of 12 runs in the same state.
+- An earlier run of the same two files had three failures from this change:
+  two came from a client that rendered a revisions response of another shape
+  (fixed: the client refuses such a body), one from a wrong read-only
+  assertion in the new test.
+- Browser check in mock-auth mode: completing a chart with three unconfirmed
+  orders showed the notice; the completed chart had a read-only editor and
+  disabled `Order 추가`, `상세 오더`, and `전체 수납 청구`; the reopen dialog
+  kept `되돌리기` disabled without a reason; after the reopen the chart was
+  `작성 중` with its actions enabled and `수정 이력 1`; the history dialog
+  showed the time, the person, `되돌리기`, the reason, and the earlier SOAP
+  content.
+- `npm run security:secrets`, `npm run docs:check`, `npm run ux-copy:check`,
+  `git diff --check`, `npm run lint`, `npx tsc --noEmit`, `npm run build`.
 
 ## Open Items
 

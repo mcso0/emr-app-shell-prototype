@@ -586,6 +586,37 @@ test("SOAP note core blocks chart mutation before consultation starts", async ()
   });
 });
 
+test("CHART-PR-043 SOAP save refuses a completed chart in every mode", async () => {
+  const encounter: Encounter = {
+    id: "encounter-soap-completed-lock", workspaceId, patientId: "patient-soap-completed-lock",
+    encounterNo: "E-SOAP-DONE", status: "in_consultation",
+    checkedInAt: "2026-11-30T09:00:00+09:00", createdAt: "2026-11-30T09:00:00+09:00", updatedAt: "2026-11-30T09:00:00+09:00",
+  };
+  const gateway = createMockChartSoapNoteGateway({
+    encounters: [encounter],
+    soapNotes: [{
+      id: "chart-soap-completed-lock", encounterId: encounter.id, authorUserId: "user-vet", status: "signed",
+      signedAt: "2026-11-30T01:00:00.000Z", createdAt: "2026-11-30T00:00:00.000Z", updatedAt: "2026-11-30T01:00:00.000Z",
+    }],
+  });
+  for (const mode of ["autosave", "manual_save"] as const) {
+    const result = await saveChartSoapNote({
+      actorUserId: "user-vet", workspaceId, gateway,
+      input: { ...validSoapInput, encounterId: encounter.id, chartId: "chart-soap-completed-lock",
+        expectedUpdatedAt: "2026-11-30T01:00:00.000Z", mode },
+    });
+    expect(result).toMatchObject({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+  }
+  const database = createSupabaseChartSoapNoteGateway({
+    async rpc() { return { data: null, error: { message: "signed_chart_read_only" } }; },
+  } as never);
+  const databaseResult = await saveChartSoapNote({
+    actorUserId: "user-vet", workspaceId, gateway: database,
+    input: { ...validSoapInput, chartId: "chart-soap-completed-lock", expectedUpdatedAt: "2026-11-30T01:00:00.000Z" },
+  });
+  expect(databaseResult).toMatchObject({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+});
+
 test("SOAP note Supabase gateway keeps workspace and encounter scope in RPC calls", async () => {
   const calls: Array<{ functionName: string; args: Record<string, unknown> }> = [];
   const gateway = createSupabaseChartSoapNoteGateway({
@@ -674,6 +705,8 @@ test("SOAP note Supabase gateway keeps workspace and encounter scope in RPC call
     mode: "manual_save",
   });
   expect(calls[1].functionName).toBe("clair_save_chart_soap_note_v4");
+  // CHART-PR-043: the amendment path is closed; the parameter stays null.
+  expect(calls[1].args.p_amendment_reason).toBeNull();
   expect((calls[1].args.p_note as Record<string, unknown>).editorCapability).toBe("media_table_v1");
 });
 

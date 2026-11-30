@@ -84,6 +84,7 @@ why the action cannot proceed.
 | Surface | CTA | Risk | Required pattern | Follow-up issue |
 |---|---|---|---|---|
 | Chart | `차트 작성 완료` | `state-changing` | completes the active chart only; a notice dialog appears when unconfirmed orders remain and does not block; success toast and failure feedback | DEN-209, CHART-PR-043 |
+| Chart | `진행중으로 되돌리기` | `state-changing` | confirm dialog with a required reason; offered only to the users the reopen rule allows; the completed content is kept as a revision | CHART-PR-043 |
 | Chart order table | `Order 확정` | `state-changing` | selected-order summary before commit; toast or inline success after local/session save | DEN-209 |
 | Chart/order tools | `Order 추가`, `출력`, external-provider tools | `unavailable` when disconnected | info/warning notice with MVP boundary and no silent failure | DEN-209 |
 | Billing | `수납 진행` / `결제 진행` | `financial` | final amount preflight, payment method/adjustment summary, persistent save failure recovery | DEN-364 |

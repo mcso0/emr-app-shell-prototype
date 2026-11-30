@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useChartStore } from "@/features/chart/store";
-import type { EncounterChartsInput, EncounterChartsResult } from "@/features/chart/server-encounter-charts-core";
+import type { ChartRevisionsResult, EncounterChartsInput, EncounterChartsResult } from "@/features/chart/server-encounter-charts-core";
 import type { SoapNote } from "@/types/emr-domain";
 
 export async function encounterChartsRequest(workspaceId: string, method: "GET" | "POST" | "PUT" | "PATCH", input: EncounterChartsInput,
@@ -18,8 +18,36 @@ export async function encounterChartsRequest(workspaceId: string, method: "GET" 
     return response.ok ? result : { ok: false, status: response.status as 409, ...(!result.ok ? result : {}) };
   } catch { return { ok: false, status: 500, error: "network_error" }; }
 }
+export async function reopenEncounterChartRequest(workspaceId: string, input: Required<Pick<EncounterChartsInput, "encounterId" | "chartId" | "expectedUpdatedAt" | "reason">>,
+  actorHeaders?: Record<string, string>): Promise<EncounterChartsResult> {
+  try {
+    const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/chart/encounter-charts/reopen`, {
+      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", ...actorHeaders }, body: JSON.stringify(input),
+    });
+    const result = await response.json() as EncounterChartsResult;
+    return response.ok ? result : { ok: false, status: response.status as 409, ...(!result.ok ? result : {}) };
+  } catch { return { ok: false, status: 500, error: "network_error" }; }
+}
+export async function loadChartRevisionsRequest(workspaceId: string, input: { encounterId: string; chartId: string },
+  actorHeaders?: Record<string, string>, signal?: AbortSignal): Promise<ChartRevisionsResult> {
+  const query = new URLSearchParams({ encounterId: input.encounterId, chartId: input.chartId });
+  try {
+    const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/chart/encounter-charts/revisions?${query}`, {
+      cache: "no-store", headers: { ...actorHeaders }, signal,
+    });
+    const result = await response.json() as ChartRevisionsResult;
+    if (!response.ok) return { ok: false, status: response.status as 409, ...(!result.ok ? result : {}) };
+    // Refuse a body of another shape instead of rendering from it.
+    return result.ok && Array.isArray(result.revisions) && typeof result.reopenAccess === "object" && result.reopenAccess
+      ? result : { ok: false, status: 500, error: "invalid_response" };
+  } catch { return { ok: false, status: 500, error: "network_error" }; }
+}
+export const completedChartReadOnlyMessage = "완료된 차트는 수정할 수 없습니다. 차트를 진행중으로 되돌린 뒤 다시 시도해 주세요.";
 export function chartLifecycleError(reason?: string) {
   if (reason === "soap_note_conflict") return "다른 곳에서 차트가 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.";
+  if (reason === "chart_reopen_not_allowed") return "이 차트를 되돌릴 권한이 없습니다.";
+  if (reason === "reopen_reason_required") return "되돌리는 사유를 입력해 주세요.";
+  if (reason === "signed_chart_read_only") return completedChartReadOnlyMessage;
   if (reason === "stale_status") return "진행 중인 접수에서만 차트를 추가·수정할 수 있습니다.";
   if (reason === "permission_missing") return "차트 권한을 확인해 주세요.";
   return "차트를 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.";

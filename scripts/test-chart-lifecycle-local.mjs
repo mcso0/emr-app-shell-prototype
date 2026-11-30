@@ -1,9 +1,10 @@
-// CHART-PR-043 stage 2A SQL contracts.
+// CHART-PR-043 stage 2A and 2B SQL contracts.
 // Each contract runs as `begin; <migrations>; <contract>; rollback;`, so the
 // rehearsal database is unchanged after a run. The migrations run as the
 // `postgres` role, the role that applies them on the hosted database:
 //   1. *_chart_state_lifecycle.sql             functions, grants, log table
 //   2. *_chart_state_lifecycle_transition.sql  the data transition
+//   3. *_chart_reopen_and_completed_chart_lock.sql  stage 2B
 import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -26,26 +27,29 @@ const readMigration = (suffix) => {
 const asMigrationRole = (sql) => `set local role postgres;\n${sql}\nreset role;`;
 const functionsMigration = asMigrationRole(readMigration("chart_state_lifecycle"));
 const transitionMigration = asMigrationRole(readMigration("chart_state_lifecycle_transition"));
+const stage2bMigration = asMigrationRole(readMigration("chart_reopen_and_completed_chart_lock"));
 
 const only = option("--only");
 const fixtures = readdirSync("tests/sql")
-  .filter((name) => /^chart_lifecycle_(?!2b_).*_contract\.sql$/.test(name))
+  .filter((name) => /^chart_lifecycle_.*_contract\.sql$/.test(name))
   .filter((name) => !only || name.includes(only))
   .sort();
 if (fixtures.length === 0) throw new Error("No chart_lifecycle_*_contract.sql fixture matched.");
 
 // Contract directives, each on its own line:
 //   --! functions-migration-only   the contract starts with only migration 1 applied
-//                                  (the state between the two stage 2A files)
+//                                  (the state between the two stage 2A files; no stage 2B)
 //   --! run-transition-migration   runs migration 2 at that point
 //   --! run-restore-script         runs the stage 2A restore script at that point
+//   --! run-stage2b-restore-script runs the stage 2B restore script at that point
 // Everything runs as the migration role, inside the contract's transaction.
 const functionsOnlyDirective = /^--! functions-migration-only\s*$/m;
 const transitionDirective = /^--! run-transition-migration\s*$/gm;
 const restoreDirective = /^--! run-restore-script\s*$/gm;
-const restoreScript = () =>
+const stage2bRestoreDirective = /^--! run-stage2b-restore-script\s*$/gm;
+const restoreScript = (stage) => () =>
   asMigrationRole(
-    readFileSync(resolve("supabase/snippets/chart-pr-043_stage2a_restore.sql"), "utf8")
+    readFileSync(resolve(`supabase/snippets/chart-pr-043_stage${stage}_restore.sql`), "utf8")
       .replace(/^begin;\s*$/m, "")
       .replace(/^commit;\s*$/m, ""),
   );
@@ -54,11 +58,12 @@ for (const fixture of fixtures) {
   const source = readFileSync(resolve("tests/sql", fixture), "utf8");
   const migrations = functionsOnlyDirective.test(source)
     ? functionsMigration
-    : `${functionsMigration}\n${transitionMigration}`;
+    : `${functionsMigration}\n${transitionMigration}\n${stage2bMigration}`;
   const body = source
     .replace(/^begin;\s*$/m, "")
     .replace(transitionDirective, () => transitionMigration)
-    .replace(restoreDirective, restoreScript)
+    .replace(restoreDirective, restoreScript("2a"))
+    .replace(stage2bRestoreDirective, restoreScript("2b"))
     .replace(/^rollback;\s*$/mi, "set constraints all immediate;\nrollback;");
   // A copied database is owned by its creator, so `postgres` lacks CREATE on
   // `public` there. The grant restores the hosted condition and is rolled back.

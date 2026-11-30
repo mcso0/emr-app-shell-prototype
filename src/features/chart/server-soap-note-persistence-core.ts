@@ -20,7 +20,6 @@ export type ChartSoapSaveMode = "autosave" | "manual_save";
 export type ChartSoapNoteInput = {
   encounterId?: string;
   chartId?: string;
-  amendmentReason?: string;
   expectedUpdatedAt?: string | null;
   blockDocument?: unknown;
   editorCapability?: string;
@@ -31,7 +30,7 @@ export type ChartSoapNoteInput = {
   mode?: ChartSoapSaveMode;
 };
 
-export type ChartSoapConflictReason = "encounter_unavailable" | "soap_note_conflict" | "stale_status" | "chart_unavailable" | "chart_id_required" | "amendment_reason_required" | "unfinished_charts" | "soap_editor_upgrade_required";
+export type ChartSoapConflictReason = "encounter_unavailable" | "soap_note_conflict" | "stale_status" | "chart_unavailable" | "chart_id_required" | "signed_chart_read_only" | "unfinished_charts" | "soap_editor_upgrade_required";
 
 export type ChartSoapNoteGatewayResult =
   | {
@@ -53,7 +52,6 @@ export type ChartSoapNoteGateway = {
   saveSoapNote(input: {
     actorUserId: string;
     chartId?: string;
-    amendmentReason?: string;
     blockDocument: SoapBlockDocument;
     editorCapability?: "media_table_v1";
     fields: SoapDocumentProjection;
@@ -237,7 +235,6 @@ export async function saveChartSoapNote({
   const result = await gateway.saveSoapNote({
     actorUserId: actorUserId ?? "",
     chartId: normalized.chartId,
-    amendmentReason: normalized.amendmentReason,
     blockDocument: validation.blockDocument,
     editorCapability: normalized.editorCapability === "media_table_v1" ? "media_table_v1" : undefined,
     encounterId: normalized.encounterId,
@@ -323,7 +320,7 @@ export function createMockChartSoapNoteGateway(
       if (chartId && !note) return { ok: false, status: 409, denialReason: "chart_unavailable" };
       return { ok: true, soapNote: note };
     },
-    async saveSoapNote({ actorUserId, chartId, amendmentReason, blockDocument, editorCapability, encounterId, expectedUpdatedAt, fields, mode, workspaceId }) {
+    async saveSoapNote({ actorUserId, chartId, blockDocument, editorCapability, encounterId, expectedUpdatedAt, fields, mode, workspaceId }) {
       const encounter = findEncounter(encounters, workspaceId, encounterId);
       if (!encounter) return { ok: false, status: 409, denialReason: "encounter_unavailable" };
       if (!canMutateChart(encounter)) return { ok: false, status: 409, denialReason: "stale_status" };
@@ -335,9 +332,9 @@ export function createMockChartSoapNoteGateway(
         return { ok: false, status: 409, denialReason: "soap_editor_upgrade_required" };
       }
       if (chartId && !stored) return { ok: false, status: 409, denialReason: "chart_unavailable" };
-      const isAmendment = stored?.status === "signed" || stored?.status === "amended";
-      if (isAmendment && (mode !== "manual_save" || !amendmentReason?.trim())) {
-        return { ok: false, status: 409, denialReason: "amendment_reason_required" };
+      // A completed chart is read-only until it is reopened.
+      if (stored?.status === "signed" || stored?.status === "amended") {
+        return { ok: false, status: 409, denialReason: "signed_chart_read_only" };
       }
       if (chartId && expectedUpdatedAt === undefined) return { ok: false, status: 409, denialReason: "soap_note_conflict" };
       if (expectedUpdatedAt !== undefined) {
@@ -359,7 +356,7 @@ export function createMockChartSoapNoteGateway(
         assessment: fields.assessment,
         plan: fields.plan,
         blockDocument,
-        status: isAmendment ? "amended" : mode === "autosave" ? "autosaved" : "draft",
+        status: mode === "autosave" ? "autosaved" : "draft",
         autosavedAt: mode === "autosave" ? timestamp : stored?.autosavedAt,
         signedAt: stored?.signedAt,
         clinicalAt: stored?.clinicalAt ?? stored?.createdAt ?? timestamp,
@@ -382,7 +379,7 @@ export type SupabaseChartSoapNoteRpcClient = {
     p_workspace_id: string; p_actor_user_id: string; p_encounter_id: string; p_chart_id: string;
     p_note: SoapDocumentProjection & { blockDocument: SoapBlockDocument; editorCapability?: "media_table_v1" };
     p_expected_updated_at: string | null; p_mode: ChartSoapSaveMode;
-    p_request_id: string | null; p_amendment_reason: string | null;
+    p_request_id: string | null; p_amendment_reason: null;
   }): Promise<{ data: unknown; error: { message?: string } | null }>;
   rpc(
     functionName: "clair_get_chart_soap_note",
@@ -428,7 +425,7 @@ export function createSupabaseChartSoapNoteGateway(
 
       return { ok: true, soapNote: mapSoapNote(data) };
     },
-    async saveSoapNote({ actorUserId, chartId, amendmentReason, blockDocument, editorCapability, encounterId, expectedUpdatedAt, fields, mode, requestId, workspaceId }) {
+    async saveSoapNote({ actorUserId, chartId, blockDocument, editorCapability, encounterId, expectedUpdatedAt, fields, mode, requestId, workspaceId }) {
       const args = {
         p_workspace_id: workspaceId,
         p_actor_user_id: actorUserId,
@@ -443,7 +440,7 @@ export function createSupabaseChartSoapNoteGateway(
         p_request_id: requestId ?? null,
       };
       const { data, error } = chartId
-        ? await client.rpc("clair_save_chart_soap_note_v4", { ...args, p_chart_id: chartId, p_amendment_reason: amendmentReason ?? null })
+        ? await client.rpc("clair_save_chart_soap_note_v4", { ...args, p_chart_id: chartId, p_amendment_reason: null })
         : await client.rpc("clair_save_chart_soap_note_v3", args);
 
       if (error) {
@@ -540,7 +537,6 @@ function normalizeSoapInput(input: ChartSoapNoteInput) {
   return {
     encounterId: trimToUndefined(input.encounterId) ?? "",
     chartId: trimToUndefined(input.chartId),
-    amendmentReason: trimToUndefined(input.amendmentReason),
     expectedUpdatedAt: normalizeExpectedUpdatedAt(input.expectedUpdatedAt),
     blockDocument: input.blockDocument,
     editorCapability: input.editorCapability,
@@ -577,7 +573,6 @@ function validateSoapInput(input: ReturnType<typeof normalizeSoapInput>, workspa
   let blockDocument: SoapBlockDocument | undefined;
   let blockCount: number | undefined;
 
-  if (input.amendmentReason && input.amendmentReason.length > 2000) fieldErrors.amendmentReason = "수정 사유는 2,000자 이내로 입력해 주세요.";
   if (input.editorCapability !== undefined && input.editorCapability !== "media_table_v1") fieldErrors.editorCapability = "지원하지 않는 SOAP 편집기입니다.";
   if (!input.encounterId) fieldErrors.encounterId = "진료 차트를 선택해 주세요.";
   if (input.expectedUpdatedAt !== undefined && input.expectedUpdatedAt !== null && Number.isNaN(Date.parse(input.expectedUpdatedAt))) {
@@ -712,6 +707,6 @@ function mapTransactionalSoapAudit(value: unknown) {
 }
 
 export function mapChartSoapConflict(message?: string): ChartSoapConflictReason | undefined {
-  return (["encounter_unavailable", "soap_note_conflict", "stale_status", "chart_unavailable", "chart_id_required", "amendment_reason_required", "unfinished_charts", "soap_editor_upgrade_required"] as const)
+  return (["encounter_unavailable", "soap_note_conflict", "stale_status", "chart_unavailable", "chart_id_required", "signed_chart_read_only", "unfinished_charts", "soap_editor_upgrade_required"] as const)
     .find((reason) => message?.includes(reason));
 }

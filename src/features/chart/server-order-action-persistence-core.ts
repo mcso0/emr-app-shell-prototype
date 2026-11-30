@@ -47,6 +47,7 @@ import {
   type ChartOrderReadbackQuantitySource,
   type ChartOrderRuntimeRow,
 } from "@/features/chart/server-order-draft-persistence-core";
+import { getMockEncounterCharts } from "@/features/chart/server-soap-note-persistence-core";
 import {
   mapDispensingOrderLineageSnapshot,
   type DispensingOrderLineageSnapshot,
@@ -313,6 +314,7 @@ export type ChartOrderActionSaveResult =
         | "order_set_member_unavailable"
         | "order_set_price_unset"
         | "range_coverage_decision_pending"
+        | "signed_chart_read_only"
         | "work_item_unavailable";
     }
   | { ok: false; status: 422; error: string }
@@ -469,9 +471,9 @@ export async function saveChartOrderAction({
 
   if (!result.ok) {
     if (result.status === 409) {
-      if (["encounter_unavailable", "order_unavailable", "revision_conflict", "idempotency_conflict", "confirmation_in_progress", "stale_status", "catalog_revision_requires_refresh", "child_revision_requires_refresh", "master_revision_requires_refresh", "instruction_ack_required", "confirmation_detail_inputs_incomplete"].includes(result.error)) {
+      if (["encounter_unavailable", "order_unavailable", "revision_conflict", "idempotency_conflict", "confirmation_in_progress", "stale_status", "catalog_revision_requires_refresh", "child_revision_requires_refresh", "master_revision_requires_refresh", "instruction_ack_required", "confirmation_detail_inputs_incomplete", "signed_chart_read_only"].includes(result.error)) {
         return { ok: false, status: 409, denialReason: result.error as "encounter_unavailable" | "order_unavailable" | "revision_conflict" | "idempotency_conflict" | "confirmation_in_progress" | "stale_status" | "catalog_revision_requires_refresh" | "child_revision_requires_refresh" | "master_revision_requires_refresh" | "instruction_ack_required"
-        | "confirmation_detail_inputs_incomplete" };
+        | "confirmation_detail_inputs_incomplete" | "signed_chart_read_only" };
       }
       if (result.error === "invalid_order_selection") return { ok: false, status: 422, error: result.error };
       return { ok: false, status: 409, denialReason: "order_unavailable" };
@@ -614,6 +616,11 @@ export function createMockChartOrderActionGateway(
         return { ok: false, status: 409, error: "encounter_unavailable" };
       if (!canMutateChart(encounter)) {
         return { ok: false, status: 409, error: "stale_status" };
+      }
+      // Mirrors private.clair_require_order_chart_in_progress.
+      const chart = chartId ? getMockEncounterCharts(workspaceId, encounterId).find((row) => row.id === chartId) : undefined;
+      if (action === "confirm" && (chart?.status === "signed" || chart?.status === "amended")) {
+        return { ok: false, status: 409, error: "signed_chart_read_only" };
       }
 
       const seedRows = getStoredOrSeedOrderActions({ encounterId, orders, workspaceId });
@@ -1263,7 +1270,7 @@ function mapAtomicConfirmationRpcError(
     if (message.includes(error)) return { ok: false, status: 422, error };
   }
   for (const error of [
-    "order_chart_mismatch", "chart_unavailable", "chart_id_required",
+    "order_chart_mismatch", "chart_unavailable", "chart_id_required", "signed_chart_read_only",
     "encounter_unavailable",
     "order_unavailable",
     "revision_conflict",

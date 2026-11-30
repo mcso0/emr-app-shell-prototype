@@ -150,6 +150,7 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
         return Response.json({ ok: true, configuration });
       }
       if (url.pathname === `${root}/chart/encounter-charts`) return Response.json({ ok: true, status: 200, charts: target === historicalEncounter.id ? [chart] : [] });
+      if (url.pathname === `${root}/chart/encounter-charts/revisions`) return Response.json({ ok: true, status: 200, revisions: [], reopenAccess: { chartUpdate: false, administersCharts: false } });
       if (url.pathname === `${root}/chart/soap-notes`) return Response.json({ ok: true, status: 200, soapNote: target === historicalEncounter.id ? chart : null });
       if (url.pathname === `${root}/chart/diagnoses`) return Response.json({ ok: true, status: 200, diagnoses: target === historicalEncounter.id ? historicalDiagnoses : [], assessments: target === historicalEncounter.id ? historicalDiagnoses : [], version: "synthetic-diagnoses-v1" });
       if (url.pathname === `${root}/chart/order-drafts`) { orderReads++; return orderHealthy ? Response.json({ ok: true, status: 200, rows, etag }) : Response.json({ ok: false, status: 503, error: "db_read_failed" }, { status: 503 }); }

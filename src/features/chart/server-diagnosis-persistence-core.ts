@@ -113,6 +113,11 @@ const mockAssessmentRevisionStore = new Map<string, number>();
 const mockDiagnosisStore = new Map<string, ChartDiagnosisRow[]>();
 const diagnosisTypes = new Set<DiagnosisType>(["confirmed", "differential", "suspected"]);
 
+/** The chart's mock assessments, for the mock revision snapshot. */
+export function getMockChartDiagnosisAssessments(workspaceId: string, encounterId: string, chartId: string) {
+  return mockAssessmentStore.get(buildAssessmentKey(workspaceId, encounterId, chartId)) ?? [];
+}
+
 export async function readChartDiagnoses({
   actorUserId,
   encounterId,

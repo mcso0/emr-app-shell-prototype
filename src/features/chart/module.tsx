@@ -229,7 +229,7 @@ import { loadCompleteChartPatientHistory } from "@/features/chart/chart-patient-
 import type { ChartPatientHistoryRecord } from "@/features/chart/chart-patient-history";
 import { useAuthClient, type AuthSession } from "@/features/auth/auth-client";
 import { useCurrentPersonalProfile } from "@/features/auth/use-current-personal-profile";
-import { getDemoActorHeaders } from "@/features/auth/demo-actor";
+import { getDemoActorHeaders, getDemoActorUserId } from "@/features/auth/demo-actor";
 import {
   ChartCollapsiblePanel,
   ChartCollapsiblePanelGroup,
@@ -316,9 +316,14 @@ import type { ChartOrderDraftRow, ChartOrderDraftRouteResponse } from "@/feature
 import { chartOrderExpectedEtagHeader } from "@/features/chart/order-version-contract";
 import {
   chartLifecycleError,
+  completedChartReadOnlyMessage,
   encounterChartsRequest,
+  loadChartRevisionsRequest,
+  reopenEncounterChartRequest,
   useEncounterCharts,
 } from "@/features/chart/encounter-charts-client";
+import { ChartRevisionHistoryDialog } from "@/features/chart/chart-revision-history-dialog";
+import type { ChartRevision } from "@/features/chart/server-encounter-charts-core";
 import { useChartReturnScope } from "@/features/chart/advanced-search/editor-position";
 import { ChartSearchEntry } from "@/features/chart/advanced-search/chart-entry";
 import { copiedEvent } from "@/features/chart/advanced-search/events";
@@ -865,6 +870,13 @@ function canCompleteChartFromWorkflow(
     queueEntry?.status === "in_progress" ||
     queueEntry?.status === "called"
   );
+}
+
+// Refusals a retry cannot change.
+function getReturnToWaitingBlockedMessage(denialReason?: string) {
+  if (denialReason === "encounter_has_confirmed_orders") return "확정된 오더가 있어 대기로 변경할 수 없습니다.";
+  if (denialReason === "encounter_has_invoices") return "수납 건이 있어 대기로 변경할 수 없습니다.";
+  return undefined;
 }
 
 const getDiagnosisSystemLabel = (diagnosis: Diagnosis) => {
@@ -3313,7 +3325,6 @@ async function saveChartSoapNote({
   chartId,
   expectedUpdatedAt,
   mode,
-  amendmentReason,
   workspaceId,
 }: {
   actorHeaders?: Record<string, string>;
@@ -3322,7 +3333,6 @@ async function saveChartSoapNote({
   chartId?: string;
   expectedUpdatedAt?: string | null;
   mode: "autosave" | "manual_save";
-  amendmentReason?: string;
   workspaceId: string;
 }): Promise<ChartSoapNoteRouteResponse> {
   try {
@@ -3341,7 +3351,6 @@ async function saveChartSoapNote({
           editorCapability: "media_table_v1",
           expectedUpdatedAt,
           mode,
-          amendmentReason,
           blockDocument,
         }),
       },
@@ -4392,15 +4401,12 @@ function SoapPanel({
   writeDisabled: boolean;
   workspaceId: string;
 }) {
-  const [amendmentReason, setAmendmentReason] = useState("");
-  const [amendmentDraft, setAmendmentDraft] = useState("");
-  const [amendmentDialogOpen, setAmendmentDialogOpen] = useState(false);
   const [systemPickerOpen, setSystemPickerOpen] = useState(false);
   const [systemSearch, setSystemSearch] = useState("");
   const [selectedSystemIds, setSelectedSystemIds] = useState<string[]>([]);
   const systemPickerTriggerRef = useRef<HTMLButtonElement>(null);
   const isSigned = soapNote?.status === "signed" || soapNote?.status === "amended";
-  const writeDisabled = parentWriteDisabled || !chartId || (isSigned && !amendmentReason);
+  const writeDisabled = parentWriteDisabled || !chartId || isSigned;
   const [soapDocument, setSoapDocument] = useState<SoapBlockDocumentV2>(() =>
     getSoapInitialDocument(soapNote, diagnoses),
   );
@@ -4525,8 +4531,7 @@ function SoapPanel({
             encounterId,
             chartId,
             expectedUpdatedAt,
-            amendmentReason: amendmentReason || undefined,
-            mode: amendmentReason ? "manual_save" : mode,
+            mode,
             workspaceId,
           });
 
@@ -4566,7 +4571,7 @@ function SoapPanel({
         onPersisted: () => undefined,
         onStateChange: () => undefined,
       }),
-    [actorHeaders, amendmentReason, chartId, encounterId, workspaceId],
+    [actorHeaders, chartId, encounterId, workspaceId],
   );
 
   useEffect(() => {
@@ -4587,6 +4592,8 @@ function SoapPanel({
               ? "SOAP 저장 권한이 없어 서버에 반영하지 못했습니다."
               : failedResult?.denialReason === "soap_editor_upgrade_required"
                 ? "현재 편집기 버전으로는 이 SOAP를 저장할 수 없습니다. 입력 내용을 보관한 뒤 화면을 새로 열어 주세요."
+              : failedResult?.denialReason === "signed_chart_read_only"
+                ? completedChartReadOnlyMessage
               : "입력한 내용은 화면에 남아 있지만 서버에 저장되지 않았습니다.",
           );
         } else {
@@ -4778,16 +4785,6 @@ function SoapPanel({
       data-slot="chart-workspace-panel"
       className={chartWorkspacePanelClassName}
     >
-      <Dialog open={amendmentDialogOpen} onOpenChange={setAmendmentDialogOpen}>
-        <EmrDialogShell variant="confirm" title="완료 차트 수정" description="수정 사유와 변경 전 기록이 함께 보존됩니다."
-          primaryAction={<Button size="sm" disabled={!amendmentDraft.trim()} onClick={() => {
-            setAmendmentReason(amendmentDraft.trim()); setAmendmentDraft(""); setAmendmentDialogOpen(false);
-          }}>수정 시작</Button>}
-          secondaryAction={<Button size="sm" variant="outline" onClick={() => setAmendmentDialogOpen(false)}>취소</Button>}>
-          <label htmlFor="chart-amendment-reason">수정 사유</label>
-          <Textarea id="chart-amendment-reason" maxLength={2000} value={amendmentDraft} onChange={(event) => setAmendmentDraft(event.target.value)} />
-        </EmrDialogShell>
-      </Dialog>
       <div className="relative z-30 flex h-[38px] min-h-[38px] shrink-0 items-center justify-between gap-3 px-3 pt-2 pb-0.5">
         <h2
           aria-label="Subject/Object"
@@ -4796,12 +4793,6 @@ function SoapPanel({
           Subject/Object
         </h2>
         <ChartPanelActionGroup>
-          {isSigned && !parentWriteDisabled ? (
-            <Button size="xs" variant="outline" onClick={() => {
-              if (amendmentReason) void coordinator.flushPending().then((saved) => { if (saved) setAmendmentReason(""); });
-              else setAmendmentDialogOpen(true);
-            }}>{amendmentReason ? "수정 마침" : "완료 차트 수정"}</Button>
-          ) : null}
           <ChartPanelCollapseButton
             contentId={collapseContentId}
             label="S/O"
@@ -7984,6 +7975,7 @@ function ChartOrderDisabledAction({
 
 function ChartOrderTable({
   blockedCancellationOrderIds,
+  chartCompleted,
   detailOpen,
   quickAdd,
   quickAddOpen,
@@ -8037,6 +8029,7 @@ function ChartOrderTable({
   draftWriteDisabled,
 }: {
   blockedCancellationOrderIds: ReadonlySet<string>;
+  chartCompleted: boolean;
   quickAdd?: ReactNode;
   quickAddOpen: boolean;
   quickAddSessionActive: boolean;
@@ -9691,7 +9684,9 @@ function ChartOrderTable({
 
             const usesConfirmedEditor = supportsConfirmedOrderEdit(getChartOrderClinicalType(orderRow)) &&
               (["dispensing", "treatment"].includes(getChartOrderClinicalType(orderRow)) || latestTaskByOrderId.get(order.id)?.status !== "returned");
-            const editReason = setChild && !supportsConfirmedOrderEdit(getChartOrderClinicalType(orderRow))
+            const editReason = chartCompleted
+              ? "완료된 차트는 수정할 수 없습니다."
+              : setChild && !supportsConfirmedOrderEdit(getChartOrderClinicalType(orderRow))
               ? "세트 자식은 개별 수정할 수 없습니다."
               : setParent
                 ? "세트 오더는 더보기에서 재요청할 수 있습니다."
@@ -9829,7 +9824,7 @@ function ChartOrderTable({
                     {!hasMixedSelection ? (
                       <>
                         <ChartOrderDisabledAction reason={selectedConfirmedRows.length !== 1 ? "한 번에 한 오더를 선택해 주세요." : undefined}>
-                          <Button variant="outline" disabled={selectedConfirmedRows.length !== 1 || !supportsConfirmedOrderEdit(getChartOrderClinicalType(selectedConfirmedRows[0])) || selectedConfirmedRows[0]?.runtimeRow?.rowType === "set"}
+                          <Button variant="outline" disabled={chartCompleted || selectedConfirmedRows.length !== 1 || !supportsConfirmedOrderEdit(getChartOrderClinicalType(selectedConfirmedRows[0])) || selectedConfirmedRows[0]?.runtimeRow?.rowType === "set"}
                             onClick={() => onOpenMutation(selectedConfirmedRows[0].order.id, "edit")}>수정</Button>
                         </ChartOrderDisabledAction>
                         <Button
@@ -10946,6 +10941,8 @@ function getChartOrderPersistenceErrorMessage(error?: string) {
       return "다른 사용자가 오더를 변경했습니다. 다시 불러온 뒤 저장해 주세요.";
     case "stale_status":
       return "차트 상태가 변경되어 오더를 저장할 수 없습니다.";
+    case "signed_chart_read_only":
+      return completedChartReadOnlyMessage;
     case "invalid_removed_order_ids":
     case "order_removal_unavailable":
       return "삭제할 수 없는 오더 후보가 포함되어 있습니다. 최신 상태를 다시 확인해 주세요.";
@@ -11978,6 +11975,7 @@ const OrderArea = memo(function OrderArea({
   actorKey,
   actorHeaders,
   bundle,
+  chartCompleted,
   chartId,
   draftWriteDisabled: inheritedDraftWriteDisabled,
   collapseContentId,
@@ -11994,6 +11992,8 @@ const OrderArea = memo(function OrderArea({
   actorKey: string;
   actorHeaders?: Record<string, string>;
   bundle: ChartBundle;
+  /** A completed chart's orders are read-only for the vet-side actions (draft 4.1). */
+  chartCompleted: boolean;
   chartId?: string;
   draftWriteDisabled: boolean;
   collapseContentId: string;
@@ -12012,6 +12012,7 @@ const OrderArea = memo(function OrderArea({
   const [initialOrderReadCompleted, setInitialOrderReadCompleted] = useState(false);
   const writeDisabled = inheritedWriteDisabled || !chartId || orderDraftReadError;
   const draftWriteDisabled = inheritedDraftWriteDisabled || orderDraftReadError;
+  const orderRequestDisabled = writeDisabled || chartCompleted;
   const mutationChartId = chartId;
   const immediateInstructionReview = useTaskInstructionReview(bundle.encounter.workspaceId, [], undefined, "order", mutationChartId ?? bundle.encounter.id);
   const inOrderScope = useCallback(
@@ -13315,6 +13316,14 @@ const OrderArea = memo(function OrderArea({
     bundle.encounter.id,
     bundle.encounter.workspaceId,
   ]);
+  // Completion and reopen change the requestable orders, and the database sends
+  // no billing broadcast for either, so re-read the summary.
+  const chartCompletedRef = useRef(chartCompleted);
+  useEffect(() => {
+    if (chartCompletedRef.current === chartCompleted) return;
+    chartCompletedRef.current = chartCompleted;
+    void refreshBillingSummary();
+  }, [chartCompleted, refreshBillingSummary]);
   useChartBillingSummaryRealtime({
     currentEtag: billingSummary?.etag,
     encounterId: bundle.encounter.id,
@@ -14332,6 +14341,7 @@ const OrderArea = memo(function OrderArea({
     setOrderActionDialog(getChartActualRowsForSelection(orderIds).length ? "actual" : "confirm");
   };
   const openSelectedBilling = (orderIds: string[]) => {
+    if (orderRequestDisabled) return;
     const requestableOrderIds = new Set(localBillingSummary.requestableOrderIds);
     const eligibleOrderIds = orderIds.filter((orderId) =>
       requestableOrderIds.has(orderId),
@@ -14531,6 +14541,7 @@ const OrderArea = memo(function OrderArea({
     orderId: string,
     action: ChartOrderExecutionMutationAction | "edit",
   ) => {
+    if (chartCompleted) return;
     if (action === "edit") { setConfirmedEditId(orderId); return; }
     const row = draftRows.find((candidate) => candidate.order.id === orderId);
     if (!row || !isChartOrderConfirmedRow(row)) return;
@@ -14666,6 +14677,8 @@ const OrderArea = memo(function OrderArea({
                 ? "이미 결제 처리 중인 수납 후보는 여기서 정정할 수 없습니다."
                 : result.denialReason === "permission_missing"
                   ? "이 변경을 수행할 권한이 없습니다."
+                  : result.denialReason === "signed_chart_read_only"
+                    ? completedChartReadOnlyMessage
                   : "변경을 저장하지 못했습니다. 상태와 연결을 확인해 주세요.";
       setOrderMutationDraft({ ...draft, error, saving: false });
       return;
@@ -14756,7 +14769,7 @@ const OrderArea = memo(function OrderArea({
   const effectiveBillingSummary = localBillingSummary;
   const billingError = billingRequestError;
   const canRequestBilling =
-    Boolean(onNavigateToBilling) && !writeDisabled && !billingRequesting && orderDraftSaveState !== "loading";
+    Boolean(onNavigateToBilling) && !orderRequestDisabled && !billingRequesting && orderDraftSaveState !== "loading";
   const orderFooterAccessibilitySummary = [
     `선택 오더 ${selectedOrderIds.size}건`,
     `선택 오더 합계 ${selectedAmount.toLocaleString()}원`,
@@ -14773,7 +14786,7 @@ const OrderArea = memo(function OrderArea({
   };
   const selectedUnfinishedOrders = (billingSummary?.unfinishedOrders ?? []).filter(item => selectedBillingOrderIds.includes(item.orderId));
   const commitSelectedBilling = async () => {
-    if (billingRequestPendingRef.current || writeDisabled || !selectedBillingOrderIds.length) return;
+    if (billingRequestPendingRef.current || orderRequestDisabled || !selectedBillingOrderIds.length) return;
     const generation = billingRequestScopeRef.current;
     const orderIds = [...selectedBillingOrderIds].sort();
     const fingerprint = JSON.stringify({ orderIds, acknowledgeUnfinished: billingUnfinishedAcknowledged });
@@ -15013,7 +15026,7 @@ const OrderArea = memo(function OrderArea({
               variant="outline"
               size="sm"
               className="rounded-lg bg-card px-2 text-xs"
-              disabled={writeDisabled}
+              disabled={writeDisabled || draftWriteDisabled}
               onClick={openCatalogDialog}
             >
               <CdsActionsPlusIcon data-icon="inline-start" aria-hidden="true" />
@@ -15085,6 +15098,7 @@ const OrderArea = memo(function OrderArea({
         <div className="min-h-0 flex-1 overflow-hidden bg-[var(--emr-surface-panel)]">
           <ChartOrderTable
             blockedCancellationOrderIds={blockedCancellationOrderIds}
+            chartCompleted={chartCompleted}
             detailOpen={detailOrderId !== null}
             highlightedOrderId={quickAddedSourceKey === quickAddHighlightedKey ? quickAddedRow?.order.id : undefined}
             quickAddOpen={quickAddOpen}
@@ -15286,7 +15300,7 @@ const OrderArea = memo(function OrderArea({
             pendingRemovalOrderIds={pendingRemovalOrderIds}
             selectedOrderIds={selectedOrderIds}
             sortState={orderSortState}
-            writeDisabled={writeDisabled}
+            writeDisabled={orderRequestDisabled}
             draftWriteDisabled={draftWriteDisabled}
           />
         </div>
@@ -15477,7 +15491,7 @@ const OrderArea = memo(function OrderArea({
           {selectedBillingOrderIds.length > 0 ? (
             <EmrDialogShell variant="confirm" title="선택 오더 수납 청구" description="선택한 확정 오더만 수납 청구합니다." showCloseButton={!billingRequesting}
               secondaryAction={<Button variant="outline" disabled={billingRequesting} onClick={() => setSelectedBillingOrderIds([])}>취소</Button>}
-              primaryAction={<Button disabled={writeDisabled || billingRequesting || (selectedUnfinishedOrders.length > 0 && !billingUnfinishedAcknowledged)} onClick={() => void commitSelectedBilling()}>{billingRequesting ? "요청 중…" : "수납 청구"}</Button>}>
+              primaryAction={<Button disabled={orderRequestDisabled || billingRequesting || (selectedUnfinishedOrders.length > 0 && !billingUnfinishedAcknowledged)} onClick={() => void commitSelectedBilling()}>{billingRequesting ? "요청 중…" : "수납 청구"}</Button>}>
               <p className="rounded-md border bg-muted p-3 text-sm">
                 {selectedBillingOrderIds.length}개 확정 오더 · {draftRows.filter(row => selectedBillingOrderIds.includes(row.order.id)).reduce((sum, row) => sum + getChartOrderScopedChargeAmount(row), 0).toLocaleString()}원
               </p>
@@ -16157,6 +16171,40 @@ export function ChartContent({
   const chartSplitMax = (chartAvailableHeight - CHART_ORDER_MIN_PX) / chartAvailableHeight * 100;
   const [isChartResizing, setIsChartResizing] = useState(false);
   const [chartSigning, setChartSigning] = useState(false);
+  const [chartReopenDraft, setChartReopenDraft] = useState<{ chartId: string; reason: string } | null>(null);
+  const [chartReopening, setChartReopening] = useState(false);
+  const [chartRevisionDialogOpen, setChartRevisionDialogOpen] = useState(false);
+  const [chartRevisionsReloadKey, setChartRevisionsReloadKey] = useState(0);
+  const [chartRevisionsState, setChartRevisionsState] = useState<{
+    key: string;
+    revisions: ChartRevision[];
+    reopenAccess: { chartUpdate: boolean; administersCharts: boolean };
+  } | null>(null);
+  const chartRevisionsKey = activeWorkspaceId && activeEncounterId && activeChartId
+    ? `${encounterCharts.scope}:${activeChartId}` : "";
+  const activeChartRevisions = chartRevisionsState?.key === chartRevisionsKey ? chartRevisionsState : null;
+  const actorUserId = authSession
+    ? authSession.role === "supabase" ? authSession.userId : getDemoActorUserId(authSession)
+    : null;
+  // A display rule only; public.clair_reopen_encounter_chart decides (draft 4.2).
+  // The reopen RPC requires a called visit.
+  const canReopenActiveChart = chartSigned &&
+    (bundle?.encounter.status === "in_consultation" || bundle?.encounter.status === "ordered") &&
+    Boolean(activeChartRevisions?.reopenAccess.chartUpdate) && (
+    Boolean(activeChartRevisions?.reopenAccess.administersCharts) ||
+    (Boolean(actorUserId) && (actorUserId === effectiveLatestSoap?.authorUserId ||
+      actorUserId === bundle?.encounter.primaryVeterinarianId))
+  );
+  useEffect(() => {
+    if (!authHydrated || !chartRevisionsKey || !activeWorkspaceId || !activeEncounterId || !activeChartId) return;
+    const controller = new AbortController();
+    void loadChartRevisionsRequest(activeWorkspaceId, { encounterId: activeEncounterId, chartId: activeChartId },
+      actorHeaders, controller.signal).then((result) => {
+      if (controller.signal.aborted || !result.ok) return;
+      setChartRevisionsState({ key: chartRevisionsKey, revisions: result.revisions, reopenAccess: result.reopenAccess });
+    });
+    return () => controller.abort();
+  }, [activeChartId, activeEncounterId, activeWorkspaceId, actorHeaders, authHydrated, chartRevisionsKey, chartRevisionsReloadKey]);
   const [unconfirmedOrderNotice, setUnconfirmedOrderNotice] = useState<{
     chartId: string;
     count: number;
@@ -16176,6 +16224,7 @@ export function ChartContent({
   const [consultationFlowState, setConsultationFlowState] = useState<{
     action?: "call" | "start" | "return_to_waiting";
     status: "idle" | "saving" | "error";
+    denialReason?: string;
   }>({ status: "idle" });
   const [encounterCancelState, setEncounterCancelState] = useState<{
     status: "idle" | "saving" | "error";
@@ -16427,6 +16476,42 @@ export function ChartContent({
     }
     await signActiveChart(chartId);
   };
+  const openChartReopenDialog = () => {
+    if (activeChartId) setChartReopenDraft({ chartId: activeChartId, reason: "" });
+  };
+  const handleChartReopenConfirm = async () => {
+    if (!chartReopenDraft || chartReopening || !activeEncounterId || !activeWorkspaceId) return;
+    const { chartId, reason } = chartReopenDraft;
+    const chartsScope = encounterCharts.scope;
+    const latest = useChartStore.getState().encounterCharts.find((chart) => chart.id === chartId);
+    if (!latest || !reason.trim()) return;
+    setChartReopening(true);
+    try {
+      const result = await reopenEncounterChartRequest(activeWorkspaceId, {
+        encounterId: activeEncounterId, chartId, expectedUpdatedAt: latest.updatedAt, reason: reason.trim(),
+      }, actorHeaders);
+      if (!result.ok || !result.chart) {
+        const denial = !result.ok ? result.denialReason : undefined;
+        if (denial === "soap_note_conflict" || denial === "stale_status" || denial === "chart_unavailable") void encounterCharts.reload();
+        if (denial && denial !== "reopen_reason_required") setChartReopenDraft(null);
+        toast.error(chartLifecycleError(denial));
+        return;
+      }
+      const reopenedChart = result.chart;
+      useChartStore.getState().updateEncounterChart(chartsScope, reopenedChart);
+      setPersistedSoapState((current) => current.chartId === reopenedChart.id ? {
+        ...current, soapNote: reopenedChart,
+      } : current);
+      setChartReopenDraft(null);
+      setChartRevisionsReloadKey((key) => key + 1);
+      requestChartHistoryRefresh();
+      // An in-progress chart opens the visit again; hosted sends no realtime event.
+      void useLayoutStore.getState().moduleRefreshActions.treatment?.onRefresh?.();
+      toast.success("차트를 진행중으로 되돌렸습니다.");
+    } finally {
+      setChartReopening(false);
+    }
+  };
   const handleConsultationFlowMutation = async (
     action: "call" | "start" | "return_to_waiting",
   ) => {
@@ -16458,14 +16543,12 @@ export function ChartContent({
     });
 
     if (!result.ok) {
-      setConsultationFlowState({ action, status: "error" });
+      setConsultationFlowState({ action, status: "error", denialReason: result.denialReason });
       toast.error(
         result.denialReason === "permission_missing"
           ? "진료 흐름 변경 권한이 없어 저장하지 못했습니다."
-          : action === "return_to_waiting" && result.denialReason === "encounter_has_confirmed_orders"
-            ? "확정된 오더가 있어 대기로 변경할 수 없습니다."
-          : action === "return_to_waiting" && result.denialReason === "encounter_has_invoices"
-            ? "수납 건이 있어 대기로 변경할 수 없습니다."
+          : action === "return_to_waiting" && getReturnToWaitingBlockedMessage(result.denialReason)
+            ? getReturnToWaitingBlockedMessage(result.denialReason)
           : action === "call"
             ? "호출과 진료 시작 상태를 저장하지 못했습니다."
             : action === "return_to_waiting"
@@ -16660,7 +16743,8 @@ export function ChartContent({
       toast.error(
         result.denialReason === "permission_missing"
           ? "진단명 저장 권한이 없어 저장하지 못했습니다."
-          : result.denialReason === "diagnoses_conflict" ? "다른 곳에서 진단이 변경되었습니다. 차트를 다시 열어 최신 진단을 확인해 주세요." : "진단명을 저장하지 못했습니다.",
+          : result.denialReason === "diagnoses_conflict" ? "다른 곳에서 진단이 변경되었습니다. 차트를 다시 열어 최신 진단을 확인해 주세요."
+          : result.denialReason === "signed_chart_read_only" ? completedChartReadOnlyMessage : "진단명을 저장하지 못했습니다.",
       );
       return;
     }
@@ -17223,6 +17307,10 @@ export function ChartContent({
   const chartStartLocked =
     currentBundle.encounter.status === "waiting" &&
     effectiveQueueEntry?.status === "waiting";
+  const returnToWaitingBlockedMessage =
+    consultationFlowState.action === "return_to_waiting"
+      ? getReturnToWaitingBlockedMessage(consultationFlowState.denialReason)
+      : undefined;
   const callDialogTitle = `${currentBundle.patient.name}/${currentBundle.primaryGuardian?.name ?? "보호자 미지정"}을 호출하시겠습니까?`;
   const diagnosisSaveStatusText = diagnosisLoading
     ? "불러오는 중"
@@ -17360,6 +17448,14 @@ export function ChartContent({
           <ChartActionBar
             chartDate={chartDate}
             doctorName={effectiveLatestSoap ? effectiveLatestSoap.authorDisplayName ?? getChartStaffName(effectiveLatestSoap.authorUserId) ?? (effectiveLatestSoap.authorUserId ? "작성자 이름 미확인" : "작성자 미기록") : getChartBundleVeterinarianName(currentBundle)}
+            doctorAction={activeChartRevisions?.revisions.length ? (
+              <Button size="xs" variant="outline" onClick={() => setChartRevisionDialogOpen(true)}>
+                수정 이력
+                <Badge variant="secondary" className="h-4 min-w-4 rounded-full px-1 emr-text-micro">
+                  {activeChartRevisions.revisions.length}
+                </Badge>
+              </Button>
+            ) : undefined}
             timeLabel="진료 시작 일시"
             encounterId={currentBundle.encounter.id}
             operatingDate={getOperatingDateFromIso(chartCheckedInAt) ?? selectedDate}
@@ -17412,19 +17508,30 @@ export function ChartContent({
                 </Button>
               ) : primaryAction === "complete" ? (
                 <ButtonGroup aria-label="차트 작성 완료 보조 액션">
-                  <ButtonGroupPrimaryButton
-                    aria-label="차트 작성 완료"
-                    size="sm"
-                    className="rounded-l-lg"
-                    disabled={primaryActionBusy || !activeChartInProgress}
-                    onClick={() => void handleChartCompleteClick()}
-                  >
-                    <CdsActionsCheckCircleIcon
-                      data-icon="inline-start"
-                      aria-hidden="true"
-                    />
-                    차트 작성 완료
-                  </ButtonGroupPrimaryButton>
+                  {canReopenActiveChart ? (
+                    <ButtonGroupPrimaryButton
+                      size="sm"
+                      className="rounded-l-lg"
+                      disabled={primaryActionBusy || chartReopening}
+                      onClick={openChartReopenDialog}
+                    >
+                      진행중으로 되돌리기
+                    </ButtonGroupPrimaryButton>
+                  ) : (
+                    <ButtonGroupPrimaryButton
+                      aria-label="차트 작성 완료"
+                      size="sm"
+                      className="rounded-l-lg"
+                      disabled={primaryActionBusy || !activeChartInProgress}
+                      onClick={() => void handleChartCompleteClick()}
+                    >
+                      <CdsActionsCheckCircleIcon
+                        data-icon="inline-start"
+                        aria-hidden="true"
+                      />
+                      차트 작성 완료
+                    </ButtonGroupPrimaryButton>
+                  )}
                   {canUseConsultationSecondaryActions ? (
                     <>
                       <ButtonGroupDivider />
@@ -17446,6 +17553,9 @@ export function ChartContent({
                             className="cursor-pointer"
                             onClick={() => {
                               if (hasChartWorkContent) {
+                                // A refusal shown in the dialog belongs to its last opening.
+                                setConsultationFlowState((current) =>
+                                  current.status === "error" && current.action === "return_to_waiting" ? { status: "idle" } : current);
                                 setReturnToWaitingDialogOpen(true);
                                 return;
                               }
@@ -17472,6 +17582,14 @@ export function ChartContent({
                     </>
                   ) : null}
                 </ButtonGroup>
+              ) : canReopenActiveChart ? (
+                <Button
+                  size="sm"
+                  disabled={detailHydrationPending || chartReopening}
+                  onClick={openChartReopenDialog}
+                >
+                  진행중으로 되돌리기
+                </Button>
               ) : null
             }
           />
@@ -17674,7 +17792,8 @@ export function ChartContent({
               size="sm"
               disabled={
                 consultationFlowState.status === "saving" ||
-                detailHydrationPending
+                detailHydrationPending ||
+                (consultationFlowState.status === "error" && Boolean(returnToWaitingBlockedMessage))
               }
               onClick={() =>
                 void handleConsultationFlowMutation("return_to_waiting")
@@ -17727,20 +17846,21 @@ export function ChartContent({
               title="대기 상태로 변경하지 못했습니다"
               className="mt-3 emr-text-metadata"
               action={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    void handleConsultationFlowMutation("return_to_waiting")
-                  }
-                >
-                  다시 시도
-                </Button>
+                returnToWaitingBlockedMessage ? undefined : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void handleConsultationFlowMutation("return_to_waiting")
+                    }
+                  >
+                    다시 시도
+                  </Button>
+                )
               }
             >
-              현재 진료 상태는 화면에 남아 있지만 대기 상태 변경은 저장되지
-              않았습니다. 권한 또는 서버 저장 상태를 확인한 뒤 다시 시도해
-              주세요.
+              {returnToWaitingBlockedMessage ??
+                "현재 진료 상태는 화면에 남아 있지만 대기 상태 변경은 저장되지 않았습니다. 권한 또는 서버 저장 상태를 확인한 뒤 다시 시도해 주세요."}
             </EmrInlineAlert>
           ) : null}
         </EmrDialogShell>
@@ -17818,6 +17938,62 @@ export function ChartContent({
           ) : null}
         </EmrDialogShell>
       </Dialog>
+      <Dialog
+        open={Boolean(chartReopenDraft)}
+        onOpenChange={(open) => {
+          if (!open && !chartReopening) setChartReopenDraft(null);
+        }}
+      >
+        <EmrDialogShell
+          variant="confirm"
+          title="차트를 진행중으로 되돌립니다"
+          description="완료 당시의 내용은 수정 이력에 남습니다."
+          primaryAction={
+            <Button
+              size="sm"
+              disabled={chartReopening || !chartReopenDraft?.reason.trim()}
+              onClick={() => void handleChartReopenConfirm()}
+            >
+              되돌리기
+            </Button>
+          }
+          secondaryAction={
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={chartReopening}
+              onClick={() => setChartReopenDraft(null)}
+            >
+              닫기
+            </Button>
+          }
+        >
+          <div className="grid gap-2">
+            <label
+              className="emr-text-metadata font-medium text-foreground"
+              htmlFor="chart-reopen-reason"
+            >
+              되돌리는 사유
+            </label>
+            <Textarea
+              id="chart-reopen-reason"
+              required
+              maxLength={2000}
+              value={chartReopenDraft?.reason ?? ""}
+              onChange={(event) => {
+                const reason = event.target.value;
+                setChartReopenDraft((current) => current && { ...current, reason });
+              }}
+            />
+          </div>
+        </EmrDialogShell>
+      </Dialog>
+      <ChartRevisionHistoryDialog
+        key={chartRevisionsKey}
+        open={chartRevisionDialogOpen && Boolean(activeChartRevisions?.revisions.length)}
+        onOpenChange={setChartRevisionDialogOpen}
+        revisions={activeChartRevisions?.revisions ?? []}
+      />
       <Dialog
         open={unconfirmedOrderNotice?.open ?? false}
         onOpenChange={(open) => {
@@ -18033,6 +18209,7 @@ export function ChartContent({
               actorKey={`${authSession?.role ?? "signed-out"}:${authSession?.id ?? "signed-out"}`}
               actorHeaders={actorHeaders}
               bundle={bundle}
+              chartCompleted={chartSigned}
               chartId={activeChartId || undefined}
               collapseContentId="chart-order-panel-content"
               collapsed={orderPanelCollapsed}

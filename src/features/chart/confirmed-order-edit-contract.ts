@@ -54,6 +54,7 @@ export const confirmedOrderErrors: Record<string, string> = {
   order_edit_session_expired: "수정 시간이 만료되었습니다. 최신 내용을 다시 조회해 주세요.",
   invalid_input: "입력값을 확인해 주세요.", billing_review_required: "기존 수납 검토를 먼저 처리해 주세요.",
   billing_owner_required: "세트의 청구 담당 항목에서 금액을 수정해 주세요.",
+  signed_chart_read_only: "완료된 차트는 수정할 수 없습니다. 차트를 진행중으로 되돌린 뒤 다시 시도해 주세요.",
   unavailable: "내용을 불러오거나 저장하지 못했습니다. 다시 시도해 주세요.",
 };
 

@@ -10,6 +10,9 @@ import {
   mutateChartOrderExecution,
   type SupabaseChartOrderExecutionMutationRpcClient,
 } from "../src/features/chart/server-order-execution-mutation-core";
+import { createMockEncounterChart, putMockEncounterChart } from "../src/features/chart/server-soap-note-persistence-core";
+import { mockEncounters, mockOrders } from "../src/mocks/emr-domain";
+import type { EmrOrder, Encounter } from "../src/types/emr-domain";
 
 const workspaceId = "clair-demo";
 const validInput = {
@@ -281,6 +284,50 @@ test("Supabase gateway dispatches the actor-bound mutation RPC once", async () =
       },
     },
   ]);
+});
+
+test("CHART-PR-043 mock mutation refuses a completed chart and accepts an in-progress one", async () => {
+  // A visit, charts and orders of its own: mock stores live for the whole worker process.
+  const template = mockOrders.find((order) => order.workspaceId === workspaceId && order.originChartId);
+  const seededVisit = mockEncounters.find((encounter) => encounter.id === template?.encounterId);
+  if (!template || !seededVisit) throw new Error("missing chart order template");
+  const visit: Encounter = { ...seededVisit, id: `encounter-mutation-lock-${crypto.randomUUID()}`, status: "in_consultation" };
+  const completed = createMockEncounterChart(workspaceId, visit.id, "user-admin", crypto.randomUUID());
+  putMockEncounterChart(workspaceId, { ...completed, status: "signed", signedAt: completed.updatedAt });
+  const inProgress = createMockEncounterChart(workspaceId, visit.id, "user-admin", crypto.randomUUID());
+  const orderFor = (chartId: string): EmrOrder => ({ ...template, id: `order-mutation-lock-${crypto.randomUUID()}`,
+    encounterId: visit.id, originChartId: chartId });
+  const completedOrder = orderFor(completed.id);
+  const inProgressOrder = orderFor(inProgress.id);
+  const gateway = createMockChartOrderExecutionMutationGateway(() => "2026-11-30T00:00:00.000Z",
+    { encounters: [visit], orders: [completedOrder, inProgressOrder] });
+  const mutate = (chartId: string, orderId: string) => mutateChartOrderExecution({
+    actorUserId: "user-admin",
+    workspaceId,
+    gateway,
+    input: { ...validInput, chartId, orderId, idempotencyKey: `chart-pr-043-mutation-${crypto.randomUUID()}` },
+  });
+  expect(await mutate(completed.id, completedOrder.id))
+    .toEqual({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+  expect(await mutate(inProgress.id, inProgressOrder.id)).toMatchObject({ ok: true, status: 200 });
+});
+
+test("CHART-PR-043 Supabase gateway maps a completed chart refusal", async () => {
+  const gateway = createSupabaseChartOrderExecutionMutationGateway({
+    async rpc() { return { data: null, error: { message: "signed_chart_read_only" } }; },
+  } as SupabaseChartOrderExecutionMutationRpcClient);
+  const result = await gateway.mutateOrderExecution({
+    action: "cancel",
+    actorUserId: "49110000-0000-4000-8000-000000000003",
+    chartId: "95000000-0000-4000-8000-000000000301",
+    changes: {},
+    expectedRevisionNo: 1,
+    idempotencyKey: "chart-pr-043-cancel-0001",
+    orderId: "95000000-0000-4000-8000-000000000101",
+    reason: "완료된 차트의 오더 취소",
+    workspaceId: "workspace-clair-cheongdam",
+  });
+  expect(result).toEqual({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
 });
 
 test("Phase 5 SQL keeps immutable history, linked attempts, scoped RLS, and revision outbox", async () => {

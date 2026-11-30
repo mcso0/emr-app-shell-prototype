@@ -10,6 +10,7 @@ import {
   readChartOrderDraft,
   saveChartOrderDraft,
 } from "../src/features/chart/server-order-draft-persistence-core";
+import { createMockEncounterChart, putMockEncounterChart } from "../src/features/chart/server-soap-note-persistence-core";
 import {
   createMockOrderCatalogGateway,
   type OrderCatalogItem,
@@ -449,6 +450,51 @@ test("order draft core blocks chart mutation before consultation starts", async 
     status: 409,
     denialReason: "stale_status",
   });
+});
+
+test("CHART-PR-043 order draft save maps a completed chart refusal", async () => {
+  const calls: string[] = [];
+  const gateway = createSupabaseChartOrderDraftGateway({
+    async rpc(functionName: string) {
+      calls.push(functionName);
+      return { data: null, error: { message: "signed_chart_read_only" } };
+    },
+  } as never);
+  const result = await saveChartOrderDraft({
+    actorUserId: "user-vet",
+    workspaceId,
+    input: { ...strictDraftInput(), chartId },
+    gateway,
+  });
+  expect(calls).toEqual(["clair_save_chart_order_draft_for_chart"]);
+  expect(result).toMatchObject({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+});
+
+test("CHART-PR-043 mock order draft save refuses a completed chart and accepts an in-progress one", async () => {
+  // A visit and charts of its own: mock stores live for the whole worker process.
+  const visit: Encounter = { ...setRuntimeEncounter, id: `encounter-order-draft-lock-${crypto.randomUUID()}` };
+  const completed = createMockEncounterChart(workspaceId, visit.id, "user-vet", crypto.randomUUID());
+  putMockEncounterChart(workspaceId, { ...completed, status: "signed", signedAt: completed.updatedAt });
+  const inProgress = createMockEncounterChart(workspaceId, visit.id, "user-vet", crypto.randomUUID());
+  const gateway = createMockChartOrderDraftGateway({ encounters: [visit], invoiceLines: [], orders: [] });
+  const save = async (targetChartId: string) => {
+    const current = await gateway.readOrderDraft({ workspaceId, encounterId: visit.id });
+    if (!current.ok) throw new Error("synthetic order draft read failed");
+    return saveChartOrderDraft({
+      actorUserId: "user-vet",
+      workspaceId,
+      gateway,
+      input: {
+        chartId: targetChartId,
+        encounterId: visit.id,
+        expectedEtag: current.etag,
+        removedOrderIds: [],
+        rows: [{ rowType: "individual", orderId: crypto.randomUUID(), workspaceCatalogItemId: "ord-lab-cbc-baso", quantity: 1 }],
+      },
+    });
+  };
+  expect(await save(completed.id)).toMatchObject({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+  expect(await save(inProgress.id)).toMatchObject({ ok: true, status: 200 });
 });
 
 test("order draft persists explicit candidate removal and keeps omission non-destructive", async () => {

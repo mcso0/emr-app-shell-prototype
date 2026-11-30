@@ -105,6 +105,19 @@ Product rule:
 
 `vital:write` permits entering or revising today's vital values for the selected encounter only while it is waiting (`waiting` + consultation queue `waiting`) or actively being consulted (`in_consultation` + consultation queue `in_progress`). It requires active effective `vital:write` plus either active `hospital_admin` membership or clinical eligibility as `수의사`/`테크니션`. `데스크` remains excluded even if its permission role contains `vital:write`; an owner permission-role label without `hospital_admin` membership is not sufficient by itself. The server and database both enforce the conjunction and exact state pairs, and accept the legacy `vet`/`technician` membership strings only while the job-position migration remains in compatibility mode.
 
+Since CHART-PR-043 stage 2A the consultation queue entry of a called visit is `in_progress` exactly while one of its charts is in progress. Vital entry therefore closes when every chart of the visit is completed and opens again when a chart is reopened or added.
+
+### Completed Chart Reopen Rule
+
+Reopening a completed chart (`진행중으로 되돌리기`) requires active effective `chart:update` plus one of:
+
+* the encounter's 주치의 (`primary_veterinarian_id`);
+* the chart's 진료의, the user who started that chart;
+* permission role `소유자` or `관리자`, or active legacy `hospital_admin` membership;
+* the active job position `병원장` (`hospital_director`).
+
+This is the second approved case where a job position takes part in an authorization decision. As with the vital exception, the position never grants access without the permission. 승욱 defined the rule on 2026-11-30 (CHART-PR-043 stage 2B). A reason is required and the completed content is kept as a revision. The database enforces the rule in `clair_reopen_encounter_chart`; the client only hides the action for other users.
+
 ## Permission Role Policy
 
 Users have one effective permission role assignment for MVP. Custom roles are workspace-scoped and allow-only. The permission resolver must return assigned permission role, job position, effective permissions, and owner/admin safety flags so admin UI can explain why a user has access.

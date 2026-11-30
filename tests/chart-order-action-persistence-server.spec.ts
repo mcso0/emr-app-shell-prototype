@@ -10,6 +10,7 @@ import {
   createSupabaseChartOrderActionGateway,
   saveChartOrderAction,
 } from "../src/features/chart/server-order-action-persistence-core";
+import { createMockEncounterChart, putMockEncounterChart } from "../src/features/chart/server-soap-note-persistence-core";
 import {
   createSupabaseOrderCatalogGateway,
 } from "../src/features/hospital-admin/server-order-catalog-core";
@@ -385,6 +386,48 @@ test("order action core blocks chart mutation before consultation starts", async
     status: 409,
     denialReason: "stale_status",
   });
+});
+
+test("CHART-PR-043 order confirmation maps a completed chart refusal", async () => {
+  const calls: string[] = [];
+  const result = await saveChartOrderAction({
+    actorUserId: "user-vet",
+    workspaceId,
+    input: { ...validConfirmInput, chartId },
+    gateway: createSupabaseChartOrderActionGateway({
+      async rpc(functionName: string) {
+        calls.push(functionName);
+        return { data: null, error: { message: "signed_chart_read_only" } };
+      },
+    } as never),
+  });
+  expect(calls).toEqual(["clair_confirm_chart_order_candidates_with_actual_for_chart"]);
+  expect(result).toMatchObject({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+});
+
+test("CHART-PR-043 mock order confirmation refuses a completed chart and accepts an in-progress one", async () => {
+  // A visit, charts and orders of its own: mock stores live for the whole worker process.
+  const template = mockOrders.find((order) => order.id === orderId);
+  if (!template) throw new Error("missing chart order template");
+  const visit: Encounter = { ...waitingEncounter, id: `encounter-order-confirm-lock-${crypto.randomUUID()}`, status: "in_consultation" };
+  const completed = createMockEncounterChart(workspaceId, visit.id, "user-vet", crypto.randomUUID());
+  putMockEncounterChart(workspaceId, { ...completed, status: "signed", signedAt: completed.updatedAt });
+  const inProgress = createMockEncounterChart(workspaceId, visit.id, "user-vet", crypto.randomUUID());
+  const orderFor = (targetChartId: string) => ({ ...template, id: `order-confirm-lock-${crypto.randomUUID()}`,
+    encounterId: visit.id, originChartId: targetChartId });
+  const completedOrder = orderFor(completed.id);
+  const inProgressOrder = orderFor(inProgress.id);
+  const gateway = createMockChartOrderActionGateway({ encounters: [visit], orders: [completedOrder, inProgressOrder] });
+  const confirm = (targetChartId: string, targetOrderId: string) => saveChartOrderAction({
+    actorUserId: "user-vet",
+    workspaceId,
+    gateway,
+    input: { ...validConfirmInput, chartId: targetChartId, encounterId: visit.id, orderIds: [targetOrderId],
+      idempotencyKey: `chart-pr-043-confirm-${crypto.randomUUID()}` },
+  });
+  expect(await confirm(completed.id, completedOrder.id))
+    .toMatchObject({ ok: false, status: 409, denialReason: "signed_chart_read_only" });
+  expect(await confirm(inProgress.id, inProgressOrder.id)).toMatchObject({ ok: true, status: 200 });
 });
 
 test("order action core rejects client catalog snapshot authority", async () => {
