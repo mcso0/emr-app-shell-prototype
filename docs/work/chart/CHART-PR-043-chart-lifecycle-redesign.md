@@ -419,7 +419,8 @@ Release of stage 2B:
   - Not exercised in Production: the unconfirmed-order notice (these visits
     have no unconfirmed order), a reopen by a user who is not an
     administrator, and order refusals through the page (the controls are
-    disabled).
+    disabled). The notice was exercised later the same day; see the follow-up
+    checks below.
   - Data left by the check: one `reopen` revision on chart `51cb75f2`, one
     `late_edit` revision on chart `6b1eb9ee`, the paid invoice, and chart
     `6b1eb9ee` completed with an empty SOAP document.
@@ -544,6 +545,59 @@ Release of stage 4:
   (`a612163d`), or a revert of the merge followed by
   `supabase/snippets/chart-pr-043_stage4_restore.sql`.
 
+### Reception follow-ups and later Production checks (2026-11-30)
+
+Two reception changes followed the release. Their full records are in the PRs.
+
+- PR #1170 removed the reception `수납대기` group (see Decisions After
+  Release). Squash merge `690baaef0767d9cfe2994d064105e1fc1c4940df`,
+  Production deployment `emr-app-shell-prototype-qpifs6cdh`.
+- PR #1171 fixed a defect 승욱 reported from Production: a visit registered on
+  the reception screen stayed in the `접수` group on that browser after the
+  veterinarian called it. The reception store kept the check-in as a `session`
+  row and skipped the server's row for the same encounter (code from June
+  2026, not a regression of this work). A queue or calendar read that returns
+  the encounter now replaces the session row. Squash merge
+  `7e92a9c388f15c9eb51024b1aa87fcb93a907147`, Production deployment
+  `emr-app-shell-prototype-ja03c18pa`. The walk-in flow was checked in
+  Production with the refresh button.
+
+Production checks made afterwards on `workspace-clair-cheongdam`, signed-in
+session, synthetic patient 콩이, deployment `emr-app-shell-prototype-ja03c18pa`:
+
+- Reception list, 60 second refresh: a walk-in was registered on the reception
+  screen and called through `PATCH /chart/consultation-flow`. With the tab
+  visible and no button pressed, the visit left the `접수` group within 30
+  seconds.
+- Unconfirmed-order notice: one catalog order was added to the in-progress
+  chart of that visit and saved as `미확정`, then `차트 작성 완료` was pressed.
+  The dialog showed `미확정 오더 1건이 남아 있습니다`, `차트를 완료해도 미확정
+  오더는 그대로 남습니다.`, and the buttons `계속 작성` and `차트 작성 완료`.
+  After `계속 작성` the chart was still `작성 중` (`draft`). The chart was not
+  completed.
+- Reception list, appointment path: an appointment was created with `예약하기`
+  and checked in with `접수하기` and its confirmation, then the visit was
+  called. Before a read the list still showed `접수 1`; after the reception
+  refresh button it showed `전체 0`, `접수 0`, `예약 0`.
+- Clean-up: the check order was removed with the order table's `삭제` (the row
+  is `cancelled` with reason `draft_candidate_removed`), and both visits were
+  returned to waiting and cancelled.
+- Data left by the reception checks of this day (hosted read): four cancelled
+  visits of 콩이 (`4aaa0538`, `3b449e6a`, `f776f547`, `f52b3cdc`); one vital
+  row (12 kg, 32 ℃) on each of the first three; one draft chart without SOAP
+  text on each of the last three; the cancelled order row on `f776f547`; and
+  appointment `bd6420f9` in `checked_in`, which the calendar shows as a block
+  with a `취소` label.
+- Still not exercised in Production:
+  - A reopen by a user who is not an administrator. It needs a sign-in with
+    another account, which the check does not do. The database rule is covered
+    by the stage 2B SQL contracts, whose definitions equal the hosted ones.
+  - The `수정 이력` refresh after a late-edit save without a reload. It needs
+    an in-progress chart from an earlier day with no `late_edit` or `reopen`
+    revision of the current day. A chart reopened for the check must therefore
+    be reopened the day before. The only charts in that state today are the
+    two curated demo charts.
+
 ## Decisions After Release
 
 - 2026-11-30: 승욱 kept the three items of draft section 10 as implemented
@@ -578,3 +632,9 @@ None.
   between it and the app entry points are executable by `postgres` only, and
   the three entry points `authenticated` can run refuse an encounter that is
   not `in_consultation` or `ordered` (`stale_status`). Left unchanged.
+- Cancelling a visit that was made from an appointment leaves the appointment
+  `checked_in`; `clair_cancel_reception_encounter` does not touch it. The
+  calendar keeps the block with a `취소` label, while the cancel dialog says
+  the visit leaves the calendar. The reception routes create, check in and
+  restore an appointment; none cancels one. Seen in the 2026-11-30 follow-up
+  check.
