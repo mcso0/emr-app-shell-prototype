@@ -550,11 +550,17 @@ Release of stage 4:
   (his words: "그대로 둬"): the `수정 이력` button with a count next to the
   진료의 chip, the Home `원내` count over today's visits, and the reception
   `완료` badge for a visit whose charts are all completed.
+- 2026-11-30: 승욱 decided that the reception screen has no `수납대기` group
+  (his words: "수납 대기는 수납 화면에서 보여주면 되는 거 아냐?", then "없애").
+  The group lost its source when `진료 종료` was removed, and the billing
+  queue already lists payment-waiting 수납 건 as `수납대기`, `미납` and `완료`.
+  The group and its code in the reception side panel are removed. The
+  reception queue readers still return billing-type queue rows; no screen
+  lists them.
 
 ## Open Items
 
-- The reception `수납대기` handoff group has no source for new visits. Its
-  source was the billing queue entry that `진료 종료` created.
+None.
 
 ## Unrelated Findings (not changed here)
 

@@ -2172,7 +2172,7 @@ test("reception side panel cards keep order, open reception info, and clear sele
   await page.goto("/w/clair-demo/reception");
 
   const sidePanel = page.locator("aside").first();
-  const initialCardOrder = ["patient-card-patient-haru"];
+  const cardOrder = ["patient-card-patient-haru"];
   await expect
     .poll(() =>
       sidePanel
@@ -2181,14 +2181,14 @@ test("reception side panel cards keep order, open reception info, and clear sele
           cards.map((card) => card.getAttribute("data-testid")),
         ),
     )
-    .toEqual(initialCardOrder);
-  await sidePanel
-    .getByRole("button", { name: "수납대기 펼치기" })
-    .click();
-  const expandedCardOrder = [
-    "patient-card-patient-haru",
-    "patient-card-patient-dubu",
-  ];
+    .toEqual(cardOrder);
+  // CHART-PR-043: a payment-waiting visit is not listed here; the billing queue shows it.
+  await expect(
+    sidePanel.getByRole("button", { name: "수납대기 펼치기" }),
+  ).toHaveCount(0);
+  await expect(sidePanel.getByTestId("patient-card-patient-dubu")).toHaveCount(0);
+  const haruCard = sidePanel.getByTestId("patient-card-patient-haru");
+  await haruCard.click();
   await expect
     .poll(() =>
       sidePanel
@@ -2197,24 +2197,13 @@ test("reception side panel cards keep order, open reception info, and clear sele
           cards.map((card) => card.getAttribute("data-testid")),
         ),
     )
-    .toEqual(expandedCardOrder);
-  const dubuCard = sidePanel.getByTestId("patient-card-patient-dubu");
-  await dubuCard.click();
-  await expect
-    .poll(() =>
-      sidePanel
-        .locator('[data-testid^="patient-card-"]')
-        .evaluateAll((cards) =>
-          cards.map((card) => card.getAttribute("data-testid")),
-        ),
-    )
-    .toEqual(expandedCardOrder);
+    .toEqual(cardOrder);
   const detailDrawer = page
     .getByRole("complementary")
     .filter({ hasText: "접수 상세" })
     .last();
   await expect(detailDrawer.getByText("접수 상세").first()).toBeVisible();
-  await expect(dubuCard).toHaveAttribute("data-selected", "true");
+  await expect(haruCard).toHaveAttribute("data-selected", "true");
   await page
     .getByTestId("reception-right-panel")
     .getByRole("button", { name: "우측 사이드 패널 닫기" })
@@ -3829,15 +3818,16 @@ test("reception side panel groups active encounters and pending reservations by 
 
   const receptionGroup = sidePanel.getByTestId("reception-queue-group-reception");
   const appointmentGroup = sidePanel.getByTestId("reception-queue-group-appointment");
-  const billingGroup = sidePanel.getByTestId(
-    "reception-queue-group-billing_handoff",
-  );
   const exceptionGroup = sidePanel.getByTestId("reception-queue-group-exception");
 
   await expect(receptionGroup).toContainText(/접수\s*1/);
   await expect(appointmentGroup).toContainText(/예약\s*1/);
-  await expect(billingGroup).toContainText(/수납대기\s*1/);
   await expect(exceptionGroup).toContainText(/취소·노쇼\s*1/);
+  // CHART-PR-043: the side panel has no 수납대기 group. The billing queue lists payment-waiting 수납 건.
+  await expect(
+    sidePanel.getByTestId("reception-queue-group-billing_handoff"),
+  ).toHaveCount(0);
+  await expect(sidePanel.getByText("수납대기")).toHaveCount(0);
   await expect(
     receptionGroup.getByTestId("reception-queue-group-reception-status-icon"),
   ).toHaveAttribute("data-state-icon-state", "in-progress");
@@ -3845,21 +3835,13 @@ test("reception side panel groups active encounters and pending reservations by 
     appointmentGroup.getByTestId("reception-queue-group-appointment-status-icon"),
   ).toHaveAttribute("data-state-icon-state", "to-do");
   await expect(
-    billingGroup.getByRole("button", { name: "수납대기 펼치기" }),
-  ).toHaveAttribute("aria-expanded", "false");
-  await expect(
     exceptionGroup.getByRole("button", { name: "취소·노쇼 펼치기" }),
   ).toHaveAttribute("aria-expanded", "false");
   await expect(receptionGroup).toContainText("진료대기");
   await expect(appointmentGroup).toContainText("예약확정");
   await expect(sidePanel.getByTestId("patient-card-patient-coco")).toHaveCount(0);
   await expect(sidePanel.getByTestId("patient-card-patient-kong")).toHaveCount(0);
-
-  await billingGroup.getByRole("button", { name: "수납대기 펼치기" }).click();
-  const billingCard = billingGroup.getByTestId("patient-card-patient-dubu");
-  await expect(billingCard).toContainText("수납대기");
-  await billingCard.click();
-  await expect(page.getByTestId("reception-detail-status")).toHaveCount(0);
+  await expect(sidePanel.getByTestId("patient-card-patient-dubu")).toHaveCount(0);
 
   await exceptionGroup
     .getByRole("button", { name: "취소·노쇼 펼치기" })
