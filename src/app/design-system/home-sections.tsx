@@ -14,6 +14,7 @@ import {
   QueueCardExamples,
   TablePatternsExample,
 } from "./patterns/pattern-examples";
+import { FitStage } from "./site-interactions";
 import { PillLink } from "./site-parts";
 import styles from "./site.module.css";
 
@@ -24,6 +25,8 @@ export type FeatureItem = {
   href: string;
   linkLabel: string;
   panel: ReactNode;
+  /** Width the panel is laid out at. It is scaled to the stage as one piece. */
+  panelWidth: number;
 };
 
 /**
@@ -124,7 +127,9 @@ export function FeatureSwitcher({
 
             return (
               <div key={item.id} data-active={active} inert={!active} className={styles.featurePanel}>
-                {item.panel}
+                <FitStage width={item.panelWidth} maxScale={1.3}>
+                  {item.panel}
+                </FitStage>
               </div>
             );
           })}

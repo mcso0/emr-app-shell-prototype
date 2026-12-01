@@ -177,6 +177,183 @@ production build and the release gates run as part of delivery. Their results,
 the Preview, the merge, the Production check and the rollback candidate are
 recorded in the PR description, outside the checkout.
 
-Remaining: the adaptation pass on the copied frame (승욱 deferred it on
-2026-12-01), the case study page, realistic synthetic rows for the table
-example, and the README.
+## Adaptation Pass 1: Preview Stages
+
+승욱 chose this piece first on 2026-12-01, worded "부품이 잘 보이게": the live
+examples looked small and empty inside the large cards. The page frame is
+unchanged; `site.module.css` was not edited. The work is on the local branch
+`claude/design-system-preview-polish-8dcb63`, based on `261173b5`. It is not
+pushed, and it has no PR, Preview or Production release.
+
+What changed:
+
+- `FitStage` (`site-interactions.tsx`) lays a preview out at a design width and
+  scales that wrapper to the stage with a CSS transform. It now also scales up,
+  to at most 1.4, and with `contain` it fits the stage height as well as the
+  width. Component styles are not touched; popups render outside the wrapper at
+  their normal size.
+- `Gallery` wraps every card preview in `FitStage`. `GalleryItem.previewWidth`
+  sets the design width. The detail dialog still shows the example unscaled.
+- Components gallery: the 33 previews were recomposed with existing props and
+  variants so that each card shows several variants or states, for example
+  button variants with a disabled and an icon button, checkbox checked,
+  unchecked, indeterminate and disabled, three select states, and selected and
+  unselected queue cards.
+- Patterns gallery: the six previews use `previewWidth`. The dispensing
+  workspace now fits the card height, so its bottom edge is no longer cut. The
+  patient context bar, table patterns and feedback previews use narrower design
+  widths and so render larger.
+- Home: the six `PreviewCard`s use `FitStage` and share four previews with the
+  gallery through `component-previews.tsx`. The three feature switcher panels
+  are scaled to their stage, up to 1.3.
+
+Evidence, local worktree, 2026-12-01, `http://localhost:3111`, synthetic data,
+headless Chromium through Playwright with reduced motion:
+
+- Content size against the 291x232 stage at 1440px, before and after:
+  dropdown menu 79x32 to 136x45, icon button 88x24 to 227x104, checkbox two
+  rows to four states at 145x158, button 285x32 to 224x156 in three rows,
+  status badge 291x56 to 215x105.
+- At 375, 640, 768, 1024, 1280, 1440 and 1920px, none of the 33 component
+  cards, 6 pattern cards and 6 home cards had content outside its stage, and no
+  page had horizontal overflow.
+- At 1440px the dropdown menu, select, popover, row action menu and tooltip
+  opened next to their scaled triggers (4px to 6px gap). The toast and the
+  dialog opened. The detail dialog showed `버튼`, `인라인 알림` and `대기열 카드`
+  unscaled. The `입력` and `표와 목록` filters kept the fitted previews. The
+  save recovery card stayed inside its stage after the failed save, and the
+  workspace card after switching to `오류`. No console or page error.
+- `npx tsc --noEmit -p .`, `npx eslint src/app/design-system`,
+  `npm run ux-copy:check` and `npm run docs:check` passed.
+
+Limits:
+
+- The dropdown menu, dialog, popover, tooltip and toast cards show a larger
+  trigger, not the opened surface. The shared overlays render through a portal
+  and take no container, so showing them open inside a card needs a change to
+  the shared components. That is outside this pass.
+- The scale is applied after hydration. A visitor who prefers reduced motion
+  can see a preview change size once at load.
+- Not checked: Safari, Firefox, dark mode, keyboard-only use, a screen reader,
+  and every detail dialog. Storybook tests, Playwright suites and the
+  production build were not run.
+- Seen, not changed: in the `빈 상태와 알림` pattern the empty state title sits
+  left of its icon. It was the same before this pass.
+
+## Adaptation Pass 2: Components Used By The Product
+
+On 2026-12-01 승욱 asked to register the remaining components, limited to the
+ones the product actually uses in its Production version. The work is on the
+same local branch as pass 1. It is not pushed, and it has no PR, Preview or
+Production release.
+
+How "used by the product" was decided: an import trace from the product routes
+(`src/app/w`, `login`, `signup`, `find-id`, `reset-password`, `invite`,
+`profile`, `workspace`, `auth`, `api`, the root layout and page) through every
+`@/` and relative import, skipping stories, tests and fixtures. The tree is
+`origin/main` at `261173b5`, which is the Production source. A file reached by
+that trace counts as used. Feature flags and runtime conditions were not
+evaluated.
+
+Result:
+
+- The 33 components already in the gallery are all reached by the trace.
+- 46 more are now registered, so the gallery shows 79. A new `화면 구성`
+  category holds the headers and panels.
+- Not registered, with the reason:
+  - Not reached from the product routes: `ui/resizable`,
+    `emr/order-queue-summary`, `emr/text-side-panel`.
+  - Storybook only: `ui/storybook-mcp-dogfood-search`,
+    `emr/storybook-empty-info-feedback-patterns`,
+    `emr/storybook-table-queue-patterns`.
+  - Used only inside a registered component, never directly by a product
+    screen: `ui/alert` (inside `인라인 알림`), `ui/toggle` (inside `필터 토글`
+    and `토글 그룹`).
+  - Already shown as a pattern: `emr/patient-context-bar`.
+  - No screen output: `module-side-panel-context`, `side-panel-status-title`,
+    `table-density`, `table-filter-builder-model`, `table-pinning`,
+    `workspace-entry-loading-screen-motion`.
+
+What changed:
+
+- `components/form-overlay-examples.tsx`, `components/panel-examples.tsx` and
+  `components/table-examples.tsx` hold the new examples. Each uses only props
+  found in the component file, its stories or a product call site, with
+  synthetic records.
+- `components/gallery-items.tsx` registers the 46 items and the new category.
+- `site.module.css` and the shared components were not edited.
+
+Decisions inside the examples:
+
+- `프로필 패널` moves focus to its close button when it mounts. The card copy
+  is `inert`; the detail dialog shows the working panel.
+- `명령 목록` (cmdk) scrolls its highlighted item into view when it mounts,
+  which moved the whole page by 1087px on load. The example starts with no
+  highlighted item. After the fix the page stays at the top.
+- `진입 화면` is a full-screen layer in the product. The example keeps it
+  inside a frame with `absolute` and an isolated stacking context.
+- `데이터 표` leaves the memo column out of the card and shows it in the detail
+  dialog. `환자별 대기열` starts with no selected row because a selected row
+  scrolls itself into view.
+
+Evidence, local worktree, 2026-12-01, `http://localhost:3111`, synthetic data,
+headless Chromium through Playwright with reduced motion:
+
+- At 375, 768, 1024 and 1440px the gallery showed 79 cards, none with content outside
+  its stage, no horizontal overflow, no console or page error, focus on the
+  body and the page at the top after load.
+- At 1440px: the three `다이얼로그 틀` variants, `확인 다이얼로그`, `시트`,
+  `팝오버 틀`, the `업무 시작 버튼` confirmation and the `표 필터 버튼` popover
+  opened and closed. `링크 복사 버튼` wrote the link and showed its toast. The
+  `이력 정렬과 필터` search narrowed three rows to one. `데이터 표` sorted by
+  amount. The `프로필 패널` detail took focus on its close button and switched
+  tabs. The `화면 구성` filter showed 13 cards.
+- `/design-system` and `/design-system/patterns` returned 200. They were not
+  re-screenshotted in this pass; their files were not edited.
+- `npx tsc --noEmit -p .`, `npx eslint src/app/design-system`,
+  `npm run ux-copy:check` and `npm run docs:check` passed.
+
+Preview check, 2026-12-01, PR #1177, commit `79ff59a1`:
+
+- A one-off Vercel Preview was made for that exact commit
+  (`dpl_7StvMXfbjWAsffkfdbhhqatFZ6L5`, `READY`). The automatic Preview was
+  skipped by the project's Ignored Build Step, and that project setting was
+  the same before and after.
+- The Preview is behind Vercel sign-in. It was opened in 승욱's signed-in
+  ego-browser at a 2548px-wide window.
+- The components gallery showed 79 cards, none with content outside its stage
+  or empty, no horizontal overflow, and the page stayed at the top. The `입력`
+  variant of `다이얼로그 틀`, `확인 다이얼로그`, `시트`, the `업무 시작 버튼`
+  confirmation and `팝오버 틀` opened and closed. The `화면 구성` filter showed
+  13 cards. The patterns page showed 6 cards with none cut, and the home page
+  loaded.
+- Not checked on the Preview: narrow widths, console errors, and the other
+  overlays. Those were checked locally only.
+- Found there and fixed in the next commit: in `지시서 헤더` the title sat 1px
+  from the frame edge while the rows below sat 17px in. The example used
+  `chartAligned`, which is for the chart screen's own edge. It now uses the
+  `px-4 py-3` wrapper of the inpatient call site, and both start at 17px. This
+  fix was checked locally at 1440px and 375px, not on a Preview.
+
+Limits:
+
+- Tall panels are scaled down to fit the 232px stage, between 0.5 and 0.65 of
+  full size for `데이터 표`, `표 필터`, `표 화면 헤더`, `프로필 패널`,
+  `업무 시작 전 화면`, `사이드 패널` and `오더 대기열 패널`. The detail dialog
+  shows them at full size.
+- `시트`, `다이얼로그 틀`, `확인 다이얼로그` and `팝오버 틀` show a trigger, for
+  the same portal reason as in pass 1.
+- `페이지 헤더`, `지시서 헤더` and `표 화면 헤더` each render an `<h1>` inside
+  the shared component, so the gallery page now has several `<h1>` elements.
+- `링크 복사 버튼` copies a link to a workspace that does not exist (`demo`).
+- Seen, not changed: the close button of `ui/sheet` has the English
+  screen-reader label `Close`; the `일시중지` state icon uses fixed hex colors.
+- Not checked: 640, 1280 and 1920px, Safari, Firefox, dark mode,
+  keyboard-only use, a screen reader, every detail dialog, Storybook tests,
+  Playwright suites and the production build.
+
+Remaining: the rest of the adaptation pass on the copied frame (승욱 deferred
+frame restyling, calmer motion and the mobile hero collage on 2026-12-01), a PR
+and release for adaptation passes 1 and 2, docs links for the new gallery
+items, the case study page, realistic synthetic rows for the table example,
+and the README.

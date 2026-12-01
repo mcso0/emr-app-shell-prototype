@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
@@ -11,6 +10,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+import { ButtonPreview, EmptyStatePreview, InlineAlertPreview, StatusBadgePreview } from "./component-previews";
 import { TokenColorValue } from "./docs/foundations/token-readouts";
 import { Faq, FeatureSwitcher, PatternTabs, type FaqItem, type FeatureItem } from "./home-sections";
 import { HomeShowcase } from "./home-showcase";
@@ -81,8 +81,9 @@ const featureItems: FeatureItem[] = [
     text: "버튼, 입력, 상태 배지처럼 제품에서 실제로 쓰는 부품입니다.",
     href: "/design-system/components",
     linkLabel: "컴포넌트 보기",
+    panelWidth: 384,
     panel: (
-      <div className="mx-auto grid w-full max-w-[384px] grid-cols-2 items-start gap-4">
+      <div className="grid w-full grid-cols-2 items-start gap-4">
         <div className="flex min-w-0 flex-col gap-4">
           <div className={miniTileClassName}>
             <Button>저장</Button>
@@ -121,8 +122,9 @@ const featureItems: FeatureItem[] = [
     text: "대기열, 환자 정보 바, 저장 실패 복구처럼 업무에서 반복되는 조합입니다.",
     href: "/design-system/patterns",
     linkLabel: "패턴 보기",
+    panelWidth: 384,
     panel: (
-      <div className={cn(styles.panelCard, "mx-auto w-full max-w-[384px] items-center gap-5 py-7")}>
+      <div className={cn(styles.panelCard, "w-full items-center gap-5 py-7")}>
         <h3 className={cn(styles.showcaseCardTitle, "self-stretch px-7")}>조제 대기</h3>
         <QueueCardPreview />
       </div>
@@ -134,8 +136,9 @@ const featureItems: FeatureItem[] = [
     text: "색, 글자, 밀도의 규칙과 결정 기록을 읽을 수 있습니다.",
     href: "/design-system/docs",
     linkLabel: "문서 읽기",
+    panelWidth: 440,
     panel: (
-      <div className={cn(styles.panelCard, "mx-auto w-full max-w-[440px] gap-5 p-7")}>
+      <div className={cn(styles.panelCard, "w-full gap-5 p-7")}>
         <h3 className={styles.detailTitle}>대기열 카드</h3>
         <div className="rounded-[var(--ds-radius-xl)] bg-[var(--emr-surface-sidepanel)] p-3">
           <EmrTaskQueueCard
@@ -262,41 +265,24 @@ export default function DesignSystemHomePage() {
             <Reveal className={styles.revealCards}>
               <div className={styles.cardGrid}>
                 <PreviewCard name="버튼" href="/design-system/components#button">
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <Button>저장</Button>
-                    <Button variant="outline">취소</Button>
-                    <Button variant="secondary">보조</Button>
-                    <Button variant="destructive">삭제</Button>
-                  </div>
+                  <ButtonPreview />
                 </PreviewCard>
-                <PreviewCard name="상태 배지" href="/design-system/components#status-badge">
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {statusPreview.map((label) => (
-                      <EmrStatusBadge key={label} label={label} />
-                    ))}
-                  </div>
+                <PreviewCard name="상태 배지" href="/design-system/components#status-badge" width={208}>
+                  <StatusBadgePreview />
                 </PreviewCard>
-                <PreviewCard name="대기열 카드" href="/design-system/components#queue-card">
-                  <div className="w-[264px] max-w-full rounded-[var(--ds-radius-xl)] bg-[var(--emr-surface-sidepanel)] p-3">
+                <PreviewCard name="대기열 카드" href="/design-system/components#queue-card" width={264}>
+                  <div className="w-full rounded-[var(--ds-radius-xl)] bg-[var(--emr-surface-sidepanel)] p-3">
                     <EmrTaskQueueCard selected={false} item={queueCardItem} />
                   </div>
                 </PreviewCard>
-                <PreviewCard name="인라인 알림" href="/design-system/components#inline-alert">
-                  <div className="w-full px-3">
-                    <EmrInlineAlert severity="info" title="외부 검사 결과는 다음 날 오전에 들어옵니다." />
-                  </div>
+                <PreviewCard name="인라인 알림" href="/design-system/components#inline-alert" width={292}>
+                  <InlineAlertPreview />
                 </PreviewCard>
-                <PreviewCard name="빈 상태" href="/design-system/components#empty-state">
-                  <EmrEmptyState
-                    kind="no-search-results"
-                    surface="content"
-                    size="sm"
-                    title="검색 결과가 없습니다"
-                    reserveActionSpace={false}
-                  />
+                <PreviewCard name="빈 상태" href="/design-system/components#empty-state" width={248}>
+                  <EmptyStatePreview />
                 </PreviewCard>
-                <PreviewCard name="저장 실패 복구" href="/design-system/patterns#save-recovery">
-                  <div className="w-full px-3">
+                <PreviewCard name="저장 실패 복구" href="/design-system/patterns#save-recovery" width={264}>
+                  <div className="w-full">
                     <SaveRecoveryPreview framed={false} />
                   </div>
                 </PreviewCard>

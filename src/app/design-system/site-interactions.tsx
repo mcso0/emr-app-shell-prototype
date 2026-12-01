@@ -125,10 +125,22 @@ export function ShowcaseStage({ children }: { children: ReactNode }) {
 }
 
 /**
- * Renders its content at a fixed design width and scales it down to the room available.
- * Wide examples stay whole inside a small card instead of being cut off.
+ * Lays its content out at a fixed design width and scales it as one piece to the stage
+ * around it, the way an image would. Small controls grow up to `maxScale`; wide examples
+ * shrink until all of them is in view. Only this wrapper is scaled, never a component's own styles.
+ * `contain` fits the height of a fixed-height stage as well as its width.
  */
-export function FitStage({ width, children }: { width: number; children: ReactNode }) {
+export function FitStage({
+  width,
+  maxScale = 1,
+  contain = false,
+  children,
+}: {
+  width: number;
+  maxScale?: number;
+  contain?: boolean;
+  children: ReactNode;
+}) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
 
@@ -140,9 +152,16 @@ export function FitStage({ width, children }: { width: number; children: ReactNo
     function fit() {
       if (!outer || !inner) return;
 
-      const scale = Math.min(1, outer.clientWidth / width);
-      inner.style.transform = scale < 1 ? `scale(${scale})` : "";
-      outer.style.height = scale < 1 ? `${inner.offsetHeight * scale}px` : "";
+      const available = outer.clientWidth;
+      // A stage inside a closed tab has no size. Keep the last fit until it is shown again.
+      if (!available) return;
+
+      let scale = available / width;
+      if (contain && inner.offsetHeight) scale = Math.min(scale, outer.clientHeight / inner.offsetHeight);
+      scale = Math.min(maxScale, scale);
+
+      inner.style.transform = scale === 1 ? "" : `scale(${scale})`;
+      outer.style.height = contain ? "" : `${inner.offsetHeight * scale}px`;
     }
 
     fit();
@@ -152,11 +171,18 @@ export function FitStage({ width, children }: { width: number; children: ReactNo
     observer.observe(inner);
 
     return () => observer.disconnect();
-  }, [width]);
+  }, [width, maxScale, contain]);
 
   return (
-    <div ref={outerRef} className="w-full min-w-0 overflow-hidden">
-      <div ref={innerRef} style={{ width, marginInline: "auto", transformOrigin: "left top" }}>
+    <div
+      ref={outerRef}
+      className={cn("flex w-full min-w-0 justify-center", contain ? "items-center self-stretch" : "items-start")}
+    >
+      <div
+        ref={innerRef}
+        className="flex-none"
+        style={{ width, transformOrigin: contain ? "center" : "center top" }}
+      >
         {children}
       </div>
     </div>

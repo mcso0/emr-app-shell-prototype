@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRightIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
+import { FitStage } from "./site-interactions";
 import styles from "./site.module.css";
 
 export const designSystemRepositoryUrl = "https://github.com/mcso0/emr-app-shell-prototype";
@@ -81,11 +82,30 @@ export function SectionHeader({
   );
 }
 
-/** A live component on a 3:2 stage with a label row that links to the gallery. */
-export function PreviewCard({ name, href, children }: { name: string; href: string; children: ReactNode }) {
+/**
+ * A live component on a 3:2 stage with a label row that links to the gallery. The component
+ * is laid out at `width` and scaled to the stage, so a small control still fills the card.
+ */
+export function PreviewCard({
+  name,
+  href,
+  width = 224,
+  children,
+}: {
+  name: string;
+  href: string;
+  width?: number;
+  children: ReactNode;
+}) {
   return (
     <div className={cn(styles.panelCard, styles.previewCard)}>
-      <div className={styles.previewCardStage}>{children}</div>
+      <div className={styles.previewCardStage}>
+        <div className="flex min-w-0 flex-1 self-stretch p-3">
+          <FitStage contain width={width} maxScale={1.4}>
+            <div className="flex justify-center *:min-w-0">{children}</div>
+          </FitStage>
+        </div>
+      </div>
       <div className={styles.previewCardLabel}>
         <Link href={href} className={styles.previewCardLink}>
           {name}
