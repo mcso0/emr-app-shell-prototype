@@ -181,9 +181,10 @@ recorded in the PR description, outside the checkout.
 
 승욱 chose this piece first on 2026-12-01, worded "부품이 잘 보이게": the live
 examples looked small and empty inside the large cards. The page frame is
-unchanged; `site.module.css` was not edited. The work is on the local branch
-`claude/design-system-preview-polish-8dcb63`, based on `261173b5`. It is not
-pushed, and it has no PR, Preview or Production release.
+unchanged; `site.module.css` was not edited. The work was done on the branch
+`claude/design-system-preview-polish-8dcb63`, based on `261173b5`, and released
+with pass 2 through PR #1177 on 2026-12-01. See
+[Release Of Passes 1 And 2](#release-of-passes-1-and-2).
 
 What changed:
 
@@ -243,9 +244,9 @@ Limits:
 ## Adaptation Pass 2: Components Used By The Product
 
 On 2026-12-01 승욱 asked to register the remaining components, limited to the
-ones the product actually uses in its Production version. The work is on the
-same local branch as pass 1. It is not pushed, and it has no PR, Preview or
-Production release.
+ones the product actually uses in its Production version. The work was done
+on the same branch as pass 1 and released with it through PR #1177 on
+2026-12-01. See [Release Of Passes 1 And 2](#release-of-passes-1-and-2).
 
 How "used by the product" was decided: an import trace from the product routes
 (`src/app/w`, `login`, `signup`, `find-id`, `reset-password`, `invite`,
@@ -349,11 +350,34 @@ Limits:
 - Seen, not changed: the close button of `ui/sheet` has the English
   screen-reader label `Close`; the `일시중지` state icon uses fixed hex colors.
 - Not checked: 640, 1280 and 1920px, Safari, Firefox, dark mode,
-  keyboard-only use, a screen reader, every detail dialog, Storybook tests,
-  Playwright suites and the production build.
+  keyboard-only use, a screen reader, every detail dialog, Storybook tests
+  and Playwright suites. The production build ran later as a release gate.
+
+## Release Of Passes 1 And 2
+
+승욱 approved the merge to `main` on 2026-12-01, on the condition that CI
+passed. PR #1177 was squash-merged the same day as `3e3208a5`. The full
+record, with the check run, deployment ids and the rollback candidate, is a
+comment on that PR, outside the checkout.
+
+- Candidate `66b42eff`: the required PR `Release Check` passed on it. Locally
+  `security:secrets`, `docs:check`, `git diff --check`, `lint`,
+  `tsc --noEmit` and `build` passed.
+- A one-off Preview of the candidate was `READY`. In a signed-in browser at a
+  2548px-wide window the components gallery showed 79 cards, none cut or
+  empty, and the `지시서 헤더` title and rows both sat 17px inside the frame.
+- Production was `READY` on the merge commit. On
+  `emr-app-shell-prototype.vercel.app`, `/login`, `/design-system`,
+  `/design-system/components` and `/design-system/patterns` returned 200. The
+  components gallery showed 79 cards, none cut or empty, with no horizontal
+  overflow and the page at the top after load. `확인 다이얼로그` and `시트`
+  opened and closed. The patterns page showed 6 cards and the home page
+  loaded.
+- Not checked on Production: narrow widths, console errors, the other
+  overlays, Safari, Firefox, dark mode, keyboard-only use and a screen reader.
+- The release changed no data, API, permission or migration.
 
 Remaining: the rest of the adaptation pass on the copied frame (승욱 deferred
-frame restyling, calmer motion and the mobile hero collage on 2026-12-01), a PR
-and release for adaptation passes 1 and 2, docs links for the new gallery
-items, the case study page, realistic synthetic rows for the table example,
-and the README.
+frame restyling, calmer motion and the mobile hero collage on 2026-12-01),
+docs links for the new gallery items, the case study page, realistic synthetic
+rows for the table example, and the README.
