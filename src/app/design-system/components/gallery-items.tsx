@@ -4,12 +4,14 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import {
+  CdsActionsDownloadIcon,
   CdsActionsFilterIcon,
   CdsActionsPlusIcon,
+  CdsActionsRefreshCwIcon,
   CdsActionsSearchIcon,
+  CdsActionsSettingsIcon,
 } from "@/components/cds-icons/actions-and-controls";
 import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
-import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrFilterToggle } from "@/components/emr/filter-toggle";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
@@ -24,11 +26,10 @@ import {
   EmrSidePanelStatusBadge,
   EmrSidePanelTypeBadge,
 } from "@/components/emr/side-panel-card";
-import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrTableCellText, EmrTableHeaderCell } from "@/components/emr/table-primitives";
-import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
+import { EmrTaskQueueCard, type EmrTaskQueueCardItem } from "@/components/emr/task-queue-card";
 import { ChevronDownIcon } from "@/components/icons";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,7 @@ import {
   ButtonGroupDivider,
   ButtonGroupIconButton,
   ButtonGroupPrimaryButton,
+  type ButtonGroupSize,
 } from "@/components/ui/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -86,32 +88,77 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
+import { ButtonPreview, EmptyStatePreview, InlineAlertPreview, StatusBadgePreview } from "../component-previews";
 import { DensityPreview } from "../docs/foundations/token-readouts";
 import { Gallery, type GalleryCategory, type GalleryItem } from "../gallery";
+import {
+  AutocompleteExample,
+  CardExample,
+  ComboboxExample,
+  CommandExample,
+  ConfirmDialogExample,
+  CopyLinkExample,
+  DatePickerDayExample,
+  DialogShellExample,
+  FieldExample,
+  InputOtpExample,
+  LabelExample,
+  PopoverShellExample,
+  RegistrationPartsExample,
+  ScrollAreaExample,
+  SeparatorExample,
+  SheetExample,
+} from "./form-overlay-examples";
+import {
+  ContentAsidePanelExample,
+  ContentHistoryListExample,
+  HistoryControlsExample,
+  InstructionHeaderStackExample,
+  MainContentHeaderExample,
+  MeasuredLoadingExample,
+  ModuleListSidePanelExample,
+  MotionIconExample,
+  OrderGroupSectionExample,
+  OrderQueueSidePanelExample,
+  PageHeaderExample,
+  PageLoadingBoundaryExample,
+  PatientQueueExample,
+  ProfilePanelExample,
+  RightPanelExample,
+  RightPanelHeaderExample,
+  RightPanelHeaderIconButtonExample,
+  WorkEntryActionExample,
+  WorkEntryPageExample,
+  WorkspaceEntryLoadingScreenExample,
+} from "./panel-examples";
+import {
+  DataTableExample,
+  SidePanelCollapsibleGroupExample,
+  SidePanelMiniCalendarExample,
+  SidePanelStateIconExample,
+  SubpanelExample,
+  TableCheckboxExample,
+  TableFilterBuilderExample,
+  TableFilterTriggerExample,
+  TablePrimitivesExample,
+  TableWorkspaceHeaderExample,
+} from "./table-examples";
 
 // Every name and record in these examples is synthetic.
 
 const rowClassName = "flex flex-wrap items-center justify-center gap-2";
-const stackClassName = "flex w-full max-w-[280px] flex-col gap-3";
-const sidePanelClassName = "w-[264px] max-w-full rounded-lg bg-[var(--emr-surface-sidepanel)] p-3";
-
-function ButtonExample() {
-  return (
-    <div className={rowClassName}>
-      <Button>저장</Button>
-      <Button variant="outline">취소</Button>
-      <Button variant="secondary">보조</Button>
-      <Button variant="ghost">닫기</Button>
-      <Button variant="destructive">삭제</Button>
-    </div>
-  );
-}
+const columnClassName = "flex w-full flex-col gap-3";
+const stripClassName =
+  "flex items-center justify-between gap-3 rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] py-2 pr-2 pl-3";
+const sidePanelClassName =
+  "flex w-[264px] max-w-full flex-col gap-1 rounded-lg bg-[var(--emr-surface-sidepanel)] p-3";
 
 function ButtonDetail() {
   return (
     <div className="flex flex-col items-center gap-5">
-      <ButtonExample />
+      <ButtonPreview />
       <div className="flex flex-wrap items-end justify-center gap-2">
         <Button size="xs" variant="outline">
           저장
@@ -133,36 +180,76 @@ function ButtonDetail() {
 
 function IconButtonExample() {
   return (
-    <div className="flex items-center gap-2">
-      <EmrIconButton aria-label="환자 검색">
-        <CdsActionsSearchIcon aria-hidden="true" />
-      </EmrIconButton>
-      <EmrIconButton aria-label="목록 필터">
-        <CdsActionsFilterIcon aria-hidden="true" />
-      </EmrIconButton>
-      <EmrIconButton aria-label="접수 추가" iconSize="md">
-        <CdsActionsPlusIcon aria-hidden="true" />
-      </EmrIconButton>
+    <div className="flex w-full flex-col gap-2">
+      <div className={stripClassName}>
+        <span className="emr-text-body font-medium text-foreground">조제 대기</span>
+        <div className="flex items-center gap-1">
+          <EmrIconButton aria-label="환자 검색">
+            <CdsActionsSearchIcon aria-hidden="true" />
+          </EmrIconButton>
+          <EmrIconButton aria-label="목록 필터">
+            <CdsActionsFilterIcon aria-hidden="true" />
+          </EmrIconButton>
+          <EmrIconButton aria-label="접수 추가">
+            <CdsActionsPlusIcon aria-hidden="true" />
+          </EmrIconButton>
+        </div>
+      </div>
+      <div className={stripClassName}>
+        <span className="emr-text-body font-medium text-foreground">검사 결과</span>
+        <div className="flex items-center gap-1">
+          <EmrIconButton aria-label="결과 새로 고침" iconSize="md">
+            <CdsActionsRefreshCwIcon aria-hidden="true" />
+          </EmrIconButton>
+          <EmrIconButton aria-label="결과 내려받기" iconSize="md">
+            <CdsActionsDownloadIcon aria-hidden="true" />
+          </EmrIconButton>
+          <EmrIconButton aria-label="표시 설정" iconSize="md" disabled>
+            <CdsActionsSettingsIcon aria-hidden="true" />
+          </EmrIconButton>
+        </div>
+      </div>
     </div>
   );
 }
 
+const buttonGroups: Array<{ label: string; action: string; size: ButtonGroupSize; disabled?: boolean }> = [
+  { label: "조제", action: "조제 시작", size: "default" },
+  { label: "처치", action: "처치 시작", size: "default", disabled: true },
+  { label: "검사", action: "검사 완료", size: "sm" },
+  { label: "수납", action: "수납 완료", size: "xs" },
+];
+
 function ButtonGroupExample() {
   return (
-    <ButtonGroup aria-label="조제 상태 동작">
-      <ButtonGroupPrimaryButton type="button">조제 시작</ButtonGroupPrimaryButton>
-      <ButtonGroupDivider />
-      <ButtonGroupIconButton type="button" aria-label="조제 상태 동작 더 보기">
-        <ChevronDownIcon aria-hidden="true" />
-      </ButtonGroupIconButton>
-    </ButtonGroup>
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      {buttonGroups.map((group) => (
+        <ButtonGroup key={group.label} aria-label={`${group.label} 상태 동작`}>
+          <ButtonGroupPrimaryButton type="button" size={group.size} disabled={group.disabled}>
+            {group.action}
+          </ButtonGroupPrimaryButton>
+          <ButtonGroupDivider />
+          <ButtonGroupIconButton
+            type="button"
+            size={group.size}
+            disabled={group.disabled}
+            aria-label={`${group.label} 상태 동작 더 보기`}
+          >
+            <ChevronDownIcon aria-hidden="true" />
+          </ButtonGroupIconButton>
+        </ButtonGroup>
+      ))}
+    </div>
   );
 }
 
 function DropdownMenuExample() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>작업 메뉴</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
+        작업 메뉴
+        <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
         <DropdownMenuGroup>
           <DropdownMenuLabel>콩이</DropdownMenuLabel>
@@ -176,24 +263,36 @@ function DropdownMenuExample() {
   );
 }
 
+const actionRows = [
+  { patient: "콩이", guardian: "한가연" },
+  { patient: "코코", guardian: "이지은" },
+  { patient: "하루", guardian: "정민재" },
+];
+
 function RowActionMenuExample() {
   return (
-    <div className="flex items-center gap-3 rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] py-2 pr-2 pl-3">
-      <span className="emr-text-body text-foreground">콩이 · 한가연</span>
-      <EmrRowActionMenu
-        ariaLabel="콩이 행 작업"
-        items={[
-          {
-            key: "open",
-            label: "상세 보기",
-            description: "프로필을 엽니다",
-            onSelect: () => toast.success("콩이 프로필을 열었습니다."),
-          },
-          { key: "chart", label: "차트 보기", description: "진료 화면으로 이동합니다" },
-          { key: "cancel", label: "접수 취소", variant: "destructive", disabled: true },
-        ]}
-      />
-    </div>
+    <ul className="w-full divide-y divide-[var(--emr-border-subtle)] overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]">
+      {actionRows.map((row) => (
+        <li key={row.patient} className="flex items-center justify-between gap-3 py-1.5 pr-2 pl-3">
+          <span className="emr-text-body text-foreground">
+            {row.patient} · {row.guardian}
+          </span>
+          <EmrRowActionMenu
+            ariaLabel={`${row.patient} 행 작업`}
+            items={[
+              {
+                key: "open",
+                label: "상세 보기",
+                description: "프로필을 엽니다",
+                onSelect: () => toast.success(`${row.patient} 프로필을 열었습니다.`),
+              },
+              { key: "chart", label: "차트 보기", description: "진료 화면으로 이동합니다" },
+              { key: "cancel", label: "접수 취소", variant: "destructive", disabled: true },
+            ]}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -201,11 +300,13 @@ function InputExample() {
   const id = useId();
 
   return (
-    <div className={stackClassName}>
+    <div className={columnClassName}>
       <Field>
         <FieldLabel htmlFor={id}>환자 이름</FieldLabel>
         <Input id={id} placeholder="예: 콩이" />
       </Field>
+      <Input aria-label="체중" aria-invalid defaultValue="3.4.2kg" />
+      <Input aria-label="차트 번호" disabled defaultValue="A-1024" />
     </div>
   );
 }
@@ -214,11 +315,16 @@ function TextareaExample() {
   const id = useId();
 
   return (
-    <div className={stackClassName}>
+    <div className={columnClassName}>
       <Field>
         <FieldLabel htmlFor={id}>상담 메모</FieldLabel>
-        <Textarea id={id} placeholder="보호자 상담 내용을 입력해 주세요." className="max-h-28" />
+        <Textarea
+          id={id}
+          defaultValue={"알약 복용이 어렵다고 합니다.\n가루약으로 바꿔 조제합니다."}
+          className="max-h-28"
+        />
       </Field>
+      <Textarea aria-label="환자 메모" placeholder="환자 메모를 입력해 주세요." className="max-h-28" />
     </div>
   );
 }
@@ -236,6 +342,14 @@ function CheckboxExample() {
         <Checkbox id={`${id}-guardian`} />
         <FieldLabel htmlFor={`${id}-guardian`}>보호자 동행</FieldLabel>
       </Field>
+      <Field orientation="horizontal">
+        <Checkbox id={`${id}-orders`} indeterminate />
+        <FieldLabel htmlFor={`${id}-orders`}>오더 전체 선택</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox id={`${id}-consent`} defaultChecked disabled />
+        <FieldLabel htmlFor={`${id}-consent`}>문자 수신 동의</FieldLabel>
+      </Field>
     </div>
   );
 }
@@ -244,10 +358,20 @@ function SwitchExample() {
   const id = useId();
 
   return (
-    <Field orientation="horizontal">
-      <Switch id={id} defaultChecked size="md" />
-      <FieldLabel htmlFor={id}>예약 알림 발송</FieldLabel>
-    </Field>
+    <div className="flex flex-col gap-3">
+      <Field orientation="horizontal">
+        <Switch id={`${id}-booking`} defaultChecked size="md" />
+        <FieldLabel htmlFor={`${id}-booking`}>예약 알림 발송</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Switch id={`${id}-message`} size="md" />
+        <FieldLabel htmlFor={`${id}-message`}>문자 알림 발송</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Switch id={`${id}-holiday`} defaultChecked disabled size="md" />
+        <FieldLabel htmlFor={`${id}-holiday`}>휴진일 안내</FieldLabel>
+      </Field>
+    </div>
   );
 }
 
@@ -255,6 +379,7 @@ const radioOptions = [
   { value: "waiting", label: "대기중" },
   { value: "preparing", label: "조제중" },
   { value: "done", label: "완료" },
+  { value: "canceled", label: "취소", disabled: true },
 ];
 
 function RadioGroupExample() {
@@ -264,7 +389,7 @@ function RadioGroupExample() {
     <RadioGroup defaultValue="waiting" aria-label="조제 상태">
       {radioOptions.map((option) => (
         <Field key={option.value} orientation="horizontal">
-          <Radio value={option.value} id={`${id}-${option.value}`} />
+          <Radio value={option.value} id={`${id}-${option.value}`} disabled={option.disabled} />
           <FieldLabel htmlFor={`${id}-${option.value}`}>{option.label}</FieldLabel>
         </Field>
       ))}
@@ -274,19 +399,42 @@ function RadioGroupExample() {
 
 function SelectExample() {
   return (
-    <Select defaultValue="대기중">
-      <SelectTrigger aria-label="조제 상태" className="w-40">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent align="start">
-        <SelectGroup>
-          <SelectLabel>조제 상태</SelectLabel>
-          <SelectItem value="대기중">대기중</SelectItem>
-          <SelectItem value="조제중">조제중</SelectItem>
-          <SelectItem value="완료">완료</SelectItem>
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+    <div className={columnClassName}>
+      <Select defaultValue="대기중">
+        <SelectTrigger aria-label="조제 상태" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start">
+          <SelectGroup>
+            <SelectLabel>조제 상태</SelectLabel>
+            <SelectItem value="대기중">대기중</SelectItem>
+            <SelectItem value="조제중">조제중</SelectItem>
+            <SelectItem value="완료">완료</SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <Select>
+        <SelectTrigger aria-label="담당자" className="w-full">
+          <SelectValue placeholder="담당자 선택" />
+        </SelectTrigger>
+        <SelectContent align="start">
+          <SelectGroup>
+            <SelectLabel>담당자</SelectLabel>
+            <SelectItem value="최유나">최유나</SelectItem>
+            <SelectItem value="오지훈">오지훈</SelectItem>
+            <SelectItem value="윤태오">윤태오</SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <Select defaultValue="외래" disabled>
+        <SelectTrigger aria-label="접수 구분" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start">
+          <SelectItem value="외래">외래</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
@@ -298,9 +446,16 @@ const queueFilters: Array<{ value: QueueFilter; label: string }> = [
   { value: "done", label: "완료" },
 ];
 
+const countedQueueFilters = [
+  { value: "all" as const, label: "전체", count: 8 },
+  { value: "waiting" as const, label: "대기중", count: 3 },
+  { value: "done" as const, label: "완료", disabled: true },
+];
+
 function SegmentedControlExample() {
   const [pill, setPill] = useState<QueueFilter>("all");
   const [tabs, setTabs] = useState<QueueFilter>("waiting");
+  const [counted, setCounted] = useState<QueueFilter>("all");
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -320,37 +475,72 @@ function SegmentedControlExample() {
         items={queueFilters}
         onValueChange={setTabs}
       />
+      <SegmentedControl
+        aria-label="대기열 개수 필터"
+        variant="tabs"
+        size="xs"
+        value={counted}
+        items={countedQueueFilters}
+        onValueChange={setCounted}
+      />
     </div>
   );
 }
 
 const weekdays = ["월", "화", "수", "목", "금", "토", "일"];
+const dayParts = ["오전", "오후", "야간"];
 
 function ToggleGroupExample() {
   return (
-    <ToggleGroup
-      aria-label="운영 요일"
-      multiple
-      size="xs"
-      variant="primary"
-      defaultValue={["월", "화", "수", "목", "금"]}
-    >
-      {weekdays.map((day) => (
-        <ToggleGroupItem key={day} value={day} aria-label={`${day}요일`}>
-          {day}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <div className="flex flex-col items-center gap-4">
+      <ToggleGroup
+        aria-label="운영 요일"
+        multiple
+        size="xs"
+        variant="primary"
+        defaultValue={["월", "화", "수", "목", "금"]}
+      >
+        {weekdays.map((day) => (
+          <ToggleGroupItem key={day} value={day} aria-label={`${day}요일`}>
+            {day}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <ToggleGroup aria-label="진료 시간대" multiple variant="outline" defaultValue={["오전", "오후"]}>
+        {dayParts.map((part) => (
+          <ToggleGroupItem key={part} value={part}>
+            {part}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
   );
 }
 
 function FilterToggleExample() {
   const [includeCompleted, setIncludeCompleted] = useState(false);
+  const [mineOnly, setMineOnly] = useState(true);
+  const [reRequested, setReRequested] = useState(true);
 
   return (
-    <EmrFilterToggle pressed={includeCompleted} onPressedChange={setIncludeCompleted}>
-      완료 포함
-    </EmrFilterToggle>
+    <div className="flex flex-col items-center gap-3">
+      <div className={rowClassName}>
+        <EmrFilterToggle pressed={includeCompleted} onPressedChange={setIncludeCompleted}>
+          완료 포함
+        </EmrFilterToggle>
+        <EmrFilterToggle pressed={mineOnly} onPressedChange={setMineOnly}>
+          내 담당만
+        </EmrFilterToggle>
+      </div>
+      <div className={rowClassName}>
+        <EmrFilterToggle size="sm" pressed={reRequested} onPressedChange={setReRequested}>
+          재요청만
+        </EmrFilterToggle>
+        <EmrFilterToggle size="sm" pressed={false} disabled>
+          취소 포함
+        </EmrFilterToggle>
+      </div>
+    </div>
   );
 }
 
@@ -358,15 +548,24 @@ function RequiredIndicatorExample() {
   const id = useId();
 
   return (
-    <div className={stackClassName}>
+    <div className={columnClassName}>
       <Field>
-        <FieldLabel htmlFor={id}>
+        <FieldLabel htmlFor={`${id}-name`}>
           <span>
             보호자명
             <EmrRequiredIndicator className="ml-0.5" />
           </span>
         </FieldLabel>
-        <Input id={id} name="guardianName" required />
+        <Input id={`${id}-name`} name="guardianName" required defaultValue="한가연" />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`${id}-phone`}>
+          <span>
+            연락처
+            <EmrRequiredIndicator className="ml-0.5" />
+          </span>
+        </FieldLabel>
+        <Input id={`${id}-phone`} name="guardianPhone" type="tel" required placeholder="예: 010-0000-0000" />
       </Field>
     </div>
   );
@@ -374,97 +573,133 @@ function RequiredIndicatorExample() {
 
 function TabsExample() {
   return (
-    <Tabs defaultValue="summary" className="w-full max-w-[280px]">
-      <TabsList aria-label="환자 정보">
-        <TabsTrigger value="summary">요약</TabsTrigger>
-        <TabsTrigger value="orders">오더</TabsTrigger>
-        <TabsTrigger value="history">이력</TabsTrigger>
-      </TabsList>
-      <TabsContent value="summary">콩이 · 말티즈 · 3세</TabsContent>
-      <TabsContent value="orders">항생제 세트 A · 조제중</TabsContent>
-      <TabsContent value="history">최근 방문 기록이 2건 있습니다.</TabsContent>
-    </Tabs>
+    <div className="flex w-full flex-col gap-5">
+      <Tabs defaultValue="summary">
+        <TabsList aria-label="환자 정보">
+          <TabsTrigger value="summary">요약</TabsTrigger>
+          <TabsTrigger value="orders">오더</TabsTrigger>
+          <TabsTrigger value="history">이력</TabsTrigger>
+        </TabsList>
+        <TabsContent value="summary">콩이 · 말티즈 · 3세</TabsContent>
+        <TabsContent value="orders">항생제 세트 A · 조제중</TabsContent>
+        <TabsContent value="history">최근 방문 기록이 2건 있습니다.</TabsContent>
+      </Tabs>
+      <Tabs defaultValue="oral">
+        <TabsList variant="line" aria-label="처방 구분">
+          <TabsTrigger value="oral">경구제</TabsTrigger>
+          <TabsTrigger value="topical">외용제</TabsTrigger>
+          <TabsTrigger value="injection" disabled>
+            주사제
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="oral">경구 항생제 · 1일 2회</TabsContent>
+        <TabsContent value="topical">피부 연고 · 1일 1회</TabsContent>
+        <TabsContent value="injection">주사제 처방이 없습니다.</TabsContent>
+      </Tabs>
+    </div>
   );
 }
 
 function LineTabsExample() {
   const [filter, setFilter] = useState("all");
+  const [group, setGroup] = useState("oral");
 
   return (
-    <LineTabs
-      aria-label="조제 목록 필터"
-      size="default"
-      value={filter}
-      onValueChange={setFilter}
-      items={[
-        { value: "all", label: "전체", count: 8 },
-        { value: "waiting", label: "대기중", count: 3 },
-        { value: "done", label: "완료", disabled: true },
-      ]}
-    />
-  );
-}
-
-type OrderGroup = "all" | "oral" | "other";
-
-function InstructionFilterTabsExample() {
-  const [group, setGroup] = useState<OrderGroup>("all");
-
-  return (
-    <div className="w-full max-w-[280px]">
-      <EmrInstructionFilterTabs
-        aria-label="오더 그룹 필터"
+    <div className="flex flex-col items-center gap-4">
+      <LineTabs
+        aria-label="조제 목록 필터"
+        size="lg"
+        value={filter}
+        onValueChange={setFilter}
+        items={[
+          { value: "all", label: "전체", count: 8 },
+          { value: "waiting", label: "대기중", count: 3 },
+          { value: "done", label: "완료", disabled: true },
+        ]}
+      />
+      <LineTabs
+        aria-label="처방 구분 필터"
+        size="default"
         value={group}
         onValueChange={setGroup}
         items={[
-          { value: "all", label: "전체", count: 2 },
-          { value: "oral", label: "경구제", count: 2 },
-          { value: "other", label: "기타", disabled: true },
+          { value: "oral", label: "경구제" },
+          { value: "topical", label: "외용제" },
+          { value: "injection", label: "주사제" },
         ]}
       />
     </div>
   );
 }
 
-const statusLabels = ["요청", "대기중", "진행중", "조제중", "일시중지", "재요청", "완료", "취소"];
+type OrderGroup = "all" | "oral" | "other";
 
-function StatusBadgeExample() {
+const orderRows: Array<{ id: string; name: string; usage: string; group: Exclude<OrderGroup, "all"> }> = [
+  { id: "order-1", name: "경구 항생제", usage: "1일 2회", group: "oral" },
+  { id: "order-2", name: "위장 보호제", usage: "1일 2회", group: "oral" },
+  { id: "order-3", name: "복약 지도", usage: "보호자 설명", group: "other" },
+];
+
+function InstructionFilterTabsExample() {
+  const [group, setGroup] = useState<OrderGroup>("all");
+
   return (
-    <div className={rowClassName}>
-      {statusLabels.map((label) => (
-        <EmrStatusBadge key={label} label={label} />
-      ))}
+    <div className="flex w-full flex-col gap-1">
+      <EmrInstructionFilterTabs
+        aria-label="오더 그룹 필터"
+        value={group}
+        onValueChange={setGroup}
+        items={[
+          { value: "all", label: "전체", count: 3 },
+          { value: "oral", label: "경구제", count: 2 },
+          { value: "other", label: "기타", count: 1 },
+        ]}
+      />
+      <Table density="compact" layout="fill">
+        <TableBody>
+          {orderRows
+            .filter((row) => group === "all" || row.group === group)
+            .map((row) => (
+              <TableRow key={row.id}>
+                <TableCell>
+                  <EmrTableCellText>{row.name}</EmrTableCellText>
+                </TableCell>
+                <TableCell>
+                  <EmrTableCellText>{row.usage}</EmrTableCellText>
+                </TableCell>
+              </TableRow>
+            ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
 function BadgeExample() {
   return (
-    <div className={rowClassName}>
-      <Badge variant="secondary">재진</Badge>
-      <Badge variant="outline">수동 입력</Badge>
-      <Badge variant="secondary" size="md">
-        예방접종
-      </Badge>
-      <Badge variant="secondary" size="count">
-        3
-      </Badge>
-    </div>
-  );
-}
-
-function InlineAlertExample() {
-  return (
-    <div className="w-full">
-      <EmrInlineAlert
-        severity="warning"
-        title="검사 결과 일부를 불러오지 못했습니다."
-        action={
-          <Button size="sm" variant="outline">
-            다시 시도
-          </Button>
-        }
-      />
+    <div className="flex flex-col items-center gap-3">
+      <div className={rowClassName}>
+        <Badge>초진</Badge>
+        <Badge variant="secondary">재진</Badge>
+        <Badge variant="outline">수동 입력</Badge>
+      </div>
+      <div className={rowClassName}>
+        <Badge variant="secondary" size="md">
+          예방접종
+        </Badge>
+        <Badge variant="destructive" size="md">
+          알레르기
+        </Badge>
+      </div>
+      <div className={rowClassName}>
+        <Badge size="count">3</Badge>
+        <Badge variant="secondary" size="count">
+          5
+        </Badge>
+        <Badge variant="destructive" size="count">
+          2
+        </Badge>
+      </div>
     </div>
   );
 }
@@ -474,7 +709,15 @@ function InlineAlertDetail() {
     <div className="flex w-full flex-col gap-3">
       <EmrInlineAlert severity="info" title="외부 검사 결과는 다음 날 오전에 들어옵니다." />
       <EmrInlineAlert severity="success" title="메모를 저장했습니다." />
-      <InlineAlertExample />
+      <EmrInlineAlert
+        severity="warning"
+        title="검사 결과 일부를 불러오지 못했습니다."
+        action={
+          <Button size="sm" variant="outline">
+            다시 시도
+          </Button>
+        }
+      />
       <EmrInlineAlert severity="error" title="메모를 저장하지 못했습니다.">
         입력한 내용은 그대로입니다.
       </EmrInlineAlert>
@@ -482,62 +725,65 @@ function InlineAlertDetail() {
   );
 }
 
-function EmptyStateExample() {
-  return (
-    <EmrEmptyState
-      kind="no-search-results"
-      surface="content"
-      size="sm"
-      title="검색 결과가 없습니다"
-      reserveActionSpace={false}
-    />
-  );
-}
+const skeletonRows = ["w-1/3", "w-1/4", "w-2/5"];
 
 function SkeletonExample() {
   return (
-    <div
-      className="flex w-full max-w-[280px] items-center gap-3 rounded-md border border-border bg-card p-3"
+    <ul
+      className="w-full divide-y divide-border overflow-hidden rounded-md border border-border bg-card"
       aria-busy="true"
       aria-label="환자 목록을 불러오는 중입니다"
     >
-      <Skeleton className="size-8 rounded-full" />
-      <div className="grid flex-1 gap-2">
-        <Skeleton className="h-3 w-1/4" />
-        <Skeleton className="h-3 w-3/4" />
-      </div>
-    </div>
+      {skeletonRows.map((width) => (
+        <li key={width} className="flex items-center gap-3 p-3">
+          <Skeleton className="size-8 rounded-full" />
+          <div className="grid flex-1 gap-2">
+            <Skeleton className={cn("h-3", width)} />
+            <Skeleton className="h-3 w-3/4" />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
+const tooltipActions = [
+  { label: "환자 검색", icon: CdsActionsSearchIcon },
+  { label: "목록 필터", icon: CdsActionsFilterIcon },
+  { label: "새로 고침", icon: CdsActionsRefreshCwIcon },
+];
+
 function TooltipExample() {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button type="button" variant="outline" size="icon-sm" aria-label="환자 검색">
-            <CdsActionsSearchIcon aria-hidden="true" />
-          </Button>
-        }
-      />
-      <TooltipContent side="bottom">환자 검색</TooltipContent>
-    </Tooltip>
+    <div className="flex items-center gap-2">
+      {tooltipActions.map(({ label, icon: Icon }) => (
+        <Tooltip key={label}>
+          <TooltipTrigger
+            render={
+              <Button type="button" variant="outline" size="icon" aria-label={label}>
+                <Icon aria-hidden="true" />
+              </Button>
+            }
+          />
+          <TooltipContent side="bottom">{label}</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
   );
 }
 
 function ToastExample() {
   return (
-    <Button variant="outline" onClick={() => toast.success("조제를 완료했습니다.")}>
-      완료 알림 보기
-    </Button>
+    <div className="flex flex-col items-stretch gap-2">
+      <Button variant="outline" onClick={() => toast.success("조제를 완료했습니다.")}>
+        완료 알림 보기
+      </Button>
+      <Button variant="outline" onClick={() => toast.error("조제를 완료하지 못했습니다.")}>
+        실패 알림 보기
+      </Button>
+    </div>
   );
 }
-
-const orderRows = [
-  { id: "order-1", name: "경구 항생제", usage: "1일 2회" },
-  { id: "order-2", name: "위장 보호제", usage: "1일 2회" },
-  { id: "order-3", name: "복약 지도", usage: "보호자 설명" },
-];
 
 function TableExample() {
   return (
@@ -566,82 +812,139 @@ function TableExample() {
   );
 }
 
+const queueCardItems: Array<EmrTaskQueueCardItem & { id: string }> = [
+  {
+    id: "queue-re-request",
+    actionAriaLabel: "코코 업무 메뉴",
+    assigneeName: "최유나",
+    eventActorName: "오지훈",
+    eventKind: "reRequest",
+    eventTime: "10:05",
+    guardianName: "이지은",
+    patientName: "코코",
+    receptionType: "외래",
+    secondLineBadgeLabel: "조제",
+    secondLineText: "피부 연고 · 용량 확인",
+  },
+  {
+    id: "queue-request",
+    actionAriaLabel: "콩이 업무 메뉴",
+    eventActorName: "윤태오",
+    eventKind: "request",
+    eventTime: "10:20",
+    guardianName: "한가연",
+    patientName: "콩이",
+    receptionType: "예약",
+    secondLineBadgeLabel: "조제",
+    secondLineText: "경구약 3종 · 5일분",
+  },
+];
+
 function QueueCardExample() {
-  const [selected, setSelected] = useState(false);
+  const [selectedId, setSelectedId] = useState(queueCardItems[0].id);
 
   return (
     <div className={sidePanelClassName}>
-      <EmrTaskQueueCard
-        selected={selected}
-        onSelect={() => setSelected(true)}
-        item={{
-          actionAriaLabel: "코코 업무 메뉴",
-          assigneeName: "최유나",
-          eventActorName: "오지훈",
-          eventKind: "reRequest",
-          eventTime: "10:05",
-          guardianName: "이지은",
-          patientName: "코코",
-          receptionType: "외래",
-          secondLineBadgeLabel: "조제",
-          secondLineText: "피부 연고 · 용량 확인",
-        }}
-      />
+      {queueCardItems.map(({ id, ...item }) => (
+        <EmrTaskQueueCard key={id} selected={selectedId === id} onSelect={() => setSelectedId(id)} item={item} />
+      ))}
     </div>
   );
 }
+
+const sidePanelCards = [
+  { id: "side-kong", patient: "콩이", guardian: "한가연", type: "접수", status: "10:30 요청", assignee: "최유나" },
+  { id: "side-moka", patient: "모카", guardian: "최하린", type: "예약", status: "11:00 예약", assignee: "오지훈" },
+];
 
 function SidePanelCardExample() {
-  const [selected, setSelected] = useState(false);
+  const [selectedId, setSelectedId] = useState(sidePanelCards[0].id);
 
   return (
     <div className={sidePanelClassName}>
-      <EmrSidePanelCard selected={selected} selectionVariant="modulePanel" onSelect={() => setSelected(true)}>
-        <div className="grid gap-2">
-          <EmrSidePanelIdentityLine
-            patientName="콩이"
-            guardianName="한가연"
-            typeBadge={<EmrSidePanelTypeBadge label="접수" />}
-            action={
-              <EmrSidePanelCardAction
-                ariaLabel="콩이 항목 더보기"
-                items={[{ key: "detail", label: "상세 보기" }]}
-              />
-            }
-          />
-          <div className="flex min-w-0 items-center gap-1.5">
-            <EmrSidePanelStatusBadge>10:30 요청</EmrSidePanelStatusBadge>
-            <EmrSidePanelMetaBadge label="담당" value="최유나" />
+      {sidePanelCards.map((card) => (
+        <EmrSidePanelCard
+          key={card.id}
+          selected={selectedId === card.id}
+          selectionVariant="modulePanel"
+          onSelect={() => setSelectedId(card.id)}
+        >
+          <div className="grid gap-2">
+            <EmrSidePanelIdentityLine
+              patientName={card.patient}
+              guardianName={card.guardian}
+              typeBadge={<EmrSidePanelTypeBadge label={card.type} />}
+              action={
+                <EmrSidePanelCardAction
+                  ariaLabel={`${card.patient} 항목 더보기`}
+                  items={[{ key: "detail", label: "상세 보기" }]}
+                />
+              }
+            />
+            <div className="flex min-w-0 items-center gap-1.5">
+              <EmrSidePanelStatusBadge>{card.status}</EmrSidePanelStatusBadge>
+              <EmrSidePanelMetaBadge label="담당" value={card.assignee} />
+            </div>
           </div>
-        </div>
-      </EmrSidePanelCard>
+        </EmrSidePanelCard>
+      ))}
     </div>
   );
 }
+
+const staff = [
+  { name: "최유나", initial: "최" },
+  { name: "오지훈", initial: "오" },
+  { name: "윤태오", initial: "윤" },
+];
+const avatarSizes = ["sm", "default", "lg"] as const;
 
 function AvatarExample() {
   return (
-    <div className="flex items-center gap-3">
-      <Avatar size="sm" role="img" aria-label="담당 최유나">
-        <AvatarFallback>최</AvatarFallback>
-      </Avatar>
-      <Avatar role="img" aria-label="담당 오지훈">
-        <AvatarFallback>오</AvatarFallback>
-      </Avatar>
-      <Avatar size="lg" roundness="roundrect" role="img" aria-label="담당 윤태오">
-        <AvatarFallback>윤</AvatarFallback>
-      </Avatar>
+    <div className="flex flex-col items-center gap-4">
+      {(["round", "roundrect"] as const).map((roundness) => (
+        <div key={roundness} className="flex items-center gap-3">
+          {staff.map((person, index) => (
+            <Avatar
+              key={person.name}
+              size={avatarSizes[index]}
+              roundness={roundness}
+              role="img"
+              aria-label={`담당 ${person.name}`}
+            >
+              <AvatarFallback>{person.initial}</AvatarFallback>
+            </Avatar>
+          ))}
+        </div>
+      ))}
+      <AvatarGroup role="group" aria-label="오늘 근무 직원">
+        {staff.map((person) => (
+          <Avatar key={person.name} role="img" aria-label={person.name}>
+            <AvatarFallback>{person.initial}</AvatarFallback>
+          </Avatar>
+        ))}
+        <AvatarGroupCount aria-label="그 밖의 직원 2명">+2</AvatarGroupCount>
+      </AvatarGroup>
     </div>
   );
 }
 
+const patientPhoto = "/avatars/patient-avatar-choco.png";
+
 function PatientAvatarExample() {
   return (
-    <div className="flex items-end gap-4">
-      <AnimalPatientAvatar alt="콩이 프로필" size="table" />
-      <AnimalPatientAvatar alt="코코 프로필" size="sm" />
-      <AnimalPatientAvatar alt="하루 프로필" size="md" state="loading" />
-      <AnimalPatientAvatar alt="모카 프로필" size="lg" src="/avatars/patient-avatar-choco.png" />
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex items-end gap-3">
+        <AnimalPatientAvatar alt="모카 프로필" size="lg" src={patientPhoto} />
+        <AnimalPatientAvatar alt="모카 프로필" size="md" src={patientPhoto} />
+        <AnimalPatientAvatar alt="모카 프로필" size="sm" src={patientPhoto} />
+        <AnimalPatientAvatar alt="모카 프로필" size="table" src={patientPhoto} />
+      </div>
+      <div className="flex items-center gap-3">
+        <AnimalPatientAvatar alt="콩이 프로필" size="md" />
+        <AnimalPatientAvatar alt="하루 프로필" size="md" state="loading" />
+        <AnimalPatientAvatar alt="코코 프로필" size="md" state="error" />
+      </div>
     </div>
   );
 }
@@ -667,7 +970,10 @@ function DialogExample() {
 function PopoverExample() {
   return (
     <Popover>
-      <PopoverTrigger render={<Button type="button" variant="outline" />}>필터 열기</PopoverTrigger>
+      <PopoverTrigger render={<Button type="button" variant="outline" />}>
+        <CdsActionsFilterIcon aria-hidden="true" />
+        필터 열기
+      </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-60">
         <PopoverHeader>
           <PopoverTitle>접수 필터</PopoverTitle>
@@ -687,6 +993,7 @@ const componentCategories: GalleryCategory[] = [
   { value: "action", label: "동작" },
   { value: "input", label: "입력" },
   { value: "navigation", label: "탐색" },
+  { value: "layout", label: "화면 구성" },
   { value: "feedback", label: "상태와 알림" },
   { value: "data", label: "표와 목록" },
   { value: "overlay", label: "오버레이" },
@@ -698,7 +1005,7 @@ const componentItems: GalleryItem[] = [
     name: "버튼",
     category: "action",
     summary: "저장, 취소, 삭제처럼 사용자가 직접 실행하는 명령에 쓰는 버튼입니다.",
-    preview: <ButtonExample />,
+    preview: <ButtonPreview />,
     detail: <ButtonDetail />,
     points: [
       "주 동작은 기본 모양, 보조 동작은 테두리나 보조 모양을 씁니다.",
@@ -714,6 +1021,7 @@ const componentItems: GalleryItem[] = [
     category: "action",
     summary: "글자 없이 아이콘만 보여 주는 24px 버튼입니다.",
     preview: <IconButtonExample />,
+    previewWidth: 184,
     points: ["아이콘만으로는 뜻을 읽을 수 없으므로 접근성 이름을 넣습니다."],
     source: "src/components/emr/icon-button.tsx",
   },
@@ -723,6 +1031,7 @@ const componentItems: GalleryItem[] = [
     category: "action",
     summary: "주 동작과 그에 딸린 메뉴 버튼을 한 덩어리로 묶은 버튼입니다.",
     preview: <ButtonGroupExample />,
+    previewWidth: 248,
     source: "src/components/ui/button-group.tsx",
   },
   {
@@ -731,6 +1040,7 @@ const componentItems: GalleryItem[] = [
     category: "action",
     summary: "버튼을 누르면 펼쳐지는 동작 목록입니다.",
     preview: <DropdownMenuExample />,
+    previewWidth: 132,
     source: "src/components/ui/dropdown-menu.tsx",
   },
   {
@@ -739,6 +1049,7 @@ const componentItems: GalleryItem[] = [
     category: "action",
     summary: "표나 목록의 한 행에 딸린 동작을 모은 더보기 메뉴입니다.",
     preview: <RowActionMenuExample />,
+    previewWidth: 208,
     points: [
       "행 동작을 짧은 메뉴로 묶고 위험한 동작을 분리할 때 씁니다.",
       "행의 주요 업무를 더보기 메뉴 안에 숨기지 않습니다.",
@@ -747,11 +1058,40 @@ const componentItems: GalleryItem[] = [
     docsHref: "/design-system/docs/patterns#table-patterns",
   },
   {
+    id: "copy-link-button",
+    name: "링크 복사 버튼",
+    category: "action",
+    summary: "지금 보는 업무 화면의 주소를 복사하는 버튼입니다.",
+    preview: <CopyLinkExample />,
+    previewWidth: 132,
+    source: "src/components/emr/copy-link-button.tsx",
+  },
+  {
+    id: "work-entry-action",
+    name: "업무 시작 버튼",
+    category: "action",
+    summary: "업무를 맡거나 시작하기 전에 확인 창을 거치는 버튼입니다.",
+    preview: <WorkEntryActionExample />,
+    previewWidth: 264,
+    source: "src/components/emr/work-entry-action.tsx",
+  },
+  {
+    id: "right-panel-header-icon-button",
+    name: "패널 헤더 아이콘 버튼",
+    category: "action",
+    summary: "오른쪽 패널 헤더에서 접기와 닫기에 쓰는 아이콘 버튼입니다.",
+    preview: <RightPanelHeaderIconButtonExample />,
+    previewWidth: 132,
+    points: ["아이콘만 있으므로 접근성 이름을 넣습니다."],
+    source: "src/components/emr/right-panel-header-icon-button.tsx",
+  },
+  {
     id: "input",
     name: "입력창",
     category: "input",
     summary: "한 줄 글자를 입력하는 컨트롤입니다.",
     preview: <InputExample />,
+    previewWidth: 208,
     source: "src/components/ui/input.tsx",
   },
   {
@@ -760,6 +1100,7 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "여러 줄 글자를 입력하는 컨트롤입니다. 내용에 맞춰 높이가 늘어납니다.",
     preview: <TextareaExample />,
+    previewWidth: 236,
     source: "src/components/ui/textarea.tsx",
   },
   {
@@ -768,6 +1109,7 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "여러 항목을 각각 켜고 끄는 선택 컨트롤입니다.",
     preview: <CheckboxExample />,
+    previewWidth: 152,
     source: "src/components/ui/checkbox.tsx",
   },
   {
@@ -776,6 +1118,7 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "설정 하나를 바로 켜고 끄는 컨트롤입니다.",
     preview: <SwitchExample />,
+    previewWidth: 168,
     source: "src/components/ui/switch.tsx",
   },
   {
@@ -784,6 +1127,7 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "여러 값 가운데 하나만 고르는 컨트롤입니다.",
     preview: <RadioGroupExample />,
+    previewWidth: 152,
     source: "src/components/ui/radio-group.tsx",
   },
   {
@@ -792,6 +1136,7 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "펼침 목록에서 값 하나를 고르는 컨트롤입니다.",
     preview: <SelectExample />,
+    previewWidth: 192,
     source: "src/components/ui/select.tsx",
   },
   {
@@ -800,6 +1145,7 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "작은 필터나 화면 모드를 고르는 컨트롤입니다.",
     preview: <SegmentedControlExample />,
+    previewWidth: 208,
     source: "src/components/ui/segmented-control.tsx",
   },
   {
@@ -808,6 +1154,7 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "여러 토글을 한 줄로 묶은 컨트롤입니다.",
     preview: <ToggleGroupExample />,
+    previewWidth: 248,
     points: ["반드시 하나를 골라야 하면 세그먼티드 컨트롤을 씁니다."],
     source: "src/components/ui/toggle-group.tsx",
   },
@@ -825,8 +1172,92 @@ const componentItems: GalleryItem[] = [
     category: "input",
     summary: "필수 입력임을 알리는 별표입니다.",
     preview: <RequiredIndicatorExample />,
+    previewWidth: 208,
     points: ["별표는 화면 낭독기가 읽지 않습니다. 입력창에도 필수 속성을 함께 넣습니다."],
     source: "src/components/emr/required-indicator.tsx",
+  },
+  {
+    id: "field",
+    name: "필드",
+    category: "input",
+    summary: "라벨, 입력, 도움말, 오류 문구를 한 묶음으로 배치합니다.",
+    preview: <FieldExample />,
+    previewWidth: 248,
+    source: "src/components/ui/field.tsx",
+  },
+  {
+    id: "label",
+    name: "라벨",
+    category: "input",
+    summary: "입력 하나의 이름을 보여 주는 라벨입니다.",
+    preview: <LabelExample />,
+    previewWidth: 208,
+    source: "src/components/ui/label.tsx",
+  },
+  {
+    id: "input-otp",
+    name: "인증 코드 입력",
+    category: "input",
+    summary: "이메일로 받은 인증 코드를 한 칸씩 입력합니다.",
+    preview: <InputOtpExample />,
+    previewWidth: 264,
+    source: "src/components/ui/input-otp.tsx",
+  },
+  {
+    id: "autocomplete",
+    name: "자동 완성 입력",
+    category: "input",
+    summary: "추천에서 고르거나 직접 입력할 수 있는 입력입니다.",
+    preview: <AutocompleteExample />,
+    previewWidth: 208,
+    points: ["목록에 없는 값도 입력할 수 있습니다."],
+    source: "src/components/ui/autocomplete.tsx",
+  },
+  {
+    id: "combobox",
+    name: "검색 선택",
+    category: "input",
+    summary: "검색해서 목록에 있는 항목 하나를 고르는 입력입니다.",
+    preview: <ComboboxExample />,
+    previewWidth: 208,
+    points: ["목록에 있는 값만 고를 수 있습니다."],
+    source: "src/components/ui/combobox.tsx",
+  },
+  {
+    id: "command",
+    name: "명령 목록",
+    category: "input",
+    summary: "검색어로 목록을 좁혀서 항목을 고르는 목록입니다.",
+    preview: <CommandExample />,
+    previewWidth: 240,
+    source: "src/components/ui/command.tsx",
+  },
+  {
+    id: "date-picker-day-button",
+    name: "날짜 버튼",
+    category: "input",
+    summary: "날짜 선택 달력의 하루를 나타내는 버튼입니다.",
+    preview: <DatePickerDayExample />,
+    previewWidth: 264,
+    source: "src/components/emr/date-picker-day-button.tsx",
+  },
+  {
+    id: "side-panel-mini-calendar",
+    name: "간이 달력",
+    category: "input",
+    summary: "사이드 패널에서 날짜를 바꾸는 작은 달력입니다.",
+    preview: <SidePanelMiniCalendarExample />,
+    previewWidth: 288,
+    source: "src/components/emr/side-panel-mini-calendar.tsx",
+  },
+  {
+    id: "registration-dialog",
+    name: "등록 폼 구성",
+    category: "input",
+    summary: "보호자와 환자 등록 창의 구역, 입력 줄, 확인 항목입니다.",
+    preview: <RegistrationPartsExample />,
+    previewWidth: 408,
+    source: "src/components/emr/registration-dialog.tsx",
   },
   {
     id: "tabs",
@@ -842,6 +1273,7 @@ const componentItems: GalleryItem[] = [
     category: "navigation",
     summary: "목록을 나누는 밑줄 모양 필터입니다. 항목마다 개수를 보여 줄 수 있습니다.",
     preview: <LineTabsExample />,
+    previewWidth: 200,
     source: "src/components/ui/line-tabs.tsx",
   },
   {
@@ -850,14 +1282,143 @@ const componentItems: GalleryItem[] = [
     category: "navigation",
     summary: "오더 목록을 그룹으로 나누어 보는 필터입니다.",
     preview: <InstructionFilterTabsExample />,
+    previewWidth: 240,
     source: "src/components/emr/instruction-filter-tabs.tsx",
+  },
+  {
+    id: "module-list-side-panel",
+    name: "메뉴 목록 패널",
+    category: "navigation",
+    summary: "메뉴 안의 화면을 고르는 왼쪽 목록 패널입니다.",
+    preview: <ModuleListSidePanelExample />,
+    previewWidth: 288,
+    source: "src/components/emr/module-list-side-panel.tsx",
+  },
+  {
+    id: "page-header",
+    name: "페이지 헤더",
+    category: "layout",
+    summary: "화면 제목, 배지, 주요 동작을 한 줄에 놓는 헤더입니다.",
+    preview: <PageHeaderExample />,
+    previewWidth: 360,
+    source: "src/components/emr/page-header.tsx",
+  },
+  {
+    id: "main-content-header",
+    name: "본문 헤더",
+    category: "layout",
+    summary: "본문 위에 높이가 고정된 헤더 영역입니다.",
+    preview: <MainContentHeaderExample />,
+    previewWidth: 340,
+    source: "src/components/emr/main-content-header.tsx",
+  },
+  {
+    id: "instruction-header-stack",
+    name: "지시서 헤더",
+    category: "layout",
+    summary: "지시서 위쪽의 제목 줄, 요청 정보, 필터를 쌓아 배치합니다.",
+    preview: <InstructionHeaderStackExample />,
+    previewWidth: 400,
+    source: "src/components/emr/instruction-header-stack.tsx",
+  },
+  {
+    id: "table-workspace-header",
+    name: "표 화면 헤더",
+    category: "layout",
+    summary: "표 화면의 제목, 개수, 검색, 표 설정, 주요 동작을 놓는 헤더입니다.",
+    preview: <TableWorkspaceHeaderExample />,
+    previewWidth: 560,
+    source: "src/components/emr/table-workspace-header.tsx",
+  },
+  {
+    id: "card",
+    name: "카드",
+    category: "layout",
+    summary: "한 가지 내용을 묶어서 보여 주는 카드입니다.",
+    preview: <CardExample />,
+    previewWidth: 300,
+    source: "src/components/ui/card.tsx",
+  },
+  {
+    id: "separator",
+    name: "구분선",
+    category: "layout",
+    summary: "한 면 안에서 내용을 나누는 선입니다.",
+    preview: <SeparatorExample />,
+    previewWidth: 240,
+    source: "src/components/ui/separator.tsx",
+  },
+  {
+    id: "scroll-area",
+    name: "스크롤 영역",
+    category: "layout",
+    summary: "높이가 정해진 영역 안에서 내용을 스크롤합니다.",
+    preview: <ScrollAreaExample />,
+    previewWidth: 240,
+    source: "src/components/ui/scroll-area.tsx",
+  },
+  {
+    id: "subpanel",
+    name: "사이드 패널",
+    category: "layout",
+    summary: "제목, 날짜 이동, 목록 헤더, 목록으로 구성한 왼쪽 패널입니다.",
+    preview: <SubpanelExample />,
+    previewWidth: 288,
+    source: "src/components/emr/subpanel.tsx",
+  },
+  {
+    id: "right-panel",
+    name: "오른쪽 패널",
+    category: "layout",
+    summary: "헤더, 본문, 하단 동작으로 구성한 오른쪽 패널입니다.",
+    preview: <RightPanelExample />,
+    previewWidth: 320,
+    source: "src/components/emr/right-panel.tsx",
+  },
+  {
+    id: "right-panel-header",
+    name: "오른쪽 패널 헤더",
+    category: "layout",
+    summary: "오른쪽 패널의 제목 줄입니다.",
+    preview: <RightPanelHeaderExample />,
+    previewWidth: 300,
+    source: "src/components/emr/right-panel-header.tsx",
+  },
+  {
+    id: "content-aside-panel",
+    name: "이력 패널",
+    category: "layout",
+    summary: "본문 옆에 이력을 보여 주는 패널과 그 헤더입니다.",
+    preview: <ContentAsidePanelExample />,
+    previewWidth: 320,
+    source: "src/components/emr/content-aside-panel.tsx",
+  },
+  {
+    id: "profile-panel",
+    name: "프로필 패널",
+    category: "layout",
+    summary: "환자, 보호자, 구성원 프로필을 보여 주는 패널입니다.",
+    preview: <ProfilePanelExample interactive={false} />,
+    previewWidth: 380,
+    detail: <ProfilePanelExample />,
+    source: "src/components/emr/profile-panel.tsx",
+  },
+  {
+    id: "work-entry-page",
+    name: "업무 시작 전 화면",
+    category: "layout",
+    summary: "업무를 맡기 전에 요청 내용을 확인하는 화면입니다.",
+    preview: <WorkEntryPageExample />,
+    previewWidth: 520,
+    source: "src/components/emr/work-entry-page.tsx",
   },
   {
     id: "status-badge",
     name: "상태 배지",
     category: "feedback",
     summary: "업무 상태를 고정된 의미 색과 아이콘으로 보여 주는 배지입니다.",
-    preview: <StatusBadgeExample />,
+    preview: <StatusBadgePreview />,
+    previewWidth: 208,
     points: [
       "아이콘과 글자를 함께 써서 색을 구분하지 못해도 상태를 알 수 있게 합니다.",
       "새 상태 색을 만들지 않습니다.",
@@ -871,6 +1432,7 @@ const componentItems: GalleryItem[] = [
     category: "feedback",
     summary: "짧은 이름표나 개수를 보여 주는 일반 배지입니다.",
     preview: <BadgeExample />,
+    previewWidth: 192,
     points: ["업무 상태에는 쓰지 않습니다. 상태 배지를 씁니다."],
     source: "src/components/ui/badge.tsx",
   },
@@ -879,7 +1441,8 @@ const componentItems: GalleryItem[] = [
     name: "인라인 알림",
     category: "feedback",
     summary: "작업 화면 안에 계속 남아 있는 알림입니다.",
-    preview: <InlineAlertExample />,
+    preview: <InlineAlertPreview />,
+    previewWidth: 292,
     detail: <InlineAlertDetail />,
     points: [
       "실패, 기능 저하, 권한 차단처럼 복구 경로와 함께 계속 남아야 하는 피드백에 씁니다.",
@@ -893,7 +1456,8 @@ const componentItems: GalleryItem[] = [
     name: "빈 상태",
     category: "feedback",
     summary: "보여 줄 항목이 없는 이유를 알려 주는 자리입니다.",
-    preview: <EmptyStateExample />,
+    preview: <EmptyStatePreview />,
+    previewWidth: 248,
     points: [
       "화면이나 섹션은 정상인데 아직 보여 줄 항목이 없을 때 씁니다.",
       "읽기 실패, 권한 차단, 기능 저하를 빈 상태처럼 보이게 하지 않습니다.",
@@ -907,6 +1471,7 @@ const componentItems: GalleryItem[] = [
     category: "feedback",
     summary: "읽는 중인 내용의 자리를 미리 잡아 두는 뼈대입니다.",
     preview: <SkeletonExample />,
+    previewWidth: 232,
     source: "src/components/ui/skeleton.tsx",
   },
   {
@@ -915,6 +1480,7 @@ const componentItems: GalleryItem[] = [
     category: "feedback",
     summary: "마우스를 올리거나 초점을 두면 나타나는 짧은 설명입니다.",
     preview: <TooltipExample />,
+    previewWidth: 132,
     points: ["툴팁이 있어도 아이콘만 있는 버튼에는 접근성 이름을 따로 넣습니다."],
     source: "src/components/ui/tooltip.tsx",
   },
@@ -924,7 +1490,56 @@ const componentItems: GalleryItem[] = [
     category: "feedback",
     summary: "방금 한 동작의 결과를 화면 구석에 잠깐 알려 주는 알림입니다.",
     preview: <ToastExample />,
+    previewWidth: 152,
     source: "src/components/ui/sonner.tsx",
+  },
+  {
+    id: "side-panel-state-icon",
+    name: "업무 상태 아이콘",
+    category: "feedback",
+    summary: "대기열에서 업무 상태를 나타내는 아이콘입니다.",
+    preview: <SidePanelStateIconExample />,
+    previewWidth: 200,
+    source: "src/components/emr/side-panel-state-icon.tsx",
+  },
+  {
+    id: "motion-icon",
+    name: "모션 아이콘",
+    category: "feedback",
+    summary: "불러오는 중이나 결과 없음을 움직임으로 알리는 아이콘입니다.",
+    preview: <MotionIconExample />,
+    previewWidth: 200,
+    points: ["움직임 줄이기를 켠 사용자에게는 멈춘 그림을 보여 줍니다."],
+    source: "src/components/emr/motion-icon.tsx",
+  },
+  {
+    id: "measured-loading",
+    name: "모양 맞춤 로딩",
+    category: "feedback",
+    summary: "불러올 내용의 모양에 맞춰 자리 표시를 보여 줍니다.",
+    preview: <MeasuredLoadingExample />,
+    previewWidth: 300,
+    source: "src/components/emr/measured-loading.tsx",
+  },
+  {
+    id: "page-loading-boundary",
+    name: "화면 로딩",
+    category: "feedback",
+    summary: "필요한 정보를 다 읽을 때까지 화면 내용을 가립니다.",
+    preview: <PageLoadingBoundaryExample />,
+    previewWidth: 300,
+    points: ["가리는 동안에도 작성 중인 내용은 지워지지 않습니다."],
+    source: "src/components/emr/page-loading-boundary.tsx",
+  },
+  {
+    id: "workspace-entry-loading-screen",
+    name: "진입 화면",
+    category: "feedback",
+    summary: "로그인한 뒤 진료 공간을 준비하는 동안 보여 주는 화면입니다.",
+    preview: <WorkspaceEntryLoadingScreenExample />,
+    previewWidth: 320,
+    points: ["서비스에서는 화면 전체를 덮습니다. 이 예시는 틀 안에 넣었습니다."],
+    source: "src/components/emr/workspace-entry-loading-screen.tsx",
   },
   {
     id: "table",
@@ -932,6 +1547,7 @@ const componentItems: GalleryItem[] = [
     category: "data",
     summary: "행과 열로 정보를 정렬해 보여 주는 표입니다.",
     preview: <TableExample />,
+    previewWidth: 256,
     source: "src/components/ui/table.tsx",
     docsHref: "/design-system/docs/patterns#table-patterns",
   },
@@ -945,6 +1561,7 @@ const componentItems: GalleryItem[] = [
         <DensityPreview minWidth={0} />
       </div>
     ),
+    previewWidth: 292,
     detail: (
       <div className="w-full">
         <DensityPreview />
@@ -960,6 +1577,7 @@ const componentItems: GalleryItem[] = [
     category: "data",
     summary: "환자, 배지, 상태, 메뉴의 자리를 정해 둔 업무 대기열 카드입니다.",
     preview: <QueueCardExample />,
+    previewWidth: 264,
     points: ["오더와 업무 대기열의 행에 씁니다.", "담당자가 없으면 미지정으로 표시합니다."],
     source: "src/components/emr/task-queue-card.tsx",
     docsHref: "/design-system/docs/patterns#queue-card",
@@ -970,6 +1588,7 @@ const componentItems: GalleryItem[] = [
     category: "data",
     summary: "사이드 패널 목록에서 항목 하나를 고르는 카드입니다.",
     preview: <SidePanelCardExample />,
+    previewWidth: 264,
     points: ["일반적인 선택 카드에 씁니다. 업무 대기열의 행에는 대기열 카드를 씁니다."],
     source: "src/components/emr/side-panel-card.tsx",
   },
@@ -979,6 +1598,7 @@ const componentItems: GalleryItem[] = [
     category: "data",
     summary: "사람을 작은 원이나 둥근 사각형으로 나타내는 표시입니다.",
     preview: <AvatarExample />,
+    previewWidth: 168,
     source: "src/components/ui/avatar.tsx",
   },
   {
@@ -987,7 +1607,109 @@ const componentItems: GalleryItem[] = [
     category: "data",
     summary: "환자 사진 자리입니다. 사진이 없을 때와 읽는 중일 때의 모양도 정해져 있습니다.",
     preview: <PatientAvatarExample />,
+    previewWidth: 248,
     source: "src/components/emr/animal-patient-avatar.tsx",
+  },
+  {
+    id: "emr-data-table",
+    name: "데이터 표",
+    category: "data",
+    summary: "정렬, 선택, 행 상태를 갖춘 업무용 표입니다.",
+    preview: <DataTableExample compact />,
+    previewWidth: 580,
+    detail: <DataTableExample />,
+    source: "src/components/emr/emr-data-table.tsx",
+  },
+  {
+    id: "table-primitives",
+    name: "표 기본 요소",
+    category: "data",
+    summary: "정렬 머리 칸, 칸 글자, 표 안의 빈 상태 영역입니다.",
+    preview: <TablePrimitivesExample />,
+    previewWidth: 400,
+    source: "src/components/emr/table-primitives.tsx",
+  },
+  {
+    id: "table-checkbox",
+    name: "표 체크박스",
+    category: "data",
+    summary: "표의 행을 선택하는 체크박스입니다.",
+    preview: <TableCheckboxExample />,
+    previewWidth: 260,
+    source: "src/components/emr/table-checkbox.tsx",
+  },
+  {
+    id: "table-filter-trigger",
+    name: "표 필터 버튼",
+    category: "data",
+    summary: "표 필터를 열고, 적용 중인 조건 수를 보여 주는 버튼입니다.",
+    preview: <TableFilterTriggerExample />,
+    previewWidth: 300,
+    source: "src/components/emr/table-filter-trigger.tsx",
+  },
+  {
+    id: "table-filter-builder",
+    name: "표 필터",
+    category: "data",
+    summary: "여러 조건을 조합해서 표의 행을 거르는 필터입니다.",
+    preview: <TableFilterBuilderExample />,
+    previewWidth: 580,
+    points: ["완성한 조건만 적용합니다."],
+    source: "src/components/emr/table-filter-builder.tsx",
+  },
+  {
+    id: "order-queue-side-panel",
+    name: "오더 대기열 패널",
+    category: "data",
+    summary: "날짜, 유형, 상태별로 오더를 보여 주는 대기열 패널입니다.",
+    preview: <OrderQueueSidePanelExample />,
+    previewWidth: 288,
+    source: "src/components/emr/order-queue-side-panel.tsx",
+  },
+  {
+    id: "patient-queue",
+    name: "환자별 대기열",
+    category: "data",
+    summary: "대기열의 업무를 환자별로 묶어서 보여 줍니다.",
+    preview: <PatientQueueExample />,
+    previewWidth: 288,
+    source: "src/components/emr/patient-queue.tsx",
+  },
+  {
+    id: "side-panel-collapsible-group",
+    name: "접는 목록 그룹",
+    category: "data",
+    summary: "대기열의 업무를 상태별로 묶고 접을 수 있는 그룹입니다.",
+    preview: <SidePanelCollapsibleGroupExample />,
+    previewWidth: 288,
+    source: "src/components/emr/side-panel-collapsible-group.tsx",
+  },
+  {
+    id: "order-group-section",
+    name: "오더 묶음",
+    category: "data",
+    summary: "지시서에서 오더를 종류별로 묶고 접을 수 있는 구역입니다.",
+    preview: <OrderGroupSectionExample />,
+    previewWidth: 360,
+    source: "src/components/emr/order-group-section.tsx",
+  },
+  {
+    id: "content-history-list",
+    name: "이력 목록",
+    category: "data",
+    summary: "이력을 날짜별로 묶어서 보여 주는 목록입니다.",
+    preview: <ContentHistoryListExample />,
+    previewWidth: 300,
+    source: "src/components/emr/content-history-list.tsx",
+  },
+  {
+    id: "history-controls",
+    name: "이력 정렬과 필터",
+    category: "data",
+    summary: "이력 목록의 정렬, 기간 필터, 검색 컨트롤입니다.",
+    preview: <HistoryControlsExample />,
+    previewWidth: 320,
+    source: "src/components/emr/history-controls.tsx",
   },
   {
     id: "dialog",
@@ -995,6 +1717,7 @@ const componentItems: GalleryItem[] = [
     category: "overlay",
     summary: "화면 위에 떠서 확인이나 입력을 받는 창입니다.",
     preview: <DialogExample />,
+    previewWidth: 132,
     source: "src/components/ui/dialog.tsx",
   },
   {
@@ -1003,7 +1726,44 @@ const componentItems: GalleryItem[] = [
     category: "overlay",
     summary: "버튼 옆에 떠서 짧은 내용이나 설정을 보여 주는 창입니다.",
     preview: <PopoverExample />,
+    previewWidth: 132,
     source: "src/components/ui/popover.tsx",
+  },
+  {
+    id: "sheet",
+    name: "시트",
+    category: "overlay",
+    summary: "화면 가장자리에서 나와 편집을 받는 창입니다.",
+    preview: <SheetExample />,
+    previewWidth: 152,
+    source: "src/components/ui/sheet.tsx",
+  },
+  {
+    id: "dialog-shell",
+    name: "다이얼로그 틀",
+    category: "overlay",
+    summary: "제목, 본문, 하단 동작의 자리를 정해 둔 다이얼로그 틀입니다.",
+    preview: <DialogShellExample />,
+    previewWidth: 224,
+    source: "src/components/emr/dialog-shell.tsx",
+  },
+  {
+    id: "confirm-dialog-content",
+    name: "확인 다이얼로그",
+    category: "overlay",
+    summary: "되돌릴 수 없는 동작을 하기 전에 한 번 더 확인합니다.",
+    preview: <ConfirmDialogExample />,
+    previewWidth: 168,
+    source: "src/components/emr/confirm-dialog-content.tsx",
+  },
+  {
+    id: "popover-shell",
+    name: "팝오버 틀",
+    category: "overlay",
+    summary: "제목, 본문, 선택 항목의 자리를 정해 둔 팝오버 틀입니다.",
+    preview: <PopoverShellExample />,
+    previewWidth: 132,
+    source: "src/components/emr/popover-shell.tsx",
   },
 ];
 

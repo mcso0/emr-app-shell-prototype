@@ -14,6 +14,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
+import { FitStage } from "./site-interactions";
 import { pillClassName } from "./site-parts";
 import styles from "./site.module.css";
 
@@ -28,6 +29,11 @@ export type GalleryItem = {
   summary: string;
   /** The live example on the card. */
   preview: ReactNode;
+  /**
+   * Width the card preview is laid out at before it is scaled to the stage. A narrow
+   * width makes a small control larger; a wide one keeps a whole screen in view.
+   */
+  previewWidth?: number;
   /** A larger example for the detail dialog. The card preview is used when this is absent. */
   detail?: ReactNode;
   /** Short rules shown in the detail dialog. Longer guidance lives in the docs. */
@@ -36,6 +42,9 @@ export type GalleryItem = {
   source?: string;
   docsHref?: string;
 };
+
+const defaultPreviewWidth = 224;
+const maxPreviewScale = 1.4;
 
 /**
  * A filterable grid of live examples. The card shows the thing itself; its name opens a
@@ -94,7 +103,9 @@ export function Gallery({
                     style={{ "--ds-enter-delay": `${Math.min(index, 11) * 40}ms` } as CSSProperties}
                   >
                     <div className={cn(styles.galleryPreview, wide && styles.galleryPreviewWide)}>
-                      {item.preview}
+                      <FitStage contain width={item.previewWidth ?? defaultPreviewWidth} maxScale={maxPreviewScale}>
+                        <div className="flex justify-center *:min-w-0">{item.preview}</div>
+                      </FitStage>
                     </div>
                     <div className={styles.galleryMeta}>
                       <button

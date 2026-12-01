@@ -3,7 +3,6 @@
 import { ClinicalWorkspaceDemo } from "../clinical-workspace-demo";
 import { Gallery, type GalleryCategory, type GalleryItem } from "../gallery";
 import { SaveRecoveryPreview } from "../pattern-previews";
-import { FitStage } from "../site-interactions";
 import {
   FeedbackChoiceExamples,
   PatientContextBarExample,
@@ -18,7 +17,7 @@ const patternCategories: GalleryCategory[] = [
   { value: "feedback", label: "피드백" },
 ];
 
-// The card shows each pattern at its designed width, scaled to the card. The dialog shows it at full size.
+// The card lays each pattern out at `previewWidth` and scales it to the card. The dialog shows it at full size.
 const patternItems: GalleryItem[] = [
   {
     id: "workspace",
@@ -27,10 +26,11 @@ const patternItems: GalleryItem[] = [
     summary:
       "대기열, 환자 정보 바, 지시 표를 조합한 조제 작업 화면입니다. 정상, 읽는 중, 빈 상태, 오류, 권한 없음을 바꿔 볼 수 있습니다.",
     preview: (
-      <FitStage width={1040}>
+      <div className="w-full">
         <ClinicalWorkspaceDemo />
-      </FitStage>
+      </div>
     ),
+    previewWidth: 1040,
     detail: (
       <div className="w-full min-w-[960px]">
         <ClinicalWorkspaceDemo />
@@ -43,10 +43,11 @@ const patternItems: GalleryItem[] = [
     category: "screen",
     summary: "진료 작업 가까이에 환자, 보호자, 바이탈, 메모를 한 줄로 보여 줍니다.",
     preview: (
-      <FitStage width={1040}>
+      <div className="w-full">
         <PatientContextBarExample />
-      </FitStage>
+      </div>
     ),
+    previewWidth: 760,
     detail: (
       <div className="w-full min-w-[960px]">
         <PatientContextBarExample />
@@ -60,10 +61,11 @@ const patternItems: GalleryItem[] = [
     category: "list",
     summary: "환자, 배지, 상태, 메뉴의 자리를 정해 둔 업무 대기열 카드입니다.",
     preview: (
-      <FitStage width={640}>
+      <div className="w-full">
         <QueueCardExamples />
-      </FitStage>
+      </div>
     ),
+    previewWidth: 640,
     detail: <QueueCardExamples />,
     docsHref: "/design-system/docs/patterns#queue-card",
   },
@@ -73,10 +75,11 @@ const patternItems: GalleryItem[] = [
     category: "list",
     summary: "표와 대기열에서 반복되는 조합 여덟 가지입니다. 기존 부품을 조합해서 만듭니다.",
     preview: (
-      <FitStage width={960}>
+      <div className="w-full">
         <TablePatternsExample />
-      </FitStage>
+      </div>
     ),
+    previewWidth: 760,
     detail: (
       <div className="w-full min-w-[760px]">
         <TablePatternsExample />
@@ -90,10 +93,11 @@ const patternItems: GalleryItem[] = [
     category: "feedback",
     summary: "저장이 실패해도 입력한 내용을 지키고, 같은 폼에서 다시 시도하게 합니다.",
     preview: (
-      <div className="w-full max-w-[420px]">
+      <div className="w-full">
         <SaveRecoveryPreview framed={false} />
       </div>
     ),
+    previewWidth: 420,
     points: ["이 예시는 첫 저장이 일부러 실패하고, 다시 시도하면 성공합니다."],
     docsHref: "/design-system/docs/patterns#save-recovery",
   },
@@ -103,10 +107,11 @@ const patternItems: GalleryItem[] = [
     category: "feedback",
     summary: "빈 상태, 정보 박스, 인라인 알림은 쓰는 때가 다릅니다. 모양과 문구도 서로 다릅니다.",
     preview: (
-      <FitStage width={960}>
+      <div className="w-full">
         <FeedbackChoiceExamples />
-      </FitStage>
+      </div>
     ),
+    previewWidth: 720,
     detail: (
       <div className="w-full">
         <FeedbackChoiceExamples />
