@@ -269,7 +269,8 @@ test("EMR border semantic scale maps to neutral 100, 200, and 300", async ({ pag
     ]);
 
   expect(foundationSource).toContain("--border: var(--emr-border-default)");
-  expect(foundationSource).toContain("--input: var(--emr-border-default)");
+  expect(foundationSource).toContain("--emr-border-default: var(--line)");
+  expect(foundationSource).toContain("--input: var(--line-control)");
   expect(globalSource).toContain("--border: var(--emr-border-default)");
   expect(globalSource).toContain("--input: var(--emr-border-default)");
   expect(shellSource).toContain("var(--emr-border-strong)");
