@@ -19,6 +19,9 @@
     "owner-os:packet:check": "node scripts/validate-owner-os-packets.mjs",
     "security:secrets": "node scripts/scan-secrets.mjs",
     "ux-copy:check": "node scripts/check-korean-ux-copy-honorifics.mjs",
+    "styles:capture": "node scripts/style-snapshot/capture.mjs",
+    "styles:diff": "node scripts/style-snapshot/diff.mjs",
+    "test:smoke": "playwright test tests/smoke --timeout=90000",
     "storybook": "storybook dev -p 6006 --disable-telemetry",
     "build-storybook": "storybook build --disable-telemetry"
   },
