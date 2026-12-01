@@ -26,7 +26,7 @@
     "build-storybook": "storybook build --disable-telemetry"
   },
   "dependencies": {
-    "@base-ui/react": "^1.4.1",
+    "@base-ui/react": "^1.9.0",
     "@blocknote/core": "0.54.0",
     "@blocknote/react": "0.54.0",
     "@blocknote/shadcn": "0.54.0",
@@ -45,6 +45,7 @@
     "framer-motion": "^12.38.0",
     "input-otp": "^1.4.2",
     "lottie-web": "^5.13.0",
+    "lucide-react": "^1.85.0",
     "mermaid": "^11.15.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
