@@ -158,7 +158,7 @@ function InpatientDatePicker({
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 rounded-md bg-card px-2 text-[12px] font-medium text-muted-foreground"
+            className="h-7 rounded-md bg-card px-2 font-medium text-muted-foreground"
             aria-label={`${dateLabel} 입원 기준일 선택`}
           />
         }

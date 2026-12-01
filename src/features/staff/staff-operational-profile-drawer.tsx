@@ -792,7 +792,7 @@ function ScheduleNavigationSection({
             type="button"
             size="xs"
             variant="outline"
-            className="w-[66px] shrink-0 px-0 text-xs"
+            className="w-[66px] shrink-0 px-0"
             onClick={onOpenSchedule}
           >
             일정 확인

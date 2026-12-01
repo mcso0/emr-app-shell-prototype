@@ -2281,7 +2281,7 @@ function LabResultInputSection({
       actions={
         <>
           <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 w-[82px] rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
-          <Button variant="outline" size="sm" className="h-7 w-[79px] gap-1 rounded-[8px] px-2 text-xs leading-4 tracking-[0.3px]" disabled={!phase2} onClick={() => setHistoryOpen(true)}>
+          <Button variant="outline" size="sm" className="h-7 w-[79px] gap-1 rounded-[8px] px-2" disabled={!phase2} onClick={() => setHistoryOpen(true)}>
             <CdsUtilitiesHistoryIcon className="!size-3" aria-hidden="true" />수정이력
           </Button>
           <LabResultTableLinkButton
@@ -2378,7 +2378,7 @@ function LabResultTableLinkButton({ date, resultId, search, workspaceId }: {
     }
   };
 
-  return <Button type="button" variant="outline" size="sm" className="h-7 w-[82px] gap-1 rounded-[8px] px-2 text-xs leading-4 tracking-[0.3px]"
+  return <Button type="button" variant="outline" size="sm" className="h-7 w-[82px] gap-1 rounded-[8px] px-2"
     aria-label="검사 결과표 링크 복사" onClick={() => void copyLink()}>
     <CdsContentLink2Icon className="!size-3" aria-hidden="true" />링크 복사
   </Button>;
@@ -4314,7 +4314,7 @@ function ImagingReadingSections({
           </div>
           <Textarea
             aria-label="영상 판독 내용"
-            className="mt-2 min-h-32 resize-none bg-background emr-text-dense leading-5"
+            className="mt-2 min-h-32 resize-none bg-background"
             defaultValue={study.reading}
           />
         </div>
@@ -4325,7 +4325,7 @@ function ImagingReadingSections({
             </div>
             <Textarea
               aria-label="Imaging Dx"
-              className="mt-2 min-h-20 resize-none bg-background emr-text-dense leading-5"
+              className="mt-2 min-h-20 resize-none bg-background"
               defaultValue={
                 study.impression
                   ? `${study.bodyPart} 영상상 위장관염 가능성`
@@ -4339,7 +4339,7 @@ function ImagingReadingSections({
             </div>
             <Textarea
               aria-label="DDx"
-              className="mt-2 min-h-20 resize-none bg-background emr-text-dense leading-5"
+              className="mt-2 min-h-20 resize-none bg-background"
               defaultValue="이물, 급성 위장관염, 식이성 구토"
             />
           </div>
@@ -4349,7 +4349,7 @@ function ImagingReadingSections({
             </div>
             <Textarea
               aria-label="영상 종합소견"
-              className="mt-2 min-h-20 resize-none bg-background emr-text-dense leading-5"
+              className="mt-2 min-h-20 resize-none bg-background"
               defaultValue={study.impression}
             />
           </div>
@@ -4359,7 +4359,7 @@ function ImagingReadingSections({
             </div>
             <Textarea
               aria-label="Recommendation"
-              className="mt-2 min-h-20 resize-none bg-background emr-text-dense leading-5"
+              className="mt-2 min-h-20 resize-none bg-background"
               defaultValue="CBC 결과와 임상 증상을 종합해 추적 관찰합니다."
             />
           </div>
@@ -4882,7 +4882,7 @@ export function ImagingRightPanel({ workspaceId }: ShellComponentProps) {
                   </div>
                   <Textarea
                     aria-label="영상 종합 코멘트"
-                    className="mt-2 min-h-28 resize-none bg-background emr-text-dense leading-5"
+                    className="mt-2 min-h-28 resize-none bg-background"
                     defaultValue={`- ${detail.study.impression ?? "종합소견 text"}\n- 보호자에게 CBC 결과와 함께 안내`}
                   />
                 </>

@@ -65,8 +65,8 @@ export function LabResultValueControl({ row, disabled = false, onValueChange, on
             {rule.codes.map(code => <option key={code.code} value={`code:${code.code}`}>{code.label}</option>)}
             <option value="direct">직접 입력</option>
           </select>
-          {custom ? <Input {...inputProps} className="h-7 min-w-0 bg-card text-xs" /> : null}
-        </> : kind === "text" ? <Textarea {...inputProps} rows={2} className="min-h-7 min-w-0 resize-y bg-card py-1 text-xs" />
+          {custom ? <Input {...inputProps} className="h-7 min-w-0 bg-card" /> : null}
+        </> : kind === "text" ? <Textarea {...inputProps} rows={2} className="min-h-7 min-w-0 resize-y bg-card py-1" />
           : <Input {...inputProps} inputMode={kind === "numeric" || row.resultInputType === "number" ? "decimal" : undefined}
             className="h-7 min-w-0 bg-card !text-[12px] !leading-4 !tracking-[0.3px]" />}
       </div>

@@ -3074,7 +3074,7 @@ function BillingHistoryAside({ detail }: { detail: BillingDetail }) {
       <div className={historyLayoutStyles.controls}>
         <div className="flex flex-wrap gap-1.5">
           {billingLedgerDateRangeItems.map((item) => {
-            const trigger = <Button key={item.value} type="button" size="sm" variant={dateRange === item.value ? "secondary" : "outline"} className="h-7 bg-card px-2 emr-text-metadata" aria-pressed={dateRange === item.value} onClick={item.value === "custom" ? undefined : () => setDateRange(item.value)}>{item.label}</Button>;
+            const trigger = <Button key={item.value} type="button" size="sm" variant={dateRange === item.value ? "secondary" : "outline"} className="h-7 bg-card px-2" aria-pressed={dateRange === item.value} onClick={item.value === "custom" ? undefined : () => setDateRange(item.value)}>{item.label}</Button>;
             return item.value === "custom" ? <EmrHistoryFilterPopover key={item.value} open={dateDialogOpen} trigger={trigger} title="수납 이력 기간" dateLabel="수납 이력일" dates={draftDates} onDatesChange={setDraftDates} requireDates
               onOpen={() => { setDraftDates(dateRange === "custom" ? customDates : getBillingLedgerDateBounds(dateRange === "all" ? "3m" : dateRange, todayDate, customDates)); setDateDialogOpen(true); }}
               onReset={() => setDraftDates(emptyHistoryDateRange)} onCancel={() => setDateDialogOpen(false)} onApply={() => { setCustomDates(draftDates); setDateRange("custom"); setDateDialogOpen(false); }} /> : trigger;
@@ -3088,7 +3088,7 @@ function BillingHistoryAside({ detail }: { detail: BillingDetail }) {
               type="button"
               size="sm"
               variant={statusFilters.has(group.value) ? "secondary" : "outline"}
-              className="h-7 bg-card px-1.5 emr-text-metadata"
+              className="h-7 bg-card px-1.5"
               aria-pressed={statusFilters.has(group.value)}
               onClick={() => toggleStatusFilter(group.value)}
             >
