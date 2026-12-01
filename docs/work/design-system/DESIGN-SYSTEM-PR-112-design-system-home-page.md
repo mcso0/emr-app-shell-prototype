@@ -313,6 +313,28 @@ headless Chromium through Playwright with reduced motion:
 - `npx tsc --noEmit -p .`, `npx eslint src/app/design-system`,
   `npm run ux-copy:check` and `npm run docs:check` passed.
 
+Preview check, 2026-12-01, PR #1177, commit `79ff59a1`:
+
+- A one-off Vercel Preview was made for that exact commit
+  (`dpl_7StvMXfbjWAsffkfdbhhqatFZ6L5`, `READY`). The automatic Preview was
+  skipped by the project's Ignored Build Step, and that project setting was
+  the same before and after.
+- The Preview is behind Vercel sign-in. It was opened in 승욱's signed-in
+  ego-browser at a 2548px-wide window.
+- The components gallery showed 79 cards, none with content outside its stage
+  or empty, no horizontal overflow, and the page stayed at the top. The `입력`
+  variant of `다이얼로그 틀`, `확인 다이얼로그`, `시트`, the `업무 시작 버튼`
+  confirmation and `팝오버 틀` opened and closed. The `화면 구성` filter showed
+  13 cards. The patterns page showed 6 cards with none cut, and the home page
+  loaded.
+- Not checked on the Preview: narrow widths, console errors, and the other
+  overlays. Those were checked locally only.
+- Found there and fixed in the next commit: in `지시서 헤더` the title sat 1px
+  from the frame edge while the rows below sat 17px in. The example used
+  `chartAligned`, which is for the chart screen's own edge. It now uses the
+  `px-4 py-3` wrapper of the inpatient call site, and both start at 17px. This
+  fix was checked locally at 1440px and 375px, not on a Preview.
+
 Limits:
 
 - Tall panels are scaled down to fit the 232px stage, between 0.5 and 0.65 of

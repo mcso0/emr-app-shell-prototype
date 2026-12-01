@@ -241,10 +241,8 @@ export function InstructionHeaderStackExample() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   return (
-    <div className={`w-full ${frameClassName}`}>
+    <div className={`w-full px-4 py-3 ${frameClassName}`}>
       <EmrInstructionHeaderStack
-        chartAligned
-        resultDivider
         titleBar={
           <EmrInstructionTitleBar
             title="조제 지시"
@@ -264,15 +262,15 @@ export function InstructionHeaderStackExample() {
           />
         }
         orderInfo={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm text-[var(--emr-text-secondary)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--emr-text-secondary)]">
             <span>요청 윤태오</span>
             <span>환자 콩이</span>
             <span className="tabular-nums">2026-12-02 10:20</span>
           </div>
         }
-        filters={<div className="py-2 text-sm text-muted-foreground">경구약 3종 · 5일분</div>}
+        filters={<div className="text-sm text-muted-foreground">경구약 3종 · 5일분</div>}
       />
-      <div id={historyId} hidden={!historyOpen} className="px-4 py-3 text-sm text-muted-foreground">
+      <div id={historyId} hidden={!historyOpen} className="mt-3 text-sm text-muted-foreground">
         11월 28일에 같은 처방을 조제했습니다.
       </div>
     </div>
