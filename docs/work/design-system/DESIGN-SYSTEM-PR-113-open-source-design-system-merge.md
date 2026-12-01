@@ -47,8 +47,8 @@ cost, external publication or real data.
 | Stage | Content | State |
 | --- | --- | --- |
 | 1 | Read-only comparison: 58 token pairs (29 equal) and 39 rows of overlapping components | done |
-| 2 | Safety net: computed-style capture and a browser smoke group | this PR |
-| 3 | Dependencies and tokens; size checked again | next |
+| 2 | Safety net: computed-style capture and a browser smoke group | done (PR #1179, `e3d049c3`) |
+| 3 | Tokens first, then the Base UI upgrade in its own PR; size checked again | in progress |
 | 4 | Components in batches, one PR per batch | |
 | 5 | Classify the components that only CLAiR has | |
 | 6 | Figma file and design system artifact (a different session owns this work) | |
@@ -96,6 +96,28 @@ only open and close surfaces, so they do not change the mock stores.
 `.github/workflows/smoke.yml` runs them on each PR. The job is not a required
 check, and branch protection is unchanged.
 
+## Stage 3: Tokens
+
+The shadcn CLI (4.23.1) installed the open source `foundations` item into
+`src/app/globals.css` from the local registry. `docs/design/system/DESIGN.md`
+(section "Open source tokens") holds the rules.
+
+- 53 CLAiR tokens now point to open source tokens. Of these, 28 already had the
+  same value. The theme block keeps CLAiR's value for the other 25, so screens
+  do not change.
+- The theme block also sets `--brand`, which stays a CLAiR value, and repeats
+  the open source `--selection` formula. `shadcn.css` defines `--selection`
+  outside a cascade layer, so it would replace the installed value.
+- Both systems define `--selection` with different meanings. CLAiR's definition
+  is removed, together with its unused `--selection-border`. Its only user,
+  `compact-flow-summary.tsx`, now uses `--emr-state-selected`, which was its
+  value before. `shadcn.css` is a generated file and is not edited.
+- `--ring` and `--focus` stay separate. The CLAiR ring is drawn at 50%, while
+  the open source focus colour is drawn as a solid outline.
+- The capture now compares colours as sRGB bytes, so two notations of one
+  colour are equal. At very low opacity, tiny colour differences can be
+  rounded away.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
@@ -111,3 +133,16 @@ Evidence for each PR is in its body. Stage 2 evidence:
   reported the 14px controls and texts that use it (0.196px to 0.28px). The
   change was reverted.
 - Browser smoke: 14 of 14 passed in three consecutive local runs.
+
+Stage 3 evidence for the token PR, on Base UI 1.7 on both sides:
+
+- Computed styles: `main` `e3d049c3` was captured twice, with no difference.
+  `main` against the token branch: 30 scenarios, 29,334 entries, no difference
+  in style, position or size.
+- Token values in the browser, light and dark (1,041 tokens each): only
+  `--selection` and the unused `--selection-border` differ, as described above.
+- Browser smoke: 14 of 14 passed.
+- Four specs that use or read these tokens (36 tests): 12 tests already fail on
+  `main`. The branch had one more failure: the border scale test checked the
+  source text of `--input`. Its colour checks passed. The source check now
+  expects the new aliases.

@@ -53,7 +53,6 @@
   --color-card: var(--card);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand: var(--brand);
-  --color-selection-border: var(--selection-border);
   --color-selection: var(--selection);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -62,6 +61,52 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --color-selection-line: var(--selection-line);
+  --color-status-danger-fg: var(--status-danger-fg);
+  --color-status-danger-border: var(--status-danger-border);
+  --color-status-danger-hover: var(--status-danger-hover);
+  --color-status-danger: var(--status-danger);
+  --color-status-success-fg: var(--status-success-fg);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-success: var(--status-success);
+  --color-status-warning-fg: var(--status-warning-fg);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-warning: var(--status-warning);
+  --color-status-hold-fg: var(--status-hold-fg);
+  --color-status-hold-border: var(--status-hold-border);
+  --color-status-hold: var(--status-hold);
+  --color-status-info-fg: var(--status-info-fg);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-info: var(--status-info);
+  --color-status-neutral-fg: var(--status-neutral-fg);
+  --color-status-neutral-border: var(--status-neutral-border);
+  --color-status-neutral: var(--status-neutral);
+  --color-brand-fg: var(--brand-fg);
+  --color-scrim: var(--scrim);
+  --color-focus: var(--focus);
+  --color-command-fg: var(--command-fg);
+  --color-command-hover: var(--command-hover);
+  --color-command: var(--command);
+  --color-fg-danger: var(--fg-danger);
+  --color-fg-link: var(--fg-link);
+  --color-fg-inverse: var(--fg-inverse);
+  --color-fg-disabled: var(--fg-disabled);
+  --color-fg-placeholder: var(--fg-placeholder);
+  --color-fg-tertiary: var(--fg-tertiary);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg: var(--fg);
+  --color-line-control: var(--line-control);
+  --color-line-strong: var(--line-strong);
+  --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
+  --color-state-active: var(--state-active);
+  --color-state-selected: var(--state-selected);
+  --color-state-hover: var(--state-hover);
+  --color-surface-disabled: var(--surface-disabled);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-workspace: var(--surface-workspace);
+  --color-surface-app: var(--surface-app);
 }
 
 .dark {
@@ -112,6 +157,60 @@
     background-color: var(--emr-surface-app);
     font-size: 13px;
     letter-spacing: 0;
+  }
+  :root {
+    --selection: color-mix(in srgb, var(--brand) 6%, var(--surface-panel));
+    --selection-line: color-mix(in srgb, var(--brand) 40%, var(--surface-panel));
+    --control-xs: 1.5rem;
+    --control-sm: 1.75rem;
+    --control-md: 2rem;
+    --control-lg: 2.25rem;
+    --radius-chip: 0.375rem;
+    --radius-control: 0.5rem;
+    --radius-card: 0.625rem;
+    --radius-panel: 0.75rem;
+    --row-compact: 2.25rem;
+    --row-standard: 2.75rem;
+    --row-comfortable: 3.25rem;
+    --head-compact: 2.25rem;
+    --head-standard: 2.5rem;
+    --head-comfortable: 2.75rem;
+    --context-bar: 3.5rem;
+    --panel-header: 3.5rem;
+    --motion-fast: 120ms;
+    --motion-panel-enter: 160ms;
+    --motion-panel-exit: 120ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --table-row: var(--row-standard);
+    --table-head: var(--head-standard);
+    --table-cell-x: 0.5rem;
+    --table-cell-y: 0.5rem;
+  }
+  [data-density="compact"] {
+    --table-row: var(--row-compact);
+    --table-head: var(--head-compact);
+    --table-cell-x: 0.375rem;
+    --table-cell-y: 0.25rem;
+  }
+  [data-density="standard"] {
+    --table-row: var(--row-standard);
+    --table-head: var(--head-standard);
+    --table-cell-x: 0.5rem;
+    --table-cell-y: 0.5rem;
+  }
+  [data-density="comfortable"] {
+    --table-row: var(--row-comfortable);
+    --table-head: var(--head-comfortable);
+    --table-cell-x: 0.75rem;
+    --table-cell-y: 0.625rem;
+  }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-panel-enter: 0ms;
+    --motion-panel-exit: 0ms;
+    }
   }
 }
 
@@ -1222,4 +1321,156 @@
     border: 0;
     border-radius: 0;
   }
+}
+
+:root {
+  --surface-app: #ffffff;
+  --surface-workspace: #fcfcfc;
+  --surface-panel: #ffffff;
+  --surface-muted: #fafafa;
+  --surface-disabled: #f5f5f5;
+  --state-hover: #0000000a;
+  --state-selected: #0000000f;
+  --state-active: #00000014;
+  --line-subtle: #f5f5f5;
+  --line: #e5e5e5;
+  --line-strong: #d4d4d4;
+  --line-control: #e5e5e5;
+  --fg: #09090b;
+  --fg-secondary: #3f3f46;
+  --fg-tertiary: #71717b;
+  --fg-placeholder: #8b8b96;
+  --fg-disabled: #9f9fa9;
+  --fg-inverse: #fafafa;
+  --fg-link: #0569a1;
+  --fg-danger: #e20f1b;
+  --command: #18181b;
+  --command-hover: #27272a;
+  --command-fg: #fafafa;
+  --focus: #71717b;
+  --scrim: #09090b8f;
+  --brand: #155dfc;
+  --brand-fg: #ffffff;
+  --status-neutral: #fafafa;
+  --status-neutral-border: #e4e4e7;
+  --status-neutral-fg: #3f3f46;
+  --status-info: #eff6ff;
+  --status-info-border: #bfdbfe;
+  --status-info-fg: #193cb8;
+  --status-hold: #f0fdfa;
+  --status-hold-border: #96f7e4;
+  --status-hold-fg: #015f5a;
+  --status-warning: #fff7ed;
+  --status-warning-border: #fed7a9;
+  --status-warning-fg: #9f2d00;
+  --status-success: #f0fdf4;
+  --status-success-border: #b9f8cf;
+  --status-success-fg: #016630;
+  --status-danger: #fef2f2;
+  --status-danger-hover: #ffe2e2;
+  --status-danger-border: #ffcaca;
+  --status-danger-fg: #9f0712;
+}
+
+@utility type-micro {
+    font-size: 0.6875rem;
+    line-height: 0.9375rem;
+    letter-spacing: 0;
+}
+
+@utility type-meta {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    letter-spacing: 0;
+}
+
+@utility type-dense {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    letter-spacing: 0;
+}
+
+@utility type-body {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    letter-spacing: 0;
+}
+
+@utility type-title-sm {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    letter-spacing: 0;
+}
+
+@utility type-title {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    letter-spacing: 0;
+}
+
+@utility type-title-lg {
+    font-size: 1.125rem;
+    line-height: 1.625rem;
+    letter-spacing: 0;
+}
+
+@utility type-heading {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    letter-spacing: 0;
+}
+
+@utility type-heading-lg {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    letter-spacing: 0;
+}
+
+@utility focus-ring {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+@utility focus-ring-inset {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
+
+/*
+ * CLAiR theme for the open source tokens above. Keep this block last: the token
+ * installer keeps it, and it must win over the installed defaults.
+ *
+ * --brand is the permanent CLAiR value. --selection repeats the open source
+ * formula, because shadcn.css also defines that name outside a layer.
+ * Every other value keeps today's CLAiR look. Remove them one family at a time
+ * to move to the open source look.
+ */
+:root {
+  --brand: var(--clair-color-atomic-sky-500);
+  --selection: color-mix(in srgb, var(--brand) 6%, var(--surface-panel));
+  --fg-secondary: oklch(0.32 0.01 286);
+  --fg-placeholder: oklch(0.64 0.014 286);
+  --fg-disabled: oklch(0.72 0.01 286);
+  --fg-link: oklch(0.52 0.13 240);
+  --fg-danger: oklch(0.577 0.245 27.325);
+  --command-hover: oklch(0.28 0.006 285.885);
+  --status-neutral: var(--clair-color-atomic-gray-50);
+  --status-neutral-border: var(--clair-color-atomic-gray-200);
+  --status-neutral-fg: var(--clair-color-atomic-gray-700);
+  --status-info: var(--clair-color-atomic-blue-50);
+  --status-info-border: var(--clair-color-atomic-blue-200);
+  --status-info-fg: var(--clair-color-atomic-blue-700);
+  --status-hold: #f1fbf9;
+  --status-hold-border: #b5e4dd;
+  --status-hold-fg: #166861;
+  --status-warning: var(--clair-color-atomic-orange-50);
+  --status-warning-border: var(--clair-color-atomic-orange-200);
+  --status-warning-fg: var(--clair-color-atomic-orange-700);
+  --status-success: var(--clair-color-atomic-green-50);
+  --status-success-border: var(--clair-color-atomic-green-200);
+  --status-success-fg: var(--clair-color-atomic-green-700);
+  --status-danger: var(--clair-color-atomic-red-50);
+  --status-danger-border: var(--clair-color-atomic-red-200);
+  --status-danger-fg: var(--clair-color-atomic-red-700);
+  --status-danger-hover: var(--clair-color-atomic-red-100);
 }

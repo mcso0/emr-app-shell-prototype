@@ -13,8 +13,8 @@
   --card-foreground: oklch(0.141 0.005 285.823);
   --popover: var(--emr-surface-3);
   --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: var(--command);
+  --primary-foreground: var(--command-fg);
   --secondary: var(--emr-surface-muted);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: var(--emr-surface-muted);
@@ -24,13 +24,11 @@
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --border: var(--emr-border-default);
-  --input: var(--emr-border-default);
+  --input: var(--line-control);
   --ring: oklch(0.705 0.015 286.067);
 
   --brand: var(--clair-color-atomic-sky-500);
-  --brand-foreground: oklch(1 0 0);
-  --selection: var(--emr-state-selected);
-  --selection-border: oklch(0.58 0.014 286);
+  --brand-foreground: var(--brand-fg);
 
   --chart-1: oklch(0.828 0.111 230.318);
   --chart-2: oklch(0.685 0.169 237.323);
@@ -65,16 +63,16 @@
   --emr-surface-1: #F8F8F8;
   --emr-surface-2: #FCFCFC;
   --emr-surface-3: var(--clair-color-atomic-common-100);
-  --emr-surface-app: var(--emr-surface-3);
+  --emr-surface-app: var(--surface-app);
   --emr-surface-auth: #F9F9F9;
   --emr-surface-content-panel: var(--emr-surface-1);
   --emr-surface-subpanel: var(--emr-surface-1);
   --emr-surface-sidepanel: #F9F9F9;
-  --emr-surface-workspace: var(--emr-surface-2);
+  --emr-surface-workspace: var(--surface-workspace);
   --emr-surface-rightpanel: var(--emr-surface-3);
-  --emr-surface-panel: var(--emr-surface-3);
-  --emr-surface-muted: var(--emr-surface-0);
-  --emr-surface-disabled: var(--clair-color-atomic-neutral-100);
+  --emr-surface-panel: var(--surface-panel);
+  --emr-surface-muted: var(--surface-muted);
+  --emr-surface-disabled: var(--surface-disabled);
   --emr-surface-floating: var(--emr-surface-3);
 
   /* Compatibility aliases. New interaction styling should use --emr-state-*. */
@@ -185,7 +183,7 @@
   --emr-topbar-profile-avatar-text: var(--foreground);
   --emr-topbar-profile-avatar-border: var(--clair-color-atomic-black-alpha-6);
 
-  --emr-sidepanel-header-height: 56px;
+  --emr-sidepanel-header-height: var(--panel-header);
   --emr-sidepanel-header-padding-x: var(--clair-spacing-16);
   --emr-sidepanel-header-padding-y: 0px;
   --emr-main-content-header-height-default: 56px;
@@ -457,7 +455,7 @@
       var(--emr-calendar-current-time-gap) +
       (var(--emr-calendar-current-time-dot-size) * 0.5)
   );
-  --emr-context-bar-min-height: 56px;
+  --emr-context-bar-min-height: var(--context-bar);
   --emr-context-bar-padding-x: var(--clair-spacing-12);
   --emr-context-bar-padding-y: var(--clair-spacing-10);
   --emr-context-bar-section-gap: var(--clair-spacing-8);
@@ -524,21 +522,21 @@
   --emr-content-history-card-chip-text: var(--clair-color-atomic-neutral-600);
   --emr-content-history-card-status-dot: var(--clair-color-atomic-sky-400);
 
-  --emr-border-subtle: var(--clair-color-atomic-neutral-100);
-  --emr-border-default: var(--clair-color-atomic-neutral-200);
-  --emr-border-strong: var(--clair-color-atomic-neutral-300);
+  --emr-border-subtle: var(--line-subtle);
+  --emr-border-default: var(--line);
+  --emr-border-strong: var(--line-strong);
   --emr-scrollbar-thumb: var(--clair-color-atomic-neutral-300);
   --emr-line-selected: var(--clair-color-atomic-sky-400);
   --emr-line-focus: var(--ring);
 
-  --emr-text-primary: oklch(0.141 0.005 285.823);
-  --emr-text-secondary: oklch(0.32 0.01 286);
-  --emr-text-tertiary: oklch(0.552 0.016 285.938);
-  --emr-text-placeholder: oklch(0.64 0.014 286);
-  --emr-text-disabled: oklch(0.72 0.01 286);
-  --emr-text-inverse: oklch(0.985 0 0);
-  --emr-text-link: oklch(0.52 0.13 240);
-  --emr-text-danger: oklch(0.577 0.245 27.325);
+  --emr-text-primary: var(--fg);
+  --emr-text-secondary: var(--fg-secondary);
+  --emr-text-tertiary: var(--fg-tertiary);
+  --emr-text-placeholder: var(--fg-placeholder);
+  --emr-text-disabled: var(--fg-disabled);
+  --emr-text-inverse: var(--fg-inverse);
+  --emr-text-link: var(--fg-link);
+  --emr-text-danger: var(--fg-danger);
   --emr-form-required-indicator: var(--clair-color-atomic-neutral-900);
 
   --emr-type-size-micro: var(--clair-typography-label-3-font-size);
@@ -571,50 +569,50 @@
   --emr-type-tracking-dialog-title: var(--clair-typography-heading-2-letter-spacing);
   --emr-dialog-close-offset: 10px;
 
-  --emr-state-hover: var(--clair-color-atomic-black-alpha-4);
-  --emr-state-selected: var(--clair-color-atomic-black-alpha-6);
-  --emr-state-active: var(--clair-color-atomic-black-alpha-8);
+  --emr-state-hover: var(--state-hover);
+  --emr-state-selected: var(--state-selected);
+  --emr-state-active: var(--state-active);
   --emr-state-selected-border: var(--emr-line-selected);
   --emr-state-focus-ring: var(--ring);
   --emr-state-drag: oklch(0.78 0.012 286);
   --emr-state-dirty: oklch(0.97 0.035 85);
   --emr-table-checkbox-brand-checked: var(--clair-color-atomic-sky-500);
 
-  --emr-command-primary-hover-bg: oklch(0.28 0.006 285.885);
+  --emr-command-primary-hover-bg: var(--command-hover);
 
-  --emr-status-info-bg: var(--clair-color-atomic-blue-50);
-  --emr-status-info-border: var(--clair-color-atomic-blue-200);
-  --emr-status-info-text: var(--clair-color-atomic-blue-700);
-  --emr-status-hold-bg: #f1fbf9;
-  --emr-status-hold-border: #b5e4dd;
-  --emr-status-hold-text: #166861;
-  --emr-status-success-bg: var(--clair-color-atomic-green-50);
-  --emr-status-success-border: var(--clair-color-atomic-green-200);
-  --emr-status-success-text: var(--clair-color-atomic-green-700);
-  --emr-status-warning-bg: var(--clair-color-atomic-orange-50);
-  --emr-status-warning-border: var(--clair-color-atomic-orange-200);
-  --emr-status-warning-text: var(--clair-color-atomic-orange-700);
-  --emr-status-danger-bg: var(--clair-color-atomic-red-50);
-  --emr-status-danger-hover-bg: var(--clair-color-atomic-red-100);
-  --emr-status-danger-border: var(--clair-color-atomic-red-200);
-  --emr-status-danger-text: var(--clair-color-atomic-red-700);
-  --emr-status-neutral-bg: var(--clair-color-atomic-gray-50);
-  --emr-status-neutral-border: var(--clair-color-atomic-gray-200);
-  --emr-status-neutral-text: var(--clair-color-atomic-gray-700);
+  --emr-status-info-bg: var(--status-info);
+  --emr-status-info-border: var(--status-info-border);
+  --emr-status-info-text: var(--status-info-fg);
+  --emr-status-hold-bg: var(--status-hold);
+  --emr-status-hold-border: var(--status-hold-border);
+  --emr-status-hold-text: var(--status-hold-fg);
+  --emr-status-success-bg: var(--status-success);
+  --emr-status-success-border: var(--status-success-border);
+  --emr-status-success-text: var(--status-success-fg);
+  --emr-status-warning-bg: var(--status-warning);
+  --emr-status-warning-border: var(--status-warning-border);
+  --emr-status-warning-text: var(--status-warning-fg);
+  --emr-status-danger-bg: var(--status-danger);
+  --emr-status-danger-hover-bg: var(--status-danger-hover);
+  --emr-status-danger-border: var(--status-danger-border);
+  --emr-status-danger-text: var(--status-danger-fg);
+  --emr-status-neutral-bg: var(--status-neutral);
+  --emr-status-neutral-border: var(--status-neutral-border);
+  --emr-status-neutral-text: var(--status-neutral-fg);
 
   --emr-accent: var(--emr-line-selected);
   --emr-accent-subtle: var(--emr-state-selected);
-  --emr-radius-control: var(--clair-radius-md);
-  --emr-radius-panel: var(--clair-radius-lg);
+  --emr-radius-control: var(--radius-control);
+  --emr-radius-panel: var(--radius-panel);
 
   /* Base table heights for tables outside EmrDataTable. [data-emr-data-table]
      in globals.css scopes CDS V2 standard density to a 36px header and 40px row. */
-  --emr-table-header-height-compact: 36px;
-  --emr-table-header-height-standard: 40px;
-  --emr-table-header-height-comfortable: 44px;
-  --emr-table-row-height-compact: 36px;
-  --emr-table-row-height-standard: 44px;
-  --emr-table-row-height-comfortable: 52px;
+  --emr-table-header-height-compact: var(--head-compact);
+  --emr-table-header-height-standard: var(--head-standard);
+  --emr-table-header-height-comfortable: var(--head-comfortable);
+  --emr-table-row-height-compact: var(--row-compact);
+  --emr-table-row-height-standard: var(--row-standard);
+  --emr-table-row-height-comfortable: var(--row-comfortable);
   --emr-table-cell-padding-x-compact: var(--clair-spacing-6);
   --emr-table-cell-padding-x-standard: var(--clair-spacing-8);
   --emr-table-cell-padding-x-comfortable: var(--clair-spacing-12);
