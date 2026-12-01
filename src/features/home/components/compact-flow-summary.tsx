@@ -47,7 +47,7 @@ export function CompactFlowSummary({ items, updatedAt }: CompactFlowSummaryProps
         {items.map((item) => (
           <Link
             key={item.id}
-            className="group flex items-center justify-between gap-3 rounded-[var(--clair-radius-md)] border border-border bg-card px-3 py-2 transition-colors hover:bg-selection"
+            className="group flex items-center justify-between gap-3 rounded-[var(--clair-radius-md)] border border-border bg-card px-3 py-2 transition-colors hover:bg-[var(--emr-state-selected)]"
             href={item.href}
           >
             <span className="min-w-0">

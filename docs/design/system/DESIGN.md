@@ -85,6 +85,28 @@ CLAiR keeps the generated Clair token output as the base layer and adds a small 
 
 Generated files such as `src/styles/tokens/clair.css` should not be edited by hand.
 
+### Open source tokens
+
+CLAiR is merging onto a separate open source clinical design system
+(DESIGN-SYSTEM-PR-113). Its token names have no prefix, for example
+`--surface-panel`, `--line` and `--status-info-fg`.
+
+- The token installer adds these tokens to `src/app/globals.css`. Do not edit
+  the installed tokens. Change them in the open source system, then install
+  them again.
+- Where both systems have a token for the same role, the `--emr-*` token points
+  to the open source token. The shadcn tokens `--primary`,
+  `--primary-foreground`, `--input` and `--brand-foreground` do the same.
+  Screens keep using these names.
+- The CLAiR theme is the last block in `globals.css`. It holds CLAiR's values
+  for the tokens where the two systems differ. `--brand` stays a CLAiR value.
+  The other values keep the current look and are removed one family at a time.
+  The PR that removes a family lists every visible change.
+- `--ring` is still a CLAiR value. `--focus` is the open source focus colour,
+  and only installed open source components use it.
+- Product-only tokens, such as the nav rail, calendar and chart tokens, stay in
+  `emr-foundation.css`.
+
 ### Operation-result toasts
 
 Operation-result Sonner toasts use the application's light palette and sit

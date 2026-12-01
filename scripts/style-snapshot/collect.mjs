@@ -13,8 +13,23 @@ export function collect({ mode, popup = false }) {
   const round = (value) => Math.round(value * 2) / 2;
   const clean = (value) => (value ?? "").replace(/\s+/g, " ").trim();
   const geometry = (rect) => ({ x: round(rect.x), y: round(rect.y), w: round(rect.width), h: round(rect.height) });
-  const pick = (style, names) => Object.fromEntries(names.map((name) => [name, style[name]]));
-  const isTransparent = (color) => color === "rgba(0, 0, 0, 0)" || color === "transparent";
+  // Two notations of one color (oklch and hex) must compare as equal, so read every color as sRGB bytes.
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const colors = new Map();
+  const toBytes = (color) => {
+    if (!colors.has(color)) {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+      colors.set(color, `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 1000) / 1000})`);
+    }
+    return colors.get(color);
+  };
+  const normalize = (value) =>
+    typeof value === "string" ? value.replace(/\b(?:rgba?|oklch|oklab|lab|lch|color)\([^()]*\)/g, toBytes) : value;
+  const pick = (style, names) => Object.fromEntries(names.map((name) => [name, normalize(style[name])]));
+  const isTransparent = (color) => toBytes(color).endsWith(", 0)");
   const counts = new Map();
   const entries = {};
 
@@ -63,7 +78,7 @@ export function collect({ mode, popup = false }) {
     if (element.tagName.toLowerCase() === "svg") {
       const owner = element.closest(`${CONTROL}, [aria-label], [data-testid]`);
       const name = owner ? nameOf(owner) || owner.dataset.testid : "";
-      add(`icon: ${clean(name).slice(0, 60)}`, { ...geometry(rect), color: style.color });
+      add(`icon: ${clean(name).slice(0, 60)}`, { ...geometry(rect), ...pick(style, ["color"]) });
       continue;
     }
 
