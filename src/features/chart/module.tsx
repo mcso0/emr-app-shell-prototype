@@ -14977,7 +14977,7 @@ const OrderArea = memo(function OrderArea({
               size={compactToolbarActions ? "icon-sm" : "sm"}
               className={cn(
                 "rounded-lg bg-card",
-                !compactToolbarActions && "px-2 text-xs",
+                !compactToolbarActions && "px-2",
               )}
               aria-label="검색"
               title="준비 중"
@@ -14995,7 +14995,7 @@ const OrderArea = memo(function OrderArea({
               size={compactToolbarActions ? "icon-sm" : "sm"}
               className={cn(
                 "rounded-lg bg-card",
-                !compactToolbarActions && "px-2 text-xs",
+                !compactToolbarActions && "px-2",
               )}
               aria-label="필터"
               title="준비 중"

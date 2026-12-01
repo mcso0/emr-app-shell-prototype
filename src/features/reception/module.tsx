@@ -4414,7 +4414,7 @@ function ReceptionReservationDatePicker({
             className={cn(
               "w-full justify-between bg-card px-2.5 text-left font-normal",
               compact &&
-                "h-[var(--clair-control-height-md)] bg-[var(--emr-reception-create-field-bg)] emr-control-text font-medium text-[var(--clair-color-atomic-neutral-800)]",
+                "h-[var(--clair-control-height-md)] bg-[var(--emr-reception-create-field-bg)] font-medium text-[var(--clair-color-atomic-neutral-800)]",
             )}
             aria-label="예약일"
             aria-required="true"
