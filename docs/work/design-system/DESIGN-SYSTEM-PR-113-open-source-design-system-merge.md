@@ -118,6 +118,36 @@ The shadcn CLI (4.23.1) installed the open source `foundations` item into
   colour are equal. At very low opacity, tiny colour differences can be
   rounded away.
 
+## Stage 3: Base UI Upgrade
+
+The open source components need Base UI `^1.9.0` and `lucide-react`, so both
+are updated before any component is replaced. Base UI moves from 1.7.0 to
+1.9.0, and BlockNote uses the same copy. `lucide-react` is a new direct
+dependency that no app code imports yet.
+
+Existing specs were compared by failed title, not by count, on the code before
+the token merge. Each version ran with its own fresh mock server:
+`app-shell`, `reception`, `billing` and `button-group-contract`, 199 tests.
+
+- 1.7: 54 failed. 1.9: 55 failed. Every title that failed on 1.7 also failed
+  on 1.9.
+- The only extra title on 1.9 was the `reception.spec.ts` test "patient
+  guardian registration links an existing guardian to a new patient". It failed
+  when it clicked `비숑 프리제` in the breed list, because the list disappeared.
+
+This is a known flaky test. It also fails on 1.7, on the same line and in the
+same way. The cause is not known.
+
+| Runs of the breed list | 1.7 failed | 1.9 failed |
+| --- | ---: | ---: |
+| Original test (first run, then 10 and 40 repeats) | 1 of 51 | 3 of 51 |
+| Choose with Enter, then type again after 0 to 300ms | 0 of 120 | 0 of 120 |
+| The same, after a click on the remove button, 0 to 150ms | 0 of 119 | 0 of 119 |
+
+These numbers do not show that 1.9 fails more often (Fisher's exact test, one-sided,
+p = 0.31). They also do not prove that the rates are equal. The sample can miss
+a small increase.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
