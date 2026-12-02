@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { useAuthClient } from "@/features/auth/auth-client";
 import { useWorkspaceEntrySplash } from "@/features/auth/workspace-entry-splash-provider";
 import {

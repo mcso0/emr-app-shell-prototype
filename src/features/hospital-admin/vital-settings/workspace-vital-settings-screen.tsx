@@ -27,7 +27,7 @@ import { CdsFilesMoreVerticalIcon } from "@/components/cds-icons/files-and-layou
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";
 import { Button } from "@/components/clinical/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/clinical/card";
 import {
   Dialog,
   DialogContent,

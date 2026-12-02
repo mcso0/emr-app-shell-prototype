@@ -22,7 +22,7 @@ import {
   UserIcon,
   UsersIcon,
 } from "@/components/icons";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import {
   getCustomerGuardianRows,
   getCustomerPatientRows,

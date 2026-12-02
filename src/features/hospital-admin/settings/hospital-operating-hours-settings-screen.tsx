@@ -5,7 +5,7 @@ import { usePageReadiness } from "@/components/emr/page-loading-boundary";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import {
   createInitialHospitalBasicSettingsDraft,
   hasOperatingHoursChanges,

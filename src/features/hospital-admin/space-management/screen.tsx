@@ -24,7 +24,7 @@ import { Button } from "@/components/clinical/button";
 import {
   Card,
   CardContent,
-} from "@/components/ui/card";
+} from "@/components/clinical/card";
 import {
   Dialog,
   DialogContent,
@@ -44,7 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import {
   type SpaceCategoryIconKey,
   type SpaceManagementMutationInput,
@@ -693,7 +693,7 @@ function CategorySettingsDialog({
             공간 카테고리를 추가하거나 이름을 변경하고 삭제할 수 있습니다.
           </DialogDescription>
         </DialogHeader>
-        <Card className="max-h-[420px] gap-0 overflow-y-auto py-0" size="sm">
+        <Card className="max-h-[420px] gap-0 overflow-y-auto py-0">
           <CardContent className="p-0">
             {categories.map((category, index) => (
               <div key={category.id}>

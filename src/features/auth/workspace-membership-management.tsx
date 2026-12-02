@@ -48,7 +48,7 @@ import {
 } from "@/components/emr/row-action-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/clinical/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import {
   Select,
   SelectContent,

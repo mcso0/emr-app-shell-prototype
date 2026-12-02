@@ -2,7 +2,7 @@
 
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { Button } from "@/components/clinical/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 
 export function HospitalProfileReadState({
   onRetry,

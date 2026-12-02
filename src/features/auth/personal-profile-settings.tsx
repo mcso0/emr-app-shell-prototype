@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeftIcon } from "@/components/icons";
 import { Button } from "@/components/clinical/button";
-import { Card } from "@/components/ui/card";
+import { Card } from "@/components/clinical/card";
 import { Input } from "@/components/clinical/input";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { Switch } from "@/components/clinical/switch";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
@@ -142,7 +142,7 @@ function SettingsRow({
         </div>
         <div className="w-full shrink-0 md:w-[320px]">{children}</div>
       </div>
-      <Separator className="mx-4 !w-auto bg-[var(--emr-border-default)] last:hidden md:mx-6" />
+      <Separator className="mx-4 !w-auto border-[var(--emr-border-default)] last:hidden md:mx-6" />
     </>
   );
 }

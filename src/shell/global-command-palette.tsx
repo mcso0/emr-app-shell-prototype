@@ -16,7 +16,7 @@ import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-control
 import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/clinical/input";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { SegmentedControl, type SegmentedControlItem } from "@/components/clinical/segmented-control";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NewUnifiedRegistrationButton } from "@/features/reception/profile-drawer";

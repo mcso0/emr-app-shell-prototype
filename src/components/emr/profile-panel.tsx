@@ -11,7 +11,7 @@ import {
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { Button } from "@/components/clinical/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
 import { cn } from "@/lib/utils";
 import { EmrEmptyState } from "./empty-state";

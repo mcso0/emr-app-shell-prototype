@@ -15,7 +15,7 @@ import {
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/clinical/card";
 import {
   Dialog,
   DialogContent,

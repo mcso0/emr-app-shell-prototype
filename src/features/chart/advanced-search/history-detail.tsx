@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/clinical/card";
 import type { SearchChart, SearchMedia } from "./contract";
 import { SourceMedia } from "./presentation";
 import { chartTitle, diagnosesText } from "./result-card";

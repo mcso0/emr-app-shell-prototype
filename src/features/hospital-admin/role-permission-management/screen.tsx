@@ -16,7 +16,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/components/clinical/card";
 import { Checkbox } from "@/components/clinical/checkbox";
 import {
   Dialog,

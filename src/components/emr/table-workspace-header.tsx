@@ -6,7 +6,7 @@ import { EmrPageHeader } from "@/components/emr/page-header";
 import { CircleCloseFillIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/clinical/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { cn } from "@/lib/utils";
 
 export type EmrTableWorkspaceHeaderProps = {

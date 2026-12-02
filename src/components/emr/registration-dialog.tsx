@@ -27,7 +27,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { EmrRequiredIndicator } from "@/components/emr/required-indicator";
 import { cn } from "@/lib/utils";
@@ -170,7 +170,7 @@ export function EmrRegistrationSection({
 }) {
   return (
     <>
-      {separated ? <Separator className="bg-[var(--emr-border-subtle)]" /> : null}
+      {separated ? <Separator className="border-[var(--emr-border-subtle)]" /> : null}
       <FieldSet className={cn("gap-3", className)}>
         <FieldLegend className="flex h-6 items-center !text-[13px] font-medium leading-[18px] text-[var(--emr-text-placeholder)]">
           {title}

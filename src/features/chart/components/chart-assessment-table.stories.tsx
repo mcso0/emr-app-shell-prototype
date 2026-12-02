@@ -5,7 +5,7 @@ import { EmrEmptyState } from "@/components/emr/empty-state";
 import { CdsActionsPlusIcon } from "@/components/cds-icons/actions-and-controls";
 import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/clinical/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChartAssessmentTable, type ChartAssessmentDiagnosis } from "./chart-assessment-table";
 

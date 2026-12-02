@@ -7,7 +7,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/components/clinical/card";
 import {
   Table,
   TableBody,
@@ -62,7 +62,7 @@ export function PrdPlanningEpicSurface({ doc }: PrdPlanningEpicSurfaceProps) {
   }
 
   return (
-    <Card className="mt-6" size="sm">
+    <Card className="mt-6">
       <CardHeader>
         <CardTitle>{metadata.feature} Epic Index</CardTitle>
         <CardDescription>
