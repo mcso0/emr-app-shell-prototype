@@ -3090,7 +3090,7 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
       ) : null}
       <EmrListHeader
         label={
-          <SegmentedControl size="sm"
+          <SegmentedControl size="xs"
             aria-label="접수 목록 유형"
             className="shrink-0"
             items={sideListFilterItems}

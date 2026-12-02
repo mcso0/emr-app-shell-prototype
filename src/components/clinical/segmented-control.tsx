@@ -20,7 +20,8 @@ export type SegmentedControlProps<Value extends string = string> = {
   onValueChange: (value: Value) => void;
   /** Names what this control filters or switches. */
   "aria-label": string;
-  size?: "sm" | "md";
+  /** `xs` is the compact size for tight rows, such as a side panel list header with icon buttons beside it. */
+  size?: "xs" | "sm" | "md";
   /** Disables every segment, for example while the data behind it loads. */
   disabled?: boolean;
   className?: string;
@@ -88,8 +89,8 @@ function SegmentedControl<Value extends string = string>({
             // Arrow keys move inside the group, Tab leaves it.
             tabIndex={selected ? 0 : -1}
             className={cn(
-              "type-meta inline-flex items-center gap-1 rounded-(--radius-chip) px-2.5 font-medium whitespace-nowrap text-fg-secondary outline-none transition-colors duration-(--motion-fast) hover:text-fg focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-checked:bg-surface-panel aria-checked:text-fg aria-checked:shadow-xs forced-colors:aria-checked:forced-color-adjust-none forced-colors:aria-checked:bg-[Highlight] forced-colors:aria-checked:text-[HighlightText]",
-              size === "md" ? "h-(--control-sm)" : "h-(--control-xs)",
+              "type-meta inline-flex items-center gap-1 rounded-(--radius-chip) font-medium whitespace-nowrap text-fg-secondary outline-none transition-colors duration-(--motion-fast) hover:text-fg focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-checked:bg-surface-panel aria-checked:text-fg aria-checked:shadow-xs forced-colors:aria-checked:forced-color-adjust-none forced-colors:aria-checked:bg-[Highlight] forced-colors:aria-checked:text-[HighlightText]",
+              size === "md" ? "h-(--control-sm) px-2.5" : size === "sm" ? "h-(--control-xs) px-2.5" : "h-5 px-1.5",
             )}
             onClick={() => onValueChange(item.value)}
           >
