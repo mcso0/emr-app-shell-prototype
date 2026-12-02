@@ -5,7 +5,7 @@ import type { ChangeEvent, FormEvent } from "react";
 
 import { Badge } from "./badge";
 import { Button } from "@/components/clinical/button";
-import { Input } from "./input";
+import { Input } from "@/components/clinical/input";
 
 /**
  * Props for the Storybook-only MCP dogfood search recipe.

@@ -1,7 +1,7 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/clinical/input";
+import { Textarea } from "@/components/clinical/textarea";
 import { Switch } from "@/components/ui/switch";
 import { parseChartActualRecords, type ChartActualRecords, type ChartActualType } from "./chart-actual-contract";
 

@@ -276,6 +276,36 @@ Visible changes, all from the open source parts (30 captures against `main`
 The largest width change is 25.5px, on the day part example in the component
 gallery. No captured container changed size.
 
+## Stage 4, Batch 2: Input And Textarea
+
+The shadcn CLI installed the open source input and textarea into
+`src/components/clinical`. Every import (76 files) points at them, and the
+CLAiR versions are removed.
+
+- The open source input is a native `<input>`, not the Base UI input, so 55
+  `onValueChange` handlers become `onChange` handlers that read
+  `event.target.value`.
+- Combobox and autocomplete inputs reuse `inputClassName` and keep 32px with
+  `h-(--control-md)`.
+- Four borderless search inputs inside framed containers hid their focus ring
+  with `focus-visible:ring-0`. They now hide the focus outline with
+  `focus-visible:outline-none`, so they look as before.
+- One caller text class that the old input hid (`md:text-[15px]` on the global
+  search input) is removed.
+- CLAiR `Field` stays. It has field sets, legends, groups and an orientation
+  that the open source `Field` does not have. Stage 5 classifies it.
+
+Visible changes, all from the open source input (30 captures against `main`
+`b83953d3`):
+
+- Focus: a 2px inset outline and a darker border replace the 3px soft ring.
+- Letter spacing is 0.
+- Inputs have a white panel background instead of a transparent one.
+- Read-only inputs get the muted background.
+- Invalid inputs keep the red border without the red ring.
+- Textareas start at 72px instead of 64px, so the lab and imaging opinion
+  panels grow by up to 16.5px.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save

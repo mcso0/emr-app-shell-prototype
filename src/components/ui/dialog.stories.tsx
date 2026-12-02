@@ -7,7 +7,7 @@ import { Button } from "@/components/clinical/button";
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from "./autocomplete";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxList } from "./combobox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./dialog";
-import { Input } from "./input";
+import { Input } from "@/components/clinical/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
 type DialogStoryArgs = { description: string; showCloseButton: boolean; title: string; triggerLabel: string };

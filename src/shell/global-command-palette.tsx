@@ -15,7 +15,7 @@ import {
 import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/ui/separator";
 import { SegmentedControl, type SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -548,7 +548,7 @@ export function GlobalCommandPalette({
                 onKeyDown={handleInputKeyDown}
                 aria-label="통합 검색"
                 placeholder="동물명, 보호자명, 구성원명, 전화번호, 차트번호 검색"
-                className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 md:text-[15px]"
+                className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:outline-none"
               />
             </div>
             <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">

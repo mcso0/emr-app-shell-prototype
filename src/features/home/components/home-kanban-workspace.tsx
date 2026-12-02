@@ -25,7 +25,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmrTableFilterBuilder } from "@/components/emr/table-filter-builder";
 import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
@@ -438,7 +438,7 @@ function HomeSearch({ personal, value, onChange }: { personal: boolean; value: s
   const close = () => { setOpen(false); requestAnimationFrame(() => buttonRef.current?.focus()); };
   return visible ? <div className={styles.inlineSearch}>
     <CdsActionsSearchIcon aria-hidden="true" className="pointer-events-none absolute left-2 top-2 z-10 size-4 text-muted-foreground" />
-    <Input ref={inputRef} autoFocus aria-label={personal ? "내 업무 검색" : "환자 보호자 업무 검색"} placeholder={personal ? "내 업무 검색" : "환자·업무 검색"} value={value} onValueChange={onChange}
+    <Input ref={inputRef} autoFocus aria-label={personal ? "내 업무 검색" : "환자 보호자 업무 검색"} placeholder={personal ? "내 업무 검색" : "환자·업무 검색"} value={value} onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (value) onChange(""); else close(); } }}
       className="h-8 rounded-lg border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-common-100)] px-2.5 py-1.5 pl-[calc(var(--clair-spacing-24)+var(--clair-spacing-6)-1px)] pr-8 font-medium shadow-none" />
     <Button variant="ghost" size="icon-xs" className="absolute right-1 top-1" aria-label={value ? "검색어 지우기" : "검색 닫기"}

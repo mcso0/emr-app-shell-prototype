@@ -14,9 +14,9 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import {
   createInitialHospitalBasicSettingsDraft,
   hasContactSettingsChanges,

@@ -69,7 +69,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import {
   Popover,
   PopoverContent,
@@ -84,7 +84,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { toast } from "sonner";
 import { useMockAuthStore } from "@/features/auth/session-store";
 import {
@@ -413,7 +413,7 @@ function AgePartInput({
         inputMode="numeric"
         placeholder="0"
         value={value}
-        onValueChange={(nextValue) => onValueChange(formatAgeNumberInput(nextValue))}
+        onChange={({ target: { value: nextValue } }) => onValueChange(formatAgeNumberInput(nextValue))}
       />
       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 emr-text-dense font-medium text-muted-foreground">
         {unit}
@@ -966,7 +966,7 @@ function KoreanAddressFields({
           inputMode="numeric"
           placeholder="우편번호"
           value={postalCode}
-          onValueChange={(value) => onPostalCodeChange(value.replace(/\D/g, "").slice(0, 5))}
+          onChange={({ target: { value } }) => onPostalCodeChange(value.replace(/\D/g, "").slice(0, 5))}
         />
         <Button
           type="button"
@@ -984,14 +984,14 @@ function KoreanAddressFields({
         className="h-10 bg-card"
         placeholder="도로명 또는 지번 주소를 입력해주세요"
         value={road}
-        onValueChange={onRoadChange}
+        onChange={(event) => onRoadChange(event.target.value)}
       />
       <Input
         aria-label="상세 주소"
         className="h-10 bg-card"
         placeholder="상세주소를 입력해주세요"
         value={detail}
-        onValueChange={onDetailChange}
+        onChange={(event) => onDetailChange(event.target.value)}
       />
       {searchError ? (
         <div className="emr-text-metadata leading-4 text-[var(--emr-status-danger-text)]">
@@ -1146,7 +1146,7 @@ function GuardianSearchPopover({
           placeholder="보호자를 검색해주세요"
           value={value}
           onFocus={() => setOpen(true)}
-          onValueChange={(guardianName) => {
+          onChange={({ target: { value: guardianName } }) => {
             onSearchChange(guardianName);
             setOpen(true);
           }}
@@ -1271,7 +1271,7 @@ function BreedMultiSelect({
             <Input
               aria-label={ariaLabel}
               autoComplete="off"
-              className="h-7 border-0 bg-transparent pl-8 shadow-none focus-visible:ring-0"
+              className="h-7 border-0 bg-transparent pl-8 shadow-none focus-visible:outline-none"
               placeholder={selectedBreeds.length ? "품종 추가" : placeholder}
               value={query}
               onFocus={() => setOpen(true)}
@@ -1281,7 +1281,7 @@ function BreedMultiSelect({
                   addBreed(query);
                 }
               }}
-              onValueChange={(nextQuery) => {
+              onChange={({ target: { value: nextQuery } }) => {
                 setQuery(nextQuery);
                 setOpen(true);
               }}
@@ -1345,7 +1345,7 @@ function PatientSummaryFields({
           value={draft.name ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(name) => onDraftChange({ name })}
+          onChange={({ target: { value: name } }) => onDraftChange({ name })}
         />
       </Field>
       <Field label="환자번호">
@@ -1375,7 +1375,7 @@ function PatientSummaryFields({
           value={draft.microchipNo ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(microchipNo) => onDraftChange({ microchipNo })}
+          onChange={({ target: { value: microchipNo } }) => onDraftChange({ microchipNo })}
         />
       </Field>
       <Field label="주보호자">
@@ -1390,7 +1390,7 @@ function PatientSummaryFields({
           value={draft.specialNote ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(specialNote) => onDraftChange({ specialNote })}
+          onChange={({ target: { value: specialNote } }) => onDraftChange({ specialNote })}
         />
       </Field>
       <Field label="알러지">
@@ -1398,7 +1398,7 @@ function PatientSummaryFields({
           value={draft.allergyNote ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(allergyNote) => onDraftChange({ allergyNote })}
+          onChange={({ target: { value: allergyNote } }) => onDraftChange({ allergyNote })}
         />
       </Field>
       <Field label="핸들링 주의">
@@ -1406,7 +1406,7 @@ function PatientSummaryFields({
           value={draft.handlingCautionNote ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(handlingCautionNote) => onDraftChange({ handlingCautionNote })}
+          onChange={({ target: { value: handlingCautionNote } }) => onDraftChange({ handlingCautionNote })}
         />
       </Field>
     </section>
@@ -1647,7 +1647,7 @@ function GuardianSummaryFields({
           value={draft.name ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(name) => onDraftChange({ name })}
+          onChange={({ target: { value: name } }) => onDraftChange({ name })}
         />
       </Field>
       <Field label="휴대전화">
@@ -1655,7 +1655,7 @@ function GuardianSummaryFields({
           value={draft.mobilePhone ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(mobilePhone) => onDraftChange({ mobilePhone })}
+          onChange={({ target: { value: mobilePhone } }) => onDraftChange({ mobilePhone })}
         />
       </Field>
       <Field label="전화">
@@ -1663,7 +1663,7 @@ function GuardianSummaryFields({
           value={draft.phone ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(phone) => onDraftChange({ phone })}
+          onChange={({ target: { value: phone } }) => onDraftChange({ phone })}
         />
       </Field>
       <Field label="이메일">
@@ -1671,7 +1671,7 @@ function GuardianSummaryFields({
           value={draft.email ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(email) => onDraftChange({ email })}
+          onChange={({ target: { value: email } }) => onDraftChange({ email })}
         />
       </Field>
       <Field label="주소">
@@ -1679,7 +1679,7 @@ function GuardianSummaryFields({
           value={draft.address ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(address) => onDraftChange({ address })}
+          onChange={({ target: { value: address } }) => onDraftChange({ address })}
         />
       </Field>
       <Field label="메모">
@@ -1687,7 +1687,7 @@ function GuardianSummaryFields({
           value={draft.memo ?? ""}
           readOnly={!editing}
           className="h-9 bg-card"
-          onValueChange={(memo) => onDraftChange({ memo })}
+          onChange={({ target: { value: memo } }) => onDraftChange({ memo })}
         />
       </Field>
     </section>
@@ -2019,13 +2019,11 @@ export function NewPatientDialog({
                     className="h-10 bg-card"
 		                    placeholder="010-0000-0000"
 		                    value={draft.guardianMobilePhone}
-		                    onValueChange={(guardianMobilePhone) =>
-		                      setDraft((current) => ({
+		                    onChange={({ target: { value: guardianMobilePhone } }) => setDraft((current) => ({
 		                        ...current,
 		                        existingGuardianId: "",
 		                        guardianMobilePhone: formatKoreanPhoneNumber(guardianMobilePhone),
-		                      }))
-		                    }
+		                      }))}
 		                  />
 	                </RegistrationFormField>
 	                {duplicateGuardian ? (
@@ -2064,7 +2062,7 @@ export function NewPatientDialog({
                     className="h-10 bg-card"
                     placeholder="동물의 이름을 입력해주세요"
                     value={draft.name}
-                    onValueChange={(name) => setDraft((current) => ({ ...current, name }))}
+                    onChange={({ target: { value: name } }) => setDraft((current) => ({ ...current, name }))}
                   />
                 </RegistrationFormField>
                 <RegistrationFormField label="동물 종류" required>
@@ -2228,14 +2226,12 @@ export function NewPatientDialog({
                     className="h-10 bg-card"
                     placeholder="YYYY-MM-DD"
                     value={draft.birthDate}
-                    onValueChange={(birthDate) =>
-                      setDraft((current) => ({
+                    onChange={({ target: { value: birthDate } }) => setDraft((current) => ({
                         ...current,
                         ageMonths: "",
                         ageYears: "",
                         birthDate: formatBirthDateInput(birthDate),
-                      }))
-                    }
+                      }))}
                   />
                   {draft.birthDate ? (
                     <div className="mt-1 emr-text-metadata font-medium text-muted-foreground">
@@ -2253,9 +2249,7 @@ export function NewPatientDialog({
 	                    inputMode="numeric"
 	                    placeholder="15자리 마이크로칩 번호"
                     value={draft.microchipNo}
-                    onValueChange={(microchipNo) =>
-                      setDraft((current) => ({ ...current, microchipNo }))
-                    }
+                    onChange={({ target: { value: microchipNo } }) => setDraft((current) => ({ ...current, microchipNo }))}
                   />
                 </RegistrationFormField>
                 <RegistrationFormField
@@ -2437,7 +2431,7 @@ function NewGuardianDialog({
                     className="h-10 bg-card"
                     placeholder="이름을 입력해주세요"
                     value={draft.name}
-                    onValueChange={(name) => setDraft((current) => ({ ...current, name }))}
+                    onChange={({ target: { value: name } }) => setDraft((current) => ({ ...current, name }))}
                   />
                 </RegistrationFormField>
                 <RegistrationFormField label="생년월일">
@@ -2446,12 +2440,10 @@ function NewGuardianDialog({
                     className="h-10 bg-card"
                     placeholder="날짜 선택 또는 직접 입력"
                     value={draft.birthDate}
-                    onValueChange={(birthDate) =>
-                      setDraft((current) => ({
+                    onChange={({ target: { value: birthDate } }) => setDraft((current) => ({
                         ...current,
                         birthDate: formatBirthDateInput(birthDate),
-                      }))
-                    }
+                      }))}
                   />
                 </RegistrationFormField>
 	                <RegistrationFormField className="col-span-2" label="휴대폰 번호">
@@ -2461,12 +2453,10 @@ function NewGuardianDialog({
                     inputMode="numeric"
                     placeholder="휴대폰 번호를 입력해주세요"
                     value={draft.mobilePhone}
-                    onValueChange={(mobilePhone) =>
-		                      setDraft((current) => ({
+                    onChange={({ target: { value: mobilePhone } }) => setDraft((current) => ({
                             ...current,
                             mobilePhone: formatKoreanPhoneNumber(mobilePhone),
-                          }))
-		                    }
+                          }))}
                   />
 	                </RegistrationFormField>
 	                {duplicateGuardian ? (
@@ -2507,12 +2497,10 @@ function NewGuardianDialog({
                     inputMode="numeric"
                     placeholder="010-0000-0000"
                     value={draft.phone}
-                    onValueChange={(phone) =>
-                      setDraft((current) => ({
+                    onChange={({ target: { value: phone } }) => setDraft((current) => ({
                         ...current,
                         phone: formatKoreanPhoneNumber(phone),
-                      }))
-                    }
+                      }))}
                   />
                 </RegistrationFormField>
                 <RegistrationFormField label="이메일">
@@ -2520,7 +2508,7 @@ function NewGuardianDialog({
                     className="h-10 bg-card"
                     placeholder="example@email.com"
                     value={draft.email}
-                    onValueChange={(email) => setDraft((current) => ({ ...current, email }))}
+                    onChange={({ target: { value: email } }) => setDraft((current) => ({ ...current, email }))}
                   />
                 </RegistrationFormField>
                 <RegistrationFormField className="col-span-2" label="주소">
@@ -3601,9 +3589,7 @@ function PatientGuardianRegistrationButton({
                         className={emrRegistrationControlClassName}
                         placeholder="이름을 입력해주세요"
                         value={guardianDraft.name}
-                        onValueChange={(name) =>
-                          setGuardianDraft((current) => ({ ...current, name }))
-                        }
+                        onChange={({ target: { value: name } }) => setGuardianDraft((current) => ({ ...current, name }))}
                       />
                     </EmrRegistrationFieldRow>
                     <EmrRegistrationFieldRow
@@ -3621,12 +3607,10 @@ function PatientGuardianRegistrationButton({
                         className={emrRegistrationControlClassName}
                         placeholder="yyyy-MM-dd"
                         value={guardianDraft.birthDate}
-                        onValueChange={(birthDate) =>
-                          setGuardianDraft((current) => ({
+                        onChange={({ target: { value: birthDate } }) => setGuardianDraft((current) => ({
                             ...current,
                             birthDate: formatBirthDateInput(birthDate),
-                          }))
-                        }
+                          }))}
                       />
                     </EmrRegistrationFieldRow>
                   </EmrRegistrationSection>
@@ -3647,12 +3631,10 @@ function PatientGuardianRegistrationButton({
                         inputMode="numeric"
                         placeholder="휴대폰 번호를 입력해주세요"
                         value={guardianDraft.mobilePhone}
-                        onValueChange={(mobilePhone) =>
-                          setGuardianDraft((current) => ({
+                        onChange={({ target: { value: mobilePhone } }) => setGuardianDraft((current) => ({
                             ...current,
                             mobilePhone: formatKoreanPhoneNumber(mobilePhone),
-                          }))
-                        }
+                          }))}
                       />
                     </EmrRegistrationFieldRow>
                     <EmrRegistrationFieldRow label="이메일">
@@ -3661,9 +3643,7 @@ function PatientGuardianRegistrationButton({
                         className={emrRegistrationControlClassName}
                         placeholder="example@email.com"
                         value={guardianDraft.email}
-                        onValueChange={(email) =>
-                          setGuardianDraft((current) => ({ ...current, email }))
-                        }
+                        onChange={({ target: { value: email } }) => setGuardianDraft((current) => ({ ...current, email }))}
                       />
                     </EmrRegistrationFieldRow>
                     <EmrRegistrationFieldRow label="주소">
@@ -3676,12 +3656,10 @@ function PatientGuardianRegistrationButton({
                             inputMode="numeric"
                             placeholder="우편번호"
                             value={guardianDraft.addressPostalCode}
-                            onValueChange={(value) =>
-                              setGuardianDraft((current) => ({
+                            onChange={({ target: { value } }) => setGuardianDraft((current) => ({
                                 ...current,
                                 addressPostalCode: value.replace(/\D/g, "").slice(0, 5),
-                              }))
-                            }
+                              }))}
                           />
                         }
                         road={
@@ -3690,9 +3668,7 @@ function PatientGuardianRegistrationButton({
                             className={emrRegistrationControlClassName}
                             placeholder="도로명 또는 지번 주소 입력"
                             value={guardianDraft.addressRoad}
-                            onValueChange={(addressRoad) =>
-                              setGuardianDraft((current) => ({ ...current, addressRoad }))
-                            }
+                            onChange={({ target: { value: addressRoad } }) => setGuardianDraft((current) => ({ ...current, addressRoad }))}
                           />
                         }
                         detail={
@@ -3701,9 +3677,7 @@ function PatientGuardianRegistrationButton({
                             className={emrRegistrationControlClassName}
                             placeholder="상세 주소 입력"
                             value={guardianDraft.addressDetail}
-                            onValueChange={(addressDetail) =>
-                              setGuardianDraft((current) => ({ ...current, addressDetail }))
-                            }
+                            onChange={({ target: { value: addressDetail } }) => setGuardianDraft((current) => ({ ...current, addressDetail }))}
                           />
                         }
                         searchError={guardianAddressSearch.errorMessage}
@@ -3928,9 +3902,7 @@ function PatientGuardianRegistrationButton({
                         className={emrRegistrationControlClassName}
                         placeholder="환자명을 입력해주세요"
                         value={patientDraft.name}
-                        onValueChange={(name) =>
-                          setPatientDraft((current) => ({ ...current, name }))
-                        }
+                        onChange={({ target: { value: name } }) => setPatientDraft((current) => ({ ...current, name }))}
                       />
                     </EmrRegistrationFieldRow>
                     <EmrRegistrationFieldRow label="종류" required>
@@ -4141,14 +4113,12 @@ function PatientGuardianRegistrationButton({
                         className={emrRegistrationControlClassName}
                         placeholder="YYYY-MM-DD"
                         value={patientDraft.birthDate}
-                        onValueChange={(birthDate) =>
-                          setPatientDraft((current) => ({
+                        onChange={({ target: { value: birthDate } }) => setPatientDraft((current) => ({
                             ...current,
                             ageMonths: "",
                             ageYears: "",
                             birthDate: formatBirthDateInput(birthDate),
-                          }))
-                        }
+                          }))}
                       />
                     </EmrRegistrationFieldRow>
                     <EmrRegistrationFieldRow error={errors.microchipNo} label="마이크로칩">
@@ -4158,9 +4128,7 @@ function PatientGuardianRegistrationButton({
                         inputMode="numeric"
                         placeholder="15자리 마이크로칩 번호"
                         value={patientDraft.microchipNo}
-                        onValueChange={(microchipNo) =>
-                          setPatientDraft((current) => ({ ...current, microchipNo }))
-                        }
+                        onChange={({ target: { value: microchipNo } }) => setPatientDraft((current) => ({ ...current, microchipNo }))}
                       />
                     </EmrRegistrationFieldRow>
                     <EmrRegistrationFieldRow label="동물등록번호">
@@ -4169,12 +4137,10 @@ function PatientGuardianRegistrationButton({
                         className={emrRegistrationControlClassName}
                         placeholder="동물등록번호"
                         value={patientDraft.patientRegistrationNo}
-                        onValueChange={(patientRegistrationNo) =>
-                          setPatientDraft((current) => ({
+                        onChange={({ target: { value: patientRegistrationNo } }) => setPatientDraft((current) => ({
                             ...current,
                             patientRegistrationNo,
-                          }))
-                        }
+                          }))}
                       />
                     </EmrRegistrationFieldRow>
                   </EmrRegistrationSection>

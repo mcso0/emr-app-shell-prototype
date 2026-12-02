@@ -11,7 +11,7 @@ import {
 } from "@/components/emr/table-primitives";
 import { Button } from "@/components/clinical/button";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Table,

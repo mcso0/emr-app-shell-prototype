@@ -32,7 +32,7 @@ import {
   FieldLegend,
 } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { HospitalProfileReadState } from "@/features/hospital-admin/settings/hospital-profile-read-state";
 import { HospitalLogoEditor } from "@/features/hospital-admin/settings/hospital-logo-editor";
 import { useHospitalBasicSettingsStore } from "@/features/hospital-admin/settings/hospital-basic-settings-store";

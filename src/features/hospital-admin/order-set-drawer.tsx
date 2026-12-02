@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import {
   Select,
   SelectContent,
@@ -20,7 +20,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { getDemoActorHeaders } from "@/features/auth/demo-actor";
 import type { AuthSession } from "@/features/auth/auth-client";
 import {

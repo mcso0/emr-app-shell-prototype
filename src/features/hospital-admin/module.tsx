@@ -75,7 +75,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { LineTabs } from "@/components/ui/line-tabs";
 import {
   Popover,
@@ -100,7 +100,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import {
   ActivityIcon,
   BuildingIcon,
@@ -3375,7 +3375,7 @@ function HospitalAdminAuditReview({ workspaceId }: { workspaceId: string }) {
           <SearchIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <Input
             aria-label="감사 로그 검색"
-            className="h-8 border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
+            className="h-8 border-0 bg-transparent px-2 shadow-none focus-visible:outline-none"
             placeholder="actor, target, encounter 검색"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

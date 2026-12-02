@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useAuthClient } from "./auth-client";
 import { AuthEntryBackLink, AuthEntryHeading, AuthEntryNotice, AuthEntryPanel, AuthEntryScene } from "./auth-entry";

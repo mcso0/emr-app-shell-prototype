@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import { AuthEntryBackLink, AuthEntryHeading, AuthEntryNotice, AuthEntryPanel, AuthEntryScene } from "./auth-entry";
 import { getEmailAuthError, isLoginEmailValid } from "./login-entry-contract";

@@ -4,9 +4,9 @@ import { useTaskInstructionReview } from "@/features/fulfillment/use-task-instru
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { isExecutionRecord } from "@/features/fulfillment/execution-result-contract";
 import { parseChartActualContext, parseChartActualPayload, type ChartActualContext } from "./chart-actual-contract";
 

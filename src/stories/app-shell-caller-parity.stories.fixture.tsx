@@ -5,7 +5,7 @@ import { waitFor } from "storybook/test";
 import { CheckIcon } from "@/components/icons";
 import { CdsFilesFileTextIcon } from "@/components/cds-icons/files-and-layout";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { EmrInstructionHistoryToggle } from "@/components/emr/instruction-header-stack";
 import { AuthProfileMenu } from "@/shell/auth-profile-menu";
 import { WorkspaceChromeTabs, type WorkspaceChromeTabItem } from "@/shell/workspace-chrome-tabs";

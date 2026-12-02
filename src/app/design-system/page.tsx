@@ -7,7 +7,7 @@ import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
 import { Button } from "@/components/clinical/button";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { cn } from "@/lib/utils";
 
 import { ButtonPreview, EmptyStatePreview, InlineAlertPreview, StatusBadgePreview } from "./component-previews";

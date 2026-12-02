@@ -54,7 +54,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { LineTabs } from "@/components/ui/line-tabs";
 import {
   Popover,
@@ -79,7 +79,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -1085,7 +1085,7 @@ const componentItems: GalleryItem[] = [
     summary: "한 줄 글자를 입력하는 컨트롤입니다.",
     preview: <InputExample />,
     previewWidth: 208,
-    source: "src/components/ui/input.tsx",
+    source: "src/components/clinical/input.tsx",
   },
   {
     id: "textarea",
@@ -1094,7 +1094,7 @@ const componentItems: GalleryItem[] = [
     summary: "여러 줄 글자를 입력하는 컨트롤입니다. 내용에 맞춰 높이가 늘어납니다.",
     preview: <TextareaExample />,
     previewWidth: 236,
-    source: "src/components/ui/textarea.tsx",
+    source: "src/components/clinical/textarea.tsx",
   },
   {
     id: "checkbox",

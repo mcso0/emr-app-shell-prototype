@@ -4,7 +4,7 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { Autocomplete as SdkAutocomplete, AutocompleteContent as SdkAutocompleteContent, AutocompleteInput as SdkAutocompleteInput, AutocompleteItem as SdkAutocompleteItem, AutocompleteList, createAutocompleteController } from "@ui-sdk/react/autocomplete";
 import { useModuleSidePanel } from "@/components/emr/module-side-panel-context";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
-import { inputClassName } from "@/components/ui/input";
+import { inputClassName } from "@/components/clinical/input";
 import { cn } from "@/lib/utils";
 
 function Autocomplete({ controller: providedController, ...props }: ComponentProps<typeof SdkAutocomplete>) {
@@ -17,7 +17,7 @@ function Autocomplete({ controller: providedController, ...props }: ComponentPro
   return <SdkAutocomplete controller={controller} {...props} />;
 }
 function AutocompleteInput({ className, ...props }: ComponentProps<typeof SdkAutocompleteInput>) {
-  return <SdkAutocompleteInput data-ui-sdk-search-input="" className={cn(inputClassName, className)} {...props} />;
+  return <SdkAutocompleteInput data-ui-sdk-search-input="" className={cn(inputClassName, "h-(--control-md)", className)} {...props} />;
 }
 function AutocompleteContent({ className, ...props }: ComponentProps<typeof SdkAutocompleteContent>) {
   const panel = useModuleSidePanel();

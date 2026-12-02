@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CdsActionsDownloadIcon, CdsActionsPlusIcon, CdsActionsRefreshCcwIcon, CdsActionsUploadIcon, CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsAlertsLoaderIcon } from "@/components/cds-icons/alerts-and-status";

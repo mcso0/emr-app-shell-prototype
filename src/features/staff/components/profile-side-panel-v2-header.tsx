@@ -28,7 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { cn } from "@/lib/utils";
 
 export type PresenceState = "online" | "offline" | "unknown";

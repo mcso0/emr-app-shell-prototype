@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
 import { Switch } from "./switch";
-import { Textarea } from "./textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "./field";
 import { RegistrationNameCallerExample } from "./caller-parity.stories.fixture";
 

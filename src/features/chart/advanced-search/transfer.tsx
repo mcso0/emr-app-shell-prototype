@@ -4,7 +4,7 @@ import { receptionCreatedEvent } from "./events";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { useLayoutStore } from "@/stores/layout-store";
@@ -706,9 +706,7 @@ export function Transfer({
                               min="0"
                               step="any"
                               value={picked.dose ?? ""}
-                              onValueChange={(dose) =>
-                                select("orders", o.id, { ...picked, dose })
-                              }
+                              onChange={({ target: { value: dose } }) => select("orders", o.id, { ...picked, dose })}
                             />
                           </label>
                           <label>
@@ -729,9 +727,7 @@ export function Transfer({
                               type="number"
                               min="1"
                               value={picked.days ?? ""}
-                              onValueChange={(days) =>
-                                select("orders", o.id, { ...picked, days })
-                              }
+                              onChange={({ target: { value: days } }) => select("orders", o.id, { ...picked, days })}
                             />
                           </label>
                         </div>

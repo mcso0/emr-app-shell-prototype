@@ -131,7 +131,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { FieldError } from "@/components/ui/field";
 import {
   Popover,
@@ -155,7 +155,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import {
   getAppointmentPatient,
   getAppointmentGuardian,
@@ -8496,9 +8496,7 @@ function ReceptionAppointmentCheckInFormDrawer({
                   placeholder="0.00"
                   value={weightKg}
                   className="h-9 bg-card pr-9"
-                  onValueChange={(value) =>
-                    setWeightKg(value.replace(/[^\d.]/g, ""))
-                  }
+                  onChange={({ target: { value } }) => setWeightKg(value.replace(/[^\d.]/g, ""))}
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 emr-text-dense font-medium leading-4 text-foreground">
                   kg
@@ -9264,7 +9262,7 @@ function ReceptionCreateVitalFields({
           value={draft.values[key]}
           variant="create"
           onBlur={() => showFeedback(key)}
-          onValueChange={(value) => updateValue(key, value)}
+          onChange={({ target: { value } }) => updateValue(key, value)}
         />
       ) : (
         <div className="relative min-w-0 flex-1">
@@ -9282,7 +9280,7 @@ function ReceptionCreateVitalFields({
             placeholder={placeholder}
             value={draft.values[key]}
             onBlur={() => showFeedback(key)}
-            onValueChange={(value) => updateValue(key, value)}
+            onChange={({ target: { value } }) => updateValue(key, value)}
           />
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 emr-text-dense font-medium text-foreground">
             {unit}
@@ -9362,9 +9360,7 @@ function ReceptionCreateVitalFields({
               placeholder="수축기"
               value={draft.values.bloodPressureSystolicMmhg}
               onBlur={() => showFeedback("bloodPressureSystolicMmhg")}
-              onValueChange={(value) =>
-                updateValue("bloodPressureSystolicMmhg", value)
-              }
+              onChange={({ target: { value } }) => updateValue("bloodPressureSystolicMmhg", value)}
             />
             <span aria-hidden="true" className="text-muted-foreground">/</span>
             <Input
@@ -9388,9 +9384,7 @@ function ReceptionCreateVitalFields({
               placeholder="이완기"
               value={draft.values.bloodPressureDiastolicMmhg}
               onBlur={() => showFeedback("bloodPressureDiastolicMmhg")}
-              onValueChange={(value) =>
-                updateValue("bloodPressureDiastolicMmhg", value)
-              }
+              onChange={({ target: { value } }) => updateValue("bloodPressureDiastolicMmhg", value)}
             />
             <span className="shrink-0 emr-text-dense font-medium text-foreground">mmHg</span>
           </div>

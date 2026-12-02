@@ -12,7 +12,7 @@ import { Button } from "@/components/clinical/button";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";
 import { EmrPageHeader } from "@/components/emr/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { SearchIcon, CloseIcon } from "@/components/icons";
 import { EmrTableFeedbackSurface } from "@/components/emr/table-primitives";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
@@ -527,7 +527,7 @@ export function ChartSearchWorkspace({
                         setQ(e.currentTarget.value);
                         setSort("relevance");
                       }}
-                      onValueChange={(v) => {
+                      onChange={({ target: { value: v } }) => {
                         if (composing.current) setComposingText(v);
                         else {
                           setQ(v);

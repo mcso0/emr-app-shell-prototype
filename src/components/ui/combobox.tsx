@@ -15,7 +15,7 @@ import {
 } from "@ui-sdk/react/combobox";
 import { useModuleSidePanel } from "@/components/emr/module-side-panel-context";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
-import { inputClassName } from "@/components/ui/input";
+import { inputClassName } from "@/components/clinical/input";
 import { cn } from "@/lib/utils";
 
 function Combobox<T = string>({ controller: providedController, ...props }: ComboboxProps<T, false>) {
@@ -31,7 +31,7 @@ function Combobox<T = string>({ controller: providedController, ...props }: Comb
 }
 
 function ComboboxInput({ className, ...props }: ComponentProps<typeof SdkComboboxInput>) {
-  return <SdkComboboxInput data-ui-sdk-search-input="" className={cn(inputClassName, className)} {...props} />;
+  return <SdkComboboxInput data-ui-sdk-search-input="" className={cn(inputClassName, "h-(--control-md)", className)} {...props} />;
 }
 
 /** UI SDK owns positioning, dismissal and active-descendant navigation. No Base popup or input is nested here. */

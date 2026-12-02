@@ -6,7 +6,7 @@ import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
 import { Dialog } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { EmrDialogShell } from "./dialog-shell";
 
 export type EmrWorkEntryActionProps = {

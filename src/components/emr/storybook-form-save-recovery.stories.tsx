@@ -4,7 +4,7 @@ import { expect, fn, mocked, userEvent } from "storybook/test";
 
 import { Button } from "@/components/clinical/button";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 
 import { EmrInlineAlert } from "./inline-alert";
 

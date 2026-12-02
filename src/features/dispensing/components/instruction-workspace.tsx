@@ -8,7 +8,7 @@ import { EmrContentLoadingState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
 import { useId, useState } from "react";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
