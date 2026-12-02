@@ -867,10 +867,10 @@
   line-height: var(--emr-type-leading-metadata);
   letter-spacing: var(--emr-type-tracking-status);
 }
-.historySurface [data-record-identity][data-visit-type="예약"] > [data-slot="badge"][data-variant="secondary"] {
+.historySurface [data-record-identity][data-visit-type="예약"] > [data-slot="badge"][data-variant="neutral"] {
   border-color: var(--emr-status-info-border);
 }
-.historySurface [data-record-identity][data-visit-type="외래"] > [data-slot="badge"][data-variant="secondary"] {
+.historySurface [data-record-identity][data-visit-type="외래"] > [data-slot="badge"][data-variant="neutral"] {
   border-color: var(--emr-status-neutral-border);
 }
 .historySurface [data-record-header] > [data-chart-actions] {
