@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { CdsActionsMinusIcon, CdsActionsPlusIcon } from "@/components/cds-icons/actions-and-controls";
 import { ChevronDownIcon } from "@/components/icons";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
 import { cn } from "@/lib/utils";
 
 import { ClinicalWorkspaceDemo } from "./clinical-workspace-demo";
@@ -153,17 +153,17 @@ export function PatternTabs() {
     <Tabs defaultValue={patternTabs[0].value} className={styles.tabs}>
       <TabsList aria-label="패턴 예시" className={styles.tabList}>
         {patternTabs.map((tab) => (
-          <TabsTrigger key={tab.value} value={tab.value} className={styles.tab}>
+          <TabsTab key={tab.value} value={tab.value} className={styles.tab}>
             {tab.label}
-          </TabsTrigger>
+          </TabsTab>
         ))}
       </TabsList>
       {patternTabs.map((tab) => (
-        <TabsContent key={tab.value} value={tab.value} className={styles.tabPanel}>
+        <TabsPanel key={tab.value} value={tab.value} className={styles.tabPanel}>
           <div className={cn(styles.panelCard, styles.stageCard)}>
             <div>{tab.content}</div>
           </div>
-        </TabsContent>
+        </TabsPanel>
       ))}
     </Tabs>
   );

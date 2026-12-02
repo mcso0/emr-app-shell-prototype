@@ -12,7 +12,7 @@ import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { Button } from "@/components/clinical/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tab, TabGroup, TabPanel, TabsList } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
 import { cn } from "@/lib/utils";
 import { EmrEmptyState } from "./empty-state";
 import { EmrInlineAlert } from "./inline-alert";
@@ -84,7 +84,7 @@ export function EmrProfilePanel({
       )}
       {...props}
     >
-      <EmrPageLoadingBoundary loading={loading}><TabGroup
+      <EmrPageLoadingBoundary loading={loading}><Tabs
         value={value}
         onValueChange={(next) => {
           if (
@@ -119,8 +119,7 @@ export function EmrProfilePanel({
               <TabsList
                 activateOnFocus
                 aria-label={tabsLabel}
-                variant="line"
-                className="absolute -bottom-px left-4 right-4 group-data-horizontal/tabs:h-[35px] max-w-[calc(100%-32px)] gap-2 overflow-x-auto p-0"
+                className="absolute -bottom-px left-4 right-4 h-[35px] max-w-[calc(100%-32px)] gap-2 overflow-x-auto p-0"
                 onKeyDown={(event) => {
                   if (
                     !tabs.some((tab) => tab.disabledReason) ||
@@ -153,7 +152,7 @@ export function EmrProfilePanel({
                 }}
               >
                 {tabs.map((tab) => (
-                  <Tab
+                  <TabsTab
                     key={tab.value}
                     value={tab.value}
                     disabled={Boolean(tab.disabledReason)}
@@ -163,10 +162,10 @@ export function EmrProfilePanel({
                         : undefined
                     }
                     title={tab.disabledReason}
-                    className="h-7 flex-none self-start px-2 group-data-horizontal/tabs:after:bottom-[-8px] group-data-horizontal/tabs:after:h-0.5"
+                    className="h-7 flex-none self-start px-2 after:bottom-[-8px] after:h-0.5"
                   >
                     {tab.label}
-                  </Tab>
+                  </TabsTab>
                 ))}
               </TabsList>
             </header>
@@ -174,7 +173,7 @@ export function EmrProfilePanel({
         >
           {children}
         </EmrRightPanel>
-      </TabGroup></EmrPageLoadingBoundary>
+      </Tabs></EmrPageLoadingBoundary>
     </section>
   );
 }
@@ -230,10 +229,10 @@ function EmrProfileIdentitySkeleton() {
 }
 
 export function EmrProfileTabPanel(
-  props: ComponentPropsWithoutRef<typeof TabPanel>,
+  props: ComponentPropsWithoutRef<typeof TabsPanel>,
 ) {
   return (
-    <TabPanel
+    <TabsPanel
       {...props}
       className={cn(
         "flex min-h-0 flex-1 flex-col overflow-hidden overscroll-x-none touch-pan-y",

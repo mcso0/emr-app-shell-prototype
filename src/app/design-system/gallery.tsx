@@ -11,7 +11,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
 import { cn } from "@/lib/utils";
 
 import { FitStage } from "./site-interactions";
@@ -78,16 +78,16 @@ export function Gallery({
           <div className={styles.filterScroll}>
             <TabsList aria-label={label} className={cn(styles.tabList, styles.tabListStart)}>
               {categories.map((item) => (
-                <TabsTrigger key={item.value} value={item.value} className={styles.tab}>
+                <TabsTab key={item.value} value={item.value} className={styles.tab}>
                   {item.label}
-                </TabsTrigger>
+                </TabsTab>
               ))}
             </TabsList>
           </div>
         </div>
         <div className={styles.galleryBody}>
           {categories.map((entry) => (
-            <TabsContent
+            <TabsPanel
               key={entry.value}
               value={entry.value}
               className={cn(styles.galleryGrid, wide && styles.galleryGridWide)}
@@ -131,7 +131,7 @@ export function Gallery({
                     </div>
                   </article>
                 ))}
-            </TabsContent>
+            </TabsPanel>
           ))}
         </div>
       </Tabs>
