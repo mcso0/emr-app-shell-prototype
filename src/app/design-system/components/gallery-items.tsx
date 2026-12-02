@@ -32,13 +32,7 @@ import { ChevronDownIcon } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import {
-  ButtonGroup,
-  ButtonGroupDivider,
-  ButtonGroupIconButton,
-  ButtonGroupPrimaryButton,
-  type ButtonGroupSize,
-} from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -86,7 +80,7 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -213,7 +207,7 @@ function IconButtonExample() {
   );
 }
 
-const buttonGroups: Array<{ label: string; action: string; size: ButtonGroupSize; disabled?: boolean }> = [
+const buttonGroups: Array<{ label: string; action: string; size: "xs" | "sm" | "default"; disabled?: boolean }> = [
   { label: "조제", action: "조제 시작", size: "default" },
   { label: "처치", action: "처치 시작", size: "default", disabled: true },
   { label: "검사", action: "검사 완료", size: "sm" },
@@ -225,18 +219,18 @@ function ButtonGroupExample() {
     <div className="flex flex-wrap items-center justify-center gap-3">
       {buttonGroups.map((group) => (
         <ButtonGroup key={group.label} aria-label={`${group.label} 상태 동작`}>
-          <ButtonGroupPrimaryButton type="button" size={group.size} disabled={group.disabled}>
+          <Button type="button" size={group.size} disabled={group.disabled}>
             {group.action}
-          </ButtonGroupPrimaryButton>
-          <ButtonGroupDivider />
-          <ButtonGroupIconButton
+          </Button>
+          <ButtonGroupSeparator />
+          <Button
             type="button"
-            size={group.size}
+            size={group.size === "xs" ? "icon-xs" : group.size === "sm" ? "icon-sm" : "icon"}
             disabled={group.disabled}
             aria-label={`${group.label} 상태 동작 더 보기`}
           >
             <ChevronDownIcon aria-hidden="true" />
-          </ButtonGroupIconButton>
+          </Button>
         </ButtonGroup>
       ))}
     </div>
@@ -496,8 +490,7 @@ function ToggleGroupExample() {
       <ToggleGroup
         aria-label="운영 요일"
         multiple
-        size="xs"
-        variant="primary"
+        size="sm"
         defaultValue={["월", "화", "수", "목", "금"]}
       >
         {weekdays.map((day) => (
@@ -506,7 +499,7 @@ function ToggleGroupExample() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <ToggleGroup aria-label="진료 시간대" multiple variant="outline" defaultValue={["오전", "오후"]}>
+      <ToggleGroup aria-label="진료 시간대" multiple defaultValue={["오전", "오후"]}>
         {dayParts.map((part) => (
           <ToggleGroupItem key={part} value={part}>
             {part}
@@ -1032,7 +1025,7 @@ const componentItems: GalleryItem[] = [
     summary: "주 동작과 그에 딸린 메뉴 버튼을 한 덩어리로 묶은 버튼입니다.",
     preview: <ButtonGroupExample />,
     previewWidth: 248,
-    source: "src/components/ui/button-group.tsx",
+    source: "src/components/clinical/button-group.tsx",
   },
   {
     id: "dropdown-menu",
@@ -1156,7 +1149,7 @@ const componentItems: GalleryItem[] = [
     preview: <ToggleGroupExample />,
     previewWidth: 248,
     points: ["반드시 하나를 골라야 하면 세그먼티드 컨트롤을 씁니다."],
-    source: "src/components/ui/toggle-group.tsx",
+    source: "src/components/clinical/toggle-group.tsx",
   },
   {
     id: "filter-toggle",

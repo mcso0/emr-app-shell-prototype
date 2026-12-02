@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/clinical/button";
-import { ButtonGroup, ButtonGroupDivider, ButtonGroupIconButton, ButtonGroupPrimaryButton } from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
 import { Dialog } from "@/components/ui/dialog";
@@ -33,12 +33,12 @@ export function EmrWorkEntryTrigger({ label, disabled, onClick, size = "sm", men
 }) {
   return menuAction ? (
     <ButtonGroup aria-label="업무 액션">
-      <ButtonGroupPrimaryButton size={size} disabled={disabled} onClick={onClick}>
+      <Button size={size} disabled={disabled} onClick={onClick}>
         {label}
-      </ButtonGroupPrimaryButton>
-      <ButtonGroupDivider />
+      </Button>
+      <ButtonGroupSeparator />
       <DropdownMenu>
-        <DropdownMenuTrigger render={<ButtonGroupIconButton size={size} aria-label={menuAction.triggerLabel} disabled={disabled} />}>
+        <DropdownMenuTrigger render={<Button size={size === "sm" ? "icon-sm" : "icon"} aria-label={menuAction.triggerLabel} disabled={disabled} />}>
           <CdsNavigationChevronDownIcon className="size-3" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

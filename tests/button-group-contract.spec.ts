@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-test("Figma button group keeps explicit segment edges and divider across chart, lab, and dispensing", () => {
+test("open source button group joins the split actions in chart, lab, and dispensing", () => {
   const buttonGroupSource = readFileSync(
-    "src/components/ui/button-group.tsx",
+    "src/components/clinical/button-group.tsx",
     "utf8",
   );
   const chartSource = readFileSync("src/features/chart/module.tsx", "utf8");
@@ -17,13 +17,9 @@ test("Figma button group keeps explicit segment edges and divider across chart, 
   );
 
   expect(buttonGroupSource).toContain('data-slot="button-group"');
-  expect(buttonGroupSource).toContain('data-slot="button-group-divider"');
+  expect(buttonGroupSource).toContain('data-slot="button-group-separator"');
   expect(buttonGroupSource).toContain("rounded-r-none");
   expect(buttonGroupSource).toContain("rounded-l-none");
-  expect(buttonGroupSource).toContain("!rounded-r-none");
-  expect(buttonGroupSource).toContain("!rounded-l-none");
-  expect(buttonGroupSource).toContain("!border-0");
-  expect(buttonGroupSource).toContain("bg-primary-foreground");
   expect(chartSource).toContain("<ButtonGroup");
   expect(chartSource).toContain("CdsNavigationChevronDownIcon");
   expect(dispensingSource).toContain("<ButtonGroup");

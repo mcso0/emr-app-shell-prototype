@@ -250,6 +250,32 @@ excluded):
 The largest width change is 6.5px. No button changed height and no captured
 container changed size, so nothing wraps.
 
+## Stage 4, Batch 1b: Button Group, Toggle And Toggle Group
+
+The shadcn CLI installed the open source button group, toggle and toggle group
+into `src/components/clinical`. The CLAiR versions and their stories are
+removed; short stories cover the open source API.
+
+- Split actions (8 files) use `Button` and `ButtonGroupSeparator` inside the
+  open source `ButtonGroup`. The menu segment uses the icon size that matches
+  the group size. One group without a name gets `aria-label="호출"`.
+- The filter toggle keeps its own pressed colours on the open source toggle.
+- The chart view switch and the operating day picker use the open source
+  toggle group. CLAiR's 32px `sm` maps to the open source `default` (32px).
+
+Visible changes, all from the open source parts (30 captures against `main`
+`cc78a3f6`):
+
+- Split actions with the `outline` variant keep the button borders and the
+  small shadow; the old group removed both. The join squares the inner corners.
+- Toggle groups are one joined row of outline toggles. A pressed item gets an
+  ink border and a darker fill. The grey track of the old `primary` variant
+  is gone.
+- Focus uses the 2px outline, as on buttons.
+
+The largest width change is 25.5px, on the day part example in the component
+gallery. No captured container changed size.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save

@@ -39,7 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
 import {
   cloneHospitalBasicSettingsDraft,
   createTimeOptions,
@@ -267,10 +267,7 @@ export function HospitalOperatingHoursEditor({
               <ToggleGroup
                 aria-label="운영 요일"
                 multiple
-                size="sm"
-                spacing={1}
                 className="flex-wrap justify-start md:flex-nowrap md:justify-end"
-                variant="primary"
                 value={openDays}
                 onValueChange={handleOpenDaysChange}
               >

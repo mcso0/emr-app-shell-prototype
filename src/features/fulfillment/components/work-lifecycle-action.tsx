@@ -6,12 +6,7 @@ import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { useAuthClient } from "@/features/auth/auth-client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
-import {
-  ButtonGroup,
-  ButtonGroupDivider,
-  ButtonGroupIconButton,
-  ButtonGroupPrimaryButton,
-} from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import {
   Dialog,
   DialogContent,
@@ -152,10 +147,10 @@ export function FulfillmentWorkLifecycleAction({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <ButtonGroupIconButton
+          <Button
             aria-label={`${activityLabel} 상태 액션 열기`}
             disabled={disabled}
-            size={size}
+            size={size === "xs" ? "icon-xs" : size === "sm" ? "icon-sm" : "icon"}
             variant={status === "requested" ? "default" : "outline"}
           />
         }
@@ -204,7 +199,7 @@ export function FulfillmentWorkLifecycleAction({
   } else if (status === "requested") {
     trigger = (
       <ButtonGroup aria-label={`${activityLabel} 요청 상태 액션`}>
-        <ButtonGroupPrimaryButton
+        <Button
           disabled={disabled}
           onClick={() =>
             void runTransition("start", {
@@ -215,8 +210,8 @@ export function FulfillmentWorkLifecycleAction({
           type="button"
         >
           {activityLabel} 시작
-        </ButtonGroupPrimaryButton>
-        <ButtonGroupDivider />
+        </Button>
+        <ButtonGroupSeparator />
         {menu(
           <>
             <DropdownMenuItem onClick={() => void openAssigneeDialog("assign")}>
@@ -237,10 +232,10 @@ export function FulfillmentWorkLifecycleAction({
     const paused = status === "paused";
     trigger = (
       <ButtonGroup aria-label={`${activityLabel} 상태 액션`}>
-        <ButtonGroupPrimaryButton disabled size={size} type="button" variant="outline">
+        <Button disabled size={size} type="button" variant="outline">
           {paused ? "일시중지" : `${activityLabel} 중`}
-        </ButtonGroupPrimaryButton>
-        <ButtonGroupDivider />
+        </Button>
+        <ButtonGroupSeparator />
         {menu(
           <>
             {paused ? (

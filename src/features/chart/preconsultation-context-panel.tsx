@@ -29,12 +29,7 @@ import { EmrEmptyState } from "@/components/emr/empty-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import {
-  ButtonGroup,
-  ButtonGroupDivider,
-  ButtonGroupIconButton,
-  ButtonGroupPrimaryButton,
-} from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { EmrMeasuredLoading } from "@/components/emr/measured-loading";
@@ -324,8 +319,8 @@ function PreconsultationHeader({ context, onOpenGuardianInformation, onOpenPatie
 }) {
   return <PatientPreworkHeader context={context} statusLabel="진료 대기"
     onOpenGuardianInformation={onOpenGuardianInformation} onOpenPatientInformation={onOpenPatientInformation}
-    actions={(          <ButtonGroup className="ml-auto lg:ml-0">
-            <ButtonGroupPrimaryButton
+    actions={(          <ButtonGroup aria-label="호출" className="ml-auto lg:ml-0">
+            <Button
               className="h-8 gap-1.5 px-3 text-sm font-medium leading-5 tracking-[0.014em] has-data-[icon=inline-start]:!pl-3"
               disabled={primaryActionBusy}
               onClick={onRequestCall}
@@ -333,9 +328,9 @@ function PreconsultationHeader({ context, onOpenGuardianInformation, onOpenPatie
             >
               <CdsAlertsBellIcon data-icon="inline-start" aria-hidden="true" />
               호출하기
-            </ButtonGroupPrimaryButton>
-            <ButtonGroupDivider className="bg-white/20" />
-            <ButtonGroupIconButton
+            </Button>
+            <ButtonGroupSeparator className="border-white/20" />
+            <Button size="icon"
               aria-label="호출하기"
               className="size-8"
               disabled={primaryActionBusy}
@@ -343,7 +338,7 @@ function PreconsultationHeader({ context, onOpenGuardianInformation, onOpenPatie
               type="button"
             >
               <CdsNavigationChevronDownIcon aria-hidden="true" />
-            </ButtonGroupIconButton>
+            </Button>
           </ButtonGroup>)} />;
 }
 
