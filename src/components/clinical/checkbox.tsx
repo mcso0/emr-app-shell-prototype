@@ -16,7 +16,7 @@ function Checkbox({ className, indeterminate, ...props }: CheckboxPrimitive.Root
       indeterminate={indeterminate}
       className={cn(
         // The hit area is larger than the 16px box.
-        "relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-fg-tertiary bg-surface-panel text-command-fg outline-none transition-colors duration-(--motion-fast) after:absolute after:-inset-2 focus-visible:focus-ring data-checked:border-command data-checked:bg-command data-indeterminate:border-command data-indeterminate:bg-command data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:border-fg-danger",
+        "relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-fg-placeholder bg-surface-panel text-command-fg outline-none transition-colors duration-(--motion-fast) after:absolute after:-inset-2 focus-visible:focus-ring data-checked:border-command data-checked:bg-command data-indeterminate:border-command data-indeterminate:bg-command data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:border-fg-danger",
         className,
       )}
       {...props}

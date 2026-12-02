@@ -83,6 +83,15 @@ export const scenarios = [
     states: "popup",
   },
   {
+    id: "chart-patient-profile-billing",
+    path: `/w/clair-demo/treatment?${chartQuery}`,
+    steps: [
+      openDialog("콩이 환자 프로필 열기"),
+      (page) => page.getByRole("tab", { name: "수납", exact: true }).first().click(),
+    ],
+    states: true,
+  },
+  {
     id: "chart-date-picker",
     path: `/w/clair-demo/treatment?${chartQuery}`,
     steps: [openDialog("26.05.01(금) 날짜 선택")],
@@ -156,7 +165,13 @@ export const scenarios = [
     path: "/w/clair-demo/orders?modulePanel=open&section=settings",
     states: true,
   },
+  {
+    id: "orders-settings-hours",
+    path: "/w/clair-demo/orders?modulePanel=open&section=settings-hours",
+    states: true,
+  },
   { id: "inpatient", path: "/w/clair-demo/inpatient" },
+  { id: "chart-search", path: "/review/chart-search", states: true },
   // Live examples of the shared components, including variants that the screens above do not show.
   { id: "button-gallery", path: "/button-gallery", states: true },
   { id: "component-gallery", path: "/design-system/components", states: true },

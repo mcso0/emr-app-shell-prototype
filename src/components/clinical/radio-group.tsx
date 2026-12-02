@@ -50,7 +50,7 @@ function RadioGroupItem<Value = string>({ className, children, ...props }: Radio
       <RadioPrimitive.Root
         data-slot="radio"
         // The 16px circle sits on the first line of the label.
-        className="mt-px flex size-4 shrink-0 items-center justify-center rounded-full border border-fg-tertiary bg-surface-panel outline-none transition-colors duration-(--motion-fast) focus-visible:focus-ring data-checked:border-command data-checked:bg-command aria-invalid:border-fg-danger"
+        className="mt-px flex size-4 shrink-0 items-center justify-center rounded-full border border-fg-placeholder bg-surface-panel outline-none transition-colors duration-(--motion-fast) focus-visible:focus-ring data-checked:border-command data-checked:bg-command aria-invalid:border-fg-danger"
         {...props}
       >
         {/* The dot is a border, not a background, so it stays visible in forced-colors mode. */}

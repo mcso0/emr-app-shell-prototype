@@ -119,7 +119,7 @@ export function EmrProfilePanel({
               <TabsList
                 activateOnFocus
                 aria-label={tabsLabel}
-                className="absolute -bottom-px left-4 right-4 h-[35px] max-w-[calc(100%-32px)] gap-2 overflow-x-auto p-0"
+                className="absolute -bottom-px left-4 right-4 h-[35px] max-w-[calc(100%-32px)] gap-2 p-0"
                 onKeyDown={(event) => {
                   if (
                     !tabs.some((tab) => tab.disabledReason) ||

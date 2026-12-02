@@ -322,7 +322,7 @@ export function EmrOrderQueueSidePanel({
     .filter((group) => group.items.length > 0);
   const showLoadingState = loading && groupedItems.length === 0;
   const typeFilterControl = typeFilterVisible ? (
-    <SegmentedControl size="sm"
+    <SegmentedControl size="xs"
       aria-label={filterAriaLabel}
       className={typeFilterPlacement === "list-header" ? "shrink-0 min-w-max" : "shrink-0"}
       disabled={queueControlsDisabled}

@@ -143,8 +143,7 @@ export function EmrSidePanelMiniCalendar({
                   inRange &&
                     !selected &&
                     "bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]",
-                  selected && !today && "text-[var(--emr-text-primary)]",
-                  "focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "focus-visible:z-10 focus-visible:focus-ring-inset",
                 )}
                 aria-label={[
                   today ? "오늘" : undefined,
@@ -165,7 +164,7 @@ export function EmrSidePanelMiniCalendar({
                       "bg-[var(--clair-color-atomic-red-500)] font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] group-hover/date:bg-[var(--clair-color-atomic-red-500)]",
                     selected &&
                       !today &&
-                      "bg-[var(--emr-state-hover)] shadow-[inset_0_0_0_1px_var(--emr-state-selected-border)] group-hover/date:bg-[var(--emr-state-hover)]",
+                      "bg-command font-semibold text-command-fg group-hover/date:bg-command",
                   )}
                 >
                   {Number(cell.date.slice(-2))}

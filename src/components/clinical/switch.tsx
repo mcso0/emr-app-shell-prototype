@@ -16,7 +16,7 @@ function Switch({ className, ...props }: SwitchProps) {
       data-slot="switch"
       className={cn(
         // The hit area is larger than the 36x20px track. On is command ink, off is an outline.
-        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-fg-tertiary bg-surface-panel p-0.5 outline-none transition-colors duration-(--motion-fast) after:absolute after:-inset-2 focus-visible:focus-ring data-checked:border-command data-checked:bg-command data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-fg-placeholder bg-surface-panel p-0.5 outline-none transition-colors duration-(--motion-fast) after:absolute after:-inset-2 focus-visible:focus-ring data-checked:border-command data-checked:bg-command data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className,
       )}
       {...props}
@@ -25,7 +25,7 @@ function Switch({ className, ...props }: SwitchProps) {
         data-slot="switch-thumb"
         // The thumb position tells on from off, so the state does not rely on color.
         // It is drawn with a border, not a background, so it stays visible in forced-colors mode.
-        className="size-3.5 rounded-full border-7 border-fg-tertiary transition-[translate,border-color] duration-(--motion-fast) ease-(--ease-standard) data-checked:translate-x-4 data-checked:border-command-fg"
+        className="size-3.5 rounded-full border-7 border-fg-placeholder transition-[translate,border-color] duration-(--motion-fast) ease-(--ease-standard) data-checked:translate-x-4 data-checked:border-command-fg"
       />
     </SwitchPrimitive.Root>
   );
