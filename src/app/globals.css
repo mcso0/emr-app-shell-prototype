@@ -1448,12 +1448,6 @@
 :root {
   --brand: var(--clair-color-atomic-sky-500);
   --selection: color-mix(in srgb, var(--brand) 6%, var(--surface-panel));
-  --fg-secondary: oklch(0.32 0.01 286);
-  --fg-placeholder: oklch(0.64 0.014 286);
-  --fg-disabled: oklch(0.72 0.01 286);
-  --fg-link: oklch(0.52 0.13 240);
-  --fg-danger: oklch(0.577 0.245 27.325);
-  --command-hover: oklch(0.28 0.006 285.885);
   --status-neutral: var(--clair-color-atomic-gray-50);
   --status-neutral-border: var(--clair-color-atomic-gray-200);
   --status-neutral-fg: var(--clair-color-atomic-gray-700);

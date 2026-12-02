@@ -98,10 +98,11 @@ CLAiR is merging onto a separate open source clinical design system
   to the open source token. The shadcn tokens `--primary`,
   `--primary-foreground`, `--input` and `--brand-foreground` do the same.
   Screens keep using these names.
-- The CLAiR theme is the last block in `globals.css`. It holds CLAiR's values
-  for the tokens where the two systems differ. `--brand` stays a CLAiR value.
-  The other values keep the current look and are removed one family at a time.
-  The PR that removes a family lists every visible change.
+- The CLAiR theme is the last block in `globals.css`. `--brand` stays a CLAiR
+  value. The text and command colours (`--fg-secondary`, `--fg-placeholder`,
+  `--fg-disabled`, `--fg-link`, `--fg-danger`, `--command-hover`) use the open
+  source values. The status colours still keep CLAiR's values and move in a
+  later PR. Each PR that removes a family lists every visible change.
 - `--ring` is still a CLAiR value. `--focus` is the open source focus colour,
   and only installed open source components use it.
 - Product-only tokens, such as the nav rail, calendar and chart tokens, stay in

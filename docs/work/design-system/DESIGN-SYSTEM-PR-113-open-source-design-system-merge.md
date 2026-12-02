@@ -49,7 +49,7 @@ cost, external publication or real data.
 | 1 | Read-only comparison: 58 token pairs (29 equal) and 39 rows of overlapping components | done |
 | 2 | Safety net: computed-style capture and a browser smoke group | done (PR #1179, `e3d049c3`) |
 | 3 | Tokens (PR #1187, `69b52685`) and the Base UI upgrade (PR #1188, `4e98300c`); size checked again: continue | done; the status and text token families still use CLAiR values |
-| 4 | Components in batches, one PR per batch | in progress: batch 0 (dead text classes) |
+| 4 | Components in batches, one PR per batch | in progress: batch 0 done (PR #1192, `4e14c423`); text and command colours next |
 | 5 | Classify the components that only CLAiR has | |
 | 6 | Figma file and design system artifact (a different session owns this work) | |
 | 7 | Release preparation for the open source system | |
@@ -167,6 +167,25 @@ before any component is swapped.
   import the shared components. Codemods must check the import source.
 - 4 of the 60 sites have a dynamic size and were edited by hand. Their text
   classes apply only at sizes that set a control text class.
+
+## Stage 4: Text And Command Colours
+
+Six theme values are removed, so CLAiR uses the open source values for them.
+This is the first visible change of the merge. Contrast on `#ffffff`, CLAiR to
+open source:
+
+| Token | CLAiR | Open source | Contrast |
+| --- | --- | --- | --- |
+| `--fg-secondary` | `#323238` | `#3f3f46` | 12.74 to 10.44 |
+| `--fg-placeholder` | `#8b8b95` | `#8b8b96` | 3.37 to 3.37 |
+| `--fg-disabled` | `#a4a4ab` | `#9f9fa9` | 2.48 to 2.62 |
+| `--fg-link` | `#0070ab` | `#0569a1` | 5.38 to 5.93 |
+| `--fg-danger` | `#e7000b` | `#e20f1b` | 4.77 to 4.86 |
+| `--command-hover` | `#28282c` | `#27272a` | 14.68 to 14.89 |
+
+Secondary text becomes a little lighter. The other values move by one step or
+less. Disabled text stays below 4.5:1, as before. WCAG does not require
+contrast for disabled controls. The status colours keep CLAiR's values for now.
 
 ## Out Of Scope
 
