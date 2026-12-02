@@ -57,7 +57,7 @@ import {
 import { Input } from "@/components/clinical/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { OrderWorkTable } from "@/features/dispensing/components/order-work-table";
 import {
   type FulfillmentTransitionOptions,

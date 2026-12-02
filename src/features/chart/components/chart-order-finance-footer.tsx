@@ -5,7 +5,7 @@ import { EmrMeasuredLoading } from "@/components/emr/measured-loading";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/clinical/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/clinical/card";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { CloseIcon } from "@/components/icons";
 import {
@@ -355,7 +355,6 @@ function AmountDetailCard({
 }) {
   return (
     <Card
-      size="sm"
       data-testid={testId}
       className={cn(
         "rounded-[var(--clair-radius-atomic-8)] border-[var(--clair-color-atomic-neutral-200)] ring-0 shadow-none data-[size=sm]:gap-0 data-[size=sm]:py-0",

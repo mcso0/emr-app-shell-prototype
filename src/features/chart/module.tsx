@@ -172,7 +172,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { Switch } from "@/components/clinical/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -190,7 +190,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { Textarea } from "@/components/clinical/textarea";
 import { TableCell, TableRow } from "@/components/ui/table";
 import {

@@ -31,7 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { EmrMeasuredLoading } from "@/components/emr/measured-loading";
 import type {
   ChartPreconsultationContext,
@@ -1094,7 +1094,7 @@ function SectionTitle({
 }
 
 function SectionDivider() {
-  return <Separator className="bg-[var(--emr-border-subtle)]" />;
+  return <Separator className="border-[var(--emr-border-subtle)]" />;
 }
 
 function VeterinarianAvatar({ name }: { name: string }) {

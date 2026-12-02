@@ -12,7 +12,7 @@ import {
 } from "@/components/emr/patient-context-bar";
 import { Button } from "@/components/clinical/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { EmrCopyLinkButton } from "@/components/emr/copy-link-button";
 import {
   Tooltip,

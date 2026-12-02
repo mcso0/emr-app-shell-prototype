@@ -28,7 +28,7 @@ import type {
   EmrTableDensity,
   EmrTableHeaderInteraction,
 } from "@/components/emr/table-density";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import {
   Table,
   TableBody,

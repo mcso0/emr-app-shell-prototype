@@ -32,7 +32,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/components/clinical/card";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
 import {
   Command,
@@ -51,7 +51,7 @@ import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/comp
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import {
   Sheet,
   SheetClose,
@@ -339,7 +339,7 @@ export function CardExample() {
           </div>
         </CardFooter>
       </Card>
-      <Card size="sm">
+      <Card>
         <CardContent>
           <div className="text-[15px] font-semibold leading-5">미수납 2건</div>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">수납 화면에서 확인합니다.</p>

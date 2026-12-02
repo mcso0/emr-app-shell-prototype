@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/clinical/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/clinical/card";
 import { Checkbox } from "@/components/clinical/checkbox";
 import {
   DropdownMenu,
@@ -27,7 +27,7 @@ import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { CdsNavigationArrowDropDownIcon } from "@/components/cds-icons/navigation";
 import { ChartSummary, SoapGroups } from "./history-detail";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";

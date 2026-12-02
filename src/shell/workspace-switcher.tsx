@@ -25,7 +25,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import {
   getWorkspaceListOptionRoleLabel,
   useSessionWorkspaceIdentity,

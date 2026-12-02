@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
-import { CustomerHeaderCallerExample } from "./caller-parity.stories.fixture";
+import { CustomerHeaderCallerExample } from "@/components/ui/caller-parity.stories.fixture";
 
-import { Skeleton } from "./skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 
 type SkeletonStoryArgs = {
   lines: number;

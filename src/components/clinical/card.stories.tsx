@@ -13,13 +13,12 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "./card";
-import { Badge } from "./badge";
+} from "@/components/clinical/card";
+import { Badge } from "@/components/ui/badge";
 
 type CardStoryArgs = {
   description: string;
   footer: string;
-  size: "default" | "sm";
   status: string;
   title: string;
 };
@@ -49,13 +48,12 @@ function FinanceCardCaller() {
 function CardExample({
   description,
   footer,
-  size,
   status,
   title,
 }: CardStoryArgs) {
   const [viewed, setViewed] = useState(false);
   return (
-    <Card size={size} className="max-w-md">
+    <Card className="max-w-md">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
@@ -97,7 +95,7 @@ const meta = {
       story: { inline: false, height: "320px" },
       description: {
         component:
-          "Controls의 title·description·footer·status는 CardExample의 합성 콘텐츠이며 Card props가 아닙니다. size는 Card에 전달합니다. Card는 표시를, 호출자는 데이터와 버튼 동작을 소유합니다. 샘플 보기 버튼은 이동하지 않습니다. Use Card for a bounded, repeated content item such as a compact summary, task tile, or grouped metadata surface. 사용할 때: one item needs a header, body, and optional action. 쓰지 말아야 할 때: page sections, nested cards, or decorative layout wrappers.",
+          "Controls의 title·description·footer·status는 CardExample의 합성 콘텐츠이며 Card props가 아닙니다. Card는 표시를, 호출자는 데이터와 버튼 동작을 소유합니다. 샘플 보기 버튼은 이동하지 않습니다. Use Card for a bounded, repeated content item such as a compact summary, task tile, or grouped metadata surface. 사용할 때: one item needs a header, body, and optional action. 쓰지 말아야 할 때: page sections, nested cards, or decorative layout wrappers.",
       },
     },
   },
@@ -109,11 +107,6 @@ const meta = {
     footer: {
       control: "text",
       description: "Small footer note for the example card.",
-    },
-    size: {
-      control: "radio",
-      options: ["default", "sm"],
-      description: "Card density. Use sm for compact repeated lists.",
     },
     status: {
       control: "text",
@@ -127,7 +120,6 @@ const meta = {
   args: {
     description: "한 항목의 상태와 보조 정보를 묶는 합성 예시입니다.",
     footer: "실제 환자, 보호자, 병원, 결제, 신원 정보는 사용하지 않습니다.",
-    size: "default",
     status: "샘플",
     title: "샘플 업무 카드",
   },
@@ -170,7 +162,6 @@ export const Small: Story = {
   args: {
     description: "밀도 높은 목록에서 쓰는 작은 합성 카드입니다.",
     footer: "좁은 패널 안의 반복 항목 예시입니다.",
-    size: "sm",
     status: "작게",
     title: "작은 샘플 카드",
   },
@@ -193,7 +184,7 @@ export const ContentOnly: Story = {
     title: "요약 카드",
   },
   render: (args) => (
-    <Card size={args.size} className="max-w-sm">
+    <Card className="max-w-sm">
       <CardContent>
         <div className="text-[15px] font-semibold leading-5">{args.title}</div>
         <p className="mt-1 text-sm leading-5 text-muted-foreground">

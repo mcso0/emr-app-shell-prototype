@@ -12,7 +12,7 @@ import {
 } from "@/components/cds-icons/actions-and-controls";
 import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { Button } from "@/components/clinical/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/clinical/card";
 import { Checkbox } from "@/components/clinical/checkbox";
 import {
   Dialog,
@@ -31,7 +31,7 @@ import {
   FieldSet,
   FieldLegend,
 } from "@/components/ui/field";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { Textarea } from "@/components/clinical/textarea";
 import { HospitalProfileReadState } from "@/features/hospital-admin/settings/hospital-profile-read-state";
 import { HospitalLogoEditor } from "@/features/hospital-admin/settings/hospital-logo-editor";

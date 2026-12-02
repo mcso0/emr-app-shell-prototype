@@ -9,7 +9,7 @@ import { mapOperationsResponseToHomeDashboardData } from "@/features/home/home-o
 import { getHomeMockData } from "@/features/home/home.mock";
 import { HOME_ROLE_LABELS, HOME_ROLE_USER_NAMES, mapAuthRoleToHomeRole } from "@/features/home/home.presets";
 import { useAuthClient } from "@/features/auth/auth-client";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { getWorkspaceOperatingDate } from "@/lib/emr-domain/demo-date";
 import { isLegacySalesDemoWorkspace } from "@/lib/emr-domain/demo-workspaces";
 import type { ShellComponentProps } from "@/types/emr";

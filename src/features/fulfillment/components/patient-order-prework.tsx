@@ -6,7 +6,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/clinical/button";
 import { CdsNavigationChevronDownIcon, CdsNavigationChevronUpIcon } from "@/components/cds-icons/navigation";
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { EmrWorkEntryPage, EmrWorkEntrySection as Section } from "@/components/emr/work-entry-page";
 import { PatientPreworkHeader, PatientPreworkHistoryTimeline, PatientPreworkMemoLoading, PatientPreworkVitalsLoading, MemoSection, VitalSection, type PatientPreworkContext } from "@/features/chart/preconsultation-context-panel";
 import { useCustomerProfileOverview } from "@/features/customer/use-customer-profile-overview";

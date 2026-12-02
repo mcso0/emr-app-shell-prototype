@@ -8,7 +8,7 @@ import { EmrTableCellText } from "@/components/emr/table-primitives";
 import { EmrWorkEntrySection as Section, EmrWorkEntrySummary } from "@/components/emr/work-entry-page";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { instructionScopeLabels } from "@/features/chart/overall-instructions-contract";
 import { PatientOrderPrework, type PatientOrderPreworkItem } from "@/features/fulfillment/components/patient-order-prework";

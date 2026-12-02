@@ -18,7 +18,7 @@ import { EmrTableFeedbackSurface } from "@/components/emr/table-primitives";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { Checkbox } from "@/components/clinical/checkbox";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
 import {

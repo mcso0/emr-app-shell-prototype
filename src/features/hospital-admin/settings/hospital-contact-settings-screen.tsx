@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { Button } from "@/components/clinical/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/clinical/card";
 import {
   Field,
   FieldDescription,
@@ -15,7 +15,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/clinical/input";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { Textarea } from "@/components/clinical/textarea";
 import {
   createInitialHospitalBasicSettingsDraft,

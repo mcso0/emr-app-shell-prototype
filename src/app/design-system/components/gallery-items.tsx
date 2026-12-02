@@ -75,7 +75,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import { Switch } from "@/components/clinical/switch";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
@@ -1314,7 +1314,7 @@ const componentItems: GalleryItem[] = [
     summary: "한 가지 내용을 묶어서 보여 주는 카드입니다.",
     preview: <CardExample />,
     previewWidth: 300,
-    source: "src/components/ui/card.tsx",
+    source: "src/components/clinical/card.tsx",
   },
   {
     id: "separator",
@@ -1323,7 +1323,7 @@ const componentItems: GalleryItem[] = [
     summary: "한 면 안에서 내용을 나누는 선입니다.",
     preview: <SeparatorExample />,
     previewWidth: 240,
-    source: "src/components/ui/separator.tsx",
+    source: "src/components/clinical/separator.tsx",
   },
   {
     id: "scroll-area",
@@ -1449,7 +1449,7 @@ const componentItems: GalleryItem[] = [
     summary: "읽는 중인 내용의 자리를 미리 잡아 두는 뼈대입니다.",
     preview: <SkeletonExample />,
     previewWidth: 232,
-    source: "src/components/ui/skeleton.tsx",
+    source: "src/components/clinical/skeleton.tsx",
   },
   {
     id: "tooltip",

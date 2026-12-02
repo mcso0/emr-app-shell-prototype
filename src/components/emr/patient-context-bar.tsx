@@ -37,7 +37,7 @@ import {
 } from "@/components/emr/popover-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/clinical/skeleton";
 import {
   Popover,
   PopoverContent,

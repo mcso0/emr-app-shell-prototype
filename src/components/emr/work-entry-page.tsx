@@ -3,7 +3,7 @@
 import styles from "./work-entry-page.module.css";
 import type { ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/clinical/separator";
 import { cn } from "@/lib/utils";
 
 /** Other-order entry frame. Mirrors the unchanged chart preconsultation layout. */
