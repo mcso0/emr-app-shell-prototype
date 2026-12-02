@@ -34,7 +34,7 @@ export type EmrRowActionMenuProps = {
 };
 
 const defaultRowActionMenuTriggerClassName =
-  "size-7 shrink-0 rounded-[var(--clair-radius-sm)] bg-[var(--emr-surface-panel)] p-0 text-[var(--emr-text-secondary)] hover:bg-[var(--emr-surface-muted)] data-popup-open:bg-[var(--emr-state-selected)] data-popup-open:text-[var(--emr-text-primary)] [&_svg]:size-4";
+  "size-7 shrink-0 bg-[var(--emr-surface-panel)] p-0 text-[var(--emr-text-secondary)] hover:bg-[var(--emr-surface-muted)] data-popup-open:bg-[var(--emr-state-selected)] data-popup-open:text-[var(--emr-text-primary)] [&_svg]:size-4";
 
 export function EmrRowActionMenu({
   ariaLabel,

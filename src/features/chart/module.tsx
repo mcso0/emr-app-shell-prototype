@@ -8663,7 +8663,7 @@ function ChartOrderTable({
                 <Button
                   aria-label={`${order.displayName} 세트 ${included ? "제외" : "포함"}`}
                   aria-pressed={included}
-                  className="h-5 shrink-0 rounded-full px-1.5"
+                  className="h-5 shrink-0 px-1.5"
                   data-row-interactive="true"
                   disabled={
                     writeDisabled || draftWriteDisabled ||
@@ -15574,7 +15574,7 @@ const OrderArea = memo(function OrderArea({
                 </DialogTitle>
                 <DialogDescription className="sr-only">선택한 오더와 금액을 확인해 주세요.</DialogDescription>
                 <Button type="button" variant="ghost" size="icon-sm"
-                  className="absolute right-[var(--emr-dialog-close-offset)] top-[var(--emr-dialog-close-offset)] size-8 rounded-md text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
+                  className="absolute right-[var(--emr-dialog-close-offset)] top-[var(--emr-dialog-close-offset)] size-8 text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
                   aria-label="확인 다이얼로그 닫기" disabled={orderDraftSaveState === "saving"}
                   onClick={() => {
                     setOrderActionDialog(null);

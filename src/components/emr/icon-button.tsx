@@ -25,9 +25,9 @@ export function EmrIconButton({
       variant="ghost"
       size="icon-xs"
       className={cn(
-        "size-6 rounded-[var(--clair-radius-sm)] bg-transparent p-0 text-[var(--emr-text-tertiary)]",
+        "size-6 bg-transparent p-0 text-[var(--emr-text-tertiary)]",
         "[&[aria-expanded=true]:not(:hover)]:!bg-transparent hover:!bg-[var(--emr-state-hover)] hover:text-[var(--emr-text-primary)]",
-        "focus-visible:ring-3 focus-visible:ring-ring/50",
+        "",
         className
       )}
       {...props}

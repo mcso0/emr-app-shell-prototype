@@ -903,7 +903,7 @@ export function RegistrationDialogCloseButton({
       type="button"
       variant="ghost"
       size="icon-sm"
-      className="size-8 shrink-0 rounded-md text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
+      className="size-8 shrink-0 text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
       aria-label={ariaLabel}
       onClick={onClick}
     >

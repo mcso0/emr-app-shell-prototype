@@ -2454,7 +2454,7 @@ function LabResultDataTable({
         cell: ({ row, table }) => {
           const { expandedRowId, onExpandedRowChange } = table.options.meta as LabResultTableContext;
           const expanded = expandedRowId === row.original.id;
-          return <Button type="button" variant="ghost" size="icon-xs" className="mx-auto rounded-[6px] bg-transparent aria-expanded:bg-transparent" aria-expanded={expanded}
+          return <Button type="button" variant="ghost" size="icon-xs" className="mx-auto bg-transparent aria-expanded:bg-transparent" aria-expanded={expanded}
             aria-controls={`lab-result-detail-${row.original.id}`} aria-label={`${row.original.analyteName} 검사 소견 ${expanded ? "접기" : "펼치기"}`}
             onClick={() => onExpandedRowChange(expanded ? null : row.original.id)}>
             <CdsNavigationArrowDownIcon className={cn("!size-3.5", expanded && "rotate-180")} aria-hidden="true" />

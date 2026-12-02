@@ -134,7 +134,7 @@ export function EmrDialogShell({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute right-[var(--emr-dialog-close-offset)] top-[var(--emr-dialog-close-offset)] size-8 rounded-md text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
+              className="absolute right-[var(--emr-dialog-close-offset)] top-[var(--emr-dialog-close-offset)] size-8 text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
               aria-label={closeAriaLabel}
             />
           }

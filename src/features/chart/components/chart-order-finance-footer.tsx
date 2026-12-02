@@ -217,7 +217,7 @@ export function ChartOrderBillingDetailAside({
           variant="ghost"
           size="icon-xs"
           aria-label="금액 상세 닫기"
-          className="rounded-[var(--clair-radius-atomic-6)]"
+          className=""
           onClick={onClose}
         >
           <CloseIcon

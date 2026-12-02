@@ -223,7 +223,7 @@ function WorkStatusButton({
       variant="outline"
       size="xs"
       className={cn(
-        "h-6 gap-1 rounded-md bg-[var(--emr-surface-panel)] px-2",
+        "h-6 gap-1 bg-[var(--emr-surface-panel)] px-2",
         completed &&
           "border-[var(--emr-status-success-border)] text-[var(--emr-status-success-text)]",
       )}
