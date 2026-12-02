@@ -1428,13 +1428,13 @@
 }
 
 @utility focus-ring {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+    outline: var(--focus-width, 2px) solid var(--focus-ring, var(--focus));
+    outline-offset: var(--focus-offset, 2px);
 }
 
 @utility focus-ring-inset {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
+    outline: var(--focus-width, 2px) solid var(--focus-ring, var(--focus));
+    outline-offset: var(--focus-inset-offset, -2px);
 }
 
 /*
@@ -1443,8 +1443,18 @@
  *
  * --brand is the permanent CLAiR value. --selection repeats the open source
  * formula, because shadcn.css also defines that name outside a layer.
+ *
+ * Focus: CLAiR keeps its soft focus look (승욱, 2026-12-02). The open source focus
+ * utilities read these variables, so every focus-ring and focus-ring-inset draws a
+ * 3px ring of --ring at 50% that hugs the edge, and focused fields take a --ring border,
+ * the same as the old ring-3 ring-ring/50 classes.
  */
 :root {
   --brand: var(--clair-color-atomic-sky-500);
   --selection: color-mix(in srgb, var(--brand) 6%, var(--surface-panel));
+  --focus: var(--ring);
+  --focus-ring: color-mix(in oklab, var(--ring) 50%, transparent);
+  --focus-width: 3px;
+  --focus-offset: 0px;
+  --focus-inset-offset: 0px;
 }

@@ -136,6 +136,14 @@ const subsectionTitleClassName = styles.docSubheading;
 const bodyClassName = styles.docText;
 const blockClassName = styles.docBlock;
 
+const focusTokens = [
+  { token: "--focus-ring", usage: "링 색. --ring을 50%로 섞습니다." },
+  { token: "--focus-width", usage: "링 굵기" },
+  { token: "--focus-offset", usage: "focus-ring의 간격. 0이면 테두리에 붙습니다." },
+  { token: "--focus-inset-offset", usage: "focus-ring-inset의 간격" },
+  { token: "--focus", usage: "포커스를 받은 입력칸의 테두리 색" },
+];
+
 const toc: DocsTocItem[] = [
   { id: "color", label: "색" },
   { id: "color-surface", label: "표면 단계", depth: 3 },
@@ -150,6 +158,7 @@ const toc: DocsTocItem[] = [
   { id: "shape", label: "모양과 깊이" },
   { id: "shape-radius", label: "모서리", depth: 3 },
   { id: "shape-elevation", label: "깊이 네 단계", depth: 3 },
+  { id: "shape-focus", label: "포커스", depth: 3 },
   { id: "writing", label: "글쓰기" },
 ];
 const tableFrameClassName =
@@ -481,6 +490,37 @@ export default function DesignSystemFoundationsPage() {
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div className={blockClassName}>
+            <h3 id="shape-focus" className={subsectionTitleClassName}>포커스</h3>
+            <p className="emr-text-body text-[var(--emr-text-secondary)]">
+              키보드 포커스는 테두리에 붙은 3px 반투명 링입니다. 입력칸은 테두리도 링 색으로 바뀝니다. 공통 부품의
+              포커스 유틸리티가 아래 테마 변수를 읽으므로, 호출 자리에서 포커스 클래스를 바꾸지 않습니다. 로그인 화면만
+              파란 테두리와 옅은 하늘색 링을 씁니다.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="outline" className="focus-ring">
+                포커스 예시
+              </Button>
+            </div>
+            <div className={tableFrameClassName}>
+              <table className="w-full text-left">
+                <tbody>
+                  {focusTokens.map((row) => (
+                    <tr key={row.token} className="border-t border-[var(--emr-border-default)] first:border-t-0">
+                      <th scope="row" className="px-4 py-2 font-normal">
+                        <TokenName token={row.token} />
+                      </th>
+                      <td className="px-4 py-2">
+                        <TokenValue name={row.token} />
+                      </td>
+                      <td className="emr-text-metadata px-4 py-2 text-[var(--emr-text-tertiary)]">{row.usage}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </DocSection>
 
