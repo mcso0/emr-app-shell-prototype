@@ -128,13 +128,13 @@ const emrDatePickerWeekdays = ["일", "월", "화", "수", "목", "금", "토"];
 const emrDateNavigatorClassName =
   "flex h-[calc(var(--clair-control-height-md)+var(--clair-spacing-8)*2)] shrink-0 items-center justify-between gap-[var(--clair-spacing-6)] px-[var(--clair-spacing-12)]";
 const emrDateNavigatorTriggerClassName =
-  "emr-text-dense-label flex h-[var(--clair-control-height-md)] min-w-0 flex-1 items-center justify-center gap-[var(--clair-spacing-6)] rounded-[var(--clair-radius-md)] px-[var(--clair-spacing-10)] font-medium tabular-nums text-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50";
+  "emr-text-dense-label flex h-[var(--clair-control-height-md)] min-w-0 flex-1 items-center justify-center gap-[var(--clair-spacing-6)] rounded-[var(--clair-radius-md)] px-[var(--clair-spacing-10)] font-medium tabular-nums text-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50";
 const emrDateNavigatorIconButtonClassName =
   "p-0 rounded-[var(--clair-radius-md)] bg-transparent text-[var(--clair-color-atomic-neutral-600)] shadow-none transition-transform hover:bg-[var(--emr-state-hover)] hover:text-[var(--emr-text-secondary)] active:scale-[0.96]";
 const emrDateNavigatorTodayBadgeClassName =
   "rounded-[var(--clair-radius-atomic-6)] border-transparent bg-[var(--clair-color-atomic-black-alpha-4)] px-[var(--clair-spacing-6)] emr-text-metadata font-medium";
 const emrSubpanelHeaderIconButtonClassName =
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-[var(--clair-radius-sm)] bg-transparent p-0 text-[var(--clair-color-atomic-neutral-400)] outline-none transition-[background-color,box-shadow,color] duration-[var(--clair-motion-duration-fast)] ease-[var(--clair-motion-easing-standard)] hover:bg-[var(--emr-state-hover)] hover:text-[var(--clair-color-atomic-neutral-400)] focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-[var(--emr-state-active)] aria-pressed:text-[var(--clair-color-atomic-neutral-400)] aria-pressed:hover:bg-[var(--emr-state-active)] disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--emr-text-disabled)] disabled:opacity-100 disabled:hover:bg-transparent disabled:hover:text-[var(--emr-text-disabled)] [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex size-6 shrink-0 items-center justify-center rounded-[var(--clair-radius-sm)] bg-transparent p-0 text-[var(--clair-color-atomic-neutral-400)] outline-none transition-[background-color,box-shadow,color] duration-[var(--clair-motion-duration-fast)] ease-[var(--clair-motion-easing-standard)] hover:bg-[var(--emr-state-hover)] hover:text-[var(--clair-color-atomic-neutral-400)] focus-visible:focus-ring-inset aria-pressed:bg-[var(--emr-state-active)] aria-pressed:text-[var(--clair-color-atomic-neutral-400)] aria-pressed:hover:bg-[var(--emr-state-active)] disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--emr-text-disabled)] disabled:opacity-100 disabled:hover:bg-transparent disabled:hover:text-[var(--emr-text-disabled)] [&_svg]:size-4 [&_svg]:shrink-0";
 
 export function EmrSubpanel({ children, className }: EmrSubpanelProps) {
   return (
@@ -641,7 +641,7 @@ export function EmrListGroup({
       {onToggle ? (
         <button
           type="button"
-          className="emr-density-list-compact flex h-8 w-full items-center gap-3 rounded-md text-left outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="emr-density-list-compact flex h-8 w-full items-center gap-3 rounded-md text-left outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset"
           aria-expanded={!collapsed}
           onClick={onToggle}
         >
@@ -718,7 +718,7 @@ export function EmrListItem({
       <div
         role="button"
         tabIndex={0}
-        className={cn(itemClassName, "outline-none focus-visible:ring-3 focus-visible:ring-ring/50")}
+        className={cn(itemClassName, "outline-none focus-visible:focus-ring-inset")}
         data-selected={selected ? "true" : undefined}
         data-testid={testId}
         aria-pressed={selected}

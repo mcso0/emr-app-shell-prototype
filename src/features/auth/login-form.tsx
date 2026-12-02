@@ -853,7 +853,7 @@ export function LoginForm() {
                             onClick={() => setSelectedRole(role.id)}
                             className={cn(
                               "flex min-h-[58px] items-start gap-2.5 rounded-[var(--clair-radius-md)] border bg-card p-3 text-left transition-colors",
-                              "disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                              "disabled:cursor-not-allowed disabled:opacity-60 focus-visible:focus-ring-inset",
                               selected
                                 ? "border-[var(--emr-state-selected-border)] bg-[var(--emr-state-selected)]"
                                 : "border-border hover:bg-[var(--emr-state-hover)]"

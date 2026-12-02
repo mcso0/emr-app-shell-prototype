@@ -14,7 +14,7 @@ type TabItem<TValue extends string> = {
 
 function tabClassName(selected: boolean) {
   return cn(
-    "relative inline-flex h-full shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-0 pt-3 pb-2.5 text-[13px] font-medium leading-[18px] tracking-[.247px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+    "relative inline-flex h-full shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-0 pt-3 pb-2.5 text-[13px] font-medium leading-[18px] tracking-[.247px] text-muted-foreground transition-colors hover:text-foreground focus-visible:focus-ring-inset",
     selected && "border-foreground font-semibold text-foreground",
   );
 }
@@ -161,7 +161,7 @@ export function ChartLineTabGroup<TValue extends string>({
             ref={moreRef}
             aria-label="숨긴 진단계통 더보기"
             title="숨긴 진단계통"
-            className="my-auto inline-flex h-7 shrink-0 items-center rounded-lg bg-transparent px-2 text-[13px] font-normal leading-[18px] tracking-[.247px] text-foreground outline-none transition-colors hover:bg-[var(--emr-state-hover)] aria-expanded:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="my-auto inline-flex h-7 shrink-0 items-center rounded-lg bg-transparent px-2 text-[13px] font-normal leading-[18px] tracking-[.247px] text-foreground outline-none transition-colors hover:bg-[var(--emr-state-hover)] aria-expanded:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset"
           >
             더보기
           </DropdownMenuTrigger>

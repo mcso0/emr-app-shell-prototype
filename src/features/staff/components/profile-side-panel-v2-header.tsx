@@ -184,7 +184,7 @@ export function StatusMessageEditor({
         <button
           type="button"
           aria-label="상태 메시지 수정"
-          className="flex h-[var(--emr-profile-status-control-height)] w-[173px] max-w-full items-center rounded-[var(--clair-radius-atomic-6)] px-1.5 text-left text-sm text-[var(--emr-text-secondary)] outline-none hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-[var(--emr-profile-status-control-height)] w-[173px] max-w-full items-center rounded-[var(--clair-radius-atomic-6)] px-1.5 text-left text-sm text-[var(--emr-text-secondary)] outline-none hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset"
           disabled={isSaving}
           onClick={() => {
             setDraft(displayedValue);

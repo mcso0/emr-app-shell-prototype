@@ -91,7 +91,7 @@ export function EmrContentHistoryGroup({
       {onToggle ? (
         <button
           type="button"
-          className="flex h-[var(--emr-content-history-group-title-height)] w-full items-center justify-between gap-[var(--emr-content-history-group-title-gap)] rounded-[var(--emr-content-history-group-title-radius)] p-[var(--emr-content-history-group-title-padding)] text-left outline-none transition-colors hover:bg-[var(--emr-content-history-group-title-hover-bg)] focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-[var(--emr-content-history-group-title-height)] w-full items-center justify-between gap-[var(--emr-content-history-group-title-gap)] rounded-[var(--emr-content-history-group-title-radius)] p-[var(--emr-content-history-group-title-padding)] text-left outline-none transition-colors hover:bg-[var(--emr-content-history-group-title-hover-bg)] focus-visible:focus-ring-inset"
           aria-expanded={!collapsed}
           data-slot="content-history-group-title"
           data-testid={toggleTestId}
@@ -173,7 +173,7 @@ export function EmrContentHistoryItem({
     </>
   );
   const itemClassName = cn(
-    "block w-full rounded-[var(--emr-content-history-card-radius)] p-[var(--emr-content-history-card-padding)] text-left outline-none transition-colors hover:bg-[var(--emr-content-history-card-hover-bg)] focus-visible:bg-[var(--emr-content-history-card-hover-bg)] focus-visible:ring-3 focus-visible:ring-ring/50",
+    "block w-full rounded-[var(--emr-content-history-card-radius)] p-[var(--emr-content-history-card-padding)] text-left outline-none transition-colors hover:bg-[var(--emr-content-history-card-hover-bg)] focus-visible:bg-[var(--emr-content-history-card-hover-bg)] focus-visible:focus-ring-inset",
     selected && "bg-[var(--emr-content-history-card-selected-bg)]",
     className
   );

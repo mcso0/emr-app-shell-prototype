@@ -64,7 +64,7 @@ const RAIL_REDUCED_TRANSITION: Transition = { duration: 0 };
 const RAIL_ROOT_CLASS_NAME =
   "flex min-h-0 min-w-[var(--emr-navrail-width)] max-w-[var(--emr-navrail-width)] flex-col items-center gap-[var(--emr-navrail-root-gap)] overflow-hidden rounded-[var(--emr-navrail-radius)] bg-[var(--emr-navrail-bg)] p-[var(--emr-navrail-padding)] text-[var(--emr-navrail-icon)]";
 const RAIL_ITEM_CLASS_NAME =
-  "flex size-[var(--emr-navrail-item-size)] items-center justify-center rounded-[var(--emr-navrail-item-radius)] p-[var(--emr-navrail-item-padding)] text-[var(--emr-navrail-icon)] outline-none transition-colors hover:bg-[var(--emr-navrail-item-hover)] hover:text-[var(--emr-navrail-icon-hover)] focus-visible:ring-3 focus-visible:ring-ring/50";
+  "flex size-[var(--emr-navrail-item-size)] items-center justify-center rounded-[var(--emr-navrail-item-radius)] p-[var(--emr-navrail-item-padding)] text-[var(--emr-navrail-icon)] outline-none transition-colors hover:bg-[var(--emr-navrail-item-hover)] hover:text-[var(--emr-navrail-icon-hover)] focus-visible:focus-ring-inset";
 const RAIL_ICON_FRAME_CLASS_NAME = "flex size-[var(--emr-navrail-icon-frame-size)] items-center justify-center";
 const RAIL_TOOLTIP_SIDE_OFFSET = 16;
 

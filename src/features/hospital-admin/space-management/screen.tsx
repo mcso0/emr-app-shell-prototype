@@ -496,7 +496,7 @@ function CategoryOverview({
               {categories.map((category, index) => (
                 <button
                   aria-label={`${category.name}, ${category.spaces.length}개 공간`}
-                  className="group relative flex min-h-[85px] w-full items-center gap-3 px-4 py-5 text-left transition-colors after:absolute after:right-4 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden hover:bg-muted/50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6 md:after:right-6 md:after:left-6"
+                  className="group relative flex min-h-[85px] w-full items-center gap-3 px-4 py-5 text-left transition-colors after:absolute after:right-4 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden hover:bg-muted/50 focus-visible:z-10 focus-visible:focus-ring-inset md:px-6 md:after:right-6 md:after:left-6"
                   data-testid={`space-category-row-${categoryTestId(category)}`}
                   data-row-index={index}
                   key={category.id}

@@ -396,7 +396,7 @@ export function EmrTableFilterBuilder<TRow = unknown>({
           <span className="relative inline-flex">
             <span
               tabIndex={0}
-              className="inline-grid size-4 place-items-center text-[var(--emr-text-tertiary)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="inline-grid size-4 place-items-center text-[var(--emr-text-tertiary)] outline-none focus-visible:focus-ring-inset"
               aria-describedby={descriptionOpen ? "emr-table-filter-description" : undefined}
               aria-label="필터 적용 방식 안내"
               onBlur={() => setDescriptionOpen(false)}

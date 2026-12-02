@@ -322,7 +322,7 @@ export function LabResultAttachmentArea({ result, row, attachments: sourceAttach
         </AttachmentFileViewport>
       </div>
     </> : <div className="px-2.5 py-2.5">
-      {canEdit ? <button type="button" disabled={!enabled} className={`flex ${emptyHeight} w-full items-center justify-center gap-1 rounded-[8px] border border-dashed border-[var(--emr-border-default)] bg-transparent px-2 py-1 text-[12px] leading-4 tracking-[0.3px] font-medium text-muted-foreground transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--emr-state-hover)] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed`} onClick={() => fileInput.current?.click()}>
+      {canEdit ? <button type="button" disabled={!enabled} className={`flex ${emptyHeight} w-full items-center justify-center gap-1 rounded-[8px] border border-dashed border-[var(--emr-border-default)] bg-transparent px-2 py-1 text-[12px] leading-4 tracking-[0.3px] font-medium text-muted-foreground transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset disabled:cursor-not-allowed`} onClick={() => fileInput.current?.click()}>
         <CdsActionsUploadIcon className="size-3" aria-hidden="true" /><span>첨부자료 업로드</span>
       </button> : <div className={`flex ${emptyHeight} items-center justify-center rounded-[8px] border border-dashed border-[var(--emr-border-default)] bg-transparent px-2 py-1 text-[12px] leading-4 tracking-[0.3px] font-medium text-muted-foreground`}>첨부 자료가 없습니다.</div>}
     </div>}

@@ -76,7 +76,7 @@ const moduleListItemIconClassName =
   "mr-[var(--emr-module-list-item-gap)] flex size-[var(--emr-module-list-item-icon-size)] shrink-0 items-center justify-center [&_svg]:size-[var(--emr-module-list-item-icon-size)]";
 
 const moduleListItemEnabledClassName =
-  "text-[var(--emr-module-list-item-text)] hover:bg-[var(--emr-module-list-item-hover-bg)] focus-visible:ring-3 focus-visible:ring-ring/50";
+  "text-[var(--emr-module-list-item-text)] hover:bg-[var(--emr-module-list-item-hover-bg)] focus-visible:focus-ring-inset";
 
 const moduleListItemSelectedClassName =
   "bg-[var(--emr-module-list-item-selected-bg)] text-[var(--emr-module-list-item-selected-text)]";

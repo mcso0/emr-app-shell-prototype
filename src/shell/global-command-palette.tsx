@@ -72,7 +72,7 @@ const COMMAND_SEARCH_DEBOUNCE_MS = 180;
 const COMMAND_DIALOG_CLASS_NAME =
   "h-[min(680px,calc(100vh-120px))] w-[min(720px,calc(100vw-32px))] grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[12px] border border-[var(--emr-border-strong)] bg-card p-0 shadow-[var(--clair-shadow-xl)] sm:max-w-[720px]";
 const COMMAND_RESULT_ROW_CLASS_NAME =
-  "grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-[8px] px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50";
+  "grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-[8px] px-2.5 py-2 text-left outline-none transition-colors focus-visible:focus-ring-inset";
 const COMMAND_RESULT_ICON_CLASS_NAME =
   "flex size-8 items-center justify-center rounded-[8px] bg-[var(--emr-state-hover)] text-muted-foreground";
 const COMMAND_RESULT_BADGE_CLASS_NAME =

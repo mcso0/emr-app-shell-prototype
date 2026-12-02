@@ -107,7 +107,7 @@ export function EmrSidePanelCollapsibleGroup({
     <section className={cn("emr-density-stack-sm flex flex-col", className)} data-testid={dataTestId}>
       <button
         type="button"
-        className="flex h-[var(--emr-sidepanel-list-title-height)] w-full items-center gap-[var(--emr-sidepanel-list-title-gap)] rounded-[var(--emr-sidepanel-list-title-radius)] p-[var(--emr-sidepanel-list-title-padding)] text-left outline-none transition-colors hover:bg-[var(--emr-sidepanel-list-title-hover-bg)] focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex h-[var(--emr-sidepanel-list-title-height)] w-full items-center gap-[var(--emr-sidepanel-list-title-gap)] rounded-[var(--emr-sidepanel-list-title-radius)] p-[var(--emr-sidepanel-list-title-padding)] text-left outline-none transition-colors hover:bg-[var(--emr-sidepanel-list-title-hover-bg)] focus-visible:focus-ring-inset"
         aria-expanded={!collapsed}
         aria-label={`${resolvedAccessibleLabel} ${collapsed ? "펼치기" : "접기"}`}
         onClick={onToggle}

@@ -86,7 +86,7 @@ export default function DesignSystemDocsPage() {
             <li key={section.href}>
               <Link
                 href={section.href}
-                className="flex items-center justify-between gap-4 rounded-[var(--ds-radius-4xl)] bg-[var(--emr-surface-muted)] px-6 py-5 outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex items-center justify-between gap-4 rounded-[var(--ds-radius-4xl)] bg-[var(--emr-surface-muted)] px-6 py-5 outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset"
               >
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="text-[16px] font-semibold leading-6 text-foreground">{section.title}</span>

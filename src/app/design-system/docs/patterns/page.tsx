@@ -110,7 +110,7 @@ const feedbackChoiceRules = [
 ];
 
 const linkClassName =
-  "rounded-sm text-[var(--emr-text-link)] underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
+  "rounded-sm text-[var(--emr-text-link)] underline-offset-4 outline-none hover:underline focus-visible:focus-ring";
 const bodyClassName = styles.docText;
 
 const toc: DocsTocItem[] = [

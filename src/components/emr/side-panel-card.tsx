@@ -51,7 +51,7 @@ export function EmrSidePanelCard({
       role={onSelect ? "button" : undefined}
       tabIndex={onSelect ? 0 : undefined}
       className={cn(
-        "group/emr-side-panel-card relative w-full overflow-hidden text-left outline-none transition-all duration-[var(--clair-motion-duration-fast)] focus-visible:ring-3 focus-visible:ring-ring/50 active:shadow-none",
+        "group/emr-side-panel-card relative w-full overflow-hidden text-left outline-none transition-all duration-[var(--clair-motion-duration-fast)] focus-visible:focus-ring-inset active:shadow-none",
         selectionVariant === "modulePanel"
           ? "flex flex-col gap-[var(--emr-sidepanel-task-card-gap)] rounded-[var(--emr-sidepanel-task-card-radius)] border border-[var(--emr-sidepanel-task-card-border)] bg-[var(--emr-sidepanel-task-card-bg)] p-[var(--emr-sidepanel-task-card-padding)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--emr-sidepanel-task-card-hover-bg)] hover:shadow-[var(--clair-shadow-xs)]"
           : "emr-density-card rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] shadow-[var(--clair-shadow-xs)] hover:shadow-[var(--clair-shadow-sm)]",

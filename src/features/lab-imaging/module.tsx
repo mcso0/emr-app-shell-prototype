@@ -3285,7 +3285,7 @@ function LabReceiptCard({
       <button
         type="button"
         className={cn(
-          "flex w-full items-start gap-3 px-4 text-left outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50",
+          "flex w-full items-start gap-3 px-4 text-left outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset",
           expanded ? "pb-1 pt-3" : "py-3",
         )}
         aria-expanded={expanded}

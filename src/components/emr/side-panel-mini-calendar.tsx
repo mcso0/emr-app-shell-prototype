@@ -144,7 +144,7 @@ export function EmrSidePanelMiniCalendar({
                     !selected &&
                     "bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]",
                   selected && !today && "text-[var(--emr-text-primary)]",
-                  "focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "focus-visible:z-10 focus-visible:focus-ring-inset",
                 )}
                 aria-label={[
                   today ? "오늘" : undefined,
@@ -198,7 +198,7 @@ function MiniCalendarIconButton({
         aria-label={label}
         title={label}
         data-testid={testId}
-        className="relative flex size-6 shrink-0 items-center justify-center rounded-[6px] p-0 text-[var(--emr-text-tertiary)] outline-none transition-[background-color,color,box-shadow] duration-150 ease-out hover:bg-[var(--emr-state-hover)] hover:text-[var(--emr-text-secondary)] focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
+        className="relative flex size-6 shrink-0 items-center justify-center rounded-[6px] p-0 text-[var(--emr-text-tertiary)] outline-none transition-[background-color,color,box-shadow] duration-150 ease-out hover:bg-[var(--emr-state-hover)] hover:text-[var(--emr-text-secondary)] focus-visible:focus-ring-inset [&_svg]:size-4"
         onClick={onClick}
       >
         {children}

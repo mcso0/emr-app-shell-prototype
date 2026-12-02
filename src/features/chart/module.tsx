@@ -2812,7 +2812,7 @@ function NewChartEncounterSection({
                 aria-disabled={!selectable}
                 aria-pressed={selected}
                 className={cn(
-                  "grid w-full grid-cols-[16px_minmax(0,1fr)] gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "grid w-full grid-cols-[16px_minmax(0,1fr)] gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:focus-ring-inset",
                   selected
                     ? "border-[var(--emr-state-selected-border)] bg-[var(--emr-state-selected)]"
                     : "border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]",
@@ -6714,7 +6714,7 @@ function ChartOrderIdentityAvatar({
           <span
             aria-describedby={tooltipId}
             aria-label={`${name} ${label}`}
-            className="inline-flex size-6 items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex size-6 items-center rounded-full outline-none focus-visible:focus-ring-inset"
             tabIndex={0}
           />
         }
@@ -18192,7 +18192,7 @@ export function ChartContent({
             aria-valuenow={Math.round(chartTopPercent)}
             className={cn(
               "group relative flex cursor-row-resize items-center justify-center rounded-md opacity-0 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100",
-              "focus-visible:ring-3 focus-visible:ring-ring/50",
+              "focus-visible:focus-ring-inset",
               orderPanelCollapsed && "pointer-events-none invisible",
               isChartResizing && "bg-[var(--emr-state-hover)]",
             )}

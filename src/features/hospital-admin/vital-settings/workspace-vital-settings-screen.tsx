@@ -389,7 +389,7 @@ export function WorkspaceVitalSettingsScreen({
           <div className="grid gap-2">
             {availablePresets.map((preset) => (
               <button
-                className="rounded-lg border px-3 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="rounded-lg border px-3 py-3 text-left transition-colors hover:bg-muted focus-visible:focus-ring-inset"
                 key={preset.key}
                 onClick={() => addPreset(preset.key)}
                 type="button"

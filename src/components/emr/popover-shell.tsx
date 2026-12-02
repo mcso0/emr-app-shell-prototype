@@ -287,7 +287,7 @@ function EmrPopoverOption({
       role={role}
       aria-checked={role ? selected : undefined}
       className={cn(
-        "flex w-full items-start gap-2 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex w-full items-start gap-2 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset disabled:cursor-not-allowed disabled:opacity-50",
         selected && "border-[var(--emr-state-selected-border)] bg-[var(--emr-state-selected)]",
         className
       )}

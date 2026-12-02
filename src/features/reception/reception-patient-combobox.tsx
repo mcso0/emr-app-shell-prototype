@@ -71,7 +71,7 @@ export function ReceptionPatientCombobox({ inputClassName, lookupState, onClear,
           placeholder="환자를 선택해주세요"
           onFocus={() => onOpenChange(true)}
         />
-        {query ? <button type="button" className={`${decoration} rounded-full text-muted-foreground outline-none transition-colors hover:text-[var(--emr-text-secondary)] focus-visible:ring-3 focus-visible:ring-ring/50`} aria-label="환자 선택 초기화" data-state="clear" data-testid="reception-patient-lookup-decoration" onClick={onClear}><CdsActionsXIcon className="size-4" aria-hidden="true" /></button>
+        {query ? <button type="button" className={`${decoration} rounded-full text-muted-foreground outline-none transition-colors hover:text-[var(--emr-text-secondary)] focus-visible:focus-ring-inset`} aria-label="환자 선택 초기화" data-state="clear" data-testid="reception-patient-lookup-decoration" onClick={onClear}><CdsActionsXIcon className="size-4" aria-hidden="true" /></button>
           : <span className={`${decoration} pointer-events-none text-[var(--clair-color-atomic-neutral-500)]`} aria-hidden="true" data-state="search" data-testid="reception-patient-lookup-decoration"><CdsActionsSearchIcon className="size-4" aria-hidden="true" /></span>}
       </div>
       <ComboboxContent>

@@ -153,7 +153,7 @@ export function EmrTableColumnResizeHandle({
         "absolute right-[-4px] top-1/2 z-[16] h-6 w-2 -translate-y-1/2 cursor-col-resize touch-none select-none rounded-sm before:absolute before:left-1 before:top-1 before:h-4 before:w-px before:bg-[var(--clair-color-atomic-neutral-300)]",
         pinnedBoundary
           ? "focus-visible:outline-none focus-visible:ring-0"
-          : "hover:bg-[var(--clair-color-atomic-black-alpha-6)] focus-visible:ring-3 focus-visible:ring-ring/50 data-[resizing=true]:bg-[var(--clair-color-atomic-black-alpha-8)]",
+          : "hover:bg-[var(--clair-color-atomic-black-alpha-6)] focus-visible:focus-ring-inset data-[resizing=true]:bg-[var(--clair-color-atomic-black-alpha-8)]",
         hideIndicator && "before:opacity-0",
         className,
       )}
@@ -241,7 +241,7 @@ export function EmrTableHeaderCell({
             title={sortLabel ?? `${label} 정렬`}
             className={cn(
               tableHeaderLabelLayoutClassName,
-              "rounded-lg bg-transparent outline-none hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50",
+              "rounded-lg bg-transparent outline-none hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset",
               identity && "px-0",
               sortDirection && "text-[var(--clair-color-atomic-neutral-700)]",
             )}
@@ -281,7 +281,7 @@ export function EmrTableHeaderCell({
             aria-label={`${label} 필터`}
             aria-pressed={filterActive}
             className={cn(
-              "inline-flex size-5 shrink-0 items-center justify-center rounded-[var(--emr-radius-control)] text-muted-foreground hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50",
+              "inline-flex size-5 shrink-0 items-center justify-center rounded-[var(--emr-radius-control)] text-muted-foreground hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset",
               filterActive && "bg-[var(--emr-state-selected)] text-foreground",
             )}
             onClick={(event) => {
@@ -299,7 +299,7 @@ export function EmrTableHeaderCell({
             aria-label={`${label} 컬럼 메뉴`}
             aria-pressed={menuActive}
             className={cn(
-              "inline-flex size-5 shrink-0 items-center justify-center rounded-[var(--emr-radius-control)] text-muted-foreground hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50",
+              "inline-flex size-5 shrink-0 items-center justify-center rounded-[var(--emr-radius-control)] text-muted-foreground hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset",
               menuActive && "bg-[var(--emr-state-selected)] text-foreground",
             )}
             onClick={(event) => {
@@ -393,7 +393,7 @@ export function EmrPinnedTableViewport({
         data-emr-pinned-table-scroll-owner="true"
         data-slot="scroll-area-viewport"
         className={cn(
-          "size-full rounded-[inherit] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1",
+          "size-full rounded-[inherit] outline-none focus-visible:ring-[3px] focus-visible:focus-ring-inset focus-visible:outline-1",
           (overscrollAxes === "horizontal" || overscrollAxes === "both") &&
             "overscroll-x-none",
           (overscrollAxes === "vertical" || overscrollAxes === "both") &&

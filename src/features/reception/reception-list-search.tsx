@@ -42,7 +42,7 @@ export function ReceptionSearchInput({
       {value ? (
         <button
           type="button"
-          className="absolute right-2 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-[var(--emr-text-secondary)] focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute right-2 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-[var(--emr-text-secondary)] focus-visible:focus-ring-inset"
           aria-label={clearLabel}
           onClick={() => onValueChange("")}
         >
