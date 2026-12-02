@@ -378,6 +378,31 @@ Visible changes, all from the open source tabs (30 captures against `main`
   row. In dispensing, the order list below the filter tabs moves down 10px.
 - Focus uses the 2px outline.
 
+## Stage 4, Batch 4: Select
+
+The open source `Select` is one component with an `items` list of plain text
+labels. CLAiR composes trigger, value, groups and items in 93 places. Many
+triggers show custom content, many option lists are conditional, and the
+popup hides while a page loads (`usePagePortalVisibility`). A swap would
+rewrite those screens. So CLAiR keeps its composable select and its popup
+behaviour, and takes the open source select look. Stage 5 classifies the API
+as CLAiR-only.
+
+- The trigger uses the open source border, background, type, height and
+  padding, the focus border with the inset outline, and the 16px or 12px
+  chevron.
+- The list is bordered, raised and uses the open source enter motion.
+  Options have the hover tint and a check on the right.
+- One caller focus ring on a select trigger is removed.
+
+Visible changes (30 captures against `main` `dcc16864`):
+
+- Triggers have no vertical padding and letter spacing 0. Small triggers use
+  13px text and a 12px chevron.
+- Options use 13px text and 8px side padding. The check sits at the right of
+  the row instead of in a reserved 32px gap.
+- Lists get 4px inner padding and grow by up to 12px.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
