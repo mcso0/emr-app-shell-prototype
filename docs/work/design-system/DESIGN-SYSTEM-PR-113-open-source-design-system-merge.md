@@ -569,6 +569,22 @@ their computed styles. Before: 12px corners, a `--line-strong` border, the xl
 shadow, 13px text, and icons in the text colour. After: the values above,
 with a green success icon and a red error icon.
 
+## Stage 4, Batch 11: Table
+
+The CLAiR table parts take the open source table look: 13px body type, a 12px
+medium secondary head on the muted ground, line borders, and the hover,
+expanded and selected tints. Heights, padding and the CLAiR density and scroll
+layout stay.
+
+The EMR data table keeps its own surface CSS. That CSS sets 14px medium rows,
+the row state grounds for draft, confirmed, error and disabled, and pinning,
+and it overrides these parts. Stage 5 lists it as CLAiR-only.
+
+Visible changes (30 captures against `main` `a91e913e`): head cells use the
+12px type with a 16px line height. Head rows get the muted ground, so the
+capture lists them as 30 new boxes, and the last row drops its border. No
+name changes, and no focus indicator is lost.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
