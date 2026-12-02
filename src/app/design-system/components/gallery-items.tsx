@@ -444,8 +444,7 @@ const countedQueueFilters = [
 ];
 
 function SegmentedControlExample() {
-  const [pill, setPill] = useState<QueueFilter>("all");
-  const [tabs, setTabs] = useState<QueueFilter>("waiting");
+  const [filter, setFilter] = useState<QueueFilter>("all");
   const [counted, setCounted] = useState<QueueFilter>("all");
 
   return (
@@ -453,16 +452,9 @@ function SegmentedControlExample() {
       <SegmentedControl
         aria-label="대기열 필터"
         size="md"
-        value={pill}
+        value={filter}
         items={queueFilters}
-        onValueChange={setPill}
-      />
-      <SegmentedControl
-        aria-label="대기열 보기"
-        size="md"
-        value={tabs}
-        items={queueFilters}
-        onValueChange={setTabs}
+        onValueChange={setFilter}
       />
       <SegmentedControl
         aria-label="대기열 개수 필터"
