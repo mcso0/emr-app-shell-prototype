@@ -306,6 +306,28 @@ Visible changes, all from the open source input (30 captures against `main`
 - Textareas start at 72px instead of 64px, so the lab and imaging opinion
   panels grow by up to 16.5px.
 
+## Stage 4, Batch 3a: Checkbox And Switch
+
+The shadcn CLI installed the open source checkbox and switch into
+`src/components/clinical`. Every import (27 files) points at them. The CLAiR
+versions and the two checkbox vector files they used are removed.
+
+- The open source switch has one size, so 14 `size` props are removed.
+- The primary diagnosis checkbox keeps its brand colour. The table checkbox
+  wrapper sets the border and fill on the box instead of on `::before`.
+- Radio moves in batch 3b with the segmented control and tabs.
+
+Visible changes, all from the open source parts (30 captures against `main`
+`ac39e2c6`):
+
+- Checkboxes show a grey 1px edge (`--fg-tertiary`) instead of the faint
+  inner box with a shadow. Checked boxes use the command ink and a 12px
+  Lucide check instead of the exported vector.
+- Switches are 36×20 instead of 32×18, with an outlined off state and a 14px
+  thumb drawn as a border. The billing switches in chart order rows get 4px
+  wider.
+- Focus uses the 2px outline.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
