@@ -377,6 +377,14 @@ The first viewport should show real product state. Avoid landing-page compositio
 
 ## Components
 
+Shared base parts come from the open source design system. The parts that match
+are installed unchanged in `src/components/clinical`. Change them in the open
+source system and install them again. Do not edit them in place. Parts that
+CLAiR composes differently stay in `src/components/ui` and use the open source
+classes and tokens. The full list is in
+`docs/work/design-system/DESIGN-SYSTEM-PR-113-open-source-design-system-merge.md`
+(Stage 5).
+
 Shared primitives should carry the visual system:
 
 - `EmrSubpanel`: module panels and compact side surfaces

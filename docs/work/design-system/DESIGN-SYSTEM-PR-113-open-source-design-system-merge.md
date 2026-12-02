@@ -1,6 +1,6 @@
 ---
 id: DESIGN-SYSTEM-PR-113
-status: in_progress
+status: human_review
 area: design-system
 priority: P1
 target_pr: several small PRs to main; 승욱 gave conditional approval for this task on 2026-12-01
@@ -48,11 +48,11 @@ cost, external publication or real data.
 | --- | --- | --- |
 | 1 | Read-only comparison: 58 token pairs (29 equal) and 39 rows of overlapping components | done |
 | 2 | Safety net: computed-style capture and a browser smoke group | done (PR #1179, `e3d049c3`) |
-| 3 | Tokens (PR #1187, `69b52685`) and the Base UI upgrade (PR #1188, `4e98300c`); size checked again: continue | done; the status and text token families still use CLAiR values |
-| 4 | Components in batches, one PR per batch | in progress: batch 0 (PR #1192, `4e14c423`) and text and command colours (PR #1193, `313d3b23`) done; status colours next |
-| 5 | Classify the components that only CLAiR has | |
-| 6 | Figma file and design system artifact (a different session owns this work) | |
-| 7 | Release preparation for the open source system | |
+| 3 | Tokens (PR #1187, `69b52685`) and the Base UI upgrade (PR #1188, `4e98300c`); size checked again: continue | done; text, command and status colours followed in PRs #1193 and #1194 |
+| 4 | Components in batches | done: batch 0 (#1192) and batches 1–11 (#1195–#1210). Batch 12 (task card, queue group, patient context bar) is classified CLAiR-only instead |
+| 5 | Classify the components that only CLAiR has | done (see Stage 5 below) |
+| 6 | Figma file and design system artifact (a different session owns this work) | hand-over written for that session |
+| 7 | Release preparation for the open source system | checklist written for 승욱 |
 
 ## Stage 2: Safety Net
 
@@ -584,6 +584,32 @@ Visible changes (30 captures against `main` `a91e913e`): head cells use the
 12px type with a 16px line height. Head rows get the muted ground, so the
 capture lists them as 30 new boxes, and the last row drops its border. No
 name changes, and no focus indicator is lost.
+
+## Stage 5: CLAiR-Only Components
+
+Every shared part now falls into one of four classes.
+
+- **Swapped (16).** CLAiR uses the open source file unchanged in
+  `src/components/clinical`: badge (base), button, button group, card,
+  checkbox, input, radio group, segmented control, separator, skeleton, status
+  badge (base), switch, tabs, textarea, toggle and toggle group.
+- **Thin wrappers (5).** `ui/badge` adds the CLAiR tone variants.
+  `emr/status-badge` adds the Korean label API. `ui/line-tabs` adds the items
+  API and the re-click. `emr/filter-toggle` adds the product pressed colours.
+  `emr/table-checkbox` adds the brand tone.
+- **Open source look on a CLAiR part (13).** These parts take the open source
+  classes and tokens and keep the CLAiR API: select, combobox, autocomplete,
+  command, popover, tooltip, dropdown menu, dialog, sheet, avatar, scroll
+  area, table, sonner toasts and the EMR inline alert. They keep the API
+  because CLAiR composes parts or carries product behaviour (page loading
+  visibility, the module side panel) that the open source parts do not have.
+- **CLAiR-only.** The sign-in code input, field sets, the EMR empty state, the
+  EMR data table surface, the task card, the queue group and the patient
+  context bar stay as they are. So do the other `emr/*` compositions, which
+  follow the open source look through the parts above.
+
+A part moves from "look" to "swapped" only after the open source system gains
+the missing feature. Each such change goes to the open source system first.
 
 ## Out Of Scope
 
