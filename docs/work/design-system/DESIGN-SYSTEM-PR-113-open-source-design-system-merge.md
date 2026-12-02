@@ -424,6 +424,26 @@ Visible changes (30 captures against `main` `085dcf0d`): option text is 13px
 medium instead of 14px regular, option corners are 6px, and the workspace
 switcher list grows by 8px. No focus indicator is lost, and no name changes.
 
+## Stage 4, Batch 6a: Separator, Skeleton And Card
+
+The shadcn CLI installed the open source separator, skeleton and card into
+`src/components/clinical`. Every import (44 files) points at them. The CLAiR
+versions are removed, and their stories moved.
+
+- The open source separator draws a border, so three caller background colours
+  become border colours.
+- The open source card has one density, so seven `size` props go. The chart
+  finance cards removed their padding only for the small size. They now
+  remove it directly, so their height stays.
+
+Visible changes (30 captures against `main` `95be5764`):
+
+- Cards use the open source border and 10px corners, with no ring or shadow.
+  Card titles are 15px semibold, and descriptions are 13px tertiary.
+- Separators are 1px borders in `--line`.
+- Skeletons use the `--state-active` tint with 6px corners and stop pulsing
+  under reduced motion.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
