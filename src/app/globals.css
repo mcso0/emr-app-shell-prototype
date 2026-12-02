@@ -1442,29 +1442,8 @@
  *
  * --brand is the permanent CLAiR value. --selection repeats the open source
  * formula, because shadcn.css also defines that name outside a layer.
- * Every other value keeps today's CLAiR look. Remove them one family at a time
- * to move to the open source look.
  */
 :root {
   --brand: var(--clair-color-atomic-sky-500);
   --selection: color-mix(in srgb, var(--brand) 6%, var(--surface-panel));
-  --status-neutral: var(--clair-color-atomic-gray-50);
-  --status-neutral-border: var(--clair-color-atomic-gray-200);
-  --status-neutral-fg: var(--clair-color-atomic-gray-700);
-  --status-info: var(--clair-color-atomic-blue-50);
-  --status-info-border: var(--clair-color-atomic-blue-200);
-  --status-info-fg: var(--clair-color-atomic-blue-700);
-  --status-hold: #f1fbf9;
-  --status-hold-border: #b5e4dd;
-  --status-hold-fg: #166861;
-  --status-warning: var(--clair-color-atomic-orange-50);
-  --status-warning-border: var(--clair-color-atomic-orange-200);
-  --status-warning-fg: var(--clair-color-atomic-orange-700);
-  --status-success: var(--clair-color-atomic-green-50);
-  --status-success-border: var(--clair-color-atomic-green-200);
-  --status-success-fg: var(--clair-color-atomic-green-700);
-  --status-danger: var(--clair-color-atomic-red-50);
-  --status-danger-border: var(--clair-color-atomic-red-200);
-  --status-danger-fg: var(--clair-color-atomic-red-700);
-  --status-danger-hover: var(--clair-color-atomic-red-100);
 }

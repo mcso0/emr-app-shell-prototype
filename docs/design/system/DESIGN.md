@@ -98,11 +98,10 @@ CLAiR is merging onto a separate open source clinical design system
   to the open source token. The shadcn tokens `--primary`,
   `--primary-foreground`, `--input` and `--brand-foreground` do the same.
   Screens keep using these names.
-- The CLAiR theme is the last block in `globals.css`. `--brand` stays a CLAiR
-  value. The text and command colours (`--fg-secondary`, `--fg-placeholder`,
-  `--fg-disabled`, `--fg-link`, `--fg-danger`, `--command-hover`) use the open
-  source values. The status colours still keep CLAiR's values and move in a
-  later PR. Each PR that removes a family lists every visible change.
+- The CLAiR theme is the last block in `globals.css`. It holds only `--brand`,
+  which stays a CLAiR value, and the `--selection` formula (see the comment
+  there). The text, command and status colours use the open source values. Each
+  of their status sets passes 6:1 for text on its own background and on white.
 - `--ring` is still a CLAiR value. `--focus` is the open source focus colour,
   and only installed open source components use it.
 - Product-only tokens, such as the nav rail, calendar and chart tokens, stay in
@@ -173,6 +172,13 @@ Each status uses its background, border and text tokens together, for example
 | neutral | `--emr-status-neutral-*` | `요청`, `대기중` |
 
 Do not use color alone to show status. Status badges carry a text label.
+
+Status colours shared with the open source system are the six sets above. The
+schedule shifts `clinical`, `reception` and `leave` point at the info, success
+and warning sets, so they change with them. Other product-only tokens use their
+own status-like colours and still use CLAiR's palette. Examples are the side
+panel state icons, calendar task colours, the `support` schedule shift and
+`--emr-calendar-lane-status-text-*`.
 
 ### Brand
 
