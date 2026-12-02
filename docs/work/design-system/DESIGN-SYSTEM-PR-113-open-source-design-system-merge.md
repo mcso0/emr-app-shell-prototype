@@ -514,6 +514,26 @@ menu grows by 26px. The captures' forced focus no longer tints an item,
 because items tint on Base UI's highlight. Base UI sets it for keyboard and
 pointer. No added or removed entries, and no focus indicator is lost.
 
+## Stage 4, Batch 8: Dialog And Sheet
+
+CLAiR dialogs hide while a page loads, join the module side panel and can turn
+motion off. The CLAiR sheet opens from four sides. The open source dialog and
+sheet do none of this, so CLAiR keeps its parts and takes the open source look.
+The confirm dialog and the EMR dialog shell build on these parts and follow
+them.
+
+- Scrim: the open source scrim instead of a light tint with blur.
+- Dialog: 12px corners, a line border, 20px padding, the raised shadow and
+  14px text. The title is 15px semibold, and the description uses the
+  secondary text colour. The footer is a plain row instead of a grey band.
+- Sheet: a strong line border, the raised shadow, a 15px semibold title and a
+  12px tertiary description.
+
+Visible changes (30 captures against `main` `bbdfd5f1`): dialogs gain the 1px
+line border, so their content is 2px narrower. They also take the raised
+shadow and the darker scrim. The global search footer takes the dialog's 20px
+line height and grows by 4.5px. No added or removed entries.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
