@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { BuildingIcon } from "@/components/icons";
 import { Button } from "@/components/clinical/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { useAuthClient } from "@/features/auth/auth-client";
 import {
   appendSessionWorkspace,

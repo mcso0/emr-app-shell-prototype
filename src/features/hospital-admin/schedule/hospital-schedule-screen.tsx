@@ -20,7 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Select,
@@ -36,7 +36,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import {
   CalendarIcon,
   ChevronLeftIcon,

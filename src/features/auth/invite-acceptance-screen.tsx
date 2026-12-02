@@ -23,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import {
   MOCK_AUTH_STORAGE_KEY,
   getMockRoleLabel,

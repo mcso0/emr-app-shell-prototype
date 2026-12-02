@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { cn } from "@/lib/utils";
 import type { HospitalScheduleRevisionStaff } from "../revision-types";
 import type { HospitalScheduleRole } from "../types";

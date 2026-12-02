@@ -12,7 +12,7 @@ import {
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { InfoIcon } from "@/components/icons";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import {
   Select,
   SelectContent,
@@ -267,7 +267,7 @@ function ConditionRow<TRow>({
             <CdsActionsSearchIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
             <Input
               aria-label={`${ruleLabel} 필터 값`}
-              className="h-7 border-0 bg-transparent px-2 emr-control-text-compact shadow-none focus-visible:ring-0"
+              className="h-7 border-0 bg-transparent px-2 emr-control-text-compact shadow-none focus-visible:outline-none"
               placeholder={field.valuePlaceholder ?? "값을 입력"}
               value={rule.value}
               onBlur={commitTextValue}

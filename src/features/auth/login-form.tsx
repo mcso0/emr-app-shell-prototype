@@ -24,7 +24,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { CdsAlertsEyeIcon } from "@/components/cds-icons/alerts-and-status";
 import {
   InputOTP,

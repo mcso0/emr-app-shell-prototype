@@ -4,7 +4,7 @@ import type * as React from "react";
 import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 import { CircleCloseFillIcon } from "@/components/icons";
 import { EmrQueueEmptyState } from "@/components/emr/subpanel";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { cn } from "@/lib/utils";
 
 type ReceptionSearchInputProps = {
@@ -37,7 +37,7 @@ export function ReceptionSearchInput({
         className={cn("pl-8", value ? "pr-8" : "pr-3", inputClassName)}
         placeholder={placeholder}
         value={value}
-        onValueChange={onValueChange}
+        onChange={(event) => onValueChange(event.target.value)}
       />
       {value ? (
         <button

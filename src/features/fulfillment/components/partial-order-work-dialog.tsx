@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { Button } from "@/components/clinical/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { partialWorkSchema } from "../partial-order-work-contract";
 export function PartialOrderWorkDialog({ workspaceId, taskId, name, onClose, onSaved }: { workspaceId: string; taskId: string; name: string; onClose: () => void; onSaved: () => void }) {
  const [document, setDocument] = useState<z.infer<typeof partialWorkSchema> | null>(null), [note, setNote] = useState(""), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false), [reload, setReload] = useState(0);

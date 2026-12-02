@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Dialog } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -54,7 +54,7 @@ function ToolbarPattern() {
     <SegmentedControl aria-label="샘플 업무 상태 필터" items={[{ value: "all", label: "전체", count: 12 }, { value: "waiting", label: "대기", count: 5 }, { value: "active", label: "진행", count: 4 }, { value: "done", label: "완료", count: 3 }]} value={value} variant="pill" onValueChange={setValue} />
     <div className="flex items-center gap-2"><Popover open={open} onOpenChange={setOpen}><PopoverTrigger render={<Button type="button" variant="outline" size="sm">필터</Button>} /><PopoverContent align="end" className="w-[min(640px,calc(100vw-32px))] gap-0 p-0" initialFocus={false}><EmrTableFilterBuilder fields={sampleFilterFields} model={model} onModelChange={setModel} onClose={() => setOpen(false)} /></PopoverContent></Popover><Button type="button" variant="outline" size="icon-sm" aria-label="샘플 업무 검색" onClick={() => setSearch(true)}><CdsActionsSearchIcon aria-hidden="true" /></Button></div>
   </div>
-  {search ? <div className="mt-3 flex gap-2"><Input type="search" aria-label="샘플 업무 검색어" value={query} onValueChange={setQuery} /><Button onClick={() => { setSearch(false); setQuery(""); }}>검색 닫기</Button></div> : null}
+  {search ? <div className="mt-3 flex gap-2"><Input type="search" aria-label="샘플 업무 검색어" value={query} onChange={(event) => setQuery(event.target.value)} /><Button onClick={() => { setSearch(false); setQuery(""); }}>검색 닫기</Button></div> : null}
   <output aria-label="샘플 업무 결과" className="mt-3 block">결과 {filtered.length}건</output>
   {filtered.length ? <ul>{filtered.map(row => <li key={row.id}>{row.label}</li>)}</ul> : <EmrEmptyState title="조건에 맞는 샘플 업무가 없습니다" kind="no-filter-results" priority="local-recovery" surface="table" size="md" primaryAction={<Button size="sm" variant="outline" onClick={reset}>조건 초기화</Button>} />}
   </PatternShell>;

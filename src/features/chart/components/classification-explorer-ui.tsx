@@ -24,7 +24,7 @@ import { CdsAlertsLoaderIcon } from "@/components/cds-icons/alerts-and-status";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import styles from "./classification-explorer-ui.module.css";
@@ -189,7 +189,7 @@ export function ClassificationExplorerSearchHeader({
               }
               onKeyDown?.(event);
             }}
-            onValueChange={onQueryChange}
+            onChange={(event) => onQueryChange(event.target.value)}
           />
         </label>
         {searching ? (

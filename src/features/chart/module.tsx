@@ -157,7 +157,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import {
   Popover,
   PopoverContent,
@@ -191,7 +191,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { TableCell, TableRow } from "@/components/ui/table";
 import {
   createChartEncounterBundleFromLiveHandoff,
@@ -5420,7 +5420,7 @@ function AssessmentPanel({
                   value={searchQuery}
                   className="h-7 rounded-lg bg-card px-2 pr-8 emr-control-text-compact"
                   onFocus={() => setSearchOpen(true)}
-                  onValueChange={(value) => {
+                  onChange={({ target: { value } }) => {
                     setSearchQuery(value);
                     setSearchOpen(true);
                   }}
@@ -15132,7 +15132,7 @@ const OrderArea = memo(function OrderArea({
                         className="bg-[var(--emr-surface-panel)] pr-9"
                         onKeyDownCapture={(event) => { if (event.key === "Escape") handleQuickAddKeyDown(event); }}
                         onKeyDown={handleQuickAddKeyDown}
-                        onValueChange={(value) => {
+                        onChange={({ target: { value } }) => {
                           setQuickAddQuery(value);
                           setQuickAddActiveIndex(-1);
                         }}

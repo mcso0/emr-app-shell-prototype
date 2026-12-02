@@ -23,7 +23,7 @@ import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrMotionIcon } from "@/components/emr/motion-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import {
   Popover,
   PopoverContent,

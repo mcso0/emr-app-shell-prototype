@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/clinical/button";
 import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import {
   Sheet,

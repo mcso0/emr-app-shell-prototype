@@ -29,7 +29,7 @@ import { EmrTableDensitySelector } from "@/components/emr/table-density-selector
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import {
   Popover,
   PopoverContent,

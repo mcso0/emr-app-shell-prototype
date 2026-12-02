@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useState, type ChangeEvent } from "react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/clinical/input";
+import { Textarea } from "@/components/clinical/textarea";
 import type { LabResultRow } from "@/types/emr-domain";
 import { evaluateLabProfileValue, getLabResultWarning, type LabResultQualifier } from "../result-profile-contract";
 

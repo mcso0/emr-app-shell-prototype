@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/clinical/input";
+import { Textarea } from "@/components/clinical/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   executionErrorMessage, getExecutionResultFields, isExecutionRecord, parseExecutionContext, parseExecutionPayload,

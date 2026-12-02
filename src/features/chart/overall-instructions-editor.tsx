@@ -9,7 +9,7 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CdsAlertsLoaderIcon } from "@/components/cds-icons/alerts-and-status";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { ClockIcon, ClipboardListIcon } from "@/components/icons";
 import { CdsActionsPlusIcon, CdsActionsTrash2Icon, CdsActionsRotateCcwIcon, CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { createOverallInstructionsClient, InstructionRequestError, type OverallInstructionsClient } from "./overall-instructions-client";

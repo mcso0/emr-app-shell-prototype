@@ -95,7 +95,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
 import { LabResultValueControl } from "./components/lab-result-value-control";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import {
   getImagingDetail,

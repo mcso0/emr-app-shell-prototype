@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import type { LabProfileRule } from "../result-profile-contract";
 
 export function ProfileIntervalEditor({ workspaceId, catalogItemId, profileVersionId, expectedBindingRevision, rules, disabled, onSaved }: {

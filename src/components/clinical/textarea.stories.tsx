@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { Textarea } from "./textarea";
-import { Field, FieldError, FieldLabel } from "./field";
-import { ChartActualCallerExample } from "./caller-parity.stories.fixture";
+import { Textarea } from "@/components/clinical/textarea";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { ChartActualCallerExample } from "@/components/ui/caller-parity.stories.fixture";
 
 const meta = {
   title: "Design System/UI/Textarea",

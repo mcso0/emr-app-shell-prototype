@@ -5,7 +5,7 @@ import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-control
 import { EmrPageHeader } from "@/components/emr/page-header";
 import { CircleCloseFillIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +82,7 @@ export function EmrTableWorkspaceHeader({
                 "h-8 rounded-lg border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-common-100)] px-2.5 py-1.5 font-medium shadow-none",
                 searchValue ? "pr-8" : "pr-9",
               )}
-              onValueChange={onSearchChange}
+              onChange={(event) => onSearchChange(event.target.value)}
             />
             {searchValue ? (
               <button

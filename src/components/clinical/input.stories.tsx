@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { Input } from "./input";
-import { Field, FieldError, FieldLabel } from "./field";
-import { RegistrationNameCallerExample } from "./caller-parity.stories.fixture";
+import { Input } from "@/components/clinical/input";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { RegistrationNameCallerExample } from "@/components/ui/caller-parity.stories.fixture";
 
 const meta = {
   title: "Design System/UI/Input",

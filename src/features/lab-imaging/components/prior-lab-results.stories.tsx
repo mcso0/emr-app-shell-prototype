@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { Button } from "@/components/clinical/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { useMockAuthStore } from "@/features/auth/session-store";
 import type { LabResult } from "@/types/emr-domain";
 import { useLabAutosave, type LabAutosaveOutcome } from "../lab-autosave";

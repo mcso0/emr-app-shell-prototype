@@ -37,7 +37,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { LineTabs } from "@/components/ui/line-tabs";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";
 import { EmrDataTable } from "@/components/emr/emr-data-table";

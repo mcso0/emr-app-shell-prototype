@@ -3,7 +3,7 @@ import { EmrHistoryFilterPopover } from "@/components/emr/history-controls";
 import { EmrRegistrationFieldRow, EmrRegistrationSection, emrRegistrationControlClassName } from "@/components/emr/registration-dialog";
 import { ChartActualConfirmation, type ChartActualDraft } from "@/features/chart/chart-actual-confirmation";
 import { CustomerListHeader } from "@/features/customer/components/customer-list-header";
-import { Input } from "./input";
+import { Input } from "@/components/clinical/input";
 import { emptyHistoryDateRange } from "@/lib/history-controls";
 import { Button } from "@/components/clinical/button";
 import { Dialog } from "./dialog";
@@ -31,7 +31,7 @@ export function RegistrationNameCallerExample({ error }: { error?: string }) {
       <EmrRegistrationFieldRow controlId={id} error={error} errorId={`${id}-error`} label="보호자명" required>
         <Input id={id} aria-describedby={error ? `${id}-error` : undefined} aria-invalid={Boolean(error) || undefined}
           aria-label="보호자명" className={emrRegistrationControlClassName} placeholder="이름을 입력해주세요"
-          value={name} onValueChange={setName} />
+          value={name} onChange={(event) => setName(event.target.value)} />
       </EmrRegistrationFieldRow>
     </EmrRegistrationSection>
     <output aria-label="합성 보호자명 초안">{name || "비어 있음"}</output>

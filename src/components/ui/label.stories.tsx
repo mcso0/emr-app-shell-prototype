@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { Input } from "./input";
+import { Input } from "@/components/clinical/input";
 import { Label } from "./label";
 import { RegistrationNameCallerExample } from "./caller-parity.stories.fixture";
 

@@ -54,7 +54,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/clinical/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -2591,7 +2591,7 @@ function DoseInput({ id, initialDose }: { id: string; initialDose: string }) {
     <Input
       id={id}
       value={doseValue}
-      onValueChange={setDoseValue}
+      onChange={(event) => setDoseValue(event.target.value)}
       className="h-8 bg-card text-foreground"
     />
   );

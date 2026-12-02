@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/components/clinical/textarea";
 import { oralInstructionSchema, type OralInstruction } from "./chart-oral-instruction-contract";
 
 export function ChartOralInstructionEditor({ workspaceId, chartId, disabled }: { workspaceId: string; chartId: string; disabled: boolean }) {
