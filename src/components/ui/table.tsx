@@ -97,7 +97,7 @@ function Table({
         data-emr-density={density}
         data-emr-layout={layout}
         data-emr-pinning={pinning}
-        className={cn("emr-table-surface w-full caption-bottom text-sm", className)}
+        className={cn("emr-table-surface type-dense w-full caption-bottom text-fg", className)}
         style={{
           minWidth: tableMinWidth,
           ...style,
@@ -112,7 +112,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("bg-surface-muted [&_tr]:border-b [&_tr]:border-line [&_tr]:hover:bg-transparent", className)}
       {...props}
     />
   )
@@ -122,7 +122,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn("[&_tr:last-child]:border-b-0", className)}
       {...props}
     />
   )
@@ -133,7 +133,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t bg-[var(--emr-surface-muted)] font-medium [&>tr]:last:border-b-0",
+        "border-t border-line bg-surface-muted font-medium [&>tr]:last:border-b-0",
         className
       )}
       {...props}
@@ -146,7 +146,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-[var(--emr-state-hover)] has-aria-expanded:bg-[var(--emr-state-hover)] data-[state=selected]:bg-[var(--emr-state-selected)]",
+        "border-b border-line transition-colors duration-(--motion-fast) hover:bg-state-hover has-aria-expanded:bg-state-hover data-[state=selected]:bg-state-selected",
         className
       )}
       {...props}
@@ -168,7 +168,7 @@ function TableHead({
       data-emr-column-pinned={pinned}
       data-emr-pinned-edge={pinnedEdge ? "true" : undefined}
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "type-meta h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-fg-secondary [&:has([role=checkbox])]:pr-0",
         className
       )}
       style={getPinnedCellStyle(pinned, pinnedOffset, style)}
@@ -207,7 +207,7 @@ function TableCaption({
   return (
     <caption
       data-slot="table-caption"
-      className={cn("mt-4 text-sm text-muted-foreground", className)}
+      className={cn("mt-4 type-dense text-fg-tertiary", className)}
       {...props}
     />
   )
