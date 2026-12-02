@@ -972,7 +972,7 @@ function KoreanAddressFields({
           type="button"
           variant="secondary"
           size="sm"
-          className="h-8 px-2.5 emr-text-metadata font-semibold"
+          className="h-8 px-2.5 font-semibold"
           disabled={searchLoading}
           onClick={onSearchAddress}
         >

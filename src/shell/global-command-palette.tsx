@@ -548,7 +548,7 @@ export function GlobalCommandPalette({
                 onKeyDown={handleInputKeyDown}
                 aria-label="통합 검색"
                 placeholder="동물명, 보호자명, 구성원명, 전화번호, 차트번호 검색"
-                className="h-12 border-0 bg-transparent px-0 text-[15px] shadow-none focus-visible:ring-0 md:text-[15px]"
+                className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 md:text-[15px]"
               />
             </div>
             <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">

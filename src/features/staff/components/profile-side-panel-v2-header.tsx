@@ -152,7 +152,7 @@ export function StatusMessageEditor({
           <Input
             autoFocus
             aria-label="상태 메시지"
-            className="h-[var(--emr-profile-status-control-height)] pr-11 text-sm"
+            className="h-[var(--emr-profile-status-control-height)] pr-11"
             value={draft}
             onBlur={() => {
               if (skipBlurRef.current) {

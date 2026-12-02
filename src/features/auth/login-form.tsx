@@ -591,7 +591,7 @@ export function LoginForm() {
                       aria-invalid={emailFieldError ? true : undefined}
                       onFocus={handleDefaultEmailFocus}
                       onChange={handleDefaultEmailChange}
-                      className="h-[var(--clair-control-height-xl)] rounded-[var(--emr-radius-control)] bg-background px-[var(--clair-spacing-16)] emr-text-body"
+                      className="h-[var(--clair-control-height-xl)] rounded-[var(--emr-radius-control)] bg-background px-[var(--clair-spacing-16)]"
                     />
                     {emailFieldError ? (
                       <FieldError id={emailErrorId} className="emr-text-body">
@@ -730,7 +730,7 @@ export function LoginForm() {
                           onKeyDown={(event) => setCapsLock(event.getModifierState("CapsLock"))}
                           onBlur={() => setCapsLock(false)}
                           className={cn(
-                            "h-[var(--clair-control-height-xl)] rounded-[var(--emr-radius-control)] bg-background px-[var(--clair-spacing-16)] emr-text-body",
+                            "h-[var(--clair-control-height-xl)] rounded-[var(--emr-radius-control)] bg-background px-[var(--clair-spacing-16)]",
                             passwordValue
                               ? styles.passwordInput
                               : undefined

@@ -588,7 +588,7 @@ export function LabOverallFinding({ result, phase2, readStatus, refresh, paused 
           <label htmlFor={`lab-overall-finding-${result.id}`}>종합 소견</label>
         </div>
         <div className="p-2.5">
-          <Textarea id={`lab-overall-finding-${result.id}`} aria-label="검사결과 종합소견" className="h-32 min-h-32 resize-none overflow-y-auto bg-background emr-text-dense" maxLength={10000}
+          <Textarea id={`lab-overall-finding-${result.id}`} aria-label="검사결과 종합소견" className="h-32 min-h-32 resize-none overflow-y-auto bg-background" maxLength={10000}
             disabled={!phase2?.canEdit} value={value} onChange={event => autosave.change(event.target.value)}
             placeholder={phase2 ? "전체 검사 결과에 대한 종합소견을 입력해 주세요. 자동으로 저장됩니다." : "종합소견을 불러오는 중입니다."} />
         </div>

@@ -1313,7 +1313,7 @@ function HospitalAdminConceptFieldControl({
     return (
       <Textarea
         aria-label={field.label}
-        className="min-h-20 resize-none bg-card emr-text-dense"
+        className="min-h-20 resize-none bg-card"
         defaultValue={field.value}
       />
     );
@@ -1322,7 +1322,7 @@ function HospitalAdminConceptFieldControl({
   return (
     <Input
       aria-label={field.label}
-      className="h-9 bg-card emr-text-dense"
+      className="h-9 bg-card"
       defaultValue={field.value}
       readOnly={field.label === "워크스페이스 ID"}
     />
@@ -3375,7 +3375,7 @@ function HospitalAdminAuditReview({ workspaceId }: { workspaceId: string }) {
           <SearchIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <Input
             aria-label="감사 로그 검색"
-            className="h-8 border-0 bg-transparent px-2 emr-text-dense shadow-none focus-visible:ring-0"
+            className="h-8 border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
             placeholder="actor, target, encounter 검색"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

@@ -1092,7 +1092,7 @@ export function RolePermissionManagementScreen({
                     action={
                       workspace.canManage ? (
                         <Button
-                          className="h-8 w-[129px] gap-1.5 px-3 text-[13px]"
+                          className="h-8 w-[129px] gap-1.5 px-3"
                           onClick={() => openRoleDialog()}
                         >
                           <CdsActionsPlusIcon
@@ -1210,7 +1210,7 @@ export function RolePermissionManagementScreen({
                               <div className="flex flex-wrap justify-end gap-2">
                                 {onOpenMemberManagement ? (
                                   <Button
-                                    className="h-8 w-[113px] gap-1.5 px-3 text-[13px]"
+                                    className="h-8 w-[113px] gap-1.5 px-3"
                                     variant="outline"
                                     onClick={() => setAssignedRoleKey(selectedRole.roleKey)}
                                   >

@@ -440,7 +440,7 @@ function HomeSearch({ personal, value, onChange }: { personal: boolean; value: s
     <CdsActionsSearchIcon aria-hidden="true" className="pointer-events-none absolute left-2 top-2 z-10 size-4 text-muted-foreground" />
     <Input ref={inputRef} autoFocus aria-label={personal ? "내 업무 검색" : "환자 보호자 업무 검색"} placeholder={personal ? "내 업무 검색" : "환자·업무 검색"} value={value} onValueChange={onChange}
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (value) onChange(""); else close(); } }}
-      className="h-8 rounded-lg border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-common-100)] px-2.5 py-1.5 pl-[calc(var(--clair-spacing-24)+var(--clair-spacing-6)-1px)] pr-8 text-[14px] font-medium leading-5 tracking-[0.196px] shadow-none" />
+      className="h-8 rounded-lg border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-common-100)] px-2.5 py-1.5 pl-[calc(var(--clair-spacing-24)+var(--clair-spacing-6)-1px)] pr-8 font-medium shadow-none" />
     <Button variant="ghost" size="icon-xs" className="absolute right-1 top-1" aria-label={value ? "검색어 지우기" : "검색 닫기"}
       onClick={() => { if (value) { onChange(""); inputRef.current?.focus(); } else close(); }}><CircleCloseFillIcon className="size-4" /></Button>
   </div> : <Button ref={buttonRef} variant="outline" size={personal ? "default" : "icon"} className={cn(styles.actionButton, personal ? styles.compactAction : styles.hospitalSearchTrigger)} title={personal ? "내 업무 검색" : "환자·업무 검색"} aria-label="검색" aria-expanded={false} onClick={() => setOpen(true)}><CdsActionsSearchIcon aria-hidden="true" />{personal && <span className={cn("pr-0.5", styles.actionLabel)}>검색</span>}</Button>;

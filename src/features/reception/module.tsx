@@ -4209,7 +4209,7 @@ function ScheduleToolbar({
           type="button"
           variant="outline"
           size="default"
-          className="bg-[var(--emr-surface-panel)] emr-text-metadata font-semibold"
+          className="bg-[var(--emr-surface-panel)] font-semibold"
           aria-label="오늘 일자로 이동"
           disabled={showingToday}
           onClick={() => onOperatingDateChange(todayDate)}
@@ -4414,7 +4414,7 @@ function ReceptionReservationDatePicker({
             className={cn(
               "w-full justify-between bg-card px-2.5 text-left font-normal",
               compact &&
-                "h-[var(--clair-control-height-md)] bg-[var(--emr-reception-create-field-bg)] emr-control-text font-medium text-[var(--clair-color-atomic-neutral-800)]",
+                "h-[var(--clair-control-height-md)] bg-[var(--emr-reception-create-field-bg)] font-medium text-[var(--clair-color-atomic-neutral-800)]",
             )}
             aria-label="예약일"
             aria-required="true"
@@ -9025,7 +9025,7 @@ function ReceptionSidePanelInput({
         className={cn(
           isCreate
             ? "bg-[var(--emr-reception-create-field-bg)] font-medium text-[var(--clair-color-atomic-neutral-800)]"
-            : "h-8 bg-card emr-text-dense font-semibold",
+            : "h-8 bg-card font-semibold",
           unit && "pr-12",
           className,
         )}
@@ -9475,8 +9475,8 @@ function ReceptionCreateVitalFields({
                 className={cn(
                   "w-full border-dashed shadow-none hover:shadow-none active:shadow-none",
                   presentation === "side-panel"
-                    ? "h-[var(--clair-control-height-md)] border-[var(--emr-border-default)] bg-[var(--emr-reception-create-add-vital-bg)] emr-control-text font-medium text-[var(--clair-color-atomic-neutral-500)]"
-                    : "h-9 bg-card emr-text-dense-label font-semibold text-[var(--emr-text-secondary)]",
+                    ? "h-[var(--clair-control-height-md)] border-[var(--emr-border-default)] bg-[var(--emr-reception-create-add-vital-bg)] font-medium text-[var(--clair-color-atomic-neutral-500)]"
+                    : "h-9 bg-card font-semibold text-[var(--emr-text-secondary)]",
                 )}
               />
             }
@@ -9982,7 +9982,7 @@ function ReceptionSidePanelDetail({
                   "min-h-[var(--emr-reception-create-textarea-min-height)] resize-none",
                   usesCreateDetailLayout
                     ? "bg-[var(--emr-reception-create-field-bg)] font-medium"
-                    : "bg-card emr-text-dense font-semibold",
+                    : "bg-card font-semibold",
                 )}
                 onChange={(event) =>
                   setEditDraft((current) => ({
@@ -10022,7 +10022,7 @@ function ReceptionSidePanelDetail({
                     "min-h-[var(--emr-reception-create-textarea-min-height)] resize-none",
                     usesCreateDetailLayout
                       ? "bg-[var(--emr-reception-create-field-bg)] font-medium"
-                      : "bg-card emr-text-dense font-semibold",
+                      : "bg-card font-semibold",
                   )}
                   onChange={(event) =>
                     setEditDraft((current) => ({
@@ -10051,7 +10051,7 @@ function ReceptionSidePanelDetail({
               type="button"
               variant="ghost"
               size="xs"
-              className="ml-auto h-auto shrink-0 px-0 text-[12px] leading-[14px] text-[var(--emr-status-danger-text)] hover:bg-transparent hover:text-[var(--emr-status-danger-text)]"
+              className="ml-auto h-auto shrink-0 px-0 text-[var(--emr-status-danger-text)] hover:bg-transparent hover:text-[var(--emr-status-danger-text)]"
               disabled={editSubmitting}
               onClick={onSave}
             >

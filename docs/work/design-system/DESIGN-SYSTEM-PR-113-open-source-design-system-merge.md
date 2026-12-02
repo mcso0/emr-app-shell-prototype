@@ -48,8 +48,8 @@ cost, external publication or real data.
 | --- | --- | --- |
 | 1 | Read-only comparison: 58 token pairs (29 equal) and 39 rows of overlapping components | done |
 | 2 | Safety net: computed-style capture and a browser smoke group | done (PR #1179, `e3d049c3`) |
-| 3 | Tokens first, then the Base UI upgrade in its own PR; size checked again | in progress |
-| 4 | Components in batches, one PR per batch | |
+| 3 | Tokens (PR #1187, `69b52685`) and the Base UI upgrade (PR #1188, `4e98300c`); size checked again: continue | done; the status and text token families still use CLAiR values |
+| 4 | Components in batches, one PR per batch | in progress: batch 0 (dead text classes) |
 | 5 | Classify the components that only CLAiR has | |
 | 6 | Figma file and design system artifact (a different session owns this work) | |
 | 7 | Release preparation for the open source system | |
@@ -147,6 +147,26 @@ same way. The cause is not known.
 These numbers do not show that 1.9 fails more often (Fisher's exact test, one-sided,
 p = 0.31). They also do not prove that the rates are equal. The sample can miss
 a small increase.
+
+## Stage 4, Batch 0: Dead Text Classes
+
+In CLAiR, `.emr-control-text` and `.emr-control-text-compact` override the
+Tailwind text, leading and tracking classes at a call site. They also override
+the `emr-text-*` classes. The open source components use `type-*` classes, and
+there the call site's class wins. A plain swap would therefore make classes
+that have no effect today change the text. This batch removes those classes
+before any component is swapped.
+
+- An AST scan found 66 call sites of `Button`, `Input`, `Textarea`,
+  `SelectTrigger` and `Toggle` with such classes. 60 were edited.
+- 5 sites keep `emr-control-text-compact`, because it does apply there.
+- 1 site is not a shared component: the order category `Toggle` in
+  `chart/module.tsx` comes from `@ui-sdk/react`. The first version of the
+  codemod matched the name only and edited it, and the buttons grew from 12px
+  to 13px. The capture found this, and the edit was undone. The other 65 sites
+  import the shared components. Codemods must check the import source.
+- 4 of the 60 sites have a dynamic size and were edited by hand. Their text
+  classes apply only at sizes that set a control text class.
 
 ## Out Of Scope
 

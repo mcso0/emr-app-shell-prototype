@@ -178,7 +178,7 @@ function AssigneeCell({
         data-row-interactive="true"
         aria-label={`${order.name} 담당 변경`}
         size="sm"
-        className="emr-text-status h-7 max-w-24 border-transparent bg-transparent px-1 text-center font-medium text-[var(--emr-text-secondary)] shadow-none hover:bg-[var(--emr-surface-muted)] data-[popup-open]:bg-[var(--emr-surface-muted)]"
+        className="h-7 max-w-24 border-transparent bg-transparent px-1 text-center font-medium text-[var(--emr-text-secondary)] shadow-none hover:bg-[var(--emr-surface-muted)] data-[popup-open]:bg-[var(--emr-surface-muted)]"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.stopPropagation()}
         onPointerDown={(event) => event.stopPropagation()}
@@ -223,7 +223,7 @@ function WorkStatusButton({
       variant="outline"
       size="xs"
       className={cn(
-        "emr-text-status h-6 gap-1 rounded-md bg-[var(--emr-surface-panel)] px-2",
+        "h-6 gap-1 rounded-md bg-[var(--emr-surface-panel)] px-2",
         completed &&
           "border-[var(--emr-status-success-border)] text-[var(--emr-status-success-text)]",
       )}

@@ -418,9 +418,9 @@ export function WorkspaceDocumentLayout({
           {RightPanel && !orderPrework ? <RightPanel {...slotProps} /> : null}
         </WorkspacePanel> : null}
         {compact ? <div data-testid="workspace-panel-switcher" role="group" aria-label="작업 영역 선택" className="absolute inset-x-0 bottom-0 z-20 flex min-h-16 items-center gap-1 border-t bg-card p-2">
-          {leftOpen ? <Button size="sm" variant="outline" className="min-w-0 flex-1 whitespace-normal px-1 text-xs leading-tight" data-panel-switch="left" aria-controls={historyControlsId} aria-pressed={historyVisible} onClick={() => setCompactSurface("left")}>이력 보기</Button> : null}
-          {rightOpen ? <Button size="sm" variant="outline" className="min-w-0 flex-1 whitespace-normal px-1 text-xs leading-tight" data-panel-switch="right" aria-controls={rightControlsId} aria-pressed={rightVisible} onClick={() => setCompactSurface("right")}>{receiptSliding ? "수신함 보기" : slotProps.moduleId === "billing" ? "수납 요약 보기" : "종합소견 보기"}</Button> : null}
-          <Button size="sm" variant="outline" className="min-w-0 flex-1 whitespace-normal px-1 text-xs leading-tight" data-panel-switch="body" aria-pressed={!historyVisible && !rightVisible} onClick={() => setCompactSurface("body")}>본문 보기</Button>
+          {leftOpen ? <Button size="sm" variant="outline" className="min-w-0 flex-1 whitespace-normal px-1" data-panel-switch="left" aria-controls={historyControlsId} aria-pressed={historyVisible} onClick={() => setCompactSurface("left")}>이력 보기</Button> : null}
+          {rightOpen ? <Button size="sm" variant="outline" className="min-w-0 flex-1 whitespace-normal px-1" data-panel-switch="right" aria-controls={rightControlsId} aria-pressed={rightVisible} onClick={() => setCompactSurface("right")}>{receiptSliding ? "수신함 보기" : slotProps.moduleId === "billing" ? "수납 요약 보기" : "종합소견 보기"}</Button> : null}
+          <Button size="sm" variant="outline" className="min-w-0 flex-1 whitespace-normal px-1" data-panel-switch="body" aria-pressed={!historyVisible && !rightVisible} onClick={() => setCompactSurface("body")}>본문 보기</Button>
         </div> : null}
       </div>
       <span className="sr-only" aria-live="polite">{overlay ? compact ? "공간이 좁아 작업 영역 선택으로 이력, 보조 패널, 본문을 전환할 수 있습니다. 작성 중인 입력은 유지됩니다." : "공간이 좁아 패널을 본문 위에 표시합니다. 가려지지 않은 본문을 조작할 수 있습니다." : ""}</span>

@@ -3010,7 +3010,7 @@ function ChartInlineHistoryPanel({
             type="button"
             variant="outline"
             size="xs"
-            className="h-7 w-[58px] rounded-lg bg-card px-2 text-xs"
+            className="h-7 w-[58px] rounded-lg bg-card px-2"
             disabled
             title="준비 중"
           >
@@ -5507,7 +5507,7 @@ function AssessmentPanel({
             <Button
               variant="outline"
               size="xs"
-              className="h-7 rounded-lg bg-card px-2 text-xs"
+              className="h-7 rounded-lg bg-card px-2"
               disabled={writeDisabled}
               onClick={() => {
                 setSearchOpen(false);
@@ -7366,7 +7366,7 @@ function ChartOrderNumericFieldCell({ definition, inputCache, onCommit, onValidi
   return <ChartOrderCellFeedback message={error} messageId={errorId}>
     <Input aria-label={`${row.order.displayName} ${definition.label}`} aria-invalid={Boolean(error)}
       aria-describedby={error ? errorId : undefined} data-row-interactive="true"
-      className="h-7 w-full min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2 text-right emr-text-metadata tabular-nums"
+      className="h-7 w-full min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2 text-right tabular-nums"
       type="text" inputMode={definition.validation.precision === 0 ? "numeric" : "decimal"}
       value={text} onChange={event => update(event.target.value)} onBlur={commit}
       onKeyDown={event => {
@@ -7482,7 +7482,7 @@ function ChartOrderInlineFieldCell({
           title={unitOptions !== undefined && (options.length === 0 || unsupportedUnit)
             ? "이 약품의 계산 설정에서 사용할 수 있는 단위를 확인해 주세요. 기존 값은 유지됩니다." : undefined}
           className={cn(
-            "h-7 w-full min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2 emr-text-metadata",
+            "h-7 w-full min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2",
             ["doseBasis", "frequency", "doseUnit"].includes(definition.key) && "gap-0.5 px-0.5 [&_svg]:size-3",
           )}
           data-row-interactive="true"
@@ -7522,7 +7522,7 @@ function ChartOrderInlineFieldCell({
       aria-label={ariaLabel}
       aria-invalid={invalid}
       className={cn(
-        "h-7 w-full min-w-[112px] flex-1 bg-[var(--emr-surface-panel)] px-2 emr-text-metadata",
+        "h-7 w-full min-w-[112px] flex-1 bg-[var(--emr-surface-panel)] px-2",
         definition.valueType === "number" && "text-right tabular-nums",
         invalid && "border-[var(--emr-status-danger-border)]",
       )}
@@ -7751,7 +7751,7 @@ function ChartOrderLegacyActualDispenseCell({
         aria-label={`${row.order.displayName} 준비 예정량`}
         aria-invalid={!inputValid}
         className={cn(
-          "h-7 w-full flex-1 min-w-0 bg-[var(--emr-surface-panel)] px-2 text-right emr-text-metadata tabular-nums",
+          "h-7 w-full flex-1 min-w-0 bg-[var(--emr-surface-panel)] px-2 text-right tabular-nums",
           outputs.requiresReconfirmation === true &&
             "border-[var(--emr-status-warning-border)]",
         )}
@@ -8660,7 +8660,7 @@ function ChartOrderTable({
                 <Button
                   aria-label={`${order.displayName} 세트 ${included ? "제외" : "포함"}`}
                   aria-pressed={included}
-                  className="h-5 shrink-0 rounded-full px-1.5 emr-text-micro"
+                  className="h-5 shrink-0 rounded-full px-1.5"
                   data-row-interactive="true"
                   disabled={
                     writeDisabled || draftWriteDisabled ||
@@ -14977,7 +14977,7 @@ const OrderArea = memo(function OrderArea({
               size={compactToolbarActions ? "icon-sm" : "sm"}
               className={cn(
                 "rounded-lg bg-card",
-                !compactToolbarActions && "px-2 text-xs",
+                !compactToolbarActions && "px-2",
               )}
               aria-label="검색"
               title="준비 중"
@@ -14995,7 +14995,7 @@ const OrderArea = memo(function OrderArea({
               size={compactToolbarActions ? "icon-sm" : "sm"}
               className={cn(
                 "rounded-lg bg-card",
-                !compactToolbarActions && "px-2 text-xs",
+                !compactToolbarActions && "px-2",
               )}
               aria-label="필터"
               title="준비 중"
@@ -15017,7 +15017,7 @@ const OrderArea = memo(function OrderArea({
               type="button"
               variant="outline"
               size="sm"
-              className="rounded-lg bg-card px-2 text-xs"
+              className="rounded-lg bg-card px-2"
               title="준비 중"
               disabled
             >
@@ -15028,7 +15028,7 @@ const OrderArea = memo(function OrderArea({
               type="button"
               variant="outline"
               size="sm"
-              className="rounded-lg bg-card px-2 text-xs"
+              className="rounded-lg bg-card px-2"
               disabled={writeDisabled || draftWriteDisabled}
               onClick={openCatalogDialog}
             >

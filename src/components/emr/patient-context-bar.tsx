@@ -402,7 +402,7 @@ function RightPanelToggleButton({
       type="button"
       variant="outline"
       size="xs"
-      className="emr-text-status relative h-[var(--emr-context-bar-control-size)] rounded-[var(--emr-context-bar-button-radius)] bg-card px-[var(--clair-spacing-8)] text-[var(--emr-text-secondary)] shadow-[var(--clair-shadow-xs)] data-[state=on]:border-[var(--emr-border-strong)] data-[state=on]:bg-[var(--emr-context-bar-chip-bg)] data-[state=on]:text-[var(--emr-text-primary)] disabled:bg-card disabled:text-[var(--emr-text-disabled)] disabled:opacity-100"
+      className="relative h-[var(--emr-context-bar-control-size)] rounded-[var(--emr-context-bar-button-radius)] bg-card px-[var(--clair-spacing-8)] text-[var(--emr-text-secondary)] shadow-[var(--clair-shadow-xs)] data-[state=on]:border-[var(--emr-border-strong)] data-[state=on]:bg-[var(--emr-context-bar-chip-bg)] data-[state=on]:text-[var(--emr-text-primary)] disabled:bg-card disabled:text-[var(--emr-text-disabled)] disabled:opacity-100"
       aria-label={`${label} ${open ? "접기" : "열기"}`}
       aria-expanded={open}
       aria-pressed={open}
@@ -781,7 +781,7 @@ function PatientContextMemoInlineButton({
       type="button"
       variant="outline"
       size="xs"
-      className="emr-text-metadata h-[var(--emr-context-bar-control-size)] gap-[var(--clair-spacing-4)] rounded-[var(--emr-context-bar-button-radius)] bg-card px-[var(--clair-spacing-8)] text-[var(--emr-context-bar-chip-value)] shadow-[var(--clair-shadow-xs)] disabled:bg-card disabled:text-[var(--emr-text-disabled)] disabled:opacity-50 [&_svg]:size-[var(--emr-context-bar-inline-icon-size)]"
+      className="h-[var(--emr-context-bar-control-size)] gap-[var(--clair-spacing-4)] rounded-[var(--emr-context-bar-button-radius)] bg-card px-[var(--clair-spacing-8)] text-[var(--emr-context-bar-chip-value)] shadow-[var(--clair-shadow-xs)] disabled:bg-card disabled:text-[var(--emr-text-disabled)] disabled:opacity-50 [&_svg]:size-[var(--emr-context-bar-inline-icon-size)]"
       aria-label={`${String(action.label)} 메모 보기`}
       aria-busy={action.loading || undefined}
       disabled={action.loading || action.disabled}

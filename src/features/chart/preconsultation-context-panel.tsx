@@ -389,7 +389,7 @@ export function PatientPreworkHeader({
         <PatientIdentity context={context} size="large" loadingDetails={loadingDetails} />
         <div className="flex shrink-0 flex-wrap items-center gap-3 lg:flex-nowrap lg:justify-end">
           <Button
-            className="h-8 min-w-0 gap-1.5 rounded-[var(--clair-radius-atomic-8)] px-3 text-sm font-medium leading-5 tracking-[0.014em] has-data-[icon=inline-start]:!pl-3 sm:flex-none"
+            className="h-8 min-w-0 gap-1.5 rounded-[var(--clair-radius-atomic-8)] px-3 font-medium has-data-[icon=inline-start]:!pl-3 sm:flex-none"
             variant="outline"
             size="default"
             disabled={!onOpenPatientInformation}
@@ -399,7 +399,7 @@ export function PatientPreworkHeader({
             환자 정보
           </Button>
           <Button
-            className="h-8 min-w-0 gap-1.5 rounded-[var(--clair-radius-atomic-8)] px-3 text-sm font-medium leading-5 tracking-[0.014em] has-data-[icon=inline-start]:!pl-3 sm:flex-none"
+            className="h-8 min-w-0 gap-1.5 rounded-[var(--clair-radius-atomic-8)] px-3 font-medium has-data-[icon=inline-start]:!pl-3 sm:flex-none"
             variant="outline"
             size="default"
             disabled={!onOpenGuardianInformation}
@@ -1001,7 +1001,7 @@ function HistorySection({
               <Button
                 variant="ghost"
                 size="xl"
-                className="h-10 gap-1.5 pl-5 pr-4 text-sm font-medium leading-5 tracking-[0.014em]"
+                className="h-10 gap-1.5 pl-5 pr-4 font-medium"
                 aria-expanded={expanded}
                 onClick={onToggle}
               >

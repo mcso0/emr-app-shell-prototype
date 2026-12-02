@@ -57,7 +57,7 @@ export function EmrCopyLinkButton({
       type="button"
       variant="ghost"
       size="sm"
-      className="h-7 gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+      className="h-7 gap-1 px-2 font-normal text-muted-foreground hover:text-foreground"
       aria-label={ariaLabel}
       onClick={() => void copyWorkspaceSurfaceLink(link)}
     >
