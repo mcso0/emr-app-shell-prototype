@@ -22,9 +22,9 @@ function AutocompleteInput({ className, ...props }: ComponentProps<typeof SdkAut
 function AutocompleteContent({ className, ...props }: ComponentProps<typeof SdkAutocompleteContent>) {
   const panel = useModuleSidePanel();
   const visibility = usePagePortalVisibility();
-  return <SdkAutocompleteContent align="start" sideOffset={4} data-module-side-panel-owner={panel?.ownerId} className={cn("z-[80] grid w-[var(--anchor-width)] max-h-[min(14rem,var(--available-height))] gap-1 overflow-y-auto rounded-lg bg-popover p-1.5 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none", className)} {...props} {...visibility} />;
+  return <SdkAutocompleteContent align="start" sideOffset={4} data-module-side-panel-owner={panel?.ownerId} className={cn("z-[80] grid w-[var(--anchor-width)] max-h-[min(14rem,var(--available-height))] overflow-y-auto overscroll-none rounded-(--radius-control) border border-line bg-surface-panel p-1 text-fg shadow-md outline-none", className)} {...props} {...visibility} />;
 }
 function AutocompleteItem({ className, ...props }: ComponentProps<typeof SdkAutocompleteItem>) {
-  return <SdkAutocompleteItem className={cn("cursor-default rounded-md px-2.5 py-2 text-left emr-text-dense font-medium text-[var(--emr-text-secondary)] outline-none transition-colors hover:bg-[var(--emr-state-hover)] data-highlighted:bg-[var(--emr-state-hover)] data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
+  return <SdkAutocompleteItem className={cn("type-dense cursor-default rounded-(--radius-chip) px-2 py-1.5 text-left font-medium text-fg-secondary outline-none transition-colors hover:bg-state-hover data-highlighted:bg-state-hover data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
 }
 export { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList };
