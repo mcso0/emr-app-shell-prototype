@@ -8,19 +8,21 @@
   height: 24px;
   transform: none;
   border: 0;
-  border-radius: var(--clair-radius-sm);
+  border-radius: var(--radius-chip);
   background: transparent;
-  color: var(--emr-text-secondary);
+  color: var(--fg-tertiary);
 }
 
 .toaster:global([data-sonner-toaster]) :global([data-sonner-toast][data-styled="true"] [data-close-button]:hover) {
-  background: var(--emr-state-hover);
+  background: var(--state-hover);
+  color: var(--fg);
 }
 
 .toaster:global([data-sonner-toaster]) :global([data-sonner-toast][data-styled="true"] [data-close-button]:active) {
-  background: var(--emr-state-selected);
+  background: var(--state-active);
 }
 
 .toaster:global([data-sonner-toaster]) :global([data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible) {
-  box-shadow: 0 0 0 2px var(--emr-state-focus-ring);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
