@@ -6,7 +6,7 @@ import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/clinical/input";
 import { Dialog } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { EmrConfirmDialogContent } from "./confirm-dialog-content";
 import { EmrEmptyState } from "./empty-state";
@@ -51,7 +51,7 @@ function ToolbarPattern() {
   const filtered = filterRowsByEmrTableFilterBuilder(records, model, sampleFilterFields).filter(row => (value === "all" || row.status === value) && row.label.includes(query));
   const reset = () => { setValue("all"); setQuery(""); setModel(createInitialEmrTableFilterBuilderModel("pattern-filter")); };
   return <PatternShell><div className="flex flex-wrap items-center justify-between gap-3">
-    <SegmentedControl aria-label="샘플 업무 상태 필터" items={[{ value: "all", label: "전체", count: 12 }, { value: "waiting", label: "대기", count: 5 }, { value: "active", label: "진행", count: 4 }, { value: "done", label: "완료", count: 3 }]} value={value} variant="pill" onValueChange={setValue} />
+    <SegmentedControl aria-label="샘플 업무 상태 필터" items={[{ value: "all", label: "전체", count: 12 }, { value: "waiting", label: "대기", count: 5 }, { value: "active", label: "진행", count: 4 }, { value: "done", label: "완료", count: 3 }]} value={value} onValueChange={setValue} />
     <div className="flex items-center gap-2"><Popover open={open} onOpenChange={setOpen}><PopoverTrigger render={<Button type="button" variant="outline" size="sm">필터</Button>} /><PopoverContent align="end" className="w-[min(640px,calc(100vw-32px))] gap-0 p-0" initialFocus={false}><EmrTableFilterBuilder fields={sampleFilterFields} model={model} onModelChange={setModel} onClose={() => setOpen(false)} /></PopoverContent></Popover><Button type="button" variant="outline" size="icon-sm" aria-label="샘플 업무 검색" onClick={() => setSearch(true)}><CdsActionsSearchIcon aria-hidden="true" /></Button></div>
   </div>
   {search ? <div className="mt-3 flex gap-2"><Input type="search" aria-label="샘플 업무 검색어" value={query} onChange={(event) => setQuery(event.target.value)} /><Button onClick={() => { setSearch(false); setQuery(""); }}>검색 닫기</Button></div> : null}

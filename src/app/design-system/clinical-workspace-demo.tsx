@@ -22,7 +22,7 @@ import {
 } from "@/components/emr/table-primitives";
 import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
 import { Button } from "@/components/clinical/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import {
   Table,
   TableBody,
@@ -196,7 +196,6 @@ export function ClinicalWorkspaceDemo() {
       <div className="flex justify-center overflow-x-auto overscroll-none">
         <SegmentedControl
           aria-label="예시 화면의 상태"
-          variant="tabs"
           size="md"
           value={viewState}
           items={viewStateItems}

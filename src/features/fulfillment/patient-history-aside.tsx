@@ -24,7 +24,7 @@ import { EmrContentHistoryGroup } from "@/components/emr/content-history-list";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrListHeaderIconButton } from "@/components/emr/subpanel";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import type {
   FulfillmentWorkItem,
   FulfillmentWorkItemStatus,
@@ -229,7 +229,7 @@ export function PatientHistoryAside({
       />
       <div className="h-px w-full shrink-0 bg-[var(--emr-border-default)]" />
       {status === "ready" ? <p role="status" aria-live="polite" className="sr-only">결과 {visibleEntries.length} / 전체 {entries.length}건</p> : null}
-      {showCategories ? <div className={styles.tabs}><SegmentedControl aria-label="조제/처치 이력 종류" items={[{ label: "전체", value: "all" }, { label: "조제", value: "dispensing" }, { label: "처치", value: "treatment" }]} size="sm" value={category} variant="tabs" onValueChange={(value) => { setCategory(value); setCollapsedGroups(new Set()); }} /></div> : null}
+      {showCategories ? <div className={styles.tabs}><SegmentedControl aria-label="조제/처치 이력 종류" items={[{ label: "전체", value: "all" }, { label: "조제", value: "dispensing" }, { label: "처치", value: "treatment" }]} size="sm" value={category} onValueChange={(value) => { setCategory(value); setCollapsedGroups(new Set()); }} /></div> : null}
       <ScrollArea className={historyLayoutStyles.scrollArea}>
         <div className={historyLayoutStyles.groups}>
           {refreshing ? <p role="status" className={styles.message}>이력을 갱신하는 중입니다.</p> : null}

@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/clinical/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/clinical/input";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import {
   Table,
   TableBody,
@@ -74,7 +74,6 @@ function ReceptionCard() {
           <span className="emr-text-body font-medium text-foreground">방문 유형</span>
           <SegmentedControl
             aria-label="방문 유형"
-            variant="tabs"
             size="md"
             value={visitType}
             items={visitTypes}

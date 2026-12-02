@@ -32,7 +32,7 @@ import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
 import { filterRowsByEmrTableFilterBuilder, getEmrTableFilterBuilderActiveCount, type EmrTableFilterBuilderField } from "@/components/emr/table-filter-builder-model";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollBar } from "@/components/ui/scroll-area";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { useLayoutStore } from "@/stores/layout-store";
 import { useHomeWorkspaceStore } from "@/features/home/home-workspace-store";
 import { compareHospitalTasks, countHospitalWorkTypes, getHospitalStatus, hospitalStatuses, type HospitalStatus, type HospitalSort } from "@/features/home/home-hospital-presentation";
@@ -232,7 +232,7 @@ export function HomeKanbanWorkspace({ data, today, loading = false, sourceStatus
         {view === "hospital" ? <div className={styles.workTypeTabs} role="group" aria-label="업무 종류">
           <button type="button" data-testid="home-all-work-tab" aria-pressed={hospitalWorkType === "all"} onClick={() => setHospitalWorkType("all")}>전체 업무 <span>{loading ? "…" : blocked ? "—" : commonTasks.length}</span></button>
           {workTypes.map((type) => <button type="button" key={type.id} aria-pressed={hospitalWorkType === type.id} onClick={() => setHospitalWorkType(type.id)}>{type.label} <span>{loading ? "…" : blocked ? "—" : workTypeCounts[type.id] ?? 0}</span></button>)}
-        </div> : <SegmentedControl className={styles.personalTabs} aria-label="내 업무 구분" value={personalTab} onValueChange={setPersonalTab} variant="tabs" size="md" itemClassName="gap-1.5 aria-pressed:bg-[var(--clair-color-atomic-common-100)] aria-pressed:hover:bg-[var(--clair-color-atomic-common-100)]" items={[{ value: "assigned", label: <><ListTodoIcon strokeWidth={1.5} className="size-3.5" aria-hidden="true" />내가 해야 할 업무</> }, { value: "requested", label: <><SendIcon strokeWidth={1.5} className="size-3.5" aria-hidden="true" />내가 요청한 업무</> }]} />}
+        </div> : <SegmentedControl className={styles.personalTabs} aria-label="내 업무 구분" value={personalTab} onValueChange={setPersonalTab} size="md" items={[{ value: "assigned", label: <><ListTodoIcon strokeWidth={1.5} className="size-3.5" aria-hidden="true" />내가 해야 할 업무</> }, { value: "requested", label: <><SendIcon strokeWidth={1.5} className="size-3.5" aria-hidden="true" />내가 요청한 업무</> }]} />}
         </HomeToolbarTabs>
         <HomeToolbarActions>
           <div className={styles.iconTools}>
@@ -269,7 +269,7 @@ export function HomeKanbanWorkspace({ data, today, loading = false, sourceStatus
             <HomeMultiSelect label="담당자" menuVariant="reception" options={owners.map((owner) => ({ id: owner, label: owner }))} values={query.owners ?? owners} allSelected={query.owners === null}
               onChange={(values) => updateQuery("hospital", { owners: values.length === owners.length ? null : values })} />
           </>}
-          {view === "hospital" ? <><span className={styles.toolbarDivider} aria-hidden="true" /><SegmentedControl className={styles.viewTabs} itemClassName={styles.actionButton} aria-label="업무 보기 방식" variant="tabs" size="md" value={preferences.layout} onValueChange={(layout) => { rememberScroll(); updatePreferences({ layout }); }} items={[{ value: "board", ariaLabel: "칸반", title: "칸반 보기", label: <><Columns3Icon strokeWidth={1.5} aria-hidden="true" /><span className={styles.actionLabel}>칸반</span></> }, { value: "list", ariaLabel: "리스트", title: "리스트 보기", label: <><ListIcon strokeWidth={1.5} aria-hidden="true" /><span className={styles.actionLabel}>리스트</span></> }]} /></> :
+          {view === "hospital" ? <><span className={styles.toolbarDivider} aria-hidden="true" /><SegmentedControl className={styles.viewTabs} aria-label="업무 보기 방식" size="md" value={preferences.layout} onValueChange={(layout) => { rememberScroll(); updatePreferences({ layout }); }} items={[{ value: "board", "aria-label": "칸반", label: <><Columns3Icon strokeWidth={1.5} aria-hidden="true" /><span className={styles.actionLabel}>칸반</span></> }, { value: "list", "aria-label": "리스트", label: <><ListIcon strokeWidth={1.5} aria-hidden="true" /><span className={styles.actionLabel}>리스트</span></> }]} /></> :
             <DropdownMenu><DropdownMenuTrigger render={<Button variant="outline" size="default" className={cn(styles.compactAction, styles.actionButton)} aria-label="정렬" title="정렬 · 기본 업무 순서"><ArrowDownUpIcon strokeWidth={1.5} aria-hidden="true" /><span className={styles.actionLabel}>정렬</span></Button>} /><DropdownMenuContent align="end"><DropdownMenuItem><CheckIcon strokeWidth={1.5} aria-hidden="true" />기본 업무 순서</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
 
         </HomeToolbarActions>

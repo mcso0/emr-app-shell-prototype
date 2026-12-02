@@ -15,7 +15,7 @@ import {
 } from "@/components/emr/table-primitives";
 import type { EmrTableDensity } from "@/components/emr/table-density";
 import { Button } from "@/components/clinical/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import {
   Table,
   TableBody,
@@ -172,7 +172,6 @@ function FilterToolbarPattern() {
           aria-label="샘플 업무 상태 필터"
           items={filterItems}
           value={value}
-          variant="pill"
           onValueChange={setValue}
         />
         <div className="flex items-center gap-2">

@@ -12,7 +12,7 @@ import {
 } from "@/components/emr/storybook-table-queue-patterns";
 import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
 import { Button } from "@/components/clinical/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 
 type ContextBarView = "clinical" | "billing" | "loading";
 
@@ -31,7 +31,6 @@ export function PatientContextBarExample() {
     <div className="flex flex-col gap-3">
       <SegmentedControl
         aria-label="환자 정보 바 예시의 화면"
-        variant="tabs"
         size="md"
         value={view}
         items={contextBarViews}
@@ -181,7 +180,6 @@ export function TablePatternsExample() {
       <div className="overflow-x-auto overscroll-none">
         <SegmentedControl
           aria-label="표와 대기열 조합 예시"
-          variant="tabs"
           size="md"
           value={pattern}
           items={tablePatterns}

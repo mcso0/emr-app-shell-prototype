@@ -36,7 +36,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import {
   getFilteredInpatientAdmissions,
   getInpatientAdmission,
@@ -708,7 +708,6 @@ export function InpatientContent({ workspaceId }: ShellComponentProps) {
                   ...item,
                   count: counts[item.value],
                 }))}
-                variant="pill"
                 onValueChange={setFilter}
               />
               <div className="flex min-w-[360px] max-w-xl flex-1 justify-end gap-2">

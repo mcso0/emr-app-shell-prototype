@@ -328,6 +328,33 @@ Visible changes, all from the open source parts (30 captures against `main`
   wider.
 - Focus uses the 2px outline.
 
+## Stage 4, Batch 3b: Segmented Control And Radio
+
+The shadcn CLI installed the open source segmented control and radio group
+into `src/components/clinical`. The CLAiR versions are removed. The open
+source segmented control first gained an item `aria-label` and a group
+`disabled` (open source commit `4edeb26`), because CLAiR uses both.
+
+- Segmented control: the `pill` and `tabs` variants become the one open source
+  look. Heights are kept: `xs` and `sm` map to `sm` (28px), `md` and the pill
+  default map to `md` (32px). Six `itemClassName` overrides are dropped. The
+  home view switch keeps its item names; its two tooltips go.
+- Radio: each `<label>` wrapper becomes `RadioGroupItem`, which renders the
+  label itself. Names and disabled states are kept. The registration mode
+  cards drop their focus-within ring, because the radio shows the focus
+  outline.
+
+Visible changes, all from the open source parts (30 captures against `main`
+`0af30304`):
+
+- Segments use the grey track with a white raised selection, 12px text and
+  letter spacing 0. The former pill filters (dark selected pill) take this
+  look too.
+- Counts are tertiary grey after the label.
+- Radios use the command ink fill with a white dot instead of a dot on white.
+- The billing payment method grid now holds both rows inside its track. The
+  old track was fixed at 24px, so the second row sat outside it.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
