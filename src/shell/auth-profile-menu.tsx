@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/clinical/button";
 import {
   Avatar,
   AvatarBadge,
@@ -49,9 +49,8 @@ export function AuthProfileMenu({
         className={buttonVariants({
           variant: "ghost",
           size: "sm",
-          roundness: "round",
           className:
-            "!h-[var(--emr-topbar-control-size)] !w-[var(--emr-topbar-profile-width)] !gap-[var(--emr-topbar-tab-inner-gap)] !border !border-[var(--emr-topbar-profile-border)] !bg-[var(--emr-topbar-profile-bg)] !p-[var(--clair-spacing-4)] !text-[var(--emr-topbar-icon)] !shadow-[var(--clair-shadow-xs)] hover:!border-[var(--emr-topbar-profile-border)] hover:!bg-[var(--emr-topbar-tab-hover-bg)] aria-expanded:!border-[var(--emr-topbar-profile-border)] aria-expanded:!bg-[var(--emr-topbar-tab-hover-bg)] aria-expanded:[&_svg[data-slot=profile-chevron]]:rotate-180",
+            "rounded-full !h-[var(--emr-topbar-control-size)] !w-[var(--emr-topbar-profile-width)] !gap-[var(--emr-topbar-tab-inner-gap)] !border !border-[var(--emr-topbar-profile-border)] !bg-[var(--emr-topbar-profile-bg)] !p-[var(--clair-spacing-4)] !text-[var(--emr-topbar-icon)] !shadow-[var(--clair-shadow-xs)] hover:!border-[var(--emr-topbar-profile-border)] hover:!bg-[var(--emr-topbar-tab-hover-bg)] aria-expanded:!border-[var(--emr-topbar-profile-border)] aria-expanded:!bg-[var(--emr-topbar-tab-hover-bg)] aria-expanded:[&_svg[data-slot=profile-chevron]]:rotate-180",
         })}
       >
         <Avatar

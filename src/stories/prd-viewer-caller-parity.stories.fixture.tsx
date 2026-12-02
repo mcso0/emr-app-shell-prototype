@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import mermaid from "mermaid";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { PrdHeaderControls } from "@/app/prd/prd-header-controls";
 import { PrdMobileNavigation } from "@/app/prd/prd-mobile-navigation";
 import { PrdNavigation } from "@/app/prd/prd-navigation";

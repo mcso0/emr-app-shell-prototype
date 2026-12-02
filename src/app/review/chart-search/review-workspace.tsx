@@ -2,7 +2,7 @@
 
 import { useReducer, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   medicationFrequencies,
   sectionNames,

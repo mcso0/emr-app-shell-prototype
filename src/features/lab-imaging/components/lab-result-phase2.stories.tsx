@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { useMockAuthStore } from "@/features/auth/session-store";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { LabOverallFinding, LabResultHistoryDialog, LabResultRowDetail } from "./lab-result-phase2";
 import { useLabResultPhase2 } from "../use-lab-result-phase2";
 import { createPhase2Fixture, type Phase2Scenario } from "./lab-result-phase2.stories.fixture";

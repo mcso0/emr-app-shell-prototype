@@ -5,7 +5,7 @@ import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-lay
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { DownloadIcon, PrinterIcon } from "@/components/icons";
 import { EmrPageHeader } from "@/components/emr/page-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuContent,

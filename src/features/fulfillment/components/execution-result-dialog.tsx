@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";

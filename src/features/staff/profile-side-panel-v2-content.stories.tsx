@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, mocked, userEvent, waitFor, within } from "storybook/test";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
 import { toast } from "sonner";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";

@@ -1,6 +1,6 @@
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function ScheduleDataState({

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ClockIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/clinical/button";
 import { cn } from "@/lib/utils";
 import type {
   HomeTask,

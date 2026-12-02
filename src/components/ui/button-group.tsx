@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { Button, type ButtonProps } from "./button";
+import { Button, type ButtonProps } from "@/components/clinical/button";
 
 type ButtonGroupSize = "xs" | "sm" | "default" | "lg";
 
@@ -30,14 +30,14 @@ const iconButtonSizeByGroupSize = {
   xs: "icon-xs",
   sm: "icon-sm",
   default: "icon",
-  lg: "icon-lg",
+  lg: "icon",
 } as const;
 
 const iconSizeClassNameByGroupSize = {
   xs: "[&_svg:not([class*='size-'])]:!size-[14px]",
   sm: "[&_svg:not([class*='size-'])]:!size-4",
   default: "[&_svg:not([class*='size-'])]:!size-4",
-  lg: "[&_svg:not([class*='size-'])]:!size-4",
+  lg: "size-(--control-lg) [&_svg:not([class*='size-'])]:!size-4",
 } as const;
 
 function ButtonGroup({ className, ...props }: ButtonGroupProps) {

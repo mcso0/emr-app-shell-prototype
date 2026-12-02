@@ -5,7 +5,7 @@ import { CircleCloseFillIcon } from "@/components/icons";
 import { CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
 import { EmrPopoverShell } from "@/components/emr/popover-shell";
 import { EmrListHeaderIconButton } from "@/components/emr/subpanel";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

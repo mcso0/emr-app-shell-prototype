@@ -51,7 +51,7 @@ import {
   type EmrTableFilterBuilderField,
 } from "@/components/emr/table-filter-builder-model";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,

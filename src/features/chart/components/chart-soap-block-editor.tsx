@@ -9,7 +9,7 @@ import {
 } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/shadcn";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   CdsActionsPlusSquareIcon,
   CdsActionsRotateCcwIcon,

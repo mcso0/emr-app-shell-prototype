@@ -21,7 +21,7 @@ import {
   EmrTableHeaderCell,
 } from "@/components/emr/table-primitives";
 import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Table,

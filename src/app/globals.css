@@ -185,6 +185,7 @@
     --table-head: var(--head-standard);
     --table-cell-x: 0.5rem;
     --table-cell-y: 0.5rem;
+    --control-xl: 2.5rem;
   }
   [data-density="compact"] {
     --table-row: var(--row-compact);

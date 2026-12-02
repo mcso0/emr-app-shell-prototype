@@ -31,7 +31,7 @@ import {
   getTaskQueueEventKindFromStatus,
   type EmrTaskQueueCardItem,
 } from "@/components/emr/task-queue-card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   DropdownMenu,

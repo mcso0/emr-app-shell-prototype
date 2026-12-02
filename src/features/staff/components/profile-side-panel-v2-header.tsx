@@ -10,7 +10,7 @@ import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Dialog,
   DialogClose,

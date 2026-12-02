@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { OrderBillingChangeReview } from "./order-billing-change-review";
 import { useBillingStore } from "./store";
 

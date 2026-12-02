@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuContent,

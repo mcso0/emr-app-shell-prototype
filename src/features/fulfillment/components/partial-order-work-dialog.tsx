@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Textarea } from "@/components/ui/textarea";
 import { partialWorkSchema } from "../partial-order-work-contract";
 export function PartialOrderWorkDialog({ workspaceId, taskId, name, onClose, onSaved }: { workspaceId: string; taskId: string; name: string; onClose: () => void; onSaved: () => void }) {

@@ -2,7 +2,7 @@
 
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DialogClose,
   DialogContent,

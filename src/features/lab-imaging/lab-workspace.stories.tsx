@@ -5,7 +5,7 @@ import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared
 import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { useMockAuthStore } from "@/features/auth/session-store";
 import { getModule } from "@/modules/registry";
 import { WorkspaceDocumentLayout } from "@/shell/workspace-document-layout";

@@ -11,7 +11,7 @@ import {
   type StorybookTableQueuePattern,
 } from "@/components/emr/storybook-table-queue-patterns";
 import { EmrTaskQueueCard } from "@/components/emr/task-queue-card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 type ContextBarView = "clinical" | "billing" | "loading";

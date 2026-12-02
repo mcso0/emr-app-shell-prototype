@@ -20,7 +20,7 @@ import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";
 import { BuildingIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Card,
   CardContent,

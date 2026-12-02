@@ -6,7 +6,7 @@ import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrRowActionMenu } from "@/components/emr/row-action-menu";
 import type { EmrTableDensity } from "@/components/emr/table-density";
 
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

@@ -6,7 +6,7 @@ import { ChartPatientContextBar } from "@/features/chart/components/chart-figma-
 import { ChartProfilePreviewCard } from "@/features/chart/components/chart-profile-preview-card";
 import { formatPatientVitalDisplayItemsForSettings } from "@/features/patient-vitals/patient-vital-types";
 import { createDefaultWorkspaceVitalSettingsSnapshot } from "@/features/patient-vitals/workspace-vital-settings";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { emptyHistoryDateRange } from "@/lib/history-controls";
 import { EmrHistoryFilterPopover } from "./history-controls";
 import { EmrMainContentHeader } from "./main-content-header";

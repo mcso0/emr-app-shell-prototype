@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { CdsMedicalPawPrintIcon } from "@/components/cds-icons/medical-and-domain";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 
 import {

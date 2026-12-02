@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { CdsGnbHospitalGnbIcon } from "@/components/cds-icons/gnb";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { WorkspaceMembershipManagement } from "@/features/auth/workspace-membership-management";
 import { MOCK_AUTH_STORAGE_KEY, type MockAuthSession } from "@/features/auth/mock-session";
 import { useMockAuthStore } from "@/features/auth/session-store";

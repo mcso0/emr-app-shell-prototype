@@ -28,7 +28,7 @@ import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   ButtonGroup,
   ButtonGroupDivider,

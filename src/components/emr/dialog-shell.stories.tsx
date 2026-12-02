@@ -2,7 +2,7 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog, DialogClose, DialogTrigger } from "@/components/ui/dialog";
 
 import { EmrDialogShell, type EmrDialogShellVariant } from "./dialog-shell";

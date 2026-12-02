@@ -90,7 +90,7 @@ import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrCopyLinkButton, copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
 import { LabResultValueControl } from "./components/lab-result-value-control";
@@ -3696,8 +3696,7 @@ export function LabContent({
               <Button
                 size="default"
                 variant="outline"
-                roundness="round"
-                className="border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] shadow-[var(--clair-shadow-xs)]"
+                className="rounded-full border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] shadow-[var(--clair-shadow-xs)]"
                 disabled={fulfillmentQueue.status === "loading"}
                 onClick={() => void fulfillmentQueue.refresh()}
               >
@@ -4531,8 +4530,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
               <Button
                 size="default"
                 variant="outline"
-                roundness="round"
-                className="border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] shadow-[var(--clair-shadow-xs)]"
+                className="rounded-full border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] shadow-[var(--clair-shadow-xs)]"
                 disabled={fulfillmentQueue.status === "loading"}
                 onClick={() => void fulfillmentQueue.refresh()}
               >

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { expect, fn, mocked, userEvent } from "storybook/test";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 

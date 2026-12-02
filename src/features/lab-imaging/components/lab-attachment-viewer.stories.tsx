@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import type { LabResultAttachment } from "../use-lab-result-phase2";
 import LabAttachmentViewer from "./lab-attachment-viewer";
 import { syntheticImage, syntheticPdf } from "./lab-attachment-viewer.fixtures";

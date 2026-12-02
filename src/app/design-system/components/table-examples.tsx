@@ -48,7 +48,7 @@ import {
 import { EmrTableWorkspaceHeader } from "@/components/emr/table-workspace-header";
 import { EmrTaskQueueCard, type EmrTaskQueueCardItem } from "@/components/emr/task-queue-card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { addDaysToIsoDate } from "@/lib/emr-domain/demo-date";

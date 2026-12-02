@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { BellIcon, InfoIcon, WarningIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/clinical/button";
 import { cn } from "@/lib/utils";
 import { HomePanelCard } from "@/features/home/components/home-panel-card";
 import type { HomeAlert } from "@/features/home/home.types";

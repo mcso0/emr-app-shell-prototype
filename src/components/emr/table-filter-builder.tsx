@@ -11,7 +11,7 @@ import {
 } from "@/components/cds-icons/actions-and-controls";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { InfoIcon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,

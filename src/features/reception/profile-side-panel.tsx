@@ -36,7 +36,7 @@ import { CdsGnbPetGnbIcon } from "@/components/cds-icons/gnb";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
 import type { ProfileTodayItem, ProfileTodayStatus } from "./profile-today";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuContent,

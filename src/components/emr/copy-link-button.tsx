@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { buildWorkspaceSurfaceRoute } from "@/shell/workspace-surface-route";
 
 type WorkspaceSurfaceLinkOptions = {

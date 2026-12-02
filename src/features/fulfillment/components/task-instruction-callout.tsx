@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { CdsAlertsInfoIcon } from "@/components/cds-icons/alerts-and-status";
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsNavigationChevronRightIcon } from "@/components/cds-icons/navigation";

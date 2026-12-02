@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,

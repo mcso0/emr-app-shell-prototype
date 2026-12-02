@@ -9,7 +9,7 @@ import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
 import { useId, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupDivider, ButtonGroupIconButton, ButtonGroupPrimaryButton } from "@/components/ui/button-group";
 import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";

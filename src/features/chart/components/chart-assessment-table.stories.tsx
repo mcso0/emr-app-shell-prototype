@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { CdsActionsPlusIcon } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

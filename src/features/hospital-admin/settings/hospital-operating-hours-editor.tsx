@@ -14,7 +14,7 @@ import {
 } from "@/components/cds-icons/files-and-layout";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,

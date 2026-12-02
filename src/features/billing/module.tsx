@@ -91,7 +91,7 @@ import {
   type EmrTaskQueueEventKind,
 } from "@/components/emr/task-queue-card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -3611,8 +3611,7 @@ export function BillingContent({
               <Button
                 size="default"
                 variant="outline"
-                roundness="round"
-                className="border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] shadow-[var(--clair-shadow-xs)]"
+                className="rounded-full border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] shadow-[var(--clair-shadow-xs)]"
                 onClick={() => { void billingQueue.refresh(); apiState.retrySnapshots(); }}
               >
                 <CdsActionsRefreshCcwIcon

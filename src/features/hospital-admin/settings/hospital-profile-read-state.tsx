@@ -1,7 +1,7 @@
 "use client";
 
 import { EmrEmptyState } from "@/components/emr/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function HospitalProfileReadState({

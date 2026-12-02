@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { CdsNavigationChevronsRightIcon } from "@/components/cds-icons/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { EmrRightPanel, EmrRightPanelBody } from "./right-panel";
 import { EmrRightPanelHeader } from "./right-panel-header";
 import { EmrRightPanelHeaderIconButton } from "./right-panel-header-icon-button";

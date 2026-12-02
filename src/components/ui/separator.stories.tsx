@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect, userEvent } from "storybook/test";
 import { EmrRegistrationSection } from "@/components/emr/registration-dialog";
 
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import { Separator } from "./separator";
 
 type SeparatorStoryArgs = {

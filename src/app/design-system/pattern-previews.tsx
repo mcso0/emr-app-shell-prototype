@@ -7,7 +7,7 @@ import {
   EmrTaskQueueCard,
   type EmrTaskQueueCardItem,
 } from "@/components/emr/task-queue-card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 

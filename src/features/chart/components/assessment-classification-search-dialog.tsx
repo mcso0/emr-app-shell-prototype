@@ -19,7 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { EmrEmptyState } from "@/components/emr/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import {
   Select,

@@ -140,7 +140,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   ButtonGroup,
   ButtonGroupDivider,
@@ -7713,7 +7713,8 @@ function ChartOrderLegacyActualDispenseCell({
             render={
               <Button
                 aria-label={`${row.order.displayName} 준비 예정량 변경 사유`}
-                size="tiny"
+                className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]"
+                size="icon-xs"
                 type="button"
                 variant="ghost"
               />
@@ -7847,7 +7848,8 @@ function ChartOrderLegacyActualDispenseCell({
             render={
               <Button
                 aria-label={`${row.order.displayName} 준비 예정량 변경 사유`}
-                size="tiny"
+                className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]"
+                size="icon-xs"
                 type="button"
                 variant="ghost"
               />
@@ -7870,7 +7872,8 @@ function ChartOrderLegacyActualDispenseCell({
           aria-label={`${row.order.displayName} 자동 계산값으로 되돌리기`}
           disabled={saving}
           onClick={() => onSave(proposedQuantity, null)}
-          size="tiny"
+          className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]"
+          size="icon-xs"
           title="자동 계산값으로 되돌리기"
           type="button"
           variant="ghost"
@@ -8768,7 +8771,7 @@ function ChartOrderTable({
           header: field.key === "dose" ? "처방 용량" : field.key === "doseUnit" ? "용량 단위" : field.label,
           cell: ({ row }) => (
             field.key === "wardOrCage" && getChartOrderClinicalType(row.original) === "hospitalization"
-              ? <Button size="tiny" variant="outline" onClick={() => onOpenDetail(row.original.order.id)}>병동·케이지 선택/보기</Button>
+              ? <Button size="icon-xs" className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]" variant="outline" onClick={() => onOpenDetail(row.original.order.id)}>병동·케이지 선택/보기</Button>
               : <ChartOrderInlineFieldCell
               inputCache={actualDispenseInputCache}
           onValidityChange={onCellValidityChange}
@@ -15810,8 +15813,7 @@ function EmptyChartState({
     <Button
       size="default"
       variant="outline"
-      roundness="round"
-      className="border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]"
+      className="rounded-full border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]"
       disabled={refreshing}
       onClick={() => void onRefresh?.()}
     >
@@ -15824,9 +15826,8 @@ function EmptyChartState({
       type="button"
       size="default"
       variant={hasTwoActions ? "default" : "outline"}
-      roundness="round"
       className={cn(
-        "hidden md:inline-flex",
+        "hidden rounded-full md:inline-flex",
         hasTwoActions
           ? "bg-[var(--clair-color-atomic-neutral-900)] text-[var(--clair-color-atomic-common-100)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-neutral-900)] hover:text-[var(--clair-color-atomic-common-100)]"
           : "border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]",

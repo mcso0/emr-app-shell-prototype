@@ -6,7 +6,7 @@ import {
   EmrTableCellText,
   EmrTableHeaderCell,
 } from "@/components/emr/table-primitives";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Table,
   TableBody,

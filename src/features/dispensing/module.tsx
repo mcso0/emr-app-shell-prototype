@@ -45,7 +45,7 @@ import {
   getTaskQueueEventKindFromStatus,
   type EmrTaskQueueCardItem,
 } from "@/components/emr/task-queue-card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   ButtonGroup,
   ButtonGroupDivider,
@@ -2068,8 +2068,7 @@ function DispensingContentBody({
                 <Button
                   size="default"
                   variant="outline"
-                  roundness="round"
-                  className="border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] shadow-[var(--clair-shadow-xs)]"
+                  className="rounded-full border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] shadow-[var(--clair-shadow-xs)]"
                   disabled={fulfillmentQueue.status === "loading"}
                   onClick={() => void fulfillmentQueue.refresh()}
                 >

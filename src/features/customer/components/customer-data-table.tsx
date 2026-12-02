@@ -31,7 +31,7 @@ import {
   EmrTableFeedbackSurface,
 } from "@/components/emr/table-primitives";
 import { ChevronDownIcon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

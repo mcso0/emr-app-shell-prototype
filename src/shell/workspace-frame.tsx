@@ -18,7 +18,7 @@ import type {
   ModuleDefinition,
   WorkspaceSlotAvailabilityProviderProps,
 } from "@/types/emr";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { useLayoutStore } from "@/stores/layout-store";
 import { cn } from "@/lib/utils";
 import { SHELL_LAYOUT } from "@/shell/layout-contract";

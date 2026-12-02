@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { EmrRequiredIndicator } from "./required-indicator";
 import { EmrRegistrationFieldRow } from "./registration-dialog";
 function RequiredFields() {

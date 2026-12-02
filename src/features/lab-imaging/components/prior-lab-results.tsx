@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import type { LabResult, LabResultRow } from "@/types/emr-domain";
 import { discardLabResultDraft, getLabResultDraft, supersedeLabResultDraft, useLabAutosaveActorScope } from "../lab-autosave";
 import { parsePersistedLabResult } from "../persisted-result-contract";

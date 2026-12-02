@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CdsActionsDownloadIcon, CdsActionsMinusIcon, CdsActionsPlusIcon, CdsActionsRotateCwIcon, CdsActionsTrash2Icon, CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon } from "@/components/cds-icons/navigation";

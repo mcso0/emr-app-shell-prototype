@@ -8,7 +8,7 @@ import { CircleCloseFillIcon } from "@/components/icons";
 import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
 import { EmrTableCellText, EmrTableColumnResizeHandle } from "@/components/emr/table-primitives";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {

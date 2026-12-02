@@ -10,7 +10,7 @@ import {
 } from "@/components/cds-icons/actions-and-controls";
 import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
 import { EmrPopoverShell } from "@/components/emr/popover-shell";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Avatar,
   AvatarFallback,

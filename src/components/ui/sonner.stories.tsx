@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { toast } from "sonner";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import { Toaster } from "./sonner";
 
 type ToasterExampleArgs = ComponentProps<typeof Toaster>;

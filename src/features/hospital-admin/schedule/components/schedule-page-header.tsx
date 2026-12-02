@@ -1,6 +1,6 @@
 import { EmrPageHeader } from "@/components/emr/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import type { HospitalScheduleRevision } from "../revision-types";
 
 export function SchedulePageHeader({

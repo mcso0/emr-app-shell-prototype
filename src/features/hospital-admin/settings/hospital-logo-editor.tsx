@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { WorkspaceLogoMarkIcon } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Dialog,
   DialogContent,

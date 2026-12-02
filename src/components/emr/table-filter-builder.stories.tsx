@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 
 import { EmrTableFilterBuilder } from "./table-filter-builder";
 import { createSampleFilterModel, sampleFilterFields, SampleFilterResults } from "./table-filter.stories.fixture";

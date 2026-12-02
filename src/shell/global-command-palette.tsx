@@ -13,7 +13,7 @@ import {
   UserIcon,
 } from "@/components/icons";
 import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";

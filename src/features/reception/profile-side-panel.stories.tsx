@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useRef, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { EmrProfilePanelLoading } from "@/components/emr/profile-panel";
 import styles from "./profile-side-panel.module.css";
 

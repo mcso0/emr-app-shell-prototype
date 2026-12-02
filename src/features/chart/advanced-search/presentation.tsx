@@ -9,7 +9,7 @@ import {
   CdsActionsPauseIcon,
 } from "@/components/cds-icons/actions-and-controls";
 import { CloseIcon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 
 import {

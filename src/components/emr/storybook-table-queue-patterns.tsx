@@ -14,7 +14,7 @@ import {
   EmrTableSelectionHeaderCell,
 } from "@/components/emr/table-primitives";
 import type { EmrTableDensity } from "@/components/emr/table-density";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Table,

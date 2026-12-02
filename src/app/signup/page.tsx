@@ -9,7 +9,7 @@ import {
 } from "@/components/icons";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/clinical/button";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {

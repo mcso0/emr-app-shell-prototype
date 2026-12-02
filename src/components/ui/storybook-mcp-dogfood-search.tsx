@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 
 import { Badge } from "./badge";
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import { Input } from "./input";
 
 /**

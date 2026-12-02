@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import type { OralInstruction } from "@/features/chart/chart-oral-instruction-contract";
 
 export function OralInstructionInfobar({ instruction }: { instruction: OralInstruction }) {

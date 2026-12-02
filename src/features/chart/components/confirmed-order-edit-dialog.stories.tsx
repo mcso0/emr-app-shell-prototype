@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ConfirmedOrderEditDialog } from "./confirmed-order-edit-dialog";
 import { confirmedOrderEditSchema, confirmedOrderEditSessionSchema, type ConfirmedOrderContext } from "../confirmed-order-edit-contract";
 import { updateDispensingPrescriptionInput } from "../dispense-request-quantity";

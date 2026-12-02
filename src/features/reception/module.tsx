@@ -110,7 +110,7 @@ import {
 } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/clinical/button";
 import {
   Dialog,
   DialogContent,

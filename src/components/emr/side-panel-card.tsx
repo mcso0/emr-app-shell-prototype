@@ -10,7 +10,7 @@ import {
   type EmrRowActionMenuItem,
 } from "@/components/emr/row-action-menu";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { cn } from "@/lib/utils";
 
 type EmrSidePanelCardProps = {

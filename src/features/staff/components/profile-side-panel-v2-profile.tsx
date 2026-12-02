@@ -1,7 +1,7 @@
 "use client";
 
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { EmrMeasuredLoading } from "@/components/emr/measured-loading";
 
 export type ProfileAvailabilityState = "loading" | "ready" | "empty" | "error";

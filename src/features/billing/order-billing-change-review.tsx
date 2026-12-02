@@ -2,7 +2,7 @@
 import { usePageReadiness } from "@/components/emr/page-loading-boundary";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { useBillingStore } from "./store";
 import { orderBillingChangeSchema } from "./order-billing-change-contract";
 import { orderFinancialLabels as labels, formatOrderFinancialValue as format, confirmedOrderErrors, type OrderFinancialValues } from "@/features/chart/confirmed-order-edit-contract";

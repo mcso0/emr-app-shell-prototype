@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor } from "storybook/test";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 
 const meta = {
   title: "Design System/UI/Alert",

@@ -3,7 +3,7 @@
 import { usePageReadiness } from "@/components/emr/page-loading-boundary";
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { CdsNavigationChevronDownIcon, CdsNavigationChevronUpIcon } from "@/components/cds-icons/navigation";
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { Separator } from "@/components/ui/separator";

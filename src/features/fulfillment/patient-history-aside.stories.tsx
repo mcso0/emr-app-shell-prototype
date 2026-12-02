@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { CdsFilesCalendarIcon } from "@/components/cds-icons/files-and-layout";
 import { EmrContentHistoryGroup } from "@/components/emr/content-history-list";
 import historyLayoutStyles from "@/components/emr/history-aside-layout.module.css";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { LiveNotificationDelivery } from "./live-notification-delivery";
 import { defaultNotificationPreferences } from "./notification-preferences";
 import {

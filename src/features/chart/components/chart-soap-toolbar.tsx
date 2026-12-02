@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as Rea
 import { HistoryExtension } from "@blocknote/core/extensions";
 import { useEditorState } from "@blocknote/react";
 import { IconEraser, IconMarkerAlt, IconOrderedList, IconStrikethrough, IconTable, IconUnderline } from "obra-icons-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
