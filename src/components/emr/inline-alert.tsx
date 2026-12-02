@@ -1,17 +1,11 @@
 import type { AriaRole, ComponentPropsWithoutRef, ReactNode } from "react";
-import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
-import {
-  CdsAlertsAlertCircleIcon,
-  CdsAlertsAlertTriangleIcon,
-  CdsAlertsInfoIcon,
-} from "@/components/cds-icons/alerts-and-status";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
-import type { AppIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,7 +22,7 @@ export type EmrInlineAlertLayout = "default" | "actions" | "icon-box";
 
 type EmrInlineAlertRule = {
   defaultRole: Extract<AriaRole, "alert" | "status">;
-  icon: AppIcon;
+  icon: LucideIcon;
   iconBoxClassName: string;
   toneClassName: string;
 };
@@ -36,35 +30,35 @@ type EmrInlineAlertRule = {
 export const emrInlineAlertSeverityRules = {
   neutral: {
     defaultRole: "status",
-    icon: CdsAlertsInfoIcon,
+    icon: Info,
     iconBoxClassName: "bg-[var(--emr-border-default)]",
     toneClassName:
-      "border-[var(--emr-border-default)] bg-[var(--emr-surface-muted)] text-[var(--emr-text-primary)]",
+      "border-line bg-surface-muted text-fg",
   },
   error: {
     defaultRole: "alert",
-    icon: CdsAlertsAlertCircleIcon,
+    icon: CircleAlert,
     iconBoxClassName: "bg-[var(--emr-status-danger-border)]",
     toneClassName:
       "border-[var(--emr-status-danger-border)] bg-[var(--emr-status-danger-bg)] text-[var(--emr-status-danger-text)]",
   },
   warning: {
     defaultRole: "alert",
-    icon: CdsAlertsAlertTriangleIcon,
+    icon: TriangleAlert,
     iconBoxClassName: "bg-[var(--emr-status-warning-border)]",
     toneClassName:
       "border-[var(--emr-status-warning-border)] bg-[var(--emr-status-warning-bg)] text-[var(--emr-status-warning-text)]",
   },
   info: {
     defaultRole: "status",
-    icon: CdsAlertsInfoIcon,
+    icon: Info,
     iconBoxClassName: "bg-[var(--emr-status-info-border)]",
     toneClassName:
       "border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]",
   },
   success: {
     defaultRole: "status",
-    icon: CdsActionsCheckCircleIcon,
+    icon: CircleCheck,
     iconBoxClassName: "bg-[var(--emr-status-success-border)]",
     toneClassName:
       "border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] text-[var(--emr-status-success-text)]",
@@ -151,7 +145,7 @@ export function EmrInlineAlert({
       data-testid={testId}
       role={resolvedRole}
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2.5 rounded-lg border p-2.5 text-sm leading-5 has-data-[slot=alert-action]:pr-2.5",
+        "type-body flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-(--radius-control) border p-2.5 has-data-[slot=alert-action]:pr-2.5",
         rule.toneClassName,
         className
       )}
@@ -159,7 +153,7 @@ export function EmrInlineAlert({
       <div
         className={cn(
           "flex min-w-0 flex-[1_1_16rem] items-start",
-          usesIconBox || icon !== undefined ? "gap-2.5" : "gap-1",
+          usesIconBox ? "gap-2.5" : "gap-1.5",
           usesIconBox ? "items-center" : undefined
         )}
         data-slot="inline-alert-content"
@@ -183,7 +177,7 @@ export function EmrInlineAlert({
             {title}
           </AlertTitle>
           {children ? (
-            <AlertDescription className="mt-1 break-words text-current">
+            <AlertDescription className="mt-0.5 break-words text-current">
               {children}
             </AlertDescription>
           ) : null}
@@ -192,7 +186,7 @@ export function EmrInlineAlert({
       {hasEndSlot ? (
         <div
           className={cn(
-            "ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2.5",
+            "ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2",
             hasActions ? "pr-2.5" : "pr-2"
           )}
           data-slot="inline-alert-end"

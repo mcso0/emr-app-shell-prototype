@@ -534,6 +534,21 @@ line border, so their content is 2px narrower. They also take the raised
 shadow and the darker scrim. The global search footer takes the dialog's 20px
 line height and grows by 4.5px. No added or removed entries.
 
+## Stage 4, Batch 9: Inline Alert And Empty State
+
+The inline alert tones already use the open source status tokens. The EMR
+inline alert now also takes the open source shape: Lucide severity icons, 14px
+type, 8px corners and a 6px icon gap, with tighter title and action spacing.
+The icon box layout, the dismiss action and the severity API stay.
+
+The EMR empty state stays as it is. Its motion icons, size tiers and gradient
+icon surface are product design that the open source empty state does not
+have. Stage 5 lists it as CLAiR-only.
+
+Visible changes (30 captures against `main` `217f54fb`): alerts are up to 4px
+shorter, so the content below them moves up, and they use the Lucide icons.
+No other style change, and no added or removed entries.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
