@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 
 import { Tabs, TabsList, TabsTab } from "@/components/clinical/tabs";
-import { cn } from "@/lib/utils";
 
 export type LineTabItem<TValue extends string> = {
   value: TValue;
