@@ -492,6 +492,28 @@ Visible changes (30 captures against `main` `41534dda`): scrollbar thumbs are
 6px bordered thumbs instead of 7px grey bars, and avatar initials use the open
 source type. No added or removed entries, and no focus indicator is lost.
 
+## Stage 4, Batch 7: Popover, Tooltip And Menus
+
+CLAiR popups hide while a page loads, and some join the module side panel.
+The open source popups do neither. As planned for popups, CLAiR keeps its thin
+wrappers and takes the open source look.
+
+- Popover: a bordered raised panel with 13px text, 12px padding and the open
+  source enter and exit motion. The title is 14px semibold, and the
+  description uses the secondary text colour.
+- Tooltip: command ink, 12px medium text, 6px corners, no arrow and fast
+  motion.
+- Menus: a bordered raised list. Items are 13px medium with 6px corners, 8px
+  padding and the hover tint, and they tint when Base UI highlights them.
+  Danger items use the danger status text. Labels and shortcuts are 12px
+  tertiary, and separators are borders. Menu widths stay.
+
+Visible changes (30 captures against `main` `670147e8`): menu items are 13px
+with 8px padding, panels are bordered with the soft shadow, and the columns
+menu grows by 26px. The captures' forced focus no longer tints an item,
+because items tint on Base UI's highlight. Base UI sets it for keyboard and
+pointer. No added or removed entries, and no focus indicator is lost.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
