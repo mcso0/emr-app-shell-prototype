@@ -151,7 +151,7 @@ export function ScheduleFixedWeekDialog({
                       aria-label={`${option.label}요일`}
                       aria-pressed={selected}
                       className={cn(
-                        "flex size-9 items-center justify-center rounded-full border text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                        "flex size-9 items-center justify-center rounded-full border text-sm font-medium outline-none transition-colors focus-visible:focus-ring-inset",
                         selected
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-card text-muted-foreground hover:bg-muted",

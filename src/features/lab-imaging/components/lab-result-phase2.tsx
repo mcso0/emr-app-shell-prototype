@@ -283,7 +283,7 @@ export function LabResultAttachmentArea({ result, row, attachments: sourceAttach
   </Dialog>;
   const visibleTasks = tasks.filter(task => task.loading || task.status !== "queued");
   const itemCount = attachments.length + visibleTasks.length;
-  return <div ref={area} tabIndex={-1} className="group/attachments @container min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${scopeLabel} 첨부 자료`}>
+  return <div ref={area} tabIndex={-1} className="group/attachments @container min-w-0 outline-none focus-visible:focus-ring-inset" aria-label={`${scopeLabel} 첨부 자료`}>
     {uploadNotice ? <p role="alert" className="mb-2 emr-text-metadata text-destructive">{uploadNotice}</p> : null}
     <div className="flex min-h-6 items-center justify-between gap-2">
       <span className="flex h-7 items-center gap-1 px-2.5 emr-text-metadata text-muted-foreground">첨부 자료{attachments.length ? <span className="text-foreground">{attachments.length}</span> : ""}</span>
@@ -388,7 +388,7 @@ function AttachmentCard({ item, url, downloadUrl, canDelete, onPreview, onDelete
   const initials = item.uploadedByName?.trim().slice(0, 2) || "?";
   return <div className="group/card relative min-w-0 overflow-hidden rounded-md bg-[var(--clair-color-atomic-black-alpha-4)] p-2 text-[12px] leading-4 tracking-[0.3px] transition-colors hover:bg-[var(--clair-color-atomic-black-alpha-8)] focus-within:bg-[var(--clair-color-atomic-black-alpha-8)]" data-testid="lab-attachment-card">
     <div className="relative transition-transform duration-[220ms] ease-out group-hover/card:-translate-y-[13px] group-focus-within/card:-translate-y-[13px] motion-reduce:transition-none">
-    <button ref={previewButton} type="button" className="flex w-full min-w-0 flex-col items-stretch justify-end gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${item.name} 미리보기`} onClick={onPreview}>
+    <button ref={previewButton} type="button" className="flex w-full min-w-0 flex-col items-stretch justify-end gap-2 text-left outline-none focus-visible:focus-ring-inset" aria-label={`${item.name} 미리보기`} onClick={onPreview}>
       <div className="relative flex aspect-[190/107] w-full items-center justify-center overflow-hidden rounded-sm bg-card text-[var(--emr-text-secondary)]" aria-label={attachmentTypeLabel(item.mimeType)} aria-busy={thumbnailState === "loading"}>
         {thumbnailState !== "error" && image ? <>
           {/* Protected same-origin attachment route; no public image optimization. */}
@@ -433,7 +433,7 @@ function AttachmentListRow({ item, url, downloadUrl, canDelete, onPreview, onDel
   const [attempt, setAttempt] = useState(0);
   const initials = item.uploadedByName?.trim().slice(0, 2) || "?";
   return <div className="grid h-8 grid-cols-[minmax(0,1fr)_48px_64px_20px_24px] items-center gap-2 rounded-sm px-2 text-[12px] leading-4 tracking-[0.3px] hover:bg-[var(--clair-color-atomic-black-alpha-4)] @md:grid-cols-[minmax(0,1fr)_72px_88px_48px_24px]" data-testid="lab-attachment-list-row">
-    <button type="button" className="flex min-w-0 items-center gap-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={onPreview} title={item.name}>
+    <button type="button" className="flex min-w-0 items-center gap-1.5 text-left outline-none focus-visible:focus-ring-inset" onClick={onPreview} title={item.name}>
       <AttachmentListFileIcon key={attempt} mimeType={item.mimeType} url={url} imageFailed={imageFailed} onError={() => setImageFailed(true)} />
       <span className="min-w-0 truncate">{item.name}</span>
     </button>

@@ -132,7 +132,7 @@ export function ScheduleShiftBlock({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "rounded-md border px-2 py-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-100",
+        "rounded-md border px-2 py-1 text-left outline-none transition-colors focus-visible:focus-ring-inset disabled:cursor-default disabled:opacity-100",
         toneClassName(tone),
       )}
     >

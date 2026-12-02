@@ -505,7 +505,7 @@ export function PersonalSettingsForm({
               disabled={saving}
               onClick={() => navigate(item.key)}
               className={cn(
-                "min-h-10 rounded-md px-3 text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "min-h-10 rounded-md px-3 text-left text-sm font-medium focus-visible:focus-ring-inset",
                 category === item.key
                   ? "bg-[var(--emr-state-selected)]"
                   : "hover:bg-muted",

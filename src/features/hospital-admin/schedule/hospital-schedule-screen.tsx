@@ -166,7 +166,7 @@ function ShiftBlock({
     <div className={cn("group relative rounded-md border p-1.5", shiftTone[shift.kind])}>
       <button
         type="button"
-        className="block w-full pr-5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="block w-full pr-5 text-left focus-visible:focus-ring-inset"
         aria-label={`${shift.workLabel} ${shiftTimeLabel(shift)} 수정`}
         onClick={onEdit}
       >

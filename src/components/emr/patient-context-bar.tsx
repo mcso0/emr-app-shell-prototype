@@ -485,7 +485,7 @@ function PatientContextInfoSection({
 }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const className = cn(
-    "group relative flex h-9 shrink-0 items-center gap-[var(--emr-context-bar-item-gap)] overflow-hidden rounded-[var(--emr-context-bar-button-radius)] p-[var(--clair-spacing-6)] text-left hover:bg-[var(--emr-context-bar-hover-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1",
+    "group relative flex h-9 shrink-0 items-center gap-[var(--emr-context-bar-item-gap)] overflow-hidden rounded-[var(--emr-context-bar-button-radius)] p-[var(--clair-spacing-6)] text-left hover:bg-[var(--emr-context-bar-hover-bg)] focus-visible:focus-ring-inset",
     vitalAction
       ? "has-[:focus-visible]:bg-[var(--emr-context-bar-hover-bg)]"
       : "focus-within:bg-[var(--emr-context-bar-hover-bg)]",

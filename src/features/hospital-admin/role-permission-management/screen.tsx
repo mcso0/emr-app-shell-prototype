@@ -326,7 +326,7 @@ function SettingsHubRow({
     <button
       type="button"
       data-testid={`role-permission-hub-${id}`}
-      className="group flex min-h-[85px] w-full items-center gap-4 px-6 py-5 text-left transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="group flex min-h-[85px] w-full items-center gap-4 px-6 py-5 text-left transition-colors hover:bg-muted/35 focus-visible:focus-ring-inset"
       onClick={onOpen}
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--clair-radius-md)] bg-[var(--clair-color-atomic-neutral-100)] text-foreground [&_svg]:size-[18px]">
@@ -1135,7 +1135,7 @@ export function RolePermissionManagementScreen({
                         <button
                           type="button"
                           data-testid={`role-item-${role.roleKey}`}
-                          className="group flex min-h-[84px] w-full items-center gap-4 px-6 py-3 text-left transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                          className="group flex min-h-[84px] w-full items-center gap-4 px-6 py-3 text-left transition-colors hover:bg-muted/35 focus-visible:focus-ring-inset"
                           aria-expanded={selected}
                           aria-controls={panelId}
                           onClick={() => {

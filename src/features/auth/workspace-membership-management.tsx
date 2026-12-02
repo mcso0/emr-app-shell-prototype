@@ -691,7 +691,7 @@ function MembershipDataTable({
               ? getRowEmail(membership) + " 상세 보기"
               : undefined,
             className: membership
-              ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-[-2px]"
+              ? "cursor-pointer focus-visible:focus-ring-inset"
               : undefined,
             "data-state": selected ? "selected" : undefined,
             "data-testid": "hospital-member-row-" + row.original.id,

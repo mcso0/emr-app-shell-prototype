@@ -152,7 +152,7 @@ export function EmrTableColumnResizeHandle({
       className={cn(
         "absolute right-[-4px] top-1/2 z-[16] h-6 w-2 -translate-y-1/2 cursor-col-resize touch-none select-none rounded-sm before:absolute before:left-1 before:top-1 before:h-4 before:w-px before:bg-[var(--clair-color-atomic-neutral-300)]",
         pinnedBoundary
-          ? "focus-visible:outline-none focus-visible:ring-0"
+          ? "focus-visible:outline-none"
           : "hover:bg-[var(--clair-color-atomic-black-alpha-6)] focus-visible:focus-ring-inset data-[resizing=true]:bg-[var(--clair-color-atomic-black-alpha-8)]",
         hideIndicator && "before:opacity-0",
         className,
@@ -393,7 +393,7 @@ export function EmrPinnedTableViewport({
         data-emr-pinned-table-scroll-owner="true"
         data-slot="scroll-area-viewport"
         className={cn(
-          "size-full rounded-[inherit] outline-none focus-visible:ring-[3px] focus-visible:focus-ring-inset focus-visible:outline-1",
+          "size-full rounded-[inherit] outline-none focus-visible:focus-ring-inset",
           (overscrollAxes === "horizontal" || overscrollAxes === "both") &&
             "overscroll-x-none",
           (overscrollAxes === "vertical" || overscrollAxes === "both") &&

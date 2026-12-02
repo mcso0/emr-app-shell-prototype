@@ -746,7 +746,7 @@ export function LoginForm() {
                             aria-pressed={isPasswordVisible}
                             disabled={isSubmitting}
                             onClick={() => setIsPasswordVisible((current) => !current)}
-                            className="absolute top-1/2 right-[var(--clair-spacing-8)] flex h-[var(--clair-control-height-md)] w-[var(--clair-control-height-md)] -translate-y-1/2 items-center justify-center rounded-[var(--emr-radius-control)] bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground active:bg-transparent focus-visible:bg-transparent focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:outline-none aria-pressed:bg-transparent aria-pressed:text-foreground disabled:pointer-events-none disabled:bg-transparent disabled:text-[var(--emr-text-disabled)] disabled:hover:bg-transparent"
+                            className="absolute top-1/2 right-[var(--clair-spacing-8)] flex h-[var(--clair-control-height-md)] w-[var(--clair-control-height-md)] -translate-y-1/2 items-center justify-center rounded-[var(--emr-radius-control)] bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground active:bg-transparent focus-visible:bg-transparent focus-visible:text-foreground focus-visible:focus-ring-inset aria-pressed:bg-transparent aria-pressed:text-foreground disabled:pointer-events-none disabled:bg-transparent disabled:text-[var(--emr-text-disabled)] disabled:hover:bg-transparent"
                           >
                             {isPasswordVisible ? (
                               <PasswordEyeOffIcon size={18} />

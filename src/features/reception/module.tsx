@@ -674,7 +674,7 @@ function VeterinarianLaneHeader({
       tabIndex={0}
       aria-label={`${veterinarian.name} 레인 헤더`}
       className={cn(
-        "emr-calendar-lane-header group/veterinarian-lane flex h-[var(--emr-calendar-lane-header-height)] min-w-0 items-center gap-[var(--emr-calendar-lane-header-gap)] rounded-[var(--emr-calendar-lane-header-radius)] border border-[var(--emr-calendar-lane-header-tone-border)] py-[var(--emr-calendar-lane-header-padding-y)] pl-[var(--emr-calendar-lane-header-padding-left)] pr-[var(--emr-calendar-lane-header-padding-right)] text-[var(--emr-calendar-lane-header-text)] focus-visible:focus-ring-inset focus-visible:ring-2",
+        "emr-calendar-lane-header group/veterinarian-lane flex h-[var(--emr-calendar-lane-header-height)] min-w-0 items-center gap-[var(--emr-calendar-lane-header-gap)] rounded-[var(--emr-calendar-lane-header-radius)] border border-[var(--emr-calendar-lane-header-tone-border)] py-[var(--emr-calendar-lane-header-padding-y)] pl-[var(--emr-calendar-lane-header-padding-left)] pr-[var(--emr-calendar-lane-header-padding-right)] text-[var(--emr-calendar-lane-header-text)] focus-visible:focus-ring-inset",
         veterinarianHeaderToneClasses[
           toneIndex % veterinarianHeaderToneClasses.length
         ],
@@ -723,7 +723,7 @@ function VeterinarianLaneHeader({
           type="button"
           aria-label={`${veterinarian.name} 레인 숨기기`}
           aria-describedby={hideDisabled ? hideDescriptionId : undefined}
-          className="grid size-[var(--emr-calendar-lane-header-action-size)] place-items-center rounded-[var(--emr-calendar-lane-header-action-radius)] bg-transparent p-1 text-[var(--emr-calendar-lane-header-action-icon)] outline-none transition-colors hover:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:ring-2 focus-visible:focus-ring-inset disabled:pointer-events-none disabled:opacity-40"
+          className="grid size-[var(--emr-calendar-lane-header-action-size)] place-items-center rounded-[var(--emr-calendar-lane-header-action-radius)] bg-transparent p-1 text-[var(--emr-calendar-lane-header-action-icon)] outline-none transition-colors hover:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:focus-ring-inset disabled:pointer-events-none disabled:opacity-40"
           disabled={hideDisabled}
           onClick={onHide}
         >
@@ -733,7 +733,7 @@ function VeterinarianLaneHeader({
           <DropdownMenuTrigger
             ref={actionButtonRef}
             aria-label={`${veterinarian.name} 수의사 옵션`}
-            className="grid size-[var(--emr-calendar-lane-header-action-size)] place-items-center rounded-[var(--emr-calendar-lane-header-action-radius)] bg-transparent p-1 text-[var(--emr-calendar-lane-header-action-icon)] outline-none transition-colors hover:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:ring-2 focus-visible:focus-ring-inset data-popup-open:bg-[var(--emr-calendar-lane-header-action-hover)]"
+            className="grid size-[var(--emr-calendar-lane-header-action-size)] place-items-center rounded-[var(--emr-calendar-lane-header-action-radius)] bg-transparent p-1 text-[var(--emr-calendar-lane-header-action-icon)] outline-none transition-colors hover:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:focus-ring-inset data-popup-open:bg-[var(--emr-calendar-lane-header-action-hover)]"
           >
             <CdsFilesMoreHorizontalIcon aria-hidden="true" size={14} />
           </DropdownMenuTrigger>

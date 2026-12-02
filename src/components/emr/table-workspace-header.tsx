@@ -87,7 +87,7 @@ export function EmrTableWorkspaceHeader({
             {searchValue ? (
               <button
                 type="button"
-                className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset focus-visible:ring-[var(--clair-color-atomic-neutral-300)]"
+                className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-[var(--emr-state-hover)] focus-visible:focus-ring-inset"
                 aria-label={searchClearAriaLabel}
                 onClick={() => onSearchChange("")}
               >

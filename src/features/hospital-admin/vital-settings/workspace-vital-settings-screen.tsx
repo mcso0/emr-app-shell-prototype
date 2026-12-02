@@ -555,7 +555,7 @@ function SortableVitalRow({
               render={
                 <button
                   aria-label={`${label} 필수 입력 안내`}
-                  className="shrink-0 rounded-md bg-black/[0.04] px-2 py-0.5 text-sm font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="shrink-0 rounded-md bg-black/[0.04] px-2 py-0.5 text-sm font-medium text-muted-foreground focus-visible:focus-ring-inset"
                   type="button"
                 >
                   필수 입력
