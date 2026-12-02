@@ -463,6 +463,14 @@ function SegmentedControlExample() {
         items={countedQueueFilters}
         onValueChange={setCounted}
       />
+      {/* xs: side panel list headers, where the tabs share one row with icon buttons. */}
+      <SegmentedControl
+        aria-label="대기열 목록 머리 필터"
+        size="xs"
+        value={counted}
+        items={countedQueueFilters}
+        onValueChange={setCounted}
+      />
     </div>
   );
 }
@@ -1121,6 +1129,7 @@ const componentItems: GalleryItem[] = [
     name: "세그먼티드 컨트롤",
     category: "input",
     summary: "작은 필터나 화면 모드를 고르는 컨트롤입니다.",
+    points: ["크기는 md 28px, sm 24px, xs 24px(조각 20px, 좌우 6px)입니다. xs는 아이콘 버튼과 한 줄에 놓는 사이드 패널 목록 머리에 씁니다."],
     preview: <SegmentedControlExample />,
     previewWidth: 208,
     source: "src/components/clinical/segmented-control.tsx",
