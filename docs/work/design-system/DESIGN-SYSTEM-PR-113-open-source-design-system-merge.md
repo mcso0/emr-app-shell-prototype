@@ -549,6 +549,26 @@ Visible changes (30 captures against `main` `217f54fb`): alerts are up to 4px
 shorter, so the content below them moves up, and they use the Lucide icons.
 No other style change, and no added or removed entries.
 
+## Stage 4, Batch 10: Toast
+
+The open source toast is built on Base UI. CLAiR uses sonner, with 193 toast
+calls. CLAiR keeps sonner and every call, and takes the open source toast look.
+The open source rule says a failed save must not be shown only in a toast.
+That is a product task, not part of this merge.
+
+- The panel has the `--line` border, 8px corners, `shadow-md` and 14px body
+  type with a medium title.
+- The success, information, warning and error icons are Lucide icons in the
+  status text colours.
+- The close button uses the tertiary text colour and 6px corners. It shows
+  the hover and active tints and the 2px focus outline.
+
+The 30 captures never open a toast. Instead, a browser script opened the
+gallery's success and error toasts on `main` and on the branch, and compared
+their computed styles. Before: 12px corners, a `--line-strong` border, the xl
+shadow, 13px text, and icons in the text colour. After: the values above,
+with a green success icon and a red error icon.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
