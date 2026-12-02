@@ -357,7 +357,7 @@ function AmountDetailCard({
     <Card
       data-testid={testId}
       className={cn(
-        "rounded-[var(--clair-radius-atomic-8)] border-[var(--clair-color-atomic-neutral-200)] ring-0 shadow-none data-[size=sm]:gap-0 data-[size=sm]:py-0",
+        "rounded-[var(--clair-radius-atomic-8)] border-[var(--clair-color-atomic-neutral-200)] ring-0 shadow-none gap-0 py-0",
         muted && "bg-[var(--clair-color-atomic-neutral-50)]",
       )}
     >
