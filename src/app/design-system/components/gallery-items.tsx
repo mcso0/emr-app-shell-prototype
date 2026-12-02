@@ -481,8 +481,10 @@ const dayParts = ["오전", "오후", "야간"];
 function ToggleGroupExample() {
   return (
     <div className="flex flex-col items-center gap-4">
+      {/* filled: an on/off set where several are pressed at once, as on the 운영시간 관리 screen. */}
       <ToggleGroup
         aria-label="운영 요일"
+        variant="filled"
         multiple
         size="sm"
         defaultValue={["월", "화", "수", "목", "금"]}
@@ -1141,7 +1143,11 @@ const componentItems: GalleryItem[] = [
     summary: "여러 토글을 한 줄로 묶은 컨트롤입니다.",
     preview: <ToggleGroupExample />,
     previewWidth: 248,
-    points: ["반드시 하나를 골라야 하면 세그먼티드 컨트롤을 씁니다."],
+    points: [
+      "반드시 하나를 골라야 하면 세그먼티드 컨트롤을 씁니다.",
+      "기본 모습에서 눌린 항목은 테두리를 그대로 두고 바탕 12%(state-pressed)와 진한 글자로 표시합니다.",
+      "filled 모습은 회색 바탕 위에 조각을 떼어 놓고 눌린 조각을 잉크로 채웁니다. 운영 요일처럼 켜고 끄는 묶음에 씁니다.",
+    ],
     source: "src/components/clinical/toggle-group.tsx",
   },
   {
@@ -1339,6 +1345,11 @@ const componentItems: GalleryItem[] = [
     name: "스크롤 영역",
     category: "layout",
     summary: "높이가 정해진 영역 안에서 내용을 스크롤합니다.",
+    points: [
+      "세로 막대는 내용 위에 겹쳐 그리고, 마우스를 올리거나 스크롤하거나 포커스가 안에 있을 때만 보입니다. 나타나도 내용 폭이 그대로입니다.",
+      "가로 막대는 늘 보입니다. 넓은 표에서 옆으로 열이 더 있다는 표시입니다.",
+      "손잡이는 6px, 바깥 끝에서 4px 안쪽입니다. 평소 #d4d4d4, 마우스를 올리거나 스크롤하는 동안 #9f9fa9입니다.",
+    ],
     preview: <ScrollAreaExample />,
     previewWidth: 240,
     source: "src/components/ui/scroll-area.tsx",

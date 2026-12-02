@@ -6,9 +6,10 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const toggleVariants = cva(
-  // Off looks like an outline button. On swaps the hairline for an ink border, darkens the fill and drops the lift,
-  // so the state never rests on a tint alone. Forced colors remove fills: there, on takes the system highlight.
-  "inline-flex shrink-0 items-center justify-center rounded-(--radius-control) border border-line bg-surface-panel font-medium whitespace-nowrap text-fg-secondary shadow-xs outline-none select-none transition-[background-color,border-color,box-shadow,color] duration-(--motion-fast) ease-(--ease-standard) hover:bg-surface-muted hover:text-fg focus-visible:focus-ring data-disabled:pointer-events-none data-disabled:opacity-50 data-disabled:shadow-none data-pressed:border-fg data-pressed:bg-state-active data-pressed:text-fg data-pressed:shadow-none forced-colors:data-pressed:forced-color-adjust-none forced-colors:data-pressed:border-[Highlight] forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText] [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  // Off looks like an outline button. On keeps the same border, takes a 12% fill and full-strength text, and drops
+  // the lift, so a row of toggles stays calm and the pressed item is still found at a glance.
+  // Forced colors remove fills: there, on takes the system highlight.
+  "inline-flex shrink-0 items-center justify-center rounded-(--radius-control) border border-line bg-surface-panel font-medium whitespace-nowrap text-fg-secondary shadow-xs outline-none select-none transition-[background-color,border-color,box-shadow,color] duration-(--motion-fast) ease-(--ease-standard) hover:bg-surface-muted hover:text-fg focus-visible:focus-ring data-disabled:pointer-events-none data-disabled:opacity-50 data-disabled:shadow-none data-pressed:bg-state-pressed data-pressed:text-fg data-pressed:shadow-none forced-colors:data-pressed:forced-color-adjust-none forced-colors:data-pressed:border-[Highlight] forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText] [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       size: {

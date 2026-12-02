@@ -107,6 +107,22 @@
   --color-surface-panel: var(--surface-panel);
   --color-surface-workspace: var(--surface-workspace);
   --color-surface-app: var(--surface-app);
+  --color-state-icon-cancel-border: var(--state-icon-cancel-border);
+  --color-state-icon-cancel: var(--state-icon-cancel);
+  --color-state-icon-stop-border: var(--state-icon-stop-border);
+  --color-state-icon-stop: var(--state-icon-stop);
+  --color-state-icon-hold-border: var(--state-icon-hold-border);
+  --color-state-icon-hold: var(--state-icon-hold);
+  --color-state-icon-rework-border: var(--state-icon-rework-border);
+  --color-state-icon-rework: var(--state-icon-rework);
+  --color-state-icon-done-border: var(--state-icon-done-border);
+  --color-state-icon-done: var(--state-icon-done);
+  --color-state-icon-progress-border: var(--state-icon-progress-border);
+  --color-state-icon-progress: var(--state-icon-progress);
+  --color-state-icon-todo-border: var(--state-icon-todo-border);
+  --color-state-icon-todo: var(--state-icon-todo);
+  --color-state-icon-ground: var(--state-icon-ground);
+  --color-state-pressed: var(--state-pressed);
 }
 
 .dark {
@@ -1371,6 +1387,22 @@
   --status-danger-hover: #ffe2e2;
   --status-danger-border: #ffcaca;
   --status-danger-fg: #9f0712;
+  --state-pressed: #0000001f;
+  --state-icon-ground: #ffffff;
+  --state-icon-todo: #a0aec0;
+  --state-icon-todo-border: #cbd5e0;
+  --state-icon-progress: #4299e1;
+  --state-icon-progress-border: #90cdf4;
+  --state-icon-done: #48bb78;
+  --state-icon-done-border: #9ae6b4;
+  --state-icon-rework: #ed8936;
+  --state-icon-rework-border: #fbd38d;
+  --state-icon-hold: #3ac4b4;
+  --state-icon-hold-border: #7fe5d9;
+  --state-icon-stop: #f56565;
+  --state-icon-stop-border: #feb2b2;
+  --state-icon-cancel: #a3a3a3;
+  --state-icon-cancel-border: #d4d4d4;
 }
 
 @utility type-micro {

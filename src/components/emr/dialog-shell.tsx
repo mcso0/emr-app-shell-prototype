@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 export type EmrDialogShellVariant =
@@ -142,7 +143,19 @@ export function EmrDialogShell({
           <CdsActionsXIcon className="size-4" />
         </DialogClose>
       ) : null}
-      <div className={cn(layout.bodyClassName, bodyClassName)}>{children}</div>
+      {bodyClassName || !layout.bodyClassName.includes("overflow-y-auto") ? (
+        // A caller that styles the body keeps its own box.
+        <div className={cn(layout.bodyClassName, bodyClassName)}>{children}</div>
+      ) : (
+        // A scrolling default body uses the shared scroll area: its bar lies over the content and shows only the
+        // thumb, so a form that grows does not get narrower when the bar appears.
+        <ScrollArea
+          className="min-h-0"
+          viewportClassName={layout.bodyClassName.replace("min-h-0 overflow-y-auto ", "")}
+        >
+          {children}
+        </ScrollArea>
+      )}
       {hasFooter ? (
         <DialogFooter className={cn(layout.footerClassName, footerClassName)}>
           {footer ?? (
