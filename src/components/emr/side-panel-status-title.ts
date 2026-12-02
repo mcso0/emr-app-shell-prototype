@@ -38,6 +38,7 @@ const sidePanelStatusIconByTitle: Record<string, EmrSidePanelStateIconState> = {
   조제중: "in-progress",
   일시중지: "hold",
   진료중: "in-progress",
+  요청: "request",
   대기중: "to-do",
   수납대기: "to-do",
 };

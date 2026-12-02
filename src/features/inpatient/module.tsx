@@ -79,14 +79,24 @@ const inpatientStatusTone: Record<
   discharge_ready: "success",
 };
 
+// Caution tags add one CLAiR tone, `slate`: the blue-grey tint these tags had before the merge
+// (승욱, 2026-12-02). It is not a status tone, so the shared neutral status set stays as it is.
+type InpatientCautionTone = InpatientSemanticTone | "slate";
+
+const inpatientCautionToneClassName: Record<InpatientCautionTone, string> = {
+  ...inpatientToneClassName,
+  slate:
+    "border-[var(--emr-tag-slate-border)] bg-[var(--emr-tag-slate-bg)] text-[var(--emr-tag-slate-text)]",
+};
+
 const inpatientCautionTone: Record<
   InpatientCautionTag["tone"],
-  InpatientSemanticTone
+  InpatientCautionTone
 > = {
   care: "success",
   danger: "danger",
   notice: "warning",
-  purple: "neutral",
+  purple: "slate",
 };
 
 const inpatientWeekdayLabels = [
@@ -118,7 +128,7 @@ function CautionTag({ tag }: { tag: InpatientCautionTag }) {
       variant="outline"
       className={cn(
         "h-5 rounded-md px-1.5",
-        inpatientToneClassName[inpatientCautionTone[tag.tone]],
+        inpatientCautionToneClassName[inpatientCautionTone[tag.tone]],
       )}
     >
       {tag.label}

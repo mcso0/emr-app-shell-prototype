@@ -81,6 +81,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
 import { Textarea } from "@/components/clinical/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
+import { IllustrationIcon, illustrationIconNames } from "@/components/clinical/illustration-icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -503,6 +504,18 @@ function ToggleGroupExample() {
         ))}
       </ToggleGroup>
     </div>
+  );
+}
+
+function IllustrationIconExample() {
+  return (
+    <ul className="grid grid-cols-5 gap-2" aria-label="일러스트 아이콘">
+      {illustrationIconNames.map((name) => (
+        <li key={name} title={name} className="flex size-8 items-center justify-center rounded-(--radius-chip) bg-state-hover">
+          <IllustrationIcon name={name} aria-label={name} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -1495,9 +1508,27 @@ const componentItems: GalleryItem[] = [
     name: "업무 상태 아이콘",
     category: "feedback",
     summary: "대기열에서 업무 상태를 나타내는 아이콘입니다.",
+    points: [
+      "상태마다 모양이 달라서 색을 구분하지 못해도 상태를 압니다. 옆에는 늘 상태 이름을 둡니다.",
+      "요청은 오른쪽 화살표, 대기중은 점선 고리입니다. 업무 상태 배지와 대기열 묶음 제목이 같은 아이콘을 씁니다.",
+    ],
     preview: <SidePanelStateIconExample />,
     previewWidth: 200,
-    source: "src/components/emr/side-panel-state-icon.tsx",
+    source: "src/components/clinical/state-icon.tsx",
+  },
+  {
+    id: "illustration-icon",
+    name: "일러스트 아이콘",
+    category: "feedback",
+    summary: "환자 정보에만 쓰는 두 가지 톤의 16px 아이콘입니다.",
+    points: [
+      "환자, 보호자, 바이탈, 메모처럼 환자에 대한 정보에만 씁니다. 버튼, 메뉴, 상태에는 쓰지 않습니다.",
+      "환자 정보는 어느 화면이든 같은 자리에 나오고 자주 확인하므로, 선 아이콘과 다르게 생긴 아이콘으로 바로 찾게 합니다.",
+      "색은 --brand를 따릅니다. 옅은 색은 --brand를 흰색과 26%로 섞은 색입니다.",
+    ],
+    preview: <IllustrationIconExample />,
+    previewWidth: 320,
+    source: "src/components/clinical/illustration-icon.tsx",
   },
   {
     id: "motion-icon",
