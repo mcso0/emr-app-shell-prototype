@@ -444,6 +444,34 @@ Visible changes (30 captures against `main` `95be5764`):
 - Skeletons use the `--state-active` tint with 6px corners and stop pulsing
   under reduced motion.
 
+## Stage 4, Batch 6b: Badge And Status Badge
+
+The shadcn CLI installed the open source badge and status badge.
+
+- `Badge` becomes a thin CLAiR wrapper on the open source badge, and its 147
+  call sites stay. The open source badge has no tone on purpose. CLAiR still
+  marks urgent requests, unpaid bills, archived members, needed actions and
+  save errors with danger, and some facts with emphasis. So the wrapper keeps
+  the CLAiR variant names: `destructive` maps to the danger status tokens,
+  `default` to the command ink, `secondary` to `neutral`, `outline` to
+  `outline`, and the `count` size to the `count` variant.
+- `EmrStatusBadge` keeps its Korean label API and renders the open source
+  `WorkStatusBadge`, so the tone and icon are fixed per status. `조제중` maps
+  to in progress. Unknown labels use the neutral `StatusBadge`.
+- Two advanced search selectors follow the new `data-variant="neutral"`.
+
+Visible changes (30 captures against `main` `53d502f8`):
+
+- Badges are chips with 6px corners instead of pills. They have no
+  transparent border, 6px side padding and letter spacing 0, and are about
+  2px narrower.
+- Count pills are 20px instead of 16px, so each chart order category tab gets
+  4px wider.
+- Status badges use the Lucide work status icons. Danger badges use the danger
+  status set.
+- Because badges are narrower, the patient context bar fits on the captured
+  screens, and its "scroll to end" button is disabled there.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
