@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useRouter } from "next/navigation";
 import { SearchIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Command,
   CommandEmpty,
@@ -217,7 +217,7 @@ export function PrdHeaderControls({ groups }: PrdHeaderControlsProps) {
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
         <Button
           aria-label="문서 검색 열기"
-          className="hidden w-full max-w-56 justify-between gap-4 rounded-md text-muted-foreground sm:inline-flex"
+          className="hidden w-full max-w-56 justify-between gap-4 text-muted-foreground sm:inline-flex"
           data-testid="prd-search-trigger"
           onClick={openSearch}
           size="default"

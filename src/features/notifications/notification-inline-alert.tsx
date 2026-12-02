@@ -2,7 +2,7 @@
 
 import { CdsNavigationExternalLinkIcon } from "@/components/cds-icons/navigation";
 import { EmrInlineAlert, type EmrInlineAlertSeverity } from "@/components/emr/inline-alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import type { GlobalNotification } from "@/features/notifications/mock-notifications";
 
 function resolveNotificationInlineAlertSeverity(

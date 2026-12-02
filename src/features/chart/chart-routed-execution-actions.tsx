@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ExecutionResultDialog } from "@/features/fulfillment/components/execution-result-dialog";
 import { isExecutionRecord } from "@/features/fulfillment/execution-result-contract";
 import type { ChartOrderQueueProjection } from "./server-order-execution-read-model-core";

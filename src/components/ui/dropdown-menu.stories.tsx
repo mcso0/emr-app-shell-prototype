@@ -6,7 +6,7 @@ import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrRowActionMenu } from "@/components/emr/row-action-menu";
 import type { EmrTableDensity } from "@/components/emr/table-density";
 
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -156,7 +156,7 @@ function CustomerRowActionsExample() {
   const [feedback, setFeedback] = useState<{ title: string; body: string } | null>(null);
   return <div className="grid justify-items-start gap-3">
     <EmrRowActionMenu ariaLabel="합성 고객 행 작업" contentClassName="w-56"
-      triggerClassName="size-6 shrink-0 rounded-md border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-common-100)] p-0 text-[var(--clair-color-atomic-neutral-700)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--emr-state-hover)] [&_svg]:size-3.5"
+      triggerClassName="size-6 shrink-0 border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-common-100)] p-0 text-[var(--clair-color-atomic-neutral-700)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--emr-state-hover)] [&_svg]:size-3.5"
       items={[
         { key: "open", label: "상세 보기", description: "프로필 drawer 열기", onSelect: () => setReceipt("합성 프로필 열기") },
         { key: "chart", label: "차트 보러가기", description: "진료/차트 화면 연결 전", onSelect: () => setFeedback({ title: "차트 보기는 아직 직접 연결되지 않았습니다", body: "합성 고객의 차트 이동은 진료/차트 화면의 환자 선택 흐름에서 확인해 주세요. 여기서는 프로필 drawer와 고객 정보만 열 수 있습니다." }) },

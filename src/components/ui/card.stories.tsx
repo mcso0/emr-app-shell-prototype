@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor } from "storybook/test";
 import { ChartOrderBillingDetailAside, ChartOrderFinanceFooter } from "@/features/chart/components/chart-order-finance-footer";
 import type { ChartOrderBillingSummary } from "@/features/chart/chart-order-billing-summary-contract";
 
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import {
   Card,
   CardAction,

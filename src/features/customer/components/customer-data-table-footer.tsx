@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 
 type CustomerDataTableFooterProps = {
   loading?: boolean;

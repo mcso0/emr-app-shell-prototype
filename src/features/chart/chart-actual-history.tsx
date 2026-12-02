@@ -3,7 +3,7 @@
 import { useTaskInstructionReview } from "@/features/fulfillment/use-task-instruction-review";
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";

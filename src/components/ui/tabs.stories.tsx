@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { EmrProfileIdentity, EmrProfilePanel, EmrProfilePanelBody, EmrProfileTabPanel } from "@/components/emr/profile-panel";
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Badge } from "./badge";

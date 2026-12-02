@@ -23,7 +23,7 @@ import {
   AutocompleteList,
 } from "@/components/ui/autocomplete";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Card,
   CardAction,

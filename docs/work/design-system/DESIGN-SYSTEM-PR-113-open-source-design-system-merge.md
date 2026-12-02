@@ -215,6 +215,41 @@ background of the `미납` badge and the memo, `chart.spec.ts`, which checks the
 danger and info colours of the vital delta badges, and `design-tokens.spec.ts`,
 which checks the info text colour.
 
+## Stage 4, Batch 1: Button
+
+CLAiR uses the open source button. The shadcn CLI installed it into
+`src/components/clinical/button.tsx` from the local registry, with the new
+`--control-xl` (40px) token. Every `Button` and `buttonVariants` import (198
+files) points at it, and `src/components/ui/button.tsx` is removed.
+
+- The open source button has no `tiny` size and no `roundness` prop. The 6
+  `tiny` sites use `icon-xs` plus classes that keep the 18px square, 4px
+  corner and 14px icon. The 8 `roundness="round"` sites use `rounded-full`.
+- The old button forced an 8px corner and drew its own focus ring, so caller
+  corner classes other than 8px and caller focus ring classes had no effect.
+  They are removed (26 lines in 21 files), so buttons keep the 8px corner and show one
+  focus indicator.
+- The button group keeps its 36px large icon segment with `size-(--control-lg)`.
+
+Visible changes, all from the open source button (30 captures, button gallery
+excluded):
+
+- Focus: a 2px solid outline, 2px away, replaces the 3px soft ring.
+- Letter spacing is 0 instead of 0.2 to 0.3px, so labels get up to 7px
+  narrower.
+- `sm` buttons have 10px side padding instead of 8px, and a leading or
+  trailing icon no longer reduces the padding on its side.
+- The icon gap follows the size: 4px for `xs` and `sm`, 6px for the others.
+- `icon-sm` icons are 14px instead of 12px.
+- Hover adds no larger shadow; the primary button rests at the small shadow.
+  Disabled buttons have no shadow.
+- `secondary` uses the hover tint instead of the light grey fill.
+- Ghost and outline buttons keep their own text colour on hover and while
+  expanded instead of turning near-black.
+
+The largest width change is 6.5px. No button changed height and no captured
+container changed size, so nothing wraps.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save

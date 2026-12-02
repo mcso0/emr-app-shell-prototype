@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { waitFor } from "storybook/test";
 import { CheckIcon } from "@/components/icons";
 import { CdsFilesFileTextIcon } from "@/components/cds-icons/files-and-layout";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/ui/input";
 import { EmrInstructionHistoryToggle } from "@/components/emr/instruction-header-stack";
 import { AuthProfileMenu } from "@/shell/auth-profile-menu";

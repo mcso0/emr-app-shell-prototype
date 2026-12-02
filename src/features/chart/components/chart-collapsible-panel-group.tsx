@@ -15,7 +15,7 @@ import {
   CdsNavigationChevronRightIcon,
   CdsNavigationChevronUpIcon,
 } from "@/components/cds-icons/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Tooltip,
   TooltipContent,

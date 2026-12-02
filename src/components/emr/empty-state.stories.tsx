@@ -6,7 +6,7 @@ import {
   CdsActionsFilterIcon,
   CdsActionsSearchIcon,
 } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 
 import {
   EmrEmptyState,
@@ -67,8 +67,7 @@ function EmptyStatePrimaryButton({
       type="button"
       onClick={event => { if (!record) throw new Error("Missing empty-state local action scope"); record(event.currentTarget.textContent?.trim() ?? "작업"); }}
       size={buttonSize === "xl" ? "default" : buttonSize === "lg" ? "sm" : "xs"}
-      roundness="round"
-      className="bg-[var(--clair-color-atomic-neutral-900)] text-[var(--clair-color-atomic-common-100)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-neutral-900)] hover:text-[var(--clair-color-atomic-common-100)]"
+      className="rounded-full bg-[var(--clair-color-atomic-neutral-900)] text-[var(--clair-color-atomic-common-100)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-neutral-900)] hover:text-[var(--clair-color-atomic-common-100)]"
     >
       {children}
     </Button>
@@ -91,8 +90,7 @@ function EmptyStateSecondaryButton({
       onClick={event => { if (!record) throw new Error("Missing empty-state local action scope"); record(event.currentTarget.textContent?.trim() ?? "작업"); }}
       variant="outline"
       size={buttonSize === "xl" ? "default" : buttonSize === "lg" ? "sm" : "xs"}
-      roundness="round"
-      className="border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]"
+      className="rounded-full border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]"
     >
       {children}
     </Button>

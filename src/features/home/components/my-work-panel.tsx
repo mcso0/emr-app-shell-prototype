@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRightIcon, ClipboardListIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/clinical/button";
 import {
   SegmentedControl,
   type SegmentedControlItem,

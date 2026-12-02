@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Dialog,
   DialogContent,
@@ -55,7 +55,7 @@ export function PersonalSettingsAvatar({
           size="icon"
           variant="ghost"
           disabled={disabled}
-          className="absolute inset-0 size-11 rounded-[var(--clair-radius-atomic-10)] bg-foreground/0 text-background opacity-0 transition-opacity hover:bg-foreground/60 hover:opacity-100 focus-visible:bg-foreground/60 focus-visible:opacity-100"
+          className="absolute inset-0 size-11 bg-foreground/0 text-background opacity-0 transition-opacity hover:bg-foreground/60 hover:opacity-100 focus-visible:bg-foreground/60 focus-visible:opacity-100"
           aria-label="프로필 사진 편집"
           onClick={() => {
             setDraft(value);

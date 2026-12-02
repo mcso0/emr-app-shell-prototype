@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { EmrHistorySortButton } from "@/components/emr/history-controls";
 import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import {
   Tooltip,
   TooltipContent,

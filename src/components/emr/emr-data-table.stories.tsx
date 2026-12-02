@@ -16,7 +16,7 @@ import { CdsContentEdit2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsMedicalChartSearchIcon } from "@/components/cds-icons/medical-and-domain";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { EmrRowActionMenu } from "./row-action-menu";
 import { ActualCustomerTable, customerCallerParameters, prepareCustomerCaller, verifyCustomerHeader } from "./customer-caller.stories.fixture";
 import {

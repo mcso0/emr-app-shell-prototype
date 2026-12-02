@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { PatientHistoryAside, type PatientHistoryEntry } from "@/features/fulfillment/patient-history-aside";
 
 type Args = { title: string; status: "ready" | "loading" | "error" | "permission_denied"; empty: boolean };

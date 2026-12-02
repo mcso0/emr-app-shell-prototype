@@ -5,7 +5,7 @@ import { ChartActualConfirmation, type ChartActualDraft } from "@/features/chart
 import { CustomerListHeader } from "@/features/customer/components/customer-list-header";
 import { Input } from "./input";
 import { emptyHistoryDateRange } from "@/lib/history-controls";
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 import { Dialog } from "./dialog";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import {

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { WorkspaceLogoMarkIcon } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Dialog,
   DialogContent,
@@ -82,7 +82,7 @@ export function HospitalLogoEditor({ value, onChange }: HospitalLogoEditorProps)
           type="button"
           size="icon"
           variant="ghost"
-          className="absolute inset-0 size-11 rounded-[var(--clair-radius-atomic-10)] bg-foreground/0 text-background opacity-0 transition-opacity hover:bg-foreground/60 hover:opacity-100 focus-visible:bg-foreground/60 focus-visible:opacity-100"
+          className="absolute inset-0 size-11 bg-foreground/0 text-background opacity-0 transition-opacity hover:bg-foreground/60 hover:opacity-100 focus-visible:bg-foreground/60 focus-visible:opacity-100"
           aria-label="병원 로고 편집"
           onClick={() => {
             replacePreview(value);

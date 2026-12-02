@@ -17,7 +17,7 @@ import {
 import { CdsMedicalStethoscopeIcon } from "@/components/cds-icons/medical-and-domain";
 import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { EmrMeasuredLoading } from "@/components/emr/measured-loading";
 import { EmrProfileIdentity, EmrProfilePanel, EmrProfilePanelBody, EmrProfilePanelState, EmrProfileTabPanel } from "@/components/emr/profile-panel";
 import { PERSONAL_PROFILE_STORAGE_EVENT, PERSONAL_PROFILE_CHANGED_KEY, notifyPersonalProfileChanged } from "@/features/auth/personal-profile-session";

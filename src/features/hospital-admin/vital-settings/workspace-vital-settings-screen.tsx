@@ -26,7 +26,7 @@ import { CdsActionsPlusIcon, CdsActionsTrash2Icon } from "@/components/cds-icons
 import { CdsFilesMoreVerticalIcon } from "@/components/cds-icons/files-and-layout";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -540,7 +540,7 @@ function SortableVitalRow({
           className="!size-[18px] !rounded-none !p-0 cursor-grab touch-none text-muted-foreground hover:bg-transparent hover:text-muted-foreground active:cursor-grabbing disabled:cursor-default [&_svg]:!size-[18px]"
           disabled={!canManage}
           ref={setActivatorNodeRef}
-          size="tiny"
+          size="icon-xs"
           type="button"
           variant="ghost"
         >

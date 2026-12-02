@@ -36,7 +36,7 @@ import {
 } from "@/components/emr/table-primitives";
 import { EmrTableWorkspaceHeader } from "@/components/emr/table-workspace-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

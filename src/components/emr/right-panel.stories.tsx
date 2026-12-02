@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { EmrRightPanelHeader } from "./right-panel-header";

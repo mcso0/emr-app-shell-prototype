@@ -50,7 +50,7 @@ import { WorkspaceEntryLoadingScreen } from "@/components/emr/workspace-entry-lo
 import { CalendarIcon, ClipboardListIcon, CloseIcon, SettingsIcon, UsersIcon } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   compareHistoryDates,

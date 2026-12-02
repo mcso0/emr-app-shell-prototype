@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { resolveNotificationBadgeCount, type GlobalNotification } from "./mock-notifications";
 import { GlobalNotificationDrawer } from "./global-notification-drawer";
 

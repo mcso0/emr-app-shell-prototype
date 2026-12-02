@@ -9,7 +9,7 @@ import {
   HelpIcon,
 } from "@/components/icons";
 import { EmrMotionIcon } from "@/components/emr/motion-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { useAuthClient } from "@/features/auth/auth-client";
 import { useCurrentPersonalProfile } from "@/features/auth/use-current-personal-profile";
 import { cn } from "@/lib/utils";

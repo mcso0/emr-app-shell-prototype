@@ -14,7 +14,7 @@ import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
 import { EmrTableDensitySelector } from "@/components/emr/table-density-selector";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Select,
   SelectContent,
@@ -223,7 +223,7 @@ function WorkStatusButton({
       variant="outline"
       size="xs"
       className={cn(
-        "h-6 gap-1 rounded-md bg-[var(--emr-surface-panel)] px-2",
+        "h-6 gap-1 bg-[var(--emr-surface-panel)] px-2",
         completed &&
           "border-[var(--emr-status-success-border)] text-[var(--emr-status-success-text)]",
       )}

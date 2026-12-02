@@ -5,7 +5,7 @@ import { EmrPageLoadingBoundary, EmrPageLoadingSurface } from "@/components/emr/
 import { createPortal } from "react-dom";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { CdsNavigationMaximize2Icon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useLayoutStore } from "@/stores/layout-store";

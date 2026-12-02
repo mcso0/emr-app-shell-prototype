@@ -2,7 +2,7 @@
 
 import { receptionCreatedEvent } from "./events";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Dialog } from "@/components/ui/dialog";

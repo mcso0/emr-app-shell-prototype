@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { useAuthClient } from "@/features/auth/auth-client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   ButtonGroup,
   ButtonGroupDivider,

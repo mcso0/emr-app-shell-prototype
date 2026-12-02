@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { addDaysToIsoDate } from "@/lib/emr-domain/demo-date";
 

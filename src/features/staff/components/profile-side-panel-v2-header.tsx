@@ -10,7 +10,7 @@ import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Dialog,
   DialogClose,
@@ -445,7 +445,7 @@ export function ProfileImageActionMenu({
             ref={triggerRef}
             type="button"
             aria-label="프로필 이미지 메뉴 열기"
-            className="absolute inset-0 size-full rounded-[var(--clair-radius-atomic-6)] bg-transparent text-transparent opacity-0 hover:bg-black/30 hover:text-white hover:opacity-100 focus-visible:bg-black/30 focus-visible:text-white focus-visible:opacity-100"
+            className="absolute inset-0 size-full bg-transparent text-transparent opacity-0 hover:bg-black/30 hover:text-white hover:opacity-100 focus-visible:bg-black/30 focus-visible:text-white focus-visible:opacity-100"
             size="icon"
             variant="ghost"
           />

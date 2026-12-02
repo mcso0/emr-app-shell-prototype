@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { InstructionRequestError, type OverallInstructionsClient } from "./overall-instructions-client";
 import { instructionScopeSchema, instructionScopeLabels } from "./overall-instructions-contract";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";

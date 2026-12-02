@@ -6,7 +6,7 @@ import {
   CdsActionsRefreshCcwIcon,
   CdsActionsXIcon,
 } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 
 import { EmrInlineAlert } from "./inline-alert";
 

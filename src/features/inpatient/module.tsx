@@ -27,7 +27,7 @@ import {
 import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { EmrTableDensitySelector } from "@/components/emr/table-density-selector";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -158,7 +158,7 @@ function InpatientDatePicker({
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 rounded-md bg-card px-2 font-medium text-muted-foreground"
+            className="h-7 bg-card px-2 font-medium text-muted-foreground"
             aria-label={`${dateLabel} 입원 기준일 선택`}
           />
         }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { AssessmentClassificationSearchDialog, type AssessmentClassificationCatalogItem, type AssessmentClassificationSelection } from "./assessment-classification-search-dialog";
 
 const catalog: AssessmentClassificationCatalogItem[] = [

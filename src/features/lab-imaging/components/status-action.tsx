@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   ButtonGroup,
   ButtonGroupDivider,

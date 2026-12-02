@@ -17,7 +17,7 @@ import {
 } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsPeopleUserPlusIcon } from "@/components/cds-icons/people-and-places";
 import {

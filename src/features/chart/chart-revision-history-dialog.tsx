@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { formatOperatingShortTime, formatShortOperatingDate, getOperatingDateFromIso } from "@/lib/emr-domain/demo-date";
 import { getSoapDocumentTextGroups } from "./chart-soap-document";

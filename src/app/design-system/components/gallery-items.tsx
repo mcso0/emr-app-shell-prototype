@@ -31,7 +31,7 @@ import { EmrTaskQueueCard, type EmrTaskQueueCardItem } from "@/components/emr/ta
 import { ChevronDownIcon } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   ButtonGroup,
   ButtonGroupDivider,
@@ -1012,7 +1012,7 @@ const componentItems: GalleryItem[] = [
       "화면 이동에는 버튼 대신 링크를 씁니다.",
       "아이콘만 있는 버튼에는 접근성 이름을 넣습니다.",
     ],
-    source: "src/components/ui/button.tsx",
+    source: "src/components/clinical/button.tsx",
     docsHref: "/design-system/docs/foundations#density-control",
   },
   {

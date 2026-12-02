@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { CloseIcon } from "@/components/icons";
 import { CdsNavigationExternalLinkIcon } from "@/components/cds-icons/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SegmentedControl, type SegmentedControlItem } from "@/components/ui/segmented-control";
 import {

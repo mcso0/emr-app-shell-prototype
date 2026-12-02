@@ -12,7 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { cn } from "@/lib/utils";
 
 type EmrTableDensitySelectorProps = {

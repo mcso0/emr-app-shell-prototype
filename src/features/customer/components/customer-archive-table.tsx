@@ -20,7 +20,7 @@ import {
   EmrTableIdentityCellContent,
 } from "@/components/emr/table-primitives";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { CustomerDataTableFooter } from "@/features/customer/components/customer-data-table-footer";
 import { CustomerListHeader } from "@/features/customer/components/customer-list-header";
 import { useMockAuthStore } from "@/features/auth/session-store";

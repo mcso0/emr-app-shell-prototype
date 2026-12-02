@@ -5,7 +5,7 @@ import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-lay
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { DownloadIcon, PrinterIcon } from "@/components/icons";
 import { EmrPageHeader } from "@/components/emr/page-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,7 +87,7 @@ export function EmrInstructionHistoryToggle({
             type="button"
             variant="outline"
             size="icon-sm"
-            className="size-[var(--clair-control-height-xs)] rounded-[var(--clair-radius-atomic-6)] bg-card shadow-[var(--clair-shadow-xs)] data-[state=on]:border-[var(--clair-color-atomic-black-alpha-16)] data-[state=on]:bg-[var(--emr-state-selected)] data-[state=on]:hover:bg-[var(--emr-state-selected)] data-[state=on]:text-[var(--emr-text-primary)] [&_svg]:size-3.5"
+            className="size-[var(--clair-control-height-xs)] bg-card shadow-[var(--clair-shadow-xs)] data-[state=on]:border-[var(--clair-color-atomic-black-alpha-16)] data-[state=on]:bg-[var(--emr-state-selected)] data-[state=on]:hover:bg-[var(--emr-state-selected)] data-[state=on]:text-[var(--emr-text-primary)] [&_svg]:size-3.5"
             aria-label={`${ariaLabelPrefix} 패널 ${expanded ? "접기" : "열기"}`}
             aria-controls={controls}
             aria-expanded={expanded}

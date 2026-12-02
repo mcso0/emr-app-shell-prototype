@@ -9,7 +9,7 @@ import {
   CdsActionsXIcon,
 } from "@/components/cds-icons/actions-and-controls";
 
-import { Button } from "./button";
+import { Button } from "@/components/clinical/button";
 
 function RegistrationFooterCaller() {
   const [result, setResult] = useState("실행 없음");
@@ -48,13 +48,8 @@ const meta = {
     },
     size: {
       control: "select",
-      options: ["tiny", "xs", "sm", "default", "lg", "xl", "icon", "icon-xs", "icon-sm", "icon-lg", "icon-xl"],
+      options: ["xs", "sm", "default", "lg", "xl", "icon", "icon-xs", "icon-sm"],
       description: "Control height and icon scale. Match the surrounding EMR density.",
-    },
-    roundness: {
-      control: "radio",
-      options: ["default", "round"],
-      description: "Use default for most EMR controls. Use round only for compact pill-like commands.",
     },
     disabled: {
       control: "boolean",
@@ -68,7 +63,6 @@ const meta = {
   args: {
     children: "저장",
     disabled: false,
-    roundness: "default",
     size: "default",
     variant: "default",
   },
@@ -144,7 +138,7 @@ export const IconUsage: Story = {
     docs: {
       description: {
         story:
-          "Semantic icon-label pairs keep their icon size:12px uses4px separation and16px uses6px, including explicit compact16px icons. Independent trailing disclosure indicators keep their existing layout.",
+          "The gap between icon and label follows the button size: 4px for xs and sm, 6px for default, lg and xl. An explicit icon size class does not change the gap.",
       },
     },
   },
@@ -173,7 +167,7 @@ export const IconUsage: Story = {
       <Button size="icon" variant="ghost" aria-label="신규 등록">
         <CdsActionsPlusIcon aria-hidden="true" />
       </Button>
-      <Button size="tiny" variant="ghost" aria-label="닫기">
+      <Button size="icon-xs" variant="ghost" aria-label="닫기">
         <CdsActionsXIcon aria-hidden="true" />
       </Button>
     </div></LocalCommands>
@@ -182,9 +176,9 @@ export const IconUsage: Story = {
     for (const [name, iconSize, gap] of [
       ["기본 16px 아이콘", 16, 6],
       ["삭제", 12, 4],
-      ["16px 아이콘 예외", 16, 6],
-      ["12px 아이콘 예외", 12, 4],
-      ["큰 버튼 12px 아이콘 예외", 12, 4],
+      ["16px 아이콘 예외", 16, 4],
+      ["12px 아이콘 예외", 12, 6],
+      ["큰 버튼 12px 아이콘 예외", 12, 6],
     ] as const) {
       const button = canvas.getByRole("button", { name });
       const icon = button.querySelector("svg");

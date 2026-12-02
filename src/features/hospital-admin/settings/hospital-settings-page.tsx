@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";

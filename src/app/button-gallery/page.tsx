@@ -1,5 +1,5 @@
 import { CheckIcon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 
 const variants = [
   { label: "primary", value: "default" },
@@ -14,19 +14,13 @@ const textSizes = [
   { label: "sm", value: "sm" },
   { label: "default", value: "default" },
   { label: "lg", value: "lg" },
+  { label: "xl", value: "xl" },
 ] as const;
 
 const iconSizes = [
-  { label: "tiny", value: "tiny" },
   { label: "xs", value: "icon-xs" },
   { label: "sm", value: "icon-sm" },
   { label: "default", value: "icon" },
-  { label: "lg", value: "icon-lg" },
-] as const;
-
-const roundnessValues = [
-  { label: "Default", value: "default" },
-  { label: "round", value: "round" },
 ] as const;
 
 const states = [
@@ -37,11 +31,11 @@ const states = [
 ] as const;
 
 const forcedHoverClasses = {
-  default: "bg-[var(--emr-command-primary-hover-bg)]",
-  outline: "bg-accent",
-  secondary: "bg-[var(--emr-state-active)]",
-  ghost: "bg-accent",
-  destructive: "bg-[var(--emr-status-danger-hover-bg)] text-[var(--emr-status-danger-text)]",
+  default: "bg-command-hover",
+  outline: "bg-surface-muted",
+  secondary: "bg-state-active",
+  ghost: "bg-state-hover",
+  destructive: "bg-status-danger-hover",
 } as const;
 
 function stateClass(
@@ -53,9 +47,7 @@ function stateClass(
   }
 
   if (state === "focus") {
-    return variant === "destructive"
-      ? "ring-3 ring-destructive/20"
-      : "ring-3 ring-ring/50";
+    return "focus-ring";
   }
 
   return undefined;
@@ -81,11 +73,7 @@ export default function ButtonGalleryPage() {
           <h2 id="text-button-gallery" className="text-[14px] font-semibold">
             Button
           </h2>
-          {roundnessValues.map((roundness) => (
-            <div key={roundness.value} className="overflow-x-auto rounded-lg bg-card p-5">
-              <div className="mb-4 text-[12px] font-medium text-muted-foreground">
-                roundness={roundness.label}
-              </div>
+          <div className="overflow-x-auto rounded-lg bg-card p-5">
               <div className="grid min-w-[920px] grid-cols-[120px_repeat(4,1fr)] gap-x-5 gap-y-3">
                 <div />
                 {states.map((state) => (
@@ -95,7 +83,7 @@ export default function ButtonGalleryPage() {
                 ))}
                 {textSizes.flatMap((size) =>
                   variants.map((variant) => (
-                    <div key={`${roundness.value}-${size.value}-${variant.value}`} className="contents">
+                    <div key={`${size.value}-${variant.value}`} className="contents">
                       <div className="flex h-9 items-center text-[12px] font-medium text-muted-foreground">
                         {size.label} / {variant.label}
                       </div>
@@ -104,10 +92,9 @@ export default function ButtonGalleryPage() {
                           <Button
                             variant={variant.value}
                             size={size.value}
-                            roundness={roundness.value}
                             disabled={state.value === "disable"}
                             className={stateClass(variant.value, state.value)}
-                            data-testid={`text-${roundness.value}-${size.value}-${variant.value}-${state.value}`}
+                            data-testid={`text-${size.value}-${variant.value}-${state.value}`}
                           >
                             <CheckIcon data-icon="inline-start" />
                             버튼 8
@@ -119,19 +106,14 @@ export default function ButtonGalleryPage() {
                   )),
                 )}
               </div>
-            </div>
-          ))}
+          </div>
         </section>
 
         <section className="flex flex-col gap-4" aria-labelledby="icon-button-gallery">
           <h2 id="icon-button-gallery" className="text-[14px] font-semibold">
             IconButton
           </h2>
-          {roundnessValues.map((roundness) => (
-            <div key={roundness.value} className="overflow-x-auto rounded-lg bg-card p-5">
-              <div className="mb-4 text-[12px] font-medium text-muted-foreground">
-                roundness={roundness.label}
-              </div>
+          <div className="overflow-x-auto rounded-lg bg-card p-5">
               <div className="grid min-w-[760px] grid-cols-[120px_repeat(4,1fr)] gap-x-5 gap-y-3">
                 <div />
                 {states.map((state) => (
@@ -141,7 +123,7 @@ export default function ButtonGalleryPage() {
                 ))}
                 {iconSizes.flatMap((size) =>
                   variants.map((variant) => (
-                    <div key={`${roundness.value}-${size.value}-${variant.value}`} className="contents">
+                    <div key={`${size.value}-${variant.value}`} className="contents">
                       <div className="flex h-9 items-center text-[12px] font-medium text-muted-foreground">
                         {size.label} / {variant.label}
                       </div>
@@ -150,11 +132,10 @@ export default function ButtonGalleryPage() {
                           <Button
                             variant={variant.value}
                             size={size.value}
-                            roundness={roundness.value}
                             disabled={state.value === "disable"}
                             className={stateClass(variant.value, state.value)}
                             aria-label={`${size.label} ${variant.label} ${state.label}`}
-                            data-testid={`icon-${roundness.value}-${size.value}-${variant.value}-${state.value}`}
+                            data-testid={`icon-${size.value}-${variant.value}-${state.value}`}
                           >
                             <CheckIcon />
                           </Button>
@@ -164,8 +145,7 @@ export default function ButtonGalleryPage() {
                   )),
                 )}
               </div>
-            </div>
-          ))}
+          </div>
         </section>
       </div>
     </main>

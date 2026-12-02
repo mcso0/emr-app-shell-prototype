@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { CheckIcon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Field,
   FieldDescription,

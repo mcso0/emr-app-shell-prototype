@@ -3,7 +3,7 @@
 import { EmrMeasuredLoading } from "@/components/emr/measured-loading";
 
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { instructionScopeLabels, type InstructionScope, type OverallInstructions } from "./overall-instructions-contract";

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Pick } from "./presentation";
 import { chartSearchApi, errorMessage } from "./client";
 import { copiedEvent, openChartSearch } from "./events";

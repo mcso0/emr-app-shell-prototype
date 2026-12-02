@@ -14,7 +14,7 @@ import {
 } from "@/components/icons";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   Dialog,
   DialogContent,

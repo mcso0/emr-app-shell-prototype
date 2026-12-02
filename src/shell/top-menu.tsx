@@ -8,7 +8,7 @@ import {
   WorkspaceLogoMarkIcon,
 } from "@/components/icons";
 import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/ui/separator";
 import { useAuthClient } from "@/features/auth/auth-client";
 import { useCurrentPersonalProfile } from "@/features/auth/use-current-personal-profile";

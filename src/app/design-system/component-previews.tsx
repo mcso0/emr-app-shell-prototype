@@ -4,7 +4,7 @@ import { CdsActionsPlusIcon } from "@/components/cds-icons/actions-and-controls"
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 
 // Card previews shared by the home page and the component gallery. Each one shows several
 // variants or states of one shared component at once. Every name and record is synthetic.

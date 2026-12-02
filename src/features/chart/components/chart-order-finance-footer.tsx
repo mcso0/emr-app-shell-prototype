@@ -3,7 +3,7 @@
 import { EmrMeasuredLoading } from "@/components/emr/measured-loading";
 
 import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmrEmptyState } from "@/components/emr/empty-state";
@@ -217,7 +217,7 @@ export function ChartOrderBillingDetailAside({
           variant="ghost"
           size="icon-xs"
           aria-label="금액 상세 닫기"
-          className="rounded-[var(--clair-radius-atomic-6)]"
+          className=""
           onClick={onClose}
         >
           <CloseIcon

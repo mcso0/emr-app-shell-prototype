@@ -9,7 +9,7 @@ import {
   EmrTableCellText,
   EmrTableHeaderCell,
 } from "@/components/emr/table-primitives";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";

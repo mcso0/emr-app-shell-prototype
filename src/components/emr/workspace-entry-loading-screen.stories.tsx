@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { WorkspaceEntryLoadingScreen } from "./workspace-entry-loading-screen";
 
 function CompletionPreview({ completeAfter = 2200 }: { completeAfter?: number }) {

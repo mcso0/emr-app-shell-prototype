@@ -10,7 +10,7 @@ import {
   type ContextBarProfileInteraction,
   type ContextBarVitalAction,
 } from "@/components/emr/patient-context-bar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { EmrCopyLinkButton } from "@/components/emr/copy-link-button";

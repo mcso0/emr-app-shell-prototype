@@ -33,7 +33,7 @@ import {
   CdsActionsPlusIcon,
   CdsActionsXIcon,
 } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { GnbIcon } from "@/shell/module-nav-icons";
@@ -225,9 +225,10 @@ function SortableWorkspaceTab({
         <Button
           type="button"
           variant="ghost"
-          size="tiny"
+          size="icon-xs"
           aria-label={`${tab.title} 탭 닫기`}
           className={cn(
+            "size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]",
             workspaceTabCloseClassName,
             active && "text-[var(--emr-topbar-tab-active-close)]",
           )}

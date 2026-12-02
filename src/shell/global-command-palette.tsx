@@ -13,7 +13,7 @@ import {
   UserIcon,
 } from "@/components/icons";
 import { CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -475,10 +475,10 @@ export function GlobalCommandPalette({
         size={triggerVariant === "wide" ? "default" : "icon"}
         className={cn(
           triggerVariant === "icon"
-            ? "justify-center rounded-[var(--emr-radius-control)] border-[var(--emr-border-default)] bg-card px-0 text-muted-foreground shadow-[var(--clair-shadow-xs)] hover:bg-[var(--emr-state-hover)] hover:text-foreground hover:shadow-[var(--clair-shadow-sm)] active:shadow-none focus-visible:ring-ring/40"
-            : "mx-auto h-8 w-[min(560px,45vw)] min-w-8 rounded-lg border-border bg-card px-3 text-left shadow-sm hover:bg-card focus-visible:ring-ring/40 max-sm:w-8 max-sm:px-2",
+            ? "justify-center rounded-[var(--emr-radius-control)] border-[var(--emr-border-default)] bg-card px-0 text-muted-foreground shadow-[var(--clair-shadow-xs)] hover:bg-[var(--emr-state-hover)] hover:text-foreground hover:shadow-[var(--clair-shadow-sm)] active:shadow-none"
+            : "mx-auto h-8 w-[min(560px,45vw)] min-w-8 rounded-lg border-border bg-card px-3 text-left shadow-sm hover:bg-card max-sm:w-8 max-sm:px-2",
           triggerVariant === "rail" &&
-            "mx-0 size-[var(--emr-navrail-item-size)] min-w-0 justify-center rounded-[var(--emr-navrail-item-radius)] border-0 bg-transparent p-[var(--emr-navrail-item-padding)] text-[var(--emr-navrail-icon)] shadow-none hover:bg-[var(--emr-navrail-item-hover)] hover:text-[var(--emr-navrail-icon-hover)] hover:shadow-none active:bg-[var(--emr-navrail-item-selected)] active:text-[var(--emr-navrail-icon-selected)] focus-visible:ring-3 focus-visible:ring-ring/50",
+            "mx-0 size-[var(--emr-navrail-item-size)] min-w-0 justify-center border-0 bg-transparent p-[var(--emr-navrail-item-padding)] text-[var(--emr-navrail-icon)] shadow-none hover:bg-[var(--emr-navrail-item-hover)] hover:text-[var(--emr-navrail-icon-hover)] hover:shadow-none active:bg-[var(--emr-navrail-item-selected)] active:text-[var(--emr-navrail-icon-selected)]",
         )}
         aria-label="전역 통합 검색 열기"
         aria-haspopup="dialog"

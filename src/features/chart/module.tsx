@@ -140,7 +140,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import {
   ButtonGroup,
   ButtonGroupDivider,
@@ -7713,7 +7713,8 @@ function ChartOrderLegacyActualDispenseCell({
             render={
               <Button
                 aria-label={`${row.order.displayName} 준비 예정량 변경 사유`}
-                size="tiny"
+                className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]"
+                size="icon-xs"
                 type="button"
                 variant="ghost"
               />
@@ -7847,7 +7848,8 @@ function ChartOrderLegacyActualDispenseCell({
             render={
               <Button
                 aria-label={`${row.order.displayName} 준비 예정량 변경 사유`}
-                size="tiny"
+                className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]"
+                size="icon-xs"
                 type="button"
                 variant="ghost"
               />
@@ -7870,7 +7872,8 @@ function ChartOrderLegacyActualDispenseCell({
           aria-label={`${row.order.displayName} 자동 계산값으로 되돌리기`}
           disabled={saving}
           onClick={() => onSave(proposedQuantity, null)}
-          size="tiny"
+          className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]"
+          size="icon-xs"
           title="자동 계산값으로 되돌리기"
           type="button"
           variant="ghost"
@@ -8660,7 +8663,7 @@ function ChartOrderTable({
                 <Button
                   aria-label={`${order.displayName} 세트 ${included ? "제외" : "포함"}`}
                   aria-pressed={included}
-                  className="h-5 shrink-0 rounded-full px-1.5"
+                  className="h-5 shrink-0 px-1.5"
                   data-row-interactive="true"
                   disabled={
                     writeDisabled || draftWriteDisabled ||
@@ -8768,7 +8771,7 @@ function ChartOrderTable({
           header: field.key === "dose" ? "처방 용량" : field.key === "doseUnit" ? "용량 단위" : field.label,
           cell: ({ row }) => (
             field.key === "wardOrCage" && getChartOrderClinicalType(row.original) === "hospitalization"
-              ? <Button size="tiny" variant="outline" onClick={() => onOpenDetail(row.original.order.id)}>병동·케이지 선택/보기</Button>
+              ? <Button size="icon-xs" className="size-[18px] rounded-[var(--clair-radius-atomic-4)] p-[2px] [&_svg:not([class*='size-'])]:size-[14px]" variant="outline" onClick={() => onOpenDetail(row.original.order.id)}>병동·케이지 선택/보기</Button>
               : <ChartOrderInlineFieldCell
               inputCache={actualDispenseInputCache}
           onValidityChange={onCellValidityChange}
@@ -9610,7 +9613,7 @@ function ChartOrderTable({
             const primaryEditAction = getPrimaryEditAction(orderRow);
             const repeatRequestAvailable = canRepeatRequest(orderRow);
             const iconClassName =
-              "size-6 rounded-[var(--clair-radius-atomic-6)] border border-[var(--clair-color-atomic-neutral-200)] bg-[var(--emr-surface-floating)] shadow-[var(--clair-shadow-xs)] disabled:bg-[rgba(255,255,255,0.04)] disabled:shadow-none disabled:opacity-50 [&_svg]:size-[14px]";
+              "size-6 border border-[var(--clair-color-atomic-neutral-200)] bg-[var(--emr-surface-floating)] shadow-[var(--clair-shadow-xs)] disabled:bg-[rgba(255,255,255,0.04)] disabled:shadow-none disabled:opacity-50 [&_svg]:size-[14px]";
 
             if (!confirmed) {
               if (pendingRemoval) return null;
@@ -15571,7 +15574,7 @@ const OrderArea = memo(function OrderArea({
                 </DialogTitle>
                 <DialogDescription className="sr-only">선택한 오더와 금액을 확인해 주세요.</DialogDescription>
                 <Button type="button" variant="ghost" size="icon-sm"
-                  className="absolute right-[var(--emr-dialog-close-offset)] top-[var(--emr-dialog-close-offset)] size-8 rounded-md text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
+                  className="absolute right-[var(--emr-dialog-close-offset)] top-[var(--emr-dialog-close-offset)] size-8 text-[var(--emr-text-secondary)] hover:bg-[var(--emr-state-hover)]"
                   aria-label="확인 다이얼로그 닫기" disabled={orderDraftSaveState === "saving"}
                   onClick={() => {
                     setOrderActionDialog(null);
@@ -15810,8 +15813,7 @@ function EmptyChartState({
     <Button
       size="default"
       variant="outline"
-      roundness="round"
-      className="border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]"
+      className="rounded-full border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]"
       disabled={refreshing}
       onClick={() => void onRefresh?.()}
     >
@@ -15824,9 +15826,8 @@ function EmptyChartState({
       type="button"
       size="default"
       variant={hasTwoActions ? "default" : "outline"}
-      roundness="round"
       className={cn(
-        "hidden md:inline-flex",
+        "hidden rounded-full md:inline-flex",
         hasTwoActions
           ? "bg-[var(--clair-color-atomic-neutral-900)] text-[var(--clair-color-atomic-common-100)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-neutral-900)] hover:text-[var(--clair-color-atomic-common-100)]"
           : "border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-white-alpha-8)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--clair-color-atomic-white-alpha-8)] hover:text-[var(--clair-color-atomic-neutral-900)]",

@@ -7,7 +7,7 @@ import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrTableCellText } from "@/components/emr/table-primitives";
 import { EmrWorkEntrySection as Section, EmrWorkEntrySummary } from "@/components/emr/work-entry-page";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { instructionScopeLabels } from "@/features/chart/overall-instructions-contract";

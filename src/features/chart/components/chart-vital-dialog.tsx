@@ -13,7 +13,7 @@ import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { EMR_SIDE_PANEL_COLLAPSE_EASE, EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE } from "@/components/emr/side-panel-collapsible-group";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

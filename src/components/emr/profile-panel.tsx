@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/clinical/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tab, TabGroup, TabPanel, TabsList } from "@/components/ui/tabs";
