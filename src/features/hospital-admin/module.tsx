@@ -5022,7 +5022,6 @@ export function HospitalAdminDrawer({ workspaceId }: ShellComponentProps) {
             aria-label="오더 상세 부가 탭"
             value={tab}
             items={[...drawerTabs]}
-            size="default"
             onValueChange={setTab}
           />
           {tab === "meta" ? (

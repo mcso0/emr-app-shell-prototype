@@ -78,7 +78,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/clinical/switch";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
 import { Textarea } from "@/components/clinical/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -555,25 +555,25 @@ function TabsExample() {
     <div className="flex w-full flex-col gap-5">
       <Tabs defaultValue="summary">
         <TabsList aria-label="환자 정보">
-          <TabsTrigger value="summary">요약</TabsTrigger>
-          <TabsTrigger value="orders">오더</TabsTrigger>
-          <TabsTrigger value="history">이력</TabsTrigger>
+          <TabsTab value="summary">요약</TabsTab>
+          <TabsTab value="orders">오더</TabsTab>
+          <TabsTab value="history">이력</TabsTab>
         </TabsList>
-        <TabsContent value="summary">콩이 · 말티즈 · 3세</TabsContent>
-        <TabsContent value="orders">항생제 세트 A · 조제중</TabsContent>
-        <TabsContent value="history">최근 방문 기록이 2건 있습니다.</TabsContent>
+        <TabsPanel value="summary">콩이 · 말티즈 · 3세</TabsPanel>
+        <TabsPanel value="orders">항생제 세트 A · 조제중</TabsPanel>
+        <TabsPanel value="history">최근 방문 기록이 2건 있습니다.</TabsPanel>
       </Tabs>
       <Tabs defaultValue="oral">
-        <TabsList variant="line" aria-label="처방 구분">
-          <TabsTrigger value="oral">경구제</TabsTrigger>
-          <TabsTrigger value="topical">외용제</TabsTrigger>
-          <TabsTrigger value="injection" disabled>
+        <TabsList aria-label="처방 구분">
+          <TabsTab value="oral">경구제</TabsTab>
+          <TabsTab value="topical">외용제</TabsTab>
+          <TabsTab value="injection" disabled>
             주사제
-          </TabsTrigger>
+          </TabsTab>
         </TabsList>
-        <TabsContent value="oral">경구 항생제 · 1일 2회</TabsContent>
-        <TabsContent value="topical">피부 연고 · 1일 1회</TabsContent>
-        <TabsContent value="injection">주사제 처방이 없습니다.</TabsContent>
+        <TabsPanel value="oral">경구 항생제 · 1일 2회</TabsPanel>
+        <TabsPanel value="topical">피부 연고 · 1일 1회</TabsPanel>
+        <TabsPanel value="injection">주사제 처방이 없습니다.</TabsPanel>
       </Tabs>
     </div>
   );
@@ -587,7 +587,6 @@ function LineTabsExample() {
     <div className="flex flex-col items-center gap-4">
       <LineTabs
         aria-label="조제 목록 필터"
-        size="lg"
         value={filter}
         onValueChange={setFilter}
         items={[
@@ -598,7 +597,6 @@ function LineTabsExample() {
       />
       <LineTabs
         aria-label="처방 구분 필터"
-        size="default"
         value={group}
         onValueChange={setGroup}
         items={[
@@ -1244,7 +1242,7 @@ const componentItems: GalleryItem[] = [
     category: "navigation",
     summary: "같은 자리에서 내용을 바꿔 보는 탭입니다.",
     preview: <TabsExample />,
-    source: "src/components/ui/tabs.tsx",
+    source: "src/components/clinical/tabs.tsx",
   },
   {
     id: "line-tabs",

@@ -57,7 +57,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { Tab, TabGroup, TabPanel, TabsList } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/clinical/tabs";
 import { useAuthClient } from "@/features/auth/auth-client";
 import {
   acceptSessionWorkspaceInvitation,
@@ -243,7 +243,7 @@ function MembershipProfilePanel({
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-[var(--emr-surface-rightpanel)]">
-      <TabGroup defaultValue="profile" className="min-h-0 flex-1 gap-0">
+      <Tabs defaultValue="profile" className="min-h-0 flex-1 gap-0">
         <header className="relative h-[var(--emr-profile-header-height)] shrink-0 border-b border-[var(--emr-border-default)] px-4 pt-4">
           <div className="flex items-start gap-3">
             <Avatar className="size-[var(--emr-profile-avatar-size)] shrink-0 rounded-[var(--emr-radius-control)]">
@@ -286,24 +286,23 @@ function MembershipProfilePanel({
             activateOnFocus
             aria-label="구성원 정보 탭"
             className="absolute bottom-0 left-4 h-[34px] gap-3 p-0"
-            variant="line"
           >
-            <Tab
+            <TabsTab
               className="h-7 flex-none self-start px-0 after:bottom-[-6px] after:h-px"
               value="profile"
             >
               기본 정보
-            </Tab>
-            <Tab
+            </TabsTab>
+            <TabsTab
               className="h-7 flex-none self-start px-0 after:bottom-[-6px] after:h-px"
               value="access"
             >
               권한 · 이력
-            </Tab>
+            </TabsTab>
           </TabsList>
         </header>
 
-        <TabPanel className="min-h-0 overflow-y-auto p-4" value="profile">
+        <TabsPanel className="min-h-0 overflow-y-auto p-4" value="profile">
           <div className="grid gap-5">
             <section
               aria-labelledby="member-organization-heading"
@@ -336,9 +335,9 @@ function MembershipProfilePanel({
               개인 프로필 정보는 구성원 본인이 프로필에서 관리합니다.
             </p>
           </div>
-        </TabPanel>
+        </TabsPanel>
 
-        <TabPanel className="min-h-0 overflow-y-auto p-4" value="access">
+        <TabsPanel className="min-h-0 overflow-y-auto p-4" value="access">
           <div className="grid gap-5">
             <section aria-labelledby="member-access-heading" className="px-2">
               <h3
@@ -402,8 +401,8 @@ function MembershipProfilePanel({
               </details>
             </section>
           </div>
-        </TabPanel>
-      </TabGroup>
+        </TabsPanel>
+      </Tabs>
 
       <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] px-4 py-3">
         {!canManageMembers ? (
@@ -1826,7 +1825,6 @@ export function WorkspaceMembershipManagement({
                   </div>
                   <LineTabs
                     aria-label="구성원 상태"
-                    size="default"
                     value={directoryTab}
                     onValueChange={setDirectoryTab}
                     items={[

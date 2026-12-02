@@ -22,7 +22,6 @@ export function EmrInstructionFilterTabs<TValue extends string>({
     <LineTabs
       aria-label={ariaLabel}
       className={cn("w-full border-b border-[var(--emr-border-default)]", className)}
-      size="default"
       value={value}
       items={items}
       onValueChange={onValueChange}

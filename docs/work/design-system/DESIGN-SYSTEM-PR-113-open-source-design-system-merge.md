@@ -355,6 +355,29 @@ Visible changes, all from the open source parts (30 captures against `main`
 - The billing payment method grid now holds both rows inside its track. The
   old track was fixed at 24px, so the second row sat outside it.
 
+## Stage 4, Batch 3c: Tabs
+
+The shadcn CLI installed the open source tabs into `src/components/clinical`,
+and the CLAiR tabs are removed. `Tab`, `TabGroup`, `TabPanel`, `TabsTrigger`
+and `TabsContent` become `TabsTab`, `Tabs` and `TabsPanel`. The `default` and
+`line` variants become the one underline look. CLAiR-only `group-data` classes
+become plain classes, so the profile panel keeps its underline position.
+
+`LineTabs` stays as a thin CLAiR wrapper. It keeps the items API and the
+re-click that callers use to reopen a collapsed group. It is now built on the
+open source tabs instead of a toggle group. Its `size` and `itemClassName`
+props go: every product caller used the 14px size that the open source tab
+has.
+
+Visible changes, all from the open source tabs (30 captures against `main`
+`880503f8`):
+
+- Inactive tabs use `--fg-tertiary`, and the active tab keeps a 2px ink
+  underline. Profile panel tabs get about 2px narrower.
+- Line tabs are 36px tall instead of about 27px, with the hairline under the
+  row. In dispensing, the order list below the filter tabs moves down 10px.
+- Focus uses the 2px outline.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save
