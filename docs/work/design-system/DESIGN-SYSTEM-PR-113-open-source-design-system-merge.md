@@ -403,6 +403,27 @@ Visible changes (30 captures against `main` `dcc16864`):
   the row instead of in a reserved 32px gap.
 - Lists get 4px inner padding and grow by up to 12px.
 
+## Stage 4, Batch 5: Combobox, Autocomplete, Command And Code Input
+
+The open source combobox and autocomplete are single components with an
+items list, and the open source command is built on Base UI. CLAiR composes
+these parts over the UI SDK and cmdk, with the module side panel and page
+loading hooks, in six product files. As with select, CLAiR keeps its parts
+and takes the open source look. Stage 5 classifies the APIs as CLAiR-only.
+
+- Lists are bordered and raised with 4px inner padding. Options use 13px
+  medium text, 6px corners and the hover tint.
+- The command input box takes the open source input look and focus outline.
+  Group headings and shortcuts use 12px tertiary text.
+
+The one-time code input stays as it is. It is on the sign-in screen, and a
+swap would change its input library and paste behaviour. That needs a
+sign-in test with a real code, so it goes to the stage 5 list.
+
+Visible changes (30 captures against `main` `085dcf0d`): option text is 13px
+medium instead of 14px regular, option corners are 6px, and the workspace
+switcher list grows by 8px. No focus indicator is lost, and no name changes.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save

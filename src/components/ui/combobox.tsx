@@ -43,7 +43,7 @@ function ComboboxContent({ className, ...props }: ComponentProps<typeof SdkCombo
       align="start"
       sideOffset={4}
       data-module-side-panel-owner={panel?.ownerId}
-      className={cn("z-[80] grid w-[var(--anchor-width)] max-h-[min(18rem,var(--available-height))] gap-1 overflow-y-auto rounded-lg bg-popover p-1.5 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none", className)}
+      className={cn("z-[80] grid w-[var(--anchor-width)] max-h-[min(18rem,var(--available-height))] overflow-y-auto overscroll-none rounded-(--radius-control) border border-line bg-surface-panel p-1 text-fg shadow-md outline-none", className)}
       {...props}
       {...visibility}
     />
@@ -51,7 +51,7 @@ function ComboboxContent({ className, ...props }: ComponentProps<typeof SdkCombo
 }
 
 function ComboboxItem({ className, ...props }: ComponentProps<typeof SdkComboboxItem<string>>) {
-  return <SdkComboboxItem className={cn("grid cursor-default gap-0.5 rounded-md px-2.5 py-2 text-left outline-none transition-colors hover:bg-[var(--emr-state-hover)] data-highlighted:bg-[var(--emr-state-hover)] data-selected:bg-[var(--emr-state-selected)] data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
+  return <SdkComboboxItem className={cn("type-dense grid cursor-default gap-0.5 rounded-(--radius-chip) px-2 py-1.5 text-left text-fg outline-none transition-colors hover:bg-state-hover data-highlighted:bg-state-hover data-selected:bg-state-selected data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
 }
 
 export { Combobox, ComboboxClear, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxStatus };
