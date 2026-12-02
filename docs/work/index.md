@@ -35,7 +35,7 @@ For actual next work, start from the active Linear project and issue, then use t
 
 | ID                          | Status       | Area                 | Priority | Target PR            | Work Item                                                                                              |
 | --------------------------- | ------------ | -------------------- | -------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
-| DESIGN-SYSTEM-PR-113 | in_progress | design-system | P1 | Several small PRs to main; 승욱 gave conditional approval for the bounded merge task on 2026-12-01 | [Work item](design-system/DESIGN-SYSTEM-PR-113-open-source-design-system-merge.md) |
+| DESIGN-SYSTEM-PR-113 | human_review | design-system | P1 | Several small PRs to main; 승욱 gave conditional approval for the bounded merge task on 2026-12-01 | [Work item](design-system/DESIGN-SYSTEM-PR-113-open-source-design-system-merge.md) |
 | DESIGN-SYSTEM-PR-112 | implemented | design-system | P1 | PR from feat/design-system-home to main; 승욱 approved merge and Production on 2026-12-01 once the release gates pass | [Work item](design-system/DESIGN-SYSTEM-PR-112-design-system-home-page.md) |
 | DESIGN-SYSTEM-PR-111 | human_review | design-system | P1 | PRs #1096–#1098 merged and deployed; scoped smoke recorded, human acceptance pending | [Work item](design-system/DESIGN-SYSTEM-PR-111-ui-sdk-rollout.md) |
 | DESIGN-SYSTEM-PR-110 | implemented | design-system | P1 | Approved12px/4px and16px/6px semantic icon-label spacing; user-authorized scoped release after required checks | [Work item](design-system/DESIGN-SYSTEM-PR-110-icon-label-spacing.md) |
