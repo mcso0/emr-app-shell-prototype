@@ -65,20 +65,23 @@ export function formatShortOperatingDate(date: string) {
   return `${year.slice(2)}.${month}.${day}`;
 }
 
+// The weekday of a calendar date does not depend on a time zone. Reading it in UTC from midnight UTC
+// gives the same answer on a server and in any browser, so server and client render the same text.
+function getCalendarWeekday(date: string) {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.getUTCDay();
+}
+
 export function formatKoreanOperatingDateLabel(date: string) {
-  const parsed = new Date(`${date}T00:00:00+09:00`);
-  const weekday = Number.isNaN(parsed.getTime())
-    ? ""
-    : ` (${koreanWeekdayLabels[parsed.getDay()]})`;
+  const day = getCalendarWeekday(date);
+  const weekday = day === null ? "" : ` (${koreanWeekdayLabels[day]})`;
 
   return `${formatShortOperatingDate(date)}${weekday}`;
 }
 
 export function formatCompactKoreanOperatingDateLabel(date: string) {
-  const parsed = new Date(`${date}T00:00:00+09:00`);
-  const weekday = Number.isNaN(parsed.getTime())
-    ? ""
-    : `(${koreanWeekdayLabels[parsed.getDay()]})`;
+  const day = getCalendarWeekday(date);
+  const weekday = day === null ? "" : `(${koreanWeekdayLabels[day]})`;
 
   return `${formatShortOperatingDate(date)}${weekday}`;
 }

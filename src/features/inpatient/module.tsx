@@ -111,15 +111,16 @@ const inpatientWeekdayLabels = [
 const inpatientTodayDate = "2026-05-06";
 
 function formatInpatientDateLabel(dateValue: string) {
-  const date = new Date(`${dateValue}T00:00:00+09:00`);
+  // Read the calendar date in UTC so the label is the same on the server and in any browser time zone.
+  const date = new Date(`${dateValue}T00:00:00Z`);
 
   if (Number.isNaN(date.getTime())) return dateValue;
 
-  const year = String(date.getFullYear()).slice(2);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+  const year = String(date.getUTCFullYear()).slice(2);
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
 
-  return `${year}.${month}.${day} (${inpatientWeekdayLabels[date.getDay()]})`;
+  return `${year}.${month}.${day} (${inpatientWeekdayLabels[date.getUTCDay()]})`;
 }
 
 function CautionTag({ tag }: { tag: InpatientCautionTag }) {
