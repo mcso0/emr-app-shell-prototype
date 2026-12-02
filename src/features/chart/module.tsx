@@ -9613,7 +9613,7 @@ function ChartOrderTable({
             const primaryEditAction = getPrimaryEditAction(orderRow);
             const repeatRequestAvailable = canRepeatRequest(orderRow);
             const iconClassName =
-              "size-6 rounded-[var(--clair-radius-atomic-6)] border border-[var(--clair-color-atomic-neutral-200)] bg-[var(--emr-surface-floating)] shadow-[var(--clair-shadow-xs)] disabled:bg-[rgba(255,255,255,0.04)] disabled:shadow-none disabled:opacity-50 [&_svg]:size-[14px]";
+              "size-6 border border-[var(--clair-color-atomic-neutral-200)] bg-[var(--emr-surface-floating)] shadow-[var(--clair-shadow-xs)] disabled:bg-[rgba(255,255,255,0.04)] disabled:shadow-none disabled:opacity-50 [&_svg]:size-[14px]";
 
             if (!confirmed) {
               if (pendingRemoval) return null;

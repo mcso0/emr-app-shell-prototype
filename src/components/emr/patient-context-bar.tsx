@@ -888,7 +888,7 @@ function PatientContextControlButton({
       type="button"
       iconSize="md"
       className={cn(
-        "size-[var(--emr-context-bar-control-size)] rounded-[var(--emr-context-bar-control-radius)] border border-[var(--emr-context-bar-divider)] bg-card text-[var(--emr-text-secondary)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--emr-state-hover)] disabled:border-[var(--emr-context-bar-divider)] disabled:bg-card disabled:text-[var(--emr-text-disabled)] disabled:opacity-50",
+        "size-[var(--emr-context-bar-control-size)] border border-[var(--emr-context-bar-divider)] bg-card text-[var(--emr-text-secondary)] shadow-[var(--clair-shadow-xs)] hover:bg-[var(--emr-state-hover)] disabled:border-[var(--emr-context-bar-divider)] disabled:bg-card disabled:text-[var(--emr-text-disabled)] disabled:opacity-50",
         className,
       )}
       {...props}
