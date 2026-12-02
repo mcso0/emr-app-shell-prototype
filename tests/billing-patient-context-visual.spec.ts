@@ -31,8 +31,8 @@ test("billing shares chart bar geometry while preserving guardian summaries and 
   ]);
   const unpaid = summaries.filter({ hasText: "미납" }).first();
   const memo = summaries.filter({ hasText: "보호자 메모" });
-  await expect(unpaid).toHaveCSS("background-color", "rgb(255, 250, 240)");
-  await expect(memo).toHaveCSS("background-color", "rgb(255, 250, 240)");
+  await expect(unpaid).toHaveCSS("background-color", "rgb(255, 247, 237)");
+  await expect(memo).toHaveCSS("background-color", "rgb(255, 247, 237)");
   const textBeforeResize = await bar.textContent();
 
   await page.setViewportSize({ width: 900, height: 800 });

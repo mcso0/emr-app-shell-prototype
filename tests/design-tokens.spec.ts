@@ -123,7 +123,7 @@ test("neutral command token contract is exposed on the app shell", async ({ page
       emrStateSelectedBorder: resolveColor("var(--emr-state-selected-border)"),
       expectedEmrStateSelectedBorder: resolveColor("var(--emr-line-selected)"),
       emrStatusInfoText: resolveColor("var(--emr-status-info-text)"),
-      expectedEmrStatusInfoText: resolveColor("var(--clair-color-atomic-blue-700)"),
+      expectedEmrStatusInfoText: resolveColor("#193cb8"),
     };
   });
 

@@ -173,10 +173,12 @@ Each status uses its background, border and text tokens together, for example
 
 Do not use color alone to show status. Status badges carry a text label.
 
-Status colours shared with the open source system are the six sets above. Some
-product-only tokens use their own status-like colours. Examples are the side
-panel state icons, calendar task colours, schedule shift colours and
-`--emr-calendar-lane-status-text-*`. These still use CLAiR's palette.
+Status colours shared with the open source system are the six sets above. The
+schedule shifts `clinical`, `reception` and `leave` point at the info, success
+and warning sets, so they change with them. Other product-only tokens use their
+own status-like colours and still use CLAiR's palette. Examples are the side
+panel state icons, calendar task colours, the `support` schedule shift and
+`--emr-calendar-lane-status-text-*`.
 
 ### Brand
 

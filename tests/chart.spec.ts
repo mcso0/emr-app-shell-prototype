@@ -5982,9 +5982,9 @@ test("chart consultation CTA moves from call to start before chart completion", 
   await expect(weightDeltaBadge).toHaveCSS("height", "20px");
   await expect(weightDeltaBadge).toHaveCSS(
     "background-color",
-    "rgb(255, 245, 245)",
+    "rgb(254, 242, 242)",
   );
-  await expect(weightDeltaBadge).toHaveCSS("color", "rgb(155, 44, 44)");
+  await expect(weightDeltaBadge).toHaveCSS("color", "rgb(159, 7, 18)");
 
   const respiratoryDelta = vitalTable.getByLabel("호흡수 변화: 2 감소");
   await expect(respiratoryDelta).toHaveText("2");
@@ -5996,9 +5996,9 @@ test("chart consultation CTA moves from call to start before chart completion", 
   await expect(respiratoryDeltaBadge).toHaveCount(1);
   await expect(respiratoryDeltaBadge).toHaveCSS(
     "background-color",
-    "rgb(235, 248, 255)",
+    "rgb(239, 246, 255)",
   );
-  await expect(respiratoryDeltaBadge).toHaveCSS("color", "rgb(44, 82, 130)");
+  await expect(respiratoryDeltaBadge).toHaveCSS("color", "rgb(25, 60, 184)");
 
   await expect(vitalTable.getByLabel(/^체온 변화:/)).toHaveCount(0);
 

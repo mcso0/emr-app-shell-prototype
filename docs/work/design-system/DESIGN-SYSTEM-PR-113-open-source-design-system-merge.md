@@ -203,8 +203,17 @@ source status colours. The theme block now holds only `--brand` and the
 | danger | `#fff5f5` → `#fef2f2` | `#feb2b2` → `#ffcaca` | `#9b2c2c` → `#9f0712` | 7.04 → 7.64 | 7.53 → 8.36 |
 
 The danger hover background moves from `#fed7d7` to `#ffe2e2`. The danger text
-on it moves from 5.70:1 to 6.85:1. Every pair passes 6:1. Product-only tokens
-with their own status-like colours keep CLAiR's palette (see `DESIGN.md`).
+on it moves from 5.70:1 to 6.85:1. Every pair passes 6:1. The schedule shifts
+`clinical`, `reception` and `leave` point at the info, success and warning sets,
+so they change too. The schedule screen is not among the 30 captures. These 9
+tokens were checked only as token values. Other product-only tokens with their
+own status-like colours keep CLAiR's palette (see `DESIGN.md`).
+
+Three existing tests checked old status colours and are updated to the new
+values: `billing-patient-context-visual.spec.ts`, which checks the warning
+background of the `미납` badge and the memo, `chart.spec.ts`, which checks the
+danger and info colours of the vital delta badges, and `design-tokens.spec.ts`,
+which checks the info text colour.
 
 ## Out Of Scope
 
