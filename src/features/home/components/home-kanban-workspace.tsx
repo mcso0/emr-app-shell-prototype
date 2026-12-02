@@ -300,8 +300,8 @@ export function HomeKanbanWorkspace({ data, today, loading = false, sourceStatus
               </div>}
             </ScrollAreaPrimitive.Content>
           </ScrollAreaPrimitive.Viewport>
-          <ScrollBar orientation="horizontal" className="z-10 data-horizontal:border-t-0 data-horizontal:pt-0.5" data-testid="home-workspace-horizontal-scrollbar" />
-          <ScrollBar orientation="vertical" className="z-10 data-vertical:border-l-0 data-vertical:pl-0.5" data-testid="home-workspace-vertical-scrollbar" />
+          <ScrollBar orientation="horizontal" className="z-10" data-testid="home-workspace-horizontal-scrollbar" />
+          <ScrollBar orientation="vertical" className="z-10" data-testid="home-workspace-vertical-scrollbar" />
           <ScrollAreaPrimitive.Corner />
           {isBoard && !loading && <div className={styles.scrollFade} data-visible={canScrollRight} data-testid="home-board-scroll-fade" aria-hidden="true" />}
         </ScrollAreaPrimitive.Root>

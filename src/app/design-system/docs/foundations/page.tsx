@@ -62,6 +62,7 @@ const stateTokens = [
   { token: "--emr-state-hover", usage: "마우스를 올렸을 때" },
   { token: "--emr-state-selected", usage: "선택된 상태" },
   { token: "--emr-state-active", usage: "누르는 중" },
+  { token: "--state-pressed", usage: "눌린 토글의 바탕(검정 12%). 테두리는 그대로 둡니다." },
 ];
 
 const typeRoles = [
