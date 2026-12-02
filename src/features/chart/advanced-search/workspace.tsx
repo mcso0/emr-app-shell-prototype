@@ -17,7 +17,7 @@ import { SearchIcon, CloseIcon } from "@/components/icons";
 import { EmrTableFeedbackSurface } from "@/components/emr/table-primitives";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrEmptyState } from "@/components/emr/empty-state";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
@@ -31,7 +31,7 @@ import { deliverSummary } from "./export";
 import { useChartFavorites } from "./favorites";
 import { ChartRow, type OpenChartProfile } from "./result-card";
 import { PatientHistory } from "./patient-history";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import {
   Popover,
   PopoverContent,
@@ -734,7 +734,7 @@ export function ChartSearchWorkspace({
             )}
           </div>}
           <label>
-            <Switch size="sm" checked={drafts} onCheckedChange={setDrafts} />
+            <Switch checked={drafts} onCheckedChange={setDrafts} />
             작성 중 차트 포함
           </label>
         </div>

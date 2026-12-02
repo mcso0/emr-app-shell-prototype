@@ -13,7 +13,7 @@ import {
 import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { Button } from "@/components/clinical/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import {
   Dialog,
   DialogContent,

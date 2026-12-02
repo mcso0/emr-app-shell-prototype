@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { Switch } from "./switch";
+import { Switch } from "@/components/clinical/switch";
 import { Textarea } from "@/components/clinical/textarea";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "./field";
 import { RegistrationNameCallerExample } from "./caller-parity.stories.fixture";

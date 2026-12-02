@@ -62,7 +62,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import { Textarea } from "@/components/clinical/textarea";
 
 // Examples for the form, layout and overlay components of the gallery.

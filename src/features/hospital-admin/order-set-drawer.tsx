@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/clinical/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/clinical/input";
 import {

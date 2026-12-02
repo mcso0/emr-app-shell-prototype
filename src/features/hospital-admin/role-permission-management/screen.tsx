@@ -17,7 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -44,7 +44,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import {
   CdsActionsPlusIcon,
   CdsActionsTrashIcon,

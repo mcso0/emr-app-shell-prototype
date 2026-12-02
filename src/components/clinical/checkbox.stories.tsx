@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { useState, type ComponentProps } from "react";
 import { expect, userEvent } from "storybook/test";
 
-import { Field, FieldDescription, FieldLabel } from "./field";
-import { Checkbox } from "./checkbox";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Checkbox } from "@/components/clinical/checkbox";
 
 function ControlledCheckbox(args: ComponentProps<typeof Checkbox>) {
   const [checked, setChecked] = useState(Boolean(args.checked ?? args.defaultChecked));

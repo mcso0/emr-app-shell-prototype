@@ -28,7 +28,7 @@ import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem,
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import {
   EmrRegistrationAddressControls,
   EmrRegistrationAgeControls,
@@ -83,7 +83,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import { Textarea } from "@/components/clinical/textarea";
 import { toast } from "sonner";
 import { useMockAuthStore } from "@/features/auth/session-store";
@@ -2170,7 +2170,6 @@ export function NewPatientDialog({
                   actions={
                     <label className="flex items-center gap-2 emr-text-dense font-medium text-[var(--emr-text-secondary)]">
                       <Switch
-                        size="xs"
                         checked={draft.estimatedAge}
                         onCheckedChange={(estimatedAge) =>
                           setDraft((current) => ({ ...current, estimatedAge }))

@@ -51,7 +51,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HospitalSettingsPage } from "@/features/hospital-admin/settings/hospital-settings-page";
 import { useHospitalAdminStore } from "@/features/hospital-admin/store";
@@ -600,7 +600,6 @@ function SortableVitalRow({
             data-testid={`vital-setting-switch-${item.key}`}
             disabled={!canManage}
             onCheckedChange={onEnabledChange}
-            size="md"
           />
         </div>
           <DropdownMenu>

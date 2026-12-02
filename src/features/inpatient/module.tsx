@@ -28,7 +28,7 @@ import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { EmrTableDensitySelector } from "@/components/emr/table-density-selector";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import { Input } from "@/components/clinical/input";
 import {
   Popover,
