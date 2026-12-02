@@ -227,7 +227,7 @@ files) points at it, and `src/components/ui/button.tsx` is removed.
   corner and 14px icon. The 8 `roundness="round"` sites use `rounded-full`.
 - The old button forced an 8px corner and drew its own focus ring, so caller
   corner classes other than 8px and caller focus ring classes had no effect.
-  They are removed (27 sites), so buttons keep the 8px corner and show one
+  They are removed (26 lines in 21 files), so buttons keep the 8px corner and show one
   focus indicator.
 - The button group keeps its 36px large icon segment with `size-(--control-lg)`.
 
