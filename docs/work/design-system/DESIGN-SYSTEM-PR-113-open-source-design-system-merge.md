@@ -15,8 +15,8 @@ dependencies: []
 
 ## Goal
 
-CLAiR EMR becomes a real consumer of 승욱's open source clinical design system
-(working title "진료 업무 UI"). It uses that system's tokens and the components
+CLAiR EMR becomes a real consumer of 승욱's open source clinical design system,
+named Rounds UI on 2026-12-02 (working title before: "진료 업무 UI"). It uses that system's tokens and the components
 that both systems have. The open source repository is local and has no remote.
 
 ## Authorization
@@ -610,6 +610,43 @@ Every shared part now falls into one of four classes.
 
 A part moves from "look" to "swapped" only after the open source system gains
 the missing feature. Each such change goes to the open source system first.
+
+## Revision Round ("합치기 후 다듬기", 2026-12-02/03)
+
+승욱 reviewed Production and the Figma files and gave 19 revision requests;
+then "정리해. 병합은 같은 조건으로 해도 돼" (same four conditions) and later
+"나는 미리 다 승인 권한을 넘겼기 때문에 더이상 승인 문의 없이 계속 진행해. 7단계 끝까지."
+A survey compared 합치기 전 (`e3d049c3`) and 합치기 후 (`64f41ce9`) screen by
+screen and added a layout check (wraps, scroll boxes, cut text) beside the
+style capture. Rule for exceptions: a missing need goes into the open source
+component as an option, a CLAiR-only need into a named CLAiR option, a layout
+need into that screen's layout; no restyling call-site classes.
+
+- #1212: `xs` segmented control for the side panel list headers (tabs and icon
+  buttons on one row again); unchecked checkbox, radio and switch edges
+  `fg-placeholder`; profile tab row no longer clips the active underline; mini
+  calendar selected date in ink; three missed capture scenarios.
+- #1213 closed unmerged: 승욱 reversed the focus decision ("포커스링은 예전
+  상태로 되돌리자"). #1214 brings the soft 3px ring back through theme
+  variables that the open source focus utilities now read; login keeps its
+  blue focus.
+- #1215: quiet pressed toggle (12% `state-pressed`), `filled` toggle group for
+  운영 요일; scroll area thumb `#d4d4d4`/`#9f9fa9`, 4px from the edge, vertical
+  bar over the content and shown on hover, scroll or focus; dialog shell bodies
+  that scroll use the scroll area.
+- #1216: open source `StateIcon` (eight states, new 요청 icon) in work status
+  badges and the side panel queues; inpatient caution tags keep their slate
+  tint as a CLAiR-only tone; illustration icons and their rule in the gallery.
+- #1217: weekday of a calendar date read in UTC (removes the React #418 on the
+  component gallery in Korean time).
+- The open source system was renamed Rounds UI (local `main` `23350c8`, no
+  remote). Its notices now list the licence of every installed runtime package.
+
+Left to 승욱: trademark, domain and GitHub organisation for the name; making
+the repository public; hosting the site and registry; npm; publishing the
+public Figma library; the two unused Streamline-named files in
+`src/assets/figma/illustrations/` (archived reports still reference them, so
+they were not deleted).
 
 ## Out Of Scope
 
