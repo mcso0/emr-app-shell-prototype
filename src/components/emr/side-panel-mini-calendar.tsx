@@ -143,7 +143,7 @@ export function EmrSidePanelMiniCalendar({
                   inRange &&
                     !selected &&
                     "bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]",
-                  "focus-visible:z-10 focus-visible:focus-ring-inset",
+                  "focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50",
                 )}
                 aria-label={[
                   today ? "오늘" : undefined,
