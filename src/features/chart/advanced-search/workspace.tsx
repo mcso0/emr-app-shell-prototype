@@ -20,7 +20,7 @@ import { EmrEmptyState } from "@/components/emr/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/clinical/toggle-group";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -659,8 +659,7 @@ export function ChartSearchWorkspace({
                 <ToggleGroup
                   aria-label="차트 보기 방식"
                   value={[view]}
-                  variant="outline"
-                  size="default"
+                  size="icon"
                   onValueChange={(v) => {
                     if (v.length) setView(v[0]);
                   }}

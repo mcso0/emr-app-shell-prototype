@@ -46,12 +46,7 @@ import {
   type EmrTaskQueueCardItem,
 } from "@/components/emr/task-queue-card";
 import { Button } from "@/components/clinical/button";
-import {
-  ButtonGroup,
-  ButtonGroupDivider,
-  ButtonGroupIconButton,
-  ButtonGroupPrimaryButton,
-} from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1635,22 +1630,22 @@ function GroupStatusAction({
   if (group.workStatus === "진행중") {
     return (
       <ButtonGroup aria-label={`${group.title} 상태 액션`}>
-        <ButtonGroupPrimaryButton
+        <Button
           type="button"
           variant="outline"
           size={size}
           className="border-r-transparent border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]"
         >
           {statusLabel}
-        </ButtonGroupPrimaryButton>
-        <ButtonGroupDivider className="bg-[var(--emr-status-info-border)]" />
+        </Button>
+        <ButtonGroupSeparator className="border-[var(--emr-status-info-border)]" />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <ButtonGroupIconButton
+              <Button
                 aria-label={`${group.title} 상태 액션 열기`}
                 variant="outline"
-                size={size}
+                size={size === "xs" ? "icon-xs" : size === "sm" ? "icon-sm" : "icon"}
                 className="border-l-transparent border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]"
               />
             }

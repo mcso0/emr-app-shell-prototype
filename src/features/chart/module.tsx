@@ -141,12 +141,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
-import {
-  ButtonGroup,
-  ButtonGroupDivider,
-  ButtonGroupIconButton,
-  ButtonGroupPrimaryButton,
-} from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import {
   Dialog,
   DialogContent,
@@ -17522,16 +17517,16 @@ export function ChartContent({
               ) : primaryAction === "complete" ? (
                 <ButtonGroup aria-label="차트 작성 완료 보조 액션">
                   {canReopenActiveChart ? (
-                    <ButtonGroupPrimaryButton
+                    <Button
                       size="sm"
                       className="rounded-l-lg"
                       disabled={primaryActionBusy || chartReopening}
                       onClick={openChartReopenDialog}
                     >
                       진행중으로 되돌리기
-                    </ButtonGroupPrimaryButton>
+                    </Button>
                   ) : (
-                    <ButtonGroupPrimaryButton
+                    <Button
                       aria-label="차트 작성 완료"
                       size="sm"
                       className="rounded-l-lg"
@@ -17543,17 +17538,17 @@ export function ChartContent({
                         aria-hidden="true"
                       />
                       차트 작성 완료
-                    </ButtonGroupPrimaryButton>
+                    </Button>
                   )}
                   {canUseConsultationSecondaryActions ? (
                     <>
-                      <ButtonGroupDivider />
+                      <ButtonGroupSeparator />
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={
-                            <ButtonGroupIconButton
+                            <Button
                               aria-label="진료 보조 액션 열기"
-                              size="sm"
+                              size="icon-sm"
                               className="rounded-r-lg"
                               disabled={primaryActionBusy}
                             />

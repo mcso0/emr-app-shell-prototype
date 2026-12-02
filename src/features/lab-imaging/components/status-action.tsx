@@ -2,12 +2,7 @@
 
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { Button } from "@/components/clinical/button";
-import {
-  ButtonGroup,
-  ButtonGroupDivider,
-  ButtonGroupIconButton,
-  ButtonGroupPrimaryButton,
-} from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,22 +54,22 @@ export function LabImagingStatusAction<TStatus extends string>({
   if (status === activeStatus) {
     return (
       <ButtonGroup aria-label={menuAriaLabel}>
-        <ButtonGroupPrimaryButton
+        <Button
           type="button"
           variant="outline"
           size="sm"
           className="border-r-transparent border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-primary"
         >
           {activeLabel}
-        </ButtonGroupPrimaryButton>
-        <ButtonGroupDivider className="bg-[var(--emr-status-info-border)]" />
+        </Button>
+        <ButtonGroupSeparator className="border-[var(--emr-status-info-border)]" />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <ButtonGroupIconButton
+              <Button
                 aria-label={`${menuAriaLabel} 열기`}
                 variant="outline"
-                size="sm"
+                size="icon-sm"
                 className="border-l-transparent border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-primary"
               />
             }

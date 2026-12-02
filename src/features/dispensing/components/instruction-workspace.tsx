@@ -10,7 +10,7 @@ import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
 import { useId, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/clinical/button";
-import { ButtonGroup, ButtonGroupDivider, ButtonGroupIconButton, ButtonGroupPrimaryButton } from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesFileTextIcon } from "@/components/cds-icons/files-and-layout";
@@ -142,14 +142,14 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
   const completionLabel = document.queueType === "dispensing" ? "조제 완료" : "처치 완료";
   if (document.pauseReason) {
     return <ButtonGroup aria-label={`${completionLabel} 보조 작업`} className={disabledCompletionGroupClass}>
-      <ButtonGroupPrimaryButton type="button" size="sm" variant="outline" disabled>
+      <Button type="button" size="sm" variant="outline" disabled>
         <CdsActionsCheckCircleIcon data-icon="inline-start" aria-hidden="true" />
         {completionLabel}
-      </ButtonGroupPrimaryButton>
-      <ButtonGroupDivider />
-      <ButtonGroupIconButton type="button" size="sm" aria-label="업무 상태 변경" disabled>
+      </Button>
+      <ButtonGroupSeparator />
+      <Button type="button" size="icon-sm" aria-label="업무 상태 변경" disabled>
         <CdsNavigationChevronDownIcon className="size-3" aria-hidden="true" />
-      </ButtonGroupIconButton>
+      </Button>
     </ButtonGroup>;
   }
   if (assignedRerequest) {
@@ -197,7 +197,7 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
   const statusMenu = showStatusMenu ? (
     <DropdownMenu>
       <DropdownMenuTrigger render={splitCompletion || separateStatus ? (
-        <ButtonGroupIconButton type="button" size="sm" variant={splitCompletion && primaryCompletion ? "default" : "ghost"}
+        <Button type="button" size="icon-sm" variant={splitCompletion && primaryCompletion ? "default" : "ghost"}
           className={splitCompletion ? "rounded-r-lg" : undefined} aria-label="업무 상태 변경" disabled={busy} />
       ) : (
         <Button type="button" size="icon-sm" variant="outline" aria-label="업무 상태 변경" disabled={busy} />
@@ -301,10 +301,10 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
             busy && disabledCompletionGroupClass,
           )}
         >
-          <ButtonGroupPrimaryButton size="sm" variant={primaryCompletion ? "default" : "outline"} className="rounded-l-lg" disabled={busy} onClick={openCompletion}>
+          <Button size="sm" variant={primaryCompletion ? "default" : "outline"} className="rounded-l-lg" disabled={busy} onClick={openCompletion}>
             {completionContent}
-          </ButtonGroupPrimaryButton>
-          <ButtonGroupDivider className={primaryCompletion ? undefined : "bg-border"} />
+          </Button>
+          <ButtonGroupSeparator className={primaryCompletion ? undefined : "border-border"} />
           {statusMenu}
         </ButtonGroup>
       ) : (
@@ -315,7 +315,7 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
       {!splitCompletion && (separateStatus && statusMenu ? (
         <ButtonGroup aria-label="업무 상태" className="shrink-0 items-center rounded-md border border-border bg-card">
           <span className="flex items-center px-2 text-sm">{getInstructionStatusLabel(document)}</span>
-          <ButtonGroupDivider className="bg-border" />
+          <ButtonGroupSeparator className="border-border" />
           {statusMenu}
         </ButtonGroup>
       ) : document.finalized ? <span className="text-sm">완료</span> : statusMenu)}

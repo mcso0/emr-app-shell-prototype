@@ -3,7 +3,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import { CircleCheckIcon } from "@/components/icons";
-import { Toggle } from "@/components/ui/toggle";
+import { Toggle } from "@/components/clinical/toggle";
 import { cn } from "@/lib/utils";
 
 export type EmrFilterToggleSize = "xs" | "sm" | "default" | "lg" | "xl";
@@ -42,8 +42,7 @@ export function EmrFilterToggle({
   return (
     <Toggle
       {...props}
-      size={size === "xs" || size === "sm" ? "xs" : size === "lg" ? "md" : "default"}
-      variant="outline"
+      size={size === "xs" || size === "sm" ? "sm" : "default"}
       className={cn(
         "rounded-[var(--clair-radius-atomic-8)] border-[var(--emr-border-default)] bg-[var(--clair-color-atomic-common-100)] text-[var(--clair-color-atomic-neutral-900)] shadow-[var(--clair-shadow-xs)]",
         "data-pressed:border-[var(--clair-color-atomic-sky-100)] data-pressed:bg-[var(--clair-color-atomic-sky-50)] data-pressed:text-[var(--clair-color-atomic-sky-600)] data-pressed:shadow-[var(--clair-shadow-xs)]",
