@@ -472,6 +472,26 @@ Visible changes (30 captures against `main` `53d502f8`):
 - Because badges are narrower, the patient context bar fits on the captured
   screens, and its "scroll to end" button is disabled there.
 
+## Stage 4, Batch 6c: Avatar And Scroll Area
+
+The open source avatar has three sizes. It has no rounded-square shape, group,
+count or corner badge, which CLAiR uses for workspace logos and staff lists.
+The open source scroll area reserves room beside its content for the
+scrollbar and requires a name. It has no viewport ref or class props, which
+CLAiR callers use. So both stay CLAiR components and take the open source
+look. Stage 5 classifies their APIs.
+
+- Avatar: the `--line` hairline, the muted ground, and 12px medium initials
+  (11px at 24px). Sizes follow the control heights. It also takes the open
+  source naming rule: an unnamed avatar is hidden from assistive technology,
+  and a named one is an image.
+- Scroll area: the inset focus outline, and a 6px bordered thumb that darkens
+  on hover and while scrolling.
+
+Visible changes (30 captures against `main` `41534dda`): scrollbar thumbs are
+6px bordered thumbs instead of 7px grey bars, and avatar initials use the open
+source type. No added or removed entries, and no focus indicator is lost.
+
 ## Out Of Scope
 
 Database, RLS, permission, billing and payment changes; the status model, save

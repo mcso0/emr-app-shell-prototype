@@ -14,13 +14,17 @@ function Avatar({
   roundness?: "round" | "roundrect"
   size?: "default" | "sm" | "lg"
 }) {
+  // As in the open source avatar: next to a visible name it is decoration; with a name it is an image.
+  const named = Boolean(props["aria-label"] || props["aria-labelledby"])
   return (
     <AvatarPrimitive.Root
+      role={named ? "img" : undefined}
+      aria-hidden={named ? undefined : true}
       data-roundness={roundness}
       data-slot="avatar"
       data-size={size}
       className={cn(
-        "group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[roundness=roundrect]:rounded-[var(--clair-radius-atomic-6)] data-[roundness=roundrect]:after:rounded-[var(--clair-radius-atomic-6)] data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+        "group/avatar relative flex size-(--control-md) shrink-0 rounded-full align-middle font-medium text-fg-secondary select-none after:absolute after:inset-0 after:rounded-full after:border after:border-line data-[roundness=roundrect]:rounded-[var(--clair-radius-atomic-6)] data-[roundness=roundrect]:after:rounded-[var(--clair-radius-atomic-6)] data-[size=lg]:size-(--control-xl) data-[size=sm]:size-(--control-xs)",
         className
       )}
       {...props}
@@ -49,7 +53,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[roundness=roundrect]/avatar:rounded-[var(--clair-radius-atomic-6)] group-data-[size=sm]/avatar:text-xs",
+        "type-meta flex size-full items-center justify-center rounded-full bg-surface-muted group-data-[roundness=roundrect]/avatar:rounded-[var(--clair-radius-atomic-6)] group-data-[size=sm]/avatar:type-micro",
         className
       )}
       {...props}
