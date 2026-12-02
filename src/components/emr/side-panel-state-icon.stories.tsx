@@ -17,6 +17,7 @@ const stateLabels: Record<EmrSidePanelStateIconState, string> = {
   rework: "재작업",
   stop: "중지",
   "to-do": "대기",
+  request: "요청",
 };
 
 function EmrSidePanelStateIconExample({ state }: EmrSidePanelStateIconStoryArgs) {
@@ -43,7 +44,7 @@ const meta = {
   argTypes: {
     state: {
       control: "radio",
-      options: ["to-do", "in-progress", "done", "rework", "hold", "stop", "cancel"],
+      options: ["request", "to-do", "in-progress", "done", "rework", "hold", "stop", "cancel"],
       description: "Supported side-panel state icon API specimen; actual getEmrSidePanelStatusIconState mapping remains in TaskQueueCard and SidePanelCollapsibleGroup caller compositions.",
     },
   },

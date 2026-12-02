@@ -599,6 +599,10 @@
   --emr-status-neutral-bg: var(--status-neutral);
   --emr-status-neutral-border: var(--status-neutral-border);
   --emr-status-neutral-text: var(--status-neutral-fg);
+  /* CLAiR-only tag tint (inpatient caution tags): the blue-grey of the tags before the merge. */
+  --emr-tag-slate-bg: #f7fafc;
+  --emr-tag-slate-border: #e2e8f0;
+  --emr-tag-slate-text: #2d3748;
 
   --emr-accent: var(--emr-line-selected);
   --emr-accent-subtle: var(--emr-state-selected);

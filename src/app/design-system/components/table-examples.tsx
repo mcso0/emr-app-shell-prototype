@@ -154,6 +154,7 @@ export function SidePanelMiniCalendarExample() {
 }
 
 const stateLabels: Record<EmrSidePanelStateIconState, string> = {
+  request: "요청",
   "to-do": "대기",
   "in-progress": "진행",
   hold: "일시중지",

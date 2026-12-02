@@ -1,17 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
-import {
-  Circle,
-  CircleCheck,
-  CircleDashed,
-  CirclePause,
-  CircleX,
-  Clock,
-  Loader,
-  RotateCcw,
-  type LucideIcon,
-} from "lucide-react";
+import { Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { StateIcon, type StateIconProps, type StateIconState } from "@/components/clinical/state-icon";
 import {
   workStatusMeta,
   type StatusTone,
@@ -59,15 +50,24 @@ export function StatusBadge({ tone = "neutral", icon, className, children, ...pr
   );
 }
 
-export const workStatusIcon: Record<WorkStatus, LucideIcon> = {
-  requested: CircleDashed,
-  waiting: Clock,
-  in_progress: Loader,
-  paused: CirclePause,
-  re_requested: RotateCcw,
-  completed: CircleCheck,
-  cancelled: CircleX,
+/**
+ * The state icon of each work status. Requested is a right arrow (sent, not picked up yet), waiting the dashed
+ * to-do ring. Paused is the hold icon, re-requested the rework icon.
+ */
+export const workStatusState: Record<WorkStatus, StateIconState> = {
+  requested: "request",
+  waiting: "to-do",
+  in_progress: "in-progress",
+  paused: "hold",
+  re_requested: "rework",
+  completed: "done",
+  cancelled: "cancel",
 };
+
+/** The 16px state icon of a work status. Decorative: the status name sits beside it. */
+export function WorkStatusIcon({ status, ...props }: Omit<StateIconProps, "state"> & { status: WorkStatus }) {
+  return <StateIcon state={workStatusState[status]} {...props} />;
+}
 
 export type WorkStatusBadgeProps = Omit<ComponentProps<"span">, "children"> & {
   status: WorkStatus;
@@ -77,16 +77,17 @@ export type WorkStatusBadgeProps = Omit<ComponentProps<"span">, "children"> & {
   marker?: "icon" | "none";
 };
 
-/** Badge for the seven work statuses. Tone and icon are fixed per status. */
-export function WorkStatusBadge({ status, label, marker = "icon", ...props }: WorkStatusBadgeProps) {
+/** Badge for the seven work statuses. Tone and state icon are fixed per status. */
+export function WorkStatusBadge({ status, label, marker = "icon", className, ...props }: WorkStatusBadgeProps) {
   const meta = workStatusMeta[status];
-  const Icon = workStatusIcon[status];
 
   return (
     <StatusBadge
       tone={meta.tone}
-      icon={marker === "icon" ? <Icon aria-hidden="true" /> : false}
+      icon={marker === "icon" ? <WorkStatusIcon status={status} /> : false}
       data-status={status}
+      // The state icon is 16px, larger than the 12px icon of other badges, so the left padding is smaller.
+      className={cn(marker === "icon" && "pl-1 [&_svg]:size-4", className)}
       {...props}
     >
       {label ?? meta.label}
