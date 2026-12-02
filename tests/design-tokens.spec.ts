@@ -314,7 +314,7 @@ test("runtime source uses only the EMR semantic structural border hierarchy", as
 test("primary command button uses primary token instead of brand blue", async ({ page }) => {
   await page.goto(treatmentUrl);
 
-  const chartCompleteButton = page.getByRole("button", { name: "차트 작성완료" });
+  const chartCompleteButton = page.getByRole("button", { name: "차트 작성 완료" });
   await expect(chartCompleteButton).toBeVisible();
 
   const colors = await chartCompleteButton.evaluate((button) => {
