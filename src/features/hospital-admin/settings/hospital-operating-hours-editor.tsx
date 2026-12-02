@@ -267,7 +267,6 @@ export function HospitalOperatingHoursEditor({
               <ToggleGroup
                 aria-label="운영 요일"
                 multiple
-                size="sm"
                 className="flex-wrap justify-start md:flex-nowrap md:justify-end"
                 value={openDays}
                 onValueChange={handleOpenDaysChange}
