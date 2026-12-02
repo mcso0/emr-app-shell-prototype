@@ -173,7 +173,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { Switch } from "@/components/clinical/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -2472,7 +2472,6 @@ function ChartHistoryAside({ workspaceId, bundle }: { workspaceId: string; bundl
           items={chartHistoryDateModeItems}
           size="sm"
           value={historyDateMode}
-          variant="tabs"
           onValueChange={setHistoryDateMode}
         />
       </div>

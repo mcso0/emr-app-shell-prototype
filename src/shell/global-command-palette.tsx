@@ -17,7 +17,7 @@ import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/ui/separator";
-import { SegmentedControl, type SegmentedControlItem } from "@/components/ui/segmented-control";
+import { SegmentedControl, type SegmentedControlItem } from "@/components/clinical/segmented-control";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NewUnifiedRegistrationButton } from "@/features/reception/profile-drawer";
 import { useMockAuthStore } from "@/features/auth/session-store";
@@ -564,7 +564,6 @@ export function GlobalCommandPalette({
               items={commandFilterItems}
               aria-label="검색 필터"
               className="max-w-full gap-1.5 overflow-x-auto"
-              itemClassName="h-6 min-h-6 rounded-full px-2.5 py-0 text-[12px] font-medium leading-4 tracking-normal aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
               onValueChange={handleFilterChange}
             />
           </div>

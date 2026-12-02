@@ -8,7 +8,7 @@ import { CdsNavigationExternalLinkIcon } from "@/components/cds-icons/navigation
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SegmentedControl, type SegmentedControlItem } from "@/components/ui/segmented-control";
+import { SegmentedControl, type SegmentedControlItem } from "@/components/clinical/segmented-control";
 import {
   Sheet,
   SheetContent,
@@ -302,13 +302,11 @@ export function GlobalNotificationDrawer({
         </SheetHeader>
 
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--emr-border-default)] px-4 py-2.5">
-          <SegmentedControl
+          <SegmentedControl size="sm"
             aria-label="알림 필터"
             value={filter}
             items={filterItems}
-            variant="tabs"
             className="max-w-full"
-            itemClassName="h-6 min-h-6 px-2 text-[12px]"
             onValueChange={setFilter}
           />
           <Button

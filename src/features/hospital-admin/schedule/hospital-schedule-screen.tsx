@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/clinical/input";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import {
   Select,
   SelectContent,
@@ -904,14 +904,13 @@ export function HospitalScheduleV1Screen({ workspaceId }: { workspaceId: string 
           <SegmentedControl
             aria-label="근무표 사용자 화면"
             size="sm"
-            variant="tabs"
             value={surface}
             items={[{ value: "admin", label: "관리자 근무표" }, { value: "personal", label: "내 근무" }]}
             onValueChange={setSurface}
           />
           {surface === "admin" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <SegmentedControl aria-label="근무표 보기" size="sm" variant="tabs" value={viewMode} items={[{ value: "week", label: "주간 편성" }, { value: "day", label: "일간 커버리지" }]} onValueChange={setViewMode} />
+              <SegmentedControl aria-label="근무표 보기" size="sm" value={viewMode} items={[{ value: "week", label: "주간 편성" }, { value: "day", label: "일간 커버리지" }]} onValueChange={setViewMode} />
               <Select value={roleFilter} onValueChange={(value) => setRoleFilter((value ?? "all") as typeof roleFilter)}>
                 <SelectTrigger aria-label="역할 필터" className="h-8 min-w-24">{roleFilter === "all" ? "전체 역할" : roleLabels[roleFilter]}</SelectTrigger>
                 <SelectContent>

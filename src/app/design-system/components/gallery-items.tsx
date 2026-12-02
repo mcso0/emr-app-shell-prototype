@@ -64,8 +64,8 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Radio, RadioGroup } from "@/components/ui/radio-group";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { RadioGroup, RadioGroupItem } from "@/components/clinical/radio-group";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import {
   Select,
   SelectContent,
@@ -377,15 +377,12 @@ const radioOptions = [
 ];
 
 function RadioGroupExample() {
-  const id = useId();
-
   return (
     <RadioGroup defaultValue="waiting" aria-label="조제 상태">
       {radioOptions.map((option) => (
-        <Field key={option.value} orientation="horizontal">
-          <Radio value={option.value} id={`${id}-${option.value}`} disabled={option.disabled} />
-          <FieldLabel htmlFor={`${id}-${option.value}`}>{option.label}</FieldLabel>
-        </Field>
+        <RadioGroupItem key={option.value} value={option.value} disabled={option.disabled}>
+          {option.label}
+        </RadioGroupItem>
       ))}
     </RadioGroup>
   );
@@ -455,7 +452,6 @@ function SegmentedControlExample() {
     <div className="flex flex-col items-center gap-4">
       <SegmentedControl
         aria-label="대기열 필터"
-        variant="pill"
         size="md"
         value={pill}
         items={queueFilters}
@@ -463,7 +459,6 @@ function SegmentedControlExample() {
       />
       <SegmentedControl
         aria-label="대기열 보기"
-        variant="tabs"
         size="md"
         value={tabs}
         items={queueFilters}
@@ -471,8 +466,7 @@ function SegmentedControlExample() {
       />
       <SegmentedControl
         aria-label="대기열 개수 필터"
-        variant="tabs"
-        size="xs"
+        size="sm"
         value={counted}
         items={countedQueueFilters}
         onValueChange={setCounted}
@@ -1121,7 +1115,7 @@ const componentItems: GalleryItem[] = [
     summary: "여러 값 가운데 하나만 고르는 컨트롤입니다.",
     preview: <RadioGroupExample />,
     previewWidth: 152,
-    source: "src/components/ui/radio-group.tsx",
+    source: "src/components/clinical/radio-group.tsx",
   },
   {
     id: "select",
@@ -1139,7 +1133,7 @@ const componentItems: GalleryItem[] = [
     summary: "작은 필터나 화면 모드를 고르는 컨트롤입니다.",
     preview: <SegmentedControlExample />,
     previewWidth: 208,
-    source: "src/components/ui/segmented-control.tsx",
+    source: "src/components/clinical/segmented-control.tsx",
   },
   {
     id: "toggle-group",

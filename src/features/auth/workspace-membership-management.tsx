@@ -46,7 +46,7 @@ import {
   EmrRowActionMenu,
   type EmrRowActionMenuItem,
 } from "@/components/emr/row-action-menu";
-import { Radio, RadioGroup } from "@/components/ui/radio-group";
+import { RadioGroup, RadioGroupItem } from "@/components/clinical/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -2116,15 +2116,13 @@ export function WorkspaceMembershipManagement({
                     }}
                   >
                     {activePermissionRoles.map((role) => (
-                      <label
+                      <RadioGroupItem
                         key={role.roleKey}
-                        className="flex items-start gap-2 rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-card px-3 py-2 text-[13px] text-[var(--emr-text-primary)]"
+                        className="flex w-full items-start gap-2 rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-card px-3 py-2 text-[13px] text-[var(--emr-text-primary)]"
+                        aria-label={role.label}
+                        value={role.roleKey}
+                        disabled={!canManageMembers || submittingInvitation}
                       >
-                        <Radio
-                          aria-label={role.label}
-                          value={role.roleKey}
-                          disabled={!canManageMembers || submittingInvitation}
-                        />
                         <span className="grid gap-0.5">
                           <span className="font-medium">{role.label}</span>
                           <span className="hidden text-[12px] leading-4 text-muted-foreground sm:inline">
@@ -2135,7 +2133,7 @@ export function WorkspaceMembershipManagement({
                             )}
                           </span>
                         </span>
-                      </label>
+                      </RadioGroupItem>
                     ))}
                   </RadioGroup>
                   <p className="hidden text-[12px] leading-5 text-muted-foreground sm:block">
@@ -2180,17 +2178,15 @@ export function WorkspaceMembershipManagement({
                     }}
                   >
                     {activeJobPositions.map((position) => (
-                      <label
+                      <RadioGroupItem
                         key={position.positionKey}
-                        className="flex items-center gap-2 rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-card px-3 py-2 text-[13px] text-[var(--emr-text-primary)]"
+                        className="flex w-full items-center gap-2 rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-card px-3 py-2 text-[13px] text-[var(--emr-text-primary)]"
+                        aria-label={position.label}
+                        value={position.positionKey}
+                        disabled={!canManageMembers || submittingInvitation}
                       >
-                        <Radio
-                          aria-label={position.label}
-                          value={position.positionKey}
-                          disabled={!canManageMembers || submittingInvitation}
-                        />
                         {position.label}
-                      </label>
+                      </RadioGroupItem>
                     ))}
                   </RadioGroup>
                   {fieldErrors.jobPositionKey ? (
@@ -2282,11 +2278,12 @@ export function WorkspaceMembershipManagement({
               }}
             >
               {activePermissionRoles.map((role) => (
-                <label
+                <RadioGroupItem
                   key={role.roleKey}
-                  className="flex items-start gap-2 rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-card px-3 py-2 text-[13px] text-[var(--emr-text-primary)]"
+                  className="flex w-full items-start gap-2 rounded-[var(--emr-radius-control)] border border-[var(--emr-border-default)] bg-card px-3 py-2 text-[13px] text-[var(--emr-text-primary)]"
+                  aria-label={role.label}
+                  value={role.roleKey}
                 >
-                  <Radio aria-label={role.label} value={role.roleKey} />
                   <span className="grid gap-0.5">
                     <span className="font-medium">{role.label}</span>
                     <span className="text-[12px] leading-4 text-muted-foreground">
@@ -2297,7 +2294,7 @@ export function WorkspaceMembershipManagement({
                       )}
                     </span>
                   </span>
-                </label>
+                </RadioGroupItem>
               ))}
             </RadioGroup>
             <div className="rounded-[var(--clair-radius-md)] border bg-[var(--emr-surface-muted)] px-3 py-2 text-[13px] leading-5 text-muted-foreground">

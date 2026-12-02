@@ -16,7 +16,7 @@ import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesFileTextIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Radio, RadioGroup } from "@/components/ui/radio-group";
+import { RadioGroup, RadioGroupItem } from "@/components/clinical/radio-group";
 import { EmrInstructionOutputMenu } from "@/components/emr/instruction-header-stack";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrWorkEntryAction, EmrWorkEntryTrigger } from "@/components/emr/work-entry-action";
@@ -103,10 +103,9 @@ function ReopenConfirmation({ controller, onChanged, onClose }: Props & { onClos
           onValueChange={value => setItemId(String(value))}
           className="max-h-[min(12rem,30dvh)] overflow-y-auto p-1">
           {items.map((item, index) => (
-            <label key={item.id} className="flex min-w-0 items-center gap-2 text-sm">
-              <Radio value={item.id} className="shrink-0" aria-labelledby={`${labelId}-${index}`} />
+            <RadioGroupItem key={item.id} value={item.id} className="flex min-w-0 items-center gap-2 text-sm" aria-labelledby={`${labelId}-${index}`}>
               <span id={`${labelId}-${index}`} className="min-w-0 break-words">{item.name}</span>
-            </label>
+            </RadioGroupItem>
           ))}
         </RadioGroup>
       ) : <p className="break-words text-sm font-medium">{document.name}</p>}

@@ -96,7 +96,7 @@ import { Checkbox } from "@/components/clinical/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/clinical/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { TableCell, TableRow } from "@/components/ui/table";
 import {
   getBillingDetail,
@@ -3880,14 +3880,12 @@ function PaymentMethodControl({
   paymentMethod: PaymentMethod;
 }) {
   return (
-    <SegmentedControl
+    <SegmentedControl size="sm"
       disabled={disabled}
       aria-label="결제 수단 선택"
       value={paymentMethod}
       items={paymentMethodItems}
-      variant="tabs"
       className="grid w-full grid-cols-2"
-      itemClassName="w-full"
       onValueChange={onPaymentMethodChange}
     />
   );

@@ -32,7 +32,7 @@ import {
   type EmrTaskQueueCardItem,
 } from "@/components/emr/task-queue-card";
 import { Button } from "@/components/clinical/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -322,13 +322,12 @@ export function EmrOrderQueueSidePanel({
     .filter((group) => group.items.length > 0);
   const showLoadingState = loading && groupedItems.length === 0;
   const typeFilterControl = typeFilterVisible ? (
-    <SegmentedControl
+    <SegmentedControl size="sm"
       aria-label={filterAriaLabel}
       className={typeFilterPlacement === "list-header" ? "shrink-0 min-w-max" : "shrink-0"}
       disabled={queueControlsDisabled}
       items={typeFilterPlacement === "list-header" ? countedFilterItems : filterItems}
       value={filter}
-      variant="tabs"
       onValueChange={setFilter}
     />
   ) : undefined;

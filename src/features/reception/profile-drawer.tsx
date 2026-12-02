@@ -75,7 +75,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Radio, RadioGroup } from "@/components/ui/radio-group";
+import { RadioGroup, RadioGroupItem } from "@/components/clinical/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -2738,20 +2738,14 @@ function RegistrationModeCard({
   value: RegistrationMode;
 }) {
   return (
-    <label
+    <RadioGroupItem
+      value={value}
+      aria-label={title}
       className={cn(
-        "flex w-full cursor-pointer items-center gap-4 rounded-lg border bg-card p-4 text-left transition-colors hover:bg-[var(--emr-state-hover)] focus-within:ring-3 focus-within:ring-ring/50",
+        "flex w-full cursor-pointer items-center gap-4 rounded-lg border bg-card p-4 text-left transition-colors hover:bg-[var(--emr-state-hover)]",
         checked && "border-[var(--emr-state-selected-border)] bg-[var(--emr-state-selected)]"
       )}
     >
-      <Radio
-        value={value}
-        aria-label={title}
-        className={cn(
-          checked &&
-            "border-[var(--emr-state-selected-border)] text-[var(--emr-state-selected-border)]"
-        )}
-      />
       <span className="min-w-0">
         <span className="block text-[15px] font-bold text-foreground">
           {title}
@@ -2760,7 +2754,7 @@ function RegistrationModeCard({
           {description}
         </span>
       </span>
-    </label>
+    </RadioGroupItem>
   );
 }
 

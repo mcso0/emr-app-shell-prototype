@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/clinical/button";
 import {
   SegmentedControl,
   type SegmentedControlItem,
-} from "@/components/ui/segmented-control";
+} from "@/components/clinical/segmented-control";
 import { cn } from "@/lib/utils";
 import { HomePanelCard } from "@/features/home/components/home-panel-card";
 import { TaskListItem } from "@/features/home/components/task-list-item";
@@ -106,21 +106,18 @@ export function MyWorkPanel({
 
       {hasTasks ? (
         <div className="mt-4 grid gap-2">
-          <SegmentedControl
+          <SegmentedControl size="sm"
             value={activeFilter}
             items={primaryFilters}
             aria-label="내 업무 상태 필터"
-            variant="tabs"
             onValueChange={onFilterChange}
           />
           <div className="overflow-x-auto pb-1">
-            <SegmentedControl
+            <SegmentedControl size="sm"
               value={activeDomain}
               items={domainItems}
               aria-label="내 업무 영역 필터"
               className="min-w-max"
-              itemClassName="px-2"
-              variant="tabs"
               onValueChange={onDomainChange}
             />
           </div>

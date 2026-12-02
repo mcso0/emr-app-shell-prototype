@@ -139,7 +139,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
@@ -3090,12 +3090,11 @@ export function ReceptionSidePanel({ moduleLabel }: ShellComponentProps) {
       ) : null}
       <EmrListHeader
         label={
-          <SegmentedControl
+          <SegmentedControl size="sm"
             aria-label="접수 목록 유형"
             className="shrink-0"
             items={sideListFilterItems}
             value={listMode}
-            variant="tabs"
             onValueChange={setListMode}
           />
         }
