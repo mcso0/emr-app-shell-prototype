@@ -9387,7 +9387,7 @@ function ChartOrderTable({
                       <SelectTrigger
                         aria-busy={savingAssignee}
                         aria-label={`${row.original.order.displayName} 담당자`}
-                        className="!h-6 !w-6 !min-w-6 !rounded-full !border-0 !bg-transparent !p-0 !shadow-none focus-visible:ring-3 focus-visible:ring-ring/50 [&>svg]:hidden"
+                        className="!h-6 !w-6 !min-w-6 !rounded-full !border-0 !bg-transparent !p-0 !shadow-none [&>svg]:hidden"
                         data-row-interactive="true"
                         title={persisted ? undefined : "오더 저장 후 지정할 수 있습니다."}
                       >
