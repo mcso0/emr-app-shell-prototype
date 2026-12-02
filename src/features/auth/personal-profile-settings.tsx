@@ -9,7 +9,7 @@ import { Button } from "@/components/clinical/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";

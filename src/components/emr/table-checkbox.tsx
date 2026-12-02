@@ -1,6 +1,6 @@
 "use client";
 
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import { cn } from "@/lib/utils";
 import type { ComponentProps } from "react";
 
@@ -19,7 +19,7 @@ export function EmrTableCheckbox({
       data-emr-table-checkbox-tone={checkedTone}
       className={cn(
         checkedTone === "brand" &&
-          "data-checked:before:border-[var(--emr-table-checkbox-brand-checked)] data-checked:before:bg-[var(--emr-table-checkbox-brand-checked)]",
+          "data-checked:border-[var(--emr-table-checkbox-brand-checked)] data-checked:bg-[var(--emr-table-checkbox-brand-checked)]",
         className,
       )}
       {...props}

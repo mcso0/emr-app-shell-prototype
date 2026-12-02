@@ -138,7 +138,7 @@ import {
   type EmrRowActionMenuItem,
 } from "@/components/emr/row-action-menu";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
@@ -174,7 +174,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   BuildingIcon,
@@ -6630,7 +6630,6 @@ function ChartOrderTableSwitch({
       disabled={disabled}
       onCheckedChange={onCheckedChange}
       readOnly={readOnly}
-      size="sm"
     />
   );
 }
@@ -7444,7 +7443,6 @@ function ChartOrderInlineFieldCell({
         <Switch
           aria-label={ariaLabel}
           checked={value === true}
-          size="xs"
           onCheckedChange={(checked) => {
             onUpdateDetailInput(row.order.id, definition.key, checked);
           }}
@@ -8708,7 +8706,6 @@ function ChartOrderTable({
                   confirmed ||
                   pendingRemovalOrderIdsRef.current.has(row.original.order.id)
                 }
-                size="xs"
                 onCheckedChange={(checked) =>
                   editableCallbacksRef.current.onUpdatePriority(
                     row.original.order.id,
@@ -10022,7 +10019,6 @@ function ChartOrderFieldControl({
           aria-label={ariaLabel}
           checked={value === true}
           disabled={disabled}
-          size="sm"
           onCheckedChange={onChange}
         />
         <span className="emr-text-metadata text-[var(--emr-text-secondary)]">

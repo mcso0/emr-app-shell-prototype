@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/clinical/input";
 import { Textarea } from "@/components/clinical/textarea";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import { parseChartActualRecords, type ChartActualRecords, type ChartActualType } from "./chart-actual-contract";
 
 export type ChartActualConfirmationRow = { orderId: string; name: string; type: ChartActualType; findingSummary?: string };

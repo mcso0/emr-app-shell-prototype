@@ -3,7 +3,7 @@
 import { receptionCreatedEvent } from "./events";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/clinical/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import { Input } from "@/components/clinical/input";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";

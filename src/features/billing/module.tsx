@@ -92,7 +92,7 @@ import {
 } from "@/components/emr/task-queue-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/clinical/input";
 import { ScrollArea } from "@/components/ui/scroll-area";

@@ -33,7 +33,7 @@ import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/compone
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -76,7 +76,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/clinical/textarea";
@@ -354,15 +354,15 @@ function SwitchExample() {
   return (
     <div className="flex flex-col gap-3">
       <Field orientation="horizontal">
-        <Switch id={`${id}-booking`} defaultChecked size="md" />
+        <Switch id={`${id}-booking`} defaultChecked />
         <FieldLabel htmlFor={`${id}-booking`}>예약 알림 발송</FieldLabel>
       </Field>
       <Field orientation="horizontal">
-        <Switch id={`${id}-message`} size="md" />
+        <Switch id={`${id}-message`} />
         <FieldLabel htmlFor={`${id}-message`}>문자 알림 발송</FieldLabel>
       </Field>
       <Field orientation="horizontal">
-        <Switch id={`${id}-holiday`} defaultChecked disabled size="md" />
+        <Switch id={`${id}-holiday`} defaultChecked disabled />
         <FieldLabel htmlFor={`${id}-holiday`}>휴진일 안내</FieldLabel>
       </Field>
     </div>
@@ -1103,7 +1103,7 @@ const componentItems: GalleryItem[] = [
     summary: "여러 항목을 각각 켜고 끄는 선택 컨트롤입니다.",
     preview: <CheckboxExample />,
     previewWidth: 152,
-    source: "src/components/ui/checkbox.tsx",
+    source: "src/components/clinical/checkbox.tsx",
   },
   {
     id: "switch",
@@ -1112,7 +1112,7 @@ const componentItems: GalleryItem[] = [
     summary: "설정 하나를 바로 켜고 끄는 컨트롤입니다.",
     preview: <SwitchExample />,
     previewWidth: 168,
-    source: "src/components/ui/switch.tsx",
+    source: "src/components/clinical/switch.tsx",
   },
   {
     id: "radio-group",

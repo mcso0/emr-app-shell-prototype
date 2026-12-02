@@ -52,7 +52,7 @@ import {
 } from "@/components/emr/table-filter-builder-model";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/clinical/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -91,7 +91,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/clinical/switch";
 import {
   Table,
   TableBody,
