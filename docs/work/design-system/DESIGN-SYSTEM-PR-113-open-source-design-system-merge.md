@@ -49,7 +49,7 @@ cost, external publication or real data.
 | 1 | Read-only comparison: 58 token pairs (29 equal) and 39 rows of overlapping components | done |
 | 2 | Safety net: computed-style capture and a browser smoke group | done (PR #1179, `e3d049c3`) |
 | 3 | Tokens (PR #1187, `69b52685`) and the Base UI upgrade (PR #1188, `4e98300c`); size checked again: continue | done; the status and text token families still use CLAiR values |
-| 4 | Components in batches, one PR per batch | in progress: batch 0 done (PR #1192, `4e14c423`); text and command colours next |
+| 4 | Components in batches, one PR per batch | in progress: batch 0 (PR #1192, `4e14c423`) and text and command colours (PR #1193, `313d3b23`) done; status colours next |
 | 5 | Classify the components that only CLAiR has | |
 | 6 | Figma file and design system artifact (a different session owns this work) | |
 | 7 | Release preparation for the open source system | |
@@ -186,6 +186,25 @@ open source:
 Secondary text becomes a little lighter. The other values move by one step or
 less. Disabled text stays below 4.5:1, as before. WCAG does not require
 contrast for disabled controls. The status colours keep CLAiR's values for now.
+
+## Stage 4: Status Colours
+
+The 19 status values are removed from the CLAiR theme, so CLAiR uses the open
+source status colours. The theme block now holds only `--brand` and the
+`--selection` formula. Contrast of the text colour, CLAiR to open source:
+
+| Status | Background | Border | Text | Text on its background | Text on white |
+| --- | --- | --- | --- | --- | --- |
+| neutral | `#f7fafc` → `#fafafa` | `#e2e8f0` → `#e4e4e7` | `#2d3748` → `#3f3f46` | 11.44 → 10.01 | 11.99 → 10.44 |
+| info | `#ebf8ff` → `#eff6ff` | `#90cdf4` → `#bfdbfe` | `#2c5282` → `#193cb8` | 7.36 → 8.11 | 7.97 → 8.82 |
+| hold | `#f1fbf9` → `#f0fdfa` | `#b5e4dd` → `#96f7e4` | `#166861` → `#015f5a` | 6.25 → 7.23 | 6.59 → 7.54 |
+| warning | `#fffaf0` → `#fff7ed` | `#fbd38d` → `#fed7a9` | `#9c4221` → `#9f2d00` | 6.28 → 6.94 | 6.53 → 7.37 |
+| success | `#f0fff4` → `#f0fdf4` | `#9ae6b4` → `#b9f8cf` | `#22543d` → `#016630` | 8.45 → 6.81 | 8.74 → 7.13 |
+| danger | `#fff5f5` → `#fef2f2` | `#feb2b2` → `#ffcaca` | `#9b2c2c` → `#9f0712` | 7.04 → 7.64 | 7.53 → 8.36 |
+
+The danger hover background moves from `#fed7d7` to `#ffe2e2`. The danger text
+on it moves from 5.70:1 to 6.85:1. Every pair passes 6:1. Product-only tokens
+with their own status-like colours keep CLAiR's palette (see `DESIGN.md`).
 
 ## Out Of Scope
 
