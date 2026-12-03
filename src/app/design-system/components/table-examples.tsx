@@ -18,7 +18,6 @@ import { EmrSidePanelMiniCalendar } from "@/components/emr/side-panel-mini-calen
 import { EmrSidePanelStateIcon, type EmrSidePanelStateIconState } from "@/components/emr/side-panel-state-icon";
 import {
   EmrDateNavigator,
-  EmrListGroup,
   EmrListHeader,
   EmrListHeaderIconButton,
   EmrListItem,
@@ -236,9 +235,10 @@ export function SubpanelExample() {
           }
         />
         <EmrSubpanelBody>
-          <EmrListGroup
+          <EmrSidePanelCollapsibleGroup
             label="오전"
             count={visible.length}
+            stateIconState={false}
             collapsed={groupCollapsed}
             onToggle={() => setGroupCollapsed((current) => !current)}
           >
@@ -254,7 +254,7 @@ export function SubpanelExample() {
                 variant="outline"
               />
             ))}
-          </EmrListGroup>
+          </EmrSidePanelCollapsibleGroup>
         </EmrSubpanelBody>
       </EmrSubpanel>
     </div>

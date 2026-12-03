@@ -7,9 +7,9 @@ import { EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrMainContentHeader } from "@/components/emr/main-content-header";
 import { EmrPatientContextBar } from "@/components/emr/patient-context-bar";
+import { EmrSidePanelCollapsibleGroup } from "@/components/emr/side-panel-collapsible-group";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import {
-  EmrListGroup,
   EmrQueueEmptyState,
   EmrQueueLoadingState,
   EmrSubpanel,
@@ -222,7 +222,7 @@ export function ClinicalWorkspaceDemo() {
                     if (groupTasks.length === 0) return null;
 
                     return (
-                      <EmrListGroup
+                      <EmrSidePanelCollapsibleGroup
                         key={status}
                         label={status}
                         count={groupTasks.length}
@@ -255,7 +255,7 @@ export function ClinicalWorkspaceDemo() {
                             }}
                           />
                         ))}
-                      </EmrListGroup>
+                      </EmrSidePanelCollapsibleGroup>
                     );
                   })}
                 </div>

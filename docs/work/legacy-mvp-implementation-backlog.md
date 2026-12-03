@@ -216,7 +216,7 @@ Start with `docs/engineering/current-status.md` before using this backlog. PR 1-
 | Task | Priority | Depends on | Suggested UI/module | Done when |
 |---|---|---|---|---|
 | 공통 order type 정리 | P0 | Milestone 0 | `src/types/emr.ts` | dispensing/treatment/lab/imaging이 같은 lifecycle을 공유한다. |
-| 기존 조제 큐를 공통 order queue로 일반화 | P1 | 공통 order type | `order-queue-side-panel.tsx`, `order-queue-summary.tsx` | 조제/처치 외 lab/imaging 타입도 표시할 수 있다. |
+| 기존 조제 큐를 공통 order queue로 일반화 | P1 | 공통 order type | `order-queue-side-panel.tsx` | 조제/처치 외 lab/imaging 타입도 표시할 수 있다. |
 | 오더 생성 UI | P1 | Epic 3 | encounter workspace | order type, priority, assignee, request note를 입력해 오더를 생성한다. |
 | `orders` 모듈 실제 dashboard | P1 | 공통 order queue | `src/features/orders/*` | 전체 오더를 타입/상태/우선순위/담당자 기준으로 필터링한다. |
 | 오더 수행/완료 기록 | P1 | orders dashboard | order detail drawer | 수행 메모, 수행자, 수행 시각, 완료 상태가 기록된다. |

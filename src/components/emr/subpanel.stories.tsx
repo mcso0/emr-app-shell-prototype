@@ -10,9 +10,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { addDaysToIsoDate } from "@/lib/emr-domain/demo-date";
 
+import { EmrSidePanelCollapsibleGroup } from "./side-panel-collapsible-group";
 import {
   EmrDateNavigator,
-  EmrListGroup,
   EmrListHeader,
   EmrListHeaderIconButton,
   EmrListItem,
@@ -22,12 +22,11 @@ import {
 } from "./subpanel";
 
 type EmrSubpanelStoryArgs = {
-  collapsed: boolean;
   title: string;
 };
 
-function EmrSubpanelExample({ collapsed, title }: EmrSubpanelStoryArgs) {
-  const [groupCollapsed, setGroupCollapsed] = useState(collapsed);
+function EmrSubpanelExample({ title }: EmrSubpanelStoryArgs) {
+  const [groupCollapsed, setGroupCollapsed] = useState(false);
   const [date, setDate] = useState("2026-06-15");
   const [selected, setSelected] = useState("A");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -58,10 +57,11 @@ function EmrSubpanelExample({ collapsed, title }: EmrSubpanelStoryArgs) {
           label="샘플 목록"
         />
         <EmrSubpanelBody>
-          <EmrListGroup
+          <EmrSidePanelCollapsibleGroup
             collapsed={groupCollapsed}
             count={visible.length}
             label="진행"
+            stateIconState="in-progress"
             onToggle={() => setGroupCollapsed((current) => !current)}
           >
             {visible.includes("A") ? <EmrListItem
@@ -79,7 +79,7 @@ function EmrSubpanelExample({ collapsed, title }: EmrSubpanelStoryArgs) {
               title="샘플 항목 B"
               variant="outline"
             /> : null}
-          </EmrListGroup>
+          </EmrSidePanelCollapsibleGroup>
         </EmrSubpanelBody>
       </EmrSubpanel>
       <output aria-label="샘플 패널 상태">{date} · 선택 {selected} · 표시 {visible.length}건</output>
@@ -96,28 +96,22 @@ const meta = {
       story: { inline: false, height: "520px" },
       description: {
         component:
-          "Use EmrSubpanel for fixed-width EMR side panels with shared title, date navigation, list header, list groups, and list items. 사용할 때: module queue/list navigation needs consistent panel chrome. 쓰지 말아야 할 때: freeform page sections, modal dialogs, or feature workflows without stable fixture data.",
+          "Use EmrSubpanel for fixed-width EMR side panels with shared title, date navigation, list header, and list items. 사용할 때: module queue/list navigation needs consistent panel chrome. 쓰지 말아야 할 때: freeform page sections, modal dialogs, or feature workflows without stable fixture data.",
       },
     },
   },
   argTypes: {
-    collapsed: {
-      control: "boolean",
-      description: "Initial collapsed state for the sample group.",
-    },
     title: {
       control: "text",
       description: "Subpanel title.",
     },
   },
   args: {
-    collapsed: false,
     title: "샘플 패널",
   },
-  render: (args) => <EmrSubpanelExample key={String(args.collapsed)} {...args} />,
-  play: async ({ canvasElement, args }) => {
+  render: (args) => <EmrSubpanelExample {...args} />,
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    if (args.collapsed) await userEvent.click(canvas.getByRole("button", { name: /진행/ }));
     const row = canvas.getByRole("button", { name: /샘플 항목 B/ });
     row.focus(); await userEvent.keyboard(" ");
     await expect(row).toHaveAttribute("aria-pressed", "true");
@@ -147,20 +141,6 @@ export const Default: Story = {
       description: {
         story:
           "사용할 때: queue/list module의 좌측 보조 패널. 쓰지 말아야 할 때: 본문 content card나 one-off spacing wrapper.",
-      },
-    },
-  },
-};
-
-export const CollapsedGroup: Story = {
-  args: {
-    collapsed: true,
-  },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "사용할 때: 상태 그룹을 접어 queue를 빠르게 훑게 할 때. 쓰지 말아야 할 때: 핵심 경고나 validation 메시지를 숨길 때.",
       },
     },
   },

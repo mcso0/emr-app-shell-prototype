@@ -15,7 +15,6 @@ import {
   CdsNavigationChevronLeftIcon,
   CdsNavigationChevronRightIcon,
 } from "@/components/cds-icons/navigation";
-import { ChevronDownIcon } from "@/components/icons";
 import { SidebarGnbIcon } from "@/components/gnb-icons";
 import { EmrDatePickerCalendarDay } from "@/components/emr/date-picker-day-button";
 import { EmrEmptyState, type EmrEmptyStateKind } from "@/components/emr/empty-state";
@@ -96,16 +95,6 @@ type EmrListHeaderSearchProps = {
   onClose: () => void;
   onQueryChange: (value: string) => void;
   placeholder?: string;
-};
-
-type EmrListGroupProps = {
-  children: ReactNode;
-  label: ReactNode;
-  className?: string;
-  collapsed?: boolean;
-  count?: ReactNode;
-  groupActions?: ReactNode;
-  onToggle?: () => void;
 };
 
 type EmrListItemProps = {
@@ -597,60 +586,6 @@ export function EmrQueueEmptyState({
         title={title ?? children}
       />
     </div>
-  );
-}
-
-export function EmrListGroup({
-  children,
-  label,
-  className,
-  collapsed = false,
-  count,
-  groupActions,
-  onToggle,
-}: EmrListGroupProps) {
-  const titleContent = (
-    <>
-      <div className="flex min-w-0 flex-1 items-center">
-        <div className="emr-text-section flex min-w-0 items-center gap-1.5 font-medium">
-          <span className="truncate text-[var(--emr-text-secondary)]">{label}</span>
-          {count !== undefined ? (
-            <span className="shrink-0 text-[var(--emr-text-tertiary)]">{count}</span>
-          ) : null}
-        </div>
-      </div>
-      {groupActions ? (
-        <div className="flex shrink-0 items-center gap-1">{groupActions}</div>
-      ) : (
-        <span className="flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-sm p-1">
-          <ChevronDownIcon
-            className={cn(
-              "size-4 shrink-0 text-muted-foreground transition-transform duration-[var(--clair-motion-duration-normal)] ease-[var(--clair-motion-easing-standard)]",
-              collapsed && "rotate-180"
-            )}
-            aria-hidden="true"
-          />
-        </span>
-      )}
-    </>
-  );
-
-  return (
-    <section className={cn("emr-density-stack-sm flex flex-col rounded-[var(--clair-radius-atomic-10)]", className)}>
-      {onToggle ? (
-        <button
-          type="button"
-          className="emr-density-list-compact flex h-8 w-full items-center gap-3 rounded-md text-left outline-none transition-colors hover:bg-[var(--emr-state-hover)] focus-visible:ring-3 focus-visible:ring-ring/50"
-          aria-expanded={!collapsed}
-          onClick={onToggle}
-        >
-          {titleContent}
-        </button>
-      ) : (
-        <div className="emr-density-list-compact flex h-8 items-center gap-3 rounded-md">{titleContent}</div>
-      )}
-      {collapsed ? null : <div className="emr-density-stack-sm flex flex-col">{children}</div>}
-    </section>
   );
 }
 
