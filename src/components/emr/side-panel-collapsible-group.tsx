@@ -23,10 +23,8 @@ type EmrSidePanelCollapsibleGroupProps = {
   countBadgeColorToken?: string;
   countBadgeClassName?: string;
   countVariant?: "badge" | "plain";
-  indicatorClassName?: string;
-  indicatorColorToken?: string;
-  indicatorVisible?: boolean;
   stateIconState?: EmrSidePanelStateIconState | false;
+  statusColorToken?: string;
 };
 
 export const EMR_SIDE_PANEL_COLLAPSE_EASE = [0.16, 1, 0.3, 1] as const;
@@ -67,12 +65,10 @@ export function EmrSidePanelCollapsibleGroup({
   countBadgeColorToken,
   countVariant = "plain",
   dataTestId,
-  indicatorClassName,
-  indicatorColorToken,
-  indicatorVisible = true,
   label,
   onToggle,
   stateIconState,
+  statusColorToken,
 }: EmrSidePanelCollapsibleGroupProps) {
   const reduceMotion = useReducedMotion();
   const resolvedAccessibleLabel = getAccessibleLabel(label, accessibleLabel);
@@ -101,7 +97,7 @@ export function EmrSidePanelCollapsibleGroup({
   const resolvedStateIconState =
     stateIconState === false
       ? null
-      : stateIconState ?? (typeof label === "string" ? getEmrSidePanelStatusIconState({ colorToken: indicatorColorToken, label }) : null);
+      : stateIconState ?? (typeof label === "string" ? getEmrSidePanelStatusIconState({ colorToken: statusColorToken, label }) : null);
 
   return (
     <section className={cn("emr-density-stack-sm flex flex-col", className)} data-testid={dataTestId}>
@@ -113,16 +109,6 @@ export function EmrSidePanelCollapsibleGroup({
         onClick={onToggle}
       >
         <div className="flex min-w-0 flex-1 items-center gap-[var(--emr-sidepanel-list-title-left-gap)]">
-          {indicatorVisible ? (
-            <span
-              className={cn(
-                "h-[18px] w-[3px] shrink-0 rounded-[var(--clair-border-width-atomic-1)] bg-[var(--emr-text-tertiary)]",
-                indicatorClassName
-              )}
-              style={indicatorColorToken ? { backgroundColor: `var(${indicatorColorToken})` } : undefined}
-              aria-hidden="true"
-            />
-          ) : null}
           <span data-slot="sidepanel-state-label" className="flex min-w-0 items-center gap-1.5">
             {resolvedStateIconState ? (
               <EmrSidePanelStateIcon

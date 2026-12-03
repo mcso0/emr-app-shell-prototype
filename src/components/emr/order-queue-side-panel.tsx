@@ -622,8 +622,7 @@ function OrderQueueGroup({
       count={items.length}
       countBadgeColorToken={status.colorToken}
       dataTestId={`order-queue-status-${status.id}`}
-      indicatorColorToken={status.colorToken}
-      indicatorVisible={false}
+      statusColorToken={status.colorToken}
       label={groupTitle}
       onToggle={onToggle}
       stateIconState={groupIconState}
