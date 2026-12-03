@@ -30,11 +30,6 @@ export function OrderQueueSelectionSummary({
       <div className="flex min-w-0 items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
-            <span
-              className="h-[18px] w-[3px] shrink-0 rounded-[var(--clair-border-width-atomic-1)]"
-              style={{ backgroundColor: `var(${status?.colorToken ?? "--emr-status-neutral-text"})` }}
-              aria-hidden="true"
-            />
             <h2 className="emr-text-compact-title truncate font-semibold text-foreground">
               {item.patientName} · {item.guardianName}
             </h2>
