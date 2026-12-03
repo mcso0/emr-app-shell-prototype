@@ -646,6 +646,13 @@ need into that screen's layout; no restyling call-site classes.
   off, so no screen changes. `indicatorColorToken` is now `statusColorToken`;
   it still picks the fallback state icon. The story `IndicatorAndPlainCount`
   is now `PlainCount`.
+- Two more title bars, 승욱's request on 2026-12-03 (PR "remove the unused
+  title bars from the order summary and list group"): the 3×18px vertical bar
+  is removed from `OrderQueueSelectionSummary` (left of the patient name) and
+  from `EmrListGroup` (left of the group label). The first has no caller
+  outside its story; the second is used only by the two design system gallery
+  examples and its story. No work screen changes. The status text of the
+  order summary stays.
 - The open source system was renamed Rounds UI (local `main` `23350c8`, no
   remote). Its notices now list the licence of every installed runtime package.
 

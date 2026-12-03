@@ -611,8 +611,7 @@ export function EmrListGroup({
 }: EmrListGroupProps) {
   const titleContent = (
     <>
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <span className="h-[18px] w-[3px] shrink-0 rounded-[var(--clair-border-width-atomic-1)] bg-[var(--emr-state-selected-border)]" />
+      <div className="flex min-w-0 flex-1 items-center">
         <div className="emr-text-section flex min-w-0 items-center gap-1.5 font-medium">
           <span className="truncate text-[var(--emr-text-secondary)]">{label}</span>
           {count !== undefined ? (
