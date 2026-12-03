@@ -1534,8 +1534,7 @@ function LabQueueGroup({
       count={items.length}
       countBadgeColorToken={labStatusGroupColorToken[status]}
       dataTestId={`lab-queue-status-${status}`}
-      indicatorColorToken={labStatusGroupColorToken[status]}
-      indicatorVisible={false}
+      statusColorToken={labStatusGroupColorToken[status]}
       label={label}
       onToggle={onToggle}
     >
@@ -1620,8 +1619,7 @@ function ImagingQueueGroup({
       count={items.length}
       countBadgeColorToken={imagingStatusGroupColorToken[status]}
       dataTestId={`imaging-queue-status-${status}`}
-      indicatorColorToken={imagingStatusGroupColorToken[status]}
-      indicatorVisible={false}
+      statusColorToken={imagingStatusGroupColorToken[status]}
       label={imagingStatusGroupLabel[status]}
       onToggle={onToggle}
     >

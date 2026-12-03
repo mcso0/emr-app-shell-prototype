@@ -102,7 +102,6 @@ export function SidePanelCollapsibleGroupExample() {
         label="진행"
         count={groupCards.length}
         countVariant="badge"
-        indicatorVisible={false}
         stateIconState="in-progress"
         collapsed={collapsed.includes("progress")}
         onToggle={() => toggle("progress")}
@@ -115,7 +114,6 @@ export function SidePanelCollapsibleGroupExample() {
         label="완료"
         count={4}
         countVariant="badge"
-        indicatorVisible={false}
         stateIconState="done"
         collapsed={collapsed.includes("done")}
         onToggle={() => toggle("done")}

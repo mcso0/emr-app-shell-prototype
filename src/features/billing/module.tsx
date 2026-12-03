@@ -2078,8 +2078,7 @@ function BillingQueueGroup({
       count={rows.length}
       countBadgeColorToken={colorToken}
       dataTestId={`billing-queue-group-${label}`}
-      indicatorColorToken={colorToken}
-      indicatorVisible={false}
+      statusColorToken={colorToken}
       label={label}
       onToggle={onToggle}
     >

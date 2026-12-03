@@ -639,6 +639,13 @@ need into that screen's layout; no restyling call-site classes.
   tint as a CLAiR-only tone; illustration icons and their rule in the gallery.
 - #1217: weekday of a calendar date read in UTC (removes the React #418 on the
   component gallery in Korean time).
+- Side panel group title, 승욱's request on 2026-12-03 (PR "remove the unused
+  group title indicator bar"): the grey vertical bar at the left of the title
+  is removed from `EmrSidePanelCollapsibleGroup`, with its props
+  `indicatorVisible` and `indicatorClassName`. Every screen already had it
+  off, so no screen changes. `indicatorColorToken` is now `statusColorToken`;
+  it still picks the fallback state icon. The story `IndicatorAndPlainCount`
+  is now `PlainCount`.
 - The open source system was renamed Rounds UI (local `main` `23350c8`, no
   remote). Its notices now list the licence of every installed runtime package.
 

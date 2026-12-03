@@ -9,7 +9,6 @@ type EmrSidePanelCollapsibleGroupStoryArgs = {
   collapsed: boolean;
   count: number;
   label: string;
-  indicatorVisible?: boolean;
   countVariant?: "badge" | "plain";
 };
 
@@ -17,7 +16,6 @@ function EmrSidePanelCollapsibleGroupExample({
   collapsed,
   count,
   label,
-  indicatorVisible = false,
   countVariant = "badge",
 }: EmrSidePanelCollapsibleGroupStoryArgs) {
   const [isCollapsed, setIsCollapsed] = useState(collapsed);
@@ -31,7 +29,6 @@ function EmrSidePanelCollapsibleGroupExample({
         collapsed={isCollapsed}
         count={rowCount}
         countVariant={countVariant}
-        indicatorVisible={indicatorVisible}
         label={label}
         onToggle={() => setIsCollapsed((current) => !current)}
         stateIconState="in-progress"
@@ -90,7 +87,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Use EmrSidePanelCollapsibleGroup for grouped side-panel queues with shared disclosure, count, indicator, and optional state icon. 사용할 때: queue items are grouped by status or stage. 쓰지 말아야 할 때: unrelated page sections or content that must always remain visible.",
+          "Use EmrSidePanelCollapsibleGroup for grouped side-panel queues with shared disclosure, count, and optional state icon. 사용할 때: queue items are grouped by status or stage. 쓰지 말아야 할 때: unrelated page sections or content that must always remain visible.",
       },
     },
   },
@@ -145,9 +142,8 @@ export const InitiallyCollapsed: Story = {
   },
 };
 
-export const IndicatorAndPlainCount: Story = {
+export const PlainCount: Story = {
   args: {
-    indicatorVisible: true,
     countVariant: "plain",
   },
 };

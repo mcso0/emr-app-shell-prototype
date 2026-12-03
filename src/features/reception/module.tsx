@@ -3285,8 +3285,7 @@ function ReceptionQueueSideGroup({
       count={group.items.length}
       countBadgeColorToken={colorToken}
       dataTestId={`reception-queue-group-${group.statusGroup}`}
-      indicatorColorToken={colorToken}
-      indicatorVisible={false}
+      statusColorToken={colorToken}
       label={group.label}
       onToggle={onToggle}
       stateIconState={group.iconState}
