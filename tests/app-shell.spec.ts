@@ -1808,7 +1808,6 @@ test("dispensing queue selection updates existing patient and instruction contex
     })),
   );
 
-  await expect(page.getByTestId("order-queue-selection-summary")).toHaveCount(0);
   await expect(page.getByTestId("instruction-status-label")).toHaveText("재요청");
   await expect(page.getByTestId("instruction-status-label")).toHaveCSS("background-color", "rgb(255, 250, 240)");
   await expect(page.getByTestId("instruction-status-label").locator("span")).toHaveCount(0);

@@ -653,6 +653,13 @@ need into that screen's layout; no restyling call-site classes.
   outside its story; the second is used only by the two design system gallery
   examples and its story. No work screen changes. The status text of the
   order summary stays.
+- Both components deleted, 승욱's decision on 2026-12-03 ("둘 다 부품 자체를
+  지워"; PR "remove the unused order summary and list group components"):
+  `OrderQueueSelectionSummary` (file and story) and `EmrListGroup` (function,
+  props type and its `CollapsedGroup` story) no longer exist. The two gallery
+  examples and the `EmrSubpanel` story now group their rows with
+  `EmrSidePanelCollapsibleGroup`, the group the work screens use. No work
+  screen imported either component, so no work screen changes.
 - The open source system was renamed Rounds UI (local `main` `23350c8`, no
   remote). Its notices now list the licence of every installed runtime package.
 

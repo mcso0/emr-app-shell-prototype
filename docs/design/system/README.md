@@ -66,7 +66,7 @@ Current Storybook coverage from PR-048 through PR-070:
 | EMR shared | `Design System/EMR/EmrPageHeader` | page title, badge, icon, and action chrome |
 | EMR shared | `Design System/EMR/EmrIconButton` | dense icon-only EMR controls with accessible labels |
 | EMR shared | `Design System/EMR/EmrPopoverShell` | anchored EMR popover shell, options, and compact field rows |
-| EMR shared | `Design System/EMR/EmrSubpanel` | fixed-width side panel chrome, date navigator, list header, list groups, and list items |
+| EMR shared | `Design System/EMR/EmrSubpanel` | fixed-width side panel chrome, date navigator, list header, and list items |
 | EMR shared | `Design System/EMR/EmrTableFilterBuilder` | advanced table filter builder with synthetic field/operator/value rules |
 | EMR shared | `Design System/EMR/EmrTableDensitySelector` | compact/standard/comfortable table density switching |
 | EMR shared | `Design System/EMR/EmrTableCheckbox` | table row/header selection checkbox styling |
@@ -80,7 +80,6 @@ Current Storybook coverage from PR-048 through PR-070:
 | EMR shared | `Design System/EMR/EmrTextSidePanel` | text-heavy module side navigation buttons and expandable sections |
 | EMR shared | `Design System/EMR/EmrModuleListSidePanel` | module-local list side panel with buttons, sections, leaves, and badges |
 | EMR shared | `Design System/EMR/EmrEmptyState` | shared empty-state component with state kind, surface, and CTA ownership variants |
-| EMR shared | `Design System/EMR/OrderQueueSelectionSummary` | selected synthetic order queue item summary |
 | EMR shared | `Design System/EMR/EmrOrderQueueSidePanel` | synthetic order queue side panel with filters, groups, and task cards |
 | EMR patterns | `Design System/EMR/Table Queue Patterns` | status cell, action cell, filter toolbar, empty table, sortable/filterable header, row selection, density selector, long text cell |
 | EMR patterns | `Design System/EMR/Empty Info Feedback Patterns` | empty state, info box, and inline alert boundary examples without new runtime APIs |

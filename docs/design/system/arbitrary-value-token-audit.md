@@ -161,7 +161,7 @@ DEN-220 billing/lab-imaging/dispensing/admin adoption note:
 | Priority | Candidate | Evidence | Recommended destination |
 |---|---|---|---|
 | P1 | Dense typography roles | `text-[12px]`, `text-[13px]`, `text-[11px]`, `text-[14px]` dominate the scan | document role names first; then absorb into EMR components and selected feature-local components |
-| P1 | Side-panel meta/badge rhythm | repeated `h-[18px]`, `leading-[18px]`, `tracking-[0.247px]`, `tracking-[0.3px]`, radius atoms in side panel/card/summary components | `src/components/emr/side-panel-card.tsx`, `subpanel.tsx`, `order-queue-summary.tsx`, `order-queue-side-panel.tsx` component classes |
+| P1 | Side-panel meta/badge rhythm | repeated `h-[18px]`, `leading-[18px]`, `tracking-[0.247px]`, `tracking-[0.3px]`, radius atoms in side panel/card/summary components | `src/components/emr/side-panel-card.tsx`, `subpanel.tsx`, `order-queue-side-panel.tsx` component classes |
 | P1 | Selected side-panel surface using direct Clair sky | `src/components/emr/side-panel-card.tsx` and `src/features/billing/module.tsx` still use `--clair-color-atomic-sky-50/200` for selected state | replace with EMR selected aliases or a documented info-selected variant when scoped |
 | P2 | Compact dialog shell dimensions | repeated `sm:max-w-[420px]`, `max-w-[460px]`, `sm:max-w-[640px]`, `grid-rows-[auto_minmax(0,1fr)_auto]` | keep workflow dialogs local for now; consider EMR dialog shell after reception/profile/hospital-admin comparison |
 | P2 | Command palette shadow and dimensions | `src/shell/global-command-palette.tsx` uses custom rgba shadow and fixed min/max width/height | project `08`; introduce shell overlay elevation alias or local shell constant |

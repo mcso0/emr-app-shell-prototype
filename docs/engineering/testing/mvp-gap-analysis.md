@@ -33,7 +33,7 @@ Start with `docs/engineering/current-status.md` for the current MVP state. This 
 | App shell | `src/shell/*`, `src/modules/registry.ts`, `docs/engineering/architecture/app-shell-layout-contract.md`로 모듈형 레이아웃과 URL 기반 패널 상태가 잡혀 있다. |
 | Module registry | `home`, `reception`, `treatment`, `lab`, `imaging`, `dispensing`, `orders`, `billing`, `inpatient` 모듈이 등록되어 있다. |
 | Real module | `dispensing`은 조제 업무 화면, 오더 그룹, 우측 패널, drawer, content aside가 실제 구현되어 있다. |
-| Shared order queue | `src/features/order-queue/data.ts`, `src/components/emr/order-queue-side-panel.tsx`, `src/components/emr/order-queue-summary.tsx`가 조제/처치 오더 큐 UI의 재사용 기반이다. |
+| Shared order queue | `src/features/order-queue/data.ts`, `src/components/emr/order-queue-side-panel.tsx`가 조제/처치 오더 큐 UI의 재사용 기반이다. |
 | Placeholder modules | 접수, 검사, 영상, 오더, 수납, 병동 등은 대부분 `Placeholder*` 컴포넌트를 사용한다. |
 | Domain types | `src/types/emr.ts`는 shell, order queue, dispensing order 중심 타입만 있다. guardian, patient, encounter, SOAP, invoice, audit log 타입은 없다. |
 | Tests | `tests/app-shell.spec.ts`는 shell, 조제, 오더 큐 패널 동작을 검증한다. MVP 핵심 업무 플로우 테스트는 아직 없다. |
@@ -50,7 +50,7 @@ Start with `docs/engineering/current-status.md` for the current MVP state. This 
 | 3.2 접수, 예약 및 대기열 관리 | Placeholder | `reception` 모듈은 registry에 있으나 placeholder 화면이다. | module registry, app shell, shared side panel 구조 | appointment, encounter, waiting queue 타입과 접수/예약 화면, encounter 생성 액션이 없다. | P0 | 3.1 보호자/환자 | `reception` 모듈을 실제 MVP 모듈로 교체하고 접수 시 encounter를 생성하는 흐름을 정의한다. |
 | 3.3 진료 Encounter 및 SOAP 차트 | Missing | 진료 encounter 또는 SOAP 작성 UI가 없다. | shell content/header slots, patient context bar | encounter 상세 화면, SOAP form, 임시 저장/최종 저장/수정 이력, 과거 차트 조회가 필요하다. | P0 | 3.1, 3.2 | `treatment` 또는 신규 clinical content를 encounter 중심 화면으로 재정의한다. |
 | 3.4 진단 및 처방 관리 | Missing | 처방 데이터는 조제 mock order로만 간접 표현된다. | dispensing order table fields, drawer pattern | diagnosis, prescription, prescription item 타입과 encounter 내 작성/취소/이력 UI가 없다. | P1 | 3.3 SOAP | encounter 화면 안에 진단/처방 섹션을 추가하고 조제 오더 생성의 입력원으로 연결한다. |
-| 3.5 업무 오더 생성 및 관리 | Partial | 조제 화면과 공용 오더 큐가 있으며 처치 큐 일부도 데이터상 지원한다. | `DispensingContent`, `EmrOrderQueueSidePanel`, `OrderQueueSelectionSummary`, `OrderGroupSection`, app-shell tests | 오더 생성 UI, lab/imaging 세부 오더, 수동 결과 입력, 공통 order lifecycle 타입 정렬이 필요하다. | P1 | 3.3, 3.4 | 기존 조제 구현을 공통 order module 패턴으로 일반화하고 orders 모듈과 연결한다. |
+| 3.5 업무 오더 생성 및 관리 | Partial | 조제 화면과 공용 오더 큐가 있으며 처치 큐 일부도 데이터상 지원한다. | `DispensingContent`, `EmrOrderQueueSidePanel`, `OrderGroupSection`, app-shell tests | 오더 생성 UI, lab/imaging 세부 오더, 수동 결과 입력, 공통 order lifecycle 타입 정렬이 필요하다. | P1 | 3.3, 3.4 | 기존 조제 구현을 공통 order module 패턴으로 일반화하고 orders 모듈과 연결한다. |
 | 3.6 기본 수납 관리 | Placeholder | `billing` 모듈은 registry에 있으나 placeholder 화면이다. | module registry, table/button/ui primitives | invoice, invoice line, payment/refund 타입과 encounter 기준 청구 후보 생성, 할인, 환불 요청/관리자 확정, 결제 상태 UI가 없다. | P2 | 3.4, 3.5, 3.7 수가 | `billing` 모듈을 encounter invoice summary 중심으로 만들고 수납완료 상태 전이를 추가한다. |
 | 3.7 병원 설정, 직원 및 권한 관리 | Missing | 설정/권한 전용 모듈이 없고 registry에도 settings 모듈이 없다. | module registry, shell navigation pattern | clinic settings, service item price history, user membership, role permission, message template/delivery history, audit log UI가 없다. | P0 for seed/roles, P2 for UI | 전체 MVP 기반 | 초기에는 mock 역할/권한 매트릭스와 service item seed를 코드에 두고, UI는 후순위로 만든다. |
 
