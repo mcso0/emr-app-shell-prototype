@@ -1,6 +1,6 @@
 ---
 id: DESIGN-SYSTEM-PR-113
-status: human_review
+status: done
 area: design-system
 priority: P1
 target_pr: several small PRs to main; 승욱 gave conditional approval for this task on 2026-12-01
@@ -52,7 +52,7 @@ cost, external publication or real data.
 | 4 | Components in batches | done: batch 0 (#1192) and batches 1–11 (#1195–#1210). Batch 12 (task card, queue group, patient context bar) is classified CLAiR-only instead |
 | 5 | Classify the components that only CLAiR has | done (see Stage 5 below) |
 | 6 | Figma file and design system artifact (a different session owns this work) | hand-over written for that session |
-| 7 | Release preparation for the open source system | checklist written for 승욱 |
+| 7 | Release preparation for the open source system | decisions recorded (see Stage 7 below); release actions are 승욱's, outside this repo |
 
 ## Stage 2: Safety Net
 
@@ -663,11 +663,28 @@ need into that screen's layout; no restyling call-site classes.
 - The open source system was renamed Rounds UI (local `main` `23350c8`, no
   remote). Its notices now list the licence of every installed runtime package.
 
-Left to 승욱: trademark, domain and GitHub organisation for the name; making
-the repository public; hosting the site and registry; npm; publishing the
-public Figma library; the two unused Streamline-named files in
-`src/assets/figma/illustrations/` (archived reports still reference them, so
-they were not deleted).
+## Stage 7: Release Decisions (2026-12-04)
+
+승욱 accepted every recommendation on 2026-12-04 ("오케이 추천대로"):
+
+| Topic | Decision |
+| --- | --- |
+| Trademark | Not filed now. Decide after public reception. `rounds-ui` was free on npm on 2026-12-04; `round-ui` exists. |
+| Domain | None bought. Start on a free host address. |
+| GitHub | New organisation `rounds-ui` (availability not checked). |
+| Repository | Push to a private remote first, check history for secrets and real data, then make it public. |
+| Licence | MIT. |
+| Contrast | Keep the current CLAiR values as default; high contrast becomes an optional theme. |
+| Site and registry | Vercel free plan. No paid plan. |
+| npm | Not now. Distribute through the shadcn-style registry; npm later. |
+| Figma | View-only link from the site until the Figma clean-up finishes; Community publication after that. |
+| Streamline files | Deleted: the two unused `*-streamline-plump.svg` files in `src/assets/figma/illustrations/`. Archived reports and `output/billing-guardian-context-bar-proposal.html` keep their old paths, so those images no longer load. |
+| Review | PR-113, PR-111 and PR-109 accepted and moved to `done`. PR-109's accessibility findings stay open as separate work. |
+
+Remaining actions belong to 승욱 and happen outside this repository: create
+the GitHub organisation, push the local Rounds UI repository to a private
+remote, run the history check, connect the Vercel project, then make the
+repository public. Each is a remote action that needs its own go-ahead.
 
 ## Out Of Scope
 
