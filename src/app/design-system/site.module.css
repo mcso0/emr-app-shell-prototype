@@ -1807,6 +1807,31 @@
   outline: none;
 }
 
+.galleryNameStack {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.galleryLocalName {
+  max-width: 100%;
+  overflow: hidden;
+  padding-left: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.detailLocalName {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
 .galleryName:hover {
   text-decoration: underline;
 }
