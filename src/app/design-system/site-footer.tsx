@@ -56,7 +56,7 @@ export function DesignSystemSiteFooter() {
         <div className={styles.footerGrid}>
           <div className={styles.footerBrand}>
             <Link href="/design-system" aria-label="CLAiR Design System 홈" className={styles.footerMark}>
-              <Image src="/rounds-logo-mark.svg" alt="" width={28} height={28} />
+              <Image src="/clair-logo-mark.svg" alt="" width={19} height={24} />
             </Link>
             <p className={styles.footerNote}>모든 예시는 합성 데이터입니다</p>
             <p className={styles.footerNote}>2026년 11월 30일 기준</p>

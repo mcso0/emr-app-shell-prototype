@@ -29,10 +29,10 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link href="/design-system" className={cn(styles.brand, brandFont.className)} onClick={onNavigate}>
       <span className={styles.brandMark}>
-        <Image src="/rounds-logo-mark.svg" alt="" width={20} height={20} />
+        <Image src="/clair-logo-mark.svg" alt="" width={13} height={17} />
       </span>
       <span>
-        Rounds <span className={styles.brandSuffix}>DS</span>
+        CLAiR <span className={styles.brandSuffix}>DS</span>
       </span>
     </Link>
   );
