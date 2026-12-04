@@ -1,6 +1,6 @@
 ---
 id: DESIGN-SYSTEM-PR-111
-status: human_review
+status: done
 area: design-system
 priority: P1
 target_pr: "UI SDK rollout and follow-ups delivered in #1096–#1098"
@@ -28,7 +28,8 @@ a claim that those SHAs currently serve the Production alias.
 | [#1097](https://github.com/mcso0/emr-app-shell-prototype/pull/1097): layered Escape correction | `23405610` | [PR check and Preview](https://github.com/mcso0/emr-app-shell-prototype/pull/1097#issuecomment-6915918410), [main check, Production and authenticated smoke](https://github.com/mcso0/emr-app-shell-prototype/pull/1097#issuecomment-6916094520). Guardian and breed suggestions dismissed before their parent dialog, retaining draft text and focus. |
 | [#1098](https://github.com/mcso0/emr-app-shell-prototype/pull/1098): reservation month ends and keyboard Plan/Order filters | `7f7e9b9a` | [PR check, Preview and pre-deploy baseline](https://github.com/mcso0/emr-app-shell-prototype/pull/1098#issuecomment-6916780375), [successful main check](https://github.com/mcso0/emr-app-shell-prototype/actions/runs/43869436499) and [successful Production deployment](https://api.github.com/repos/mcso0/emr-app-shell-prototype/deployments/7824400384/statuses). See the separate smoke record below. |
 
-Keep **Human Review**: bounded release delivery is complete, but owner acceptance,
+Accepted by 승욱 on 2026-12-04 and moved to `done`. Earlier note, kept for
+history: bounded release delivery is complete, but owner acceptance,
 exhaustive accessibility/cross-browser coverage and before/after performance
 improvements are not established. Preview login is not authenticated in-app
 Preview coverage. Local synthetic results are not evidence of live data writes.
