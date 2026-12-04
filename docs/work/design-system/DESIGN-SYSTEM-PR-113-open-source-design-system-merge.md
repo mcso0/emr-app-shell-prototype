@@ -51,7 +51,7 @@ cost, external publication or real data.
 | 3 | Tokens (PR #1187, `69b52685`) and the Base UI upgrade (PR #1188, `4e98300c`); size checked again: continue | done; text, command and status colours followed in PRs #1193 and #1194 |
 | 4 | Components in batches | done: batch 0 (#1192) and batches 1–11 (#1195–#1210). Batch 12 (task card, queue group, patient context bar) is classified CLAiR-only instead |
 | 5 | Classify the components that only CLAiR has | done (see Stage 5 below) |
-| 6 | Figma file and design system artifact (a different session owns this work) | hand-over written for that session |
+| 6 | Figma file and design system artifact | done 2026-12-04 (see Stage 6 below) |
 | 7 | Release preparation for the open source system | decisions recorded (see Stage 7 below); release actions are 승욱's, outside this repo |
 
 ## Stage 2: Safety Net
@@ -610,6 +610,24 @@ Every shared part now falls into one of four classes.
 
 A part moves from "look" to "swapped" only after the open source system gains
 the missing feature. Each such change goes to the open source system first.
+
+## Stage 6: Figma Files And Design System Artifact
+
+Done 2026-12-04 in a separate Figma session, finished from the project thread.
+
+- Code Sync Figma file (`H9VZtTe7IfDiIq5dpTf17F`): three pattern pages
+  added, `PatientContextBarPattern`, `QueueCardPattern` and
+  `StatusBadgePattern`; the cover and Overview now count 6 patterns. The
+  조제/처치 screen was left out.
+- Library Figma file (`YdJ3nUPFnW2rfwZaVnPTi6`): a public `StatusPattern`
+  page with its rules; the Overview lists it and says that pattern pages hold
+  a guide frame and no component set.
+- Design system artifact: matching pattern cards for the same three patterns
+  (6 pattern cards in all), built from the Figma pages and
+  `src/app/design-system/patterns/pattern-examples.tsx`.
+
+Not done here: the artifact `tokens.json` and the older component cards still
+show values from before the merge (승욱 chose to add the pattern cards only).
 
 ## Revision Round ("합치기 후 다듬기", 2026-12-02/03)
 
