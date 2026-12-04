@@ -9,6 +9,7 @@ import { CloseIcon, MenuIcon } from "@/components/icons";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
+import { brandFont } from "./brand-font";
 import { designSystemRepositoryUrl, pillClassName } from "./site-parts";
 import styles from "./site.module.css";
 
@@ -26,11 +27,13 @@ const docLinks = [
 
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <Link href="/design-system" className={styles.brand} onClick={onNavigate}>
+    <Link href="/design-system" className={cn(styles.brand, brandFont.className)} onClick={onNavigate}>
       <span className={styles.brandMark}>
         <Image src="/clair-logo-mark.svg" alt="" width={13} height={17} />
       </span>
-      CLAiR Design System
+      <span>
+        CLAiR <span className={styles.brandSuffix}>DS</span>
+      </span>
     </Link>
   );
 }
