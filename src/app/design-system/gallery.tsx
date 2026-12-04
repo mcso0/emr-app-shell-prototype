@@ -23,6 +23,8 @@ export type GalleryCategory = { value: string; label: string };
 export type GalleryItem = {
   id: string;
   name: string;
+  /** Optional Korean name shown small under the English name. */
+  localName?: string;
   /** One of the category values. Every item also appears under the first category. */
   category: string;
   /** One sentence shown in the detail dialog. */
@@ -108,14 +110,21 @@ export function Gallery({
                       </FitStage>
                     </div>
                     <div className={styles.galleryMeta}>
-                      <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        className={styles.galleryName}
-                        onClick={() => show(item)}
-                      >
-                        {item.name}
-                      </button>
+                      <div className={styles.galleryNameStack}>
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          className={styles.galleryName}
+                          onClick={() => show(item)}
+                        >
+                          {item.name}
+                        </button>
+                        {item.localName ? (
+                          <span lang="ko" className={styles.galleryLocalName}>
+                            {item.localName}
+                          </span>
+                        ) : null}
+                      </div>
                       {item.docsHref ? (
                         <div className={styles.galleryActions}>
                           <Link
@@ -149,7 +158,14 @@ export function Gallery({
             <div className={styles.detail}>
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <DialogTitle className={styles.detailTitle}>{selected.name}</DialogTitle>
+                  <DialogTitle className={styles.detailTitle}>
+                    {selected.name}
+                    {selected.localName ? (
+                      <span lang="ko" className={styles.detailLocalName}>
+                        {selected.localName}
+                      </span>
+                    ) : null}
+                  </DialogTitle>
                   <DialogDescription className={styles.detailLead}>{selected.summary}</DialogDescription>
                 </div>
                 <DialogClose
