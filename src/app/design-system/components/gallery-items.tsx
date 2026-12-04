@@ -1002,7 +1002,8 @@ const componentCategories: GalleryCategory[] = [
 const componentItems: GalleryItem[] = [
   {
     id: "button",
-    name: "버튼",
+    name: "Button",
+    localName: "버튼",
     category: "action",
     summary: "저장, 취소, 삭제처럼 사용자가 직접 실행하는 명령에 쓰는 버튼입니다.",
     preview: <ButtonPreview />,
@@ -1017,7 +1018,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "icon-button",
-    name: "아이콘 버튼",
+    name: "Icon Button",
+    localName: "아이콘 버튼",
     category: "action",
     summary: "글자 없이 아이콘만 보여 주는 24px 버튼입니다.",
     preview: <IconButtonExample />,
@@ -1027,7 +1029,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "button-group",
-    name: "버튼 그룹",
+    name: "Button Group",
+    localName: "버튼 그룹",
     category: "action",
     summary: "주 동작과 그에 딸린 메뉴 버튼을 한 덩어리로 묶은 버튼입니다.",
     preview: <ButtonGroupExample />,
@@ -1036,7 +1039,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "dropdown-menu",
-    name: "드롭다운 메뉴",
+    name: "Dropdown Menu",
+    localName: "드롭다운 메뉴",
     category: "action",
     summary: "버튼을 누르면 펼쳐지는 동작 목록입니다.",
     preview: <DropdownMenuExample />,
@@ -1045,7 +1049,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "row-action-menu",
-    name: "행 동작 메뉴",
+    name: "Row Action Menu",
+    localName: "행 동작 메뉴",
     category: "action",
     summary: "표나 목록의 한 행에 딸린 동작을 모은 더보기 메뉴입니다.",
     preview: <RowActionMenuExample />,
@@ -1059,7 +1064,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "copy-link-button",
-    name: "링크 복사 버튼",
+    name: "Copy Link Button",
+    localName: "링크 복사 버튼",
     category: "action",
     summary: "지금 보는 업무 화면의 주소를 복사하는 버튼입니다.",
     preview: <CopyLinkExample />,
@@ -1068,7 +1074,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "work-entry-action",
-    name: "업무 시작 버튼",
+    name: "Work Entry Action",
+    localName: "업무 시작 버튼",
     category: "action",
     summary: "업무를 맡거나 시작하기 전에 확인 창을 거치는 버튼입니다.",
     preview: <WorkEntryActionExample />,
@@ -1077,7 +1084,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "right-panel-header-icon-button",
-    name: "패널 헤더 아이콘 버튼",
+    name: "Panel Header Icon Button",
+    localName: "패널 헤더 아이콘 버튼",
     category: "action",
     summary: "오른쪽 패널 헤더에서 접기와 닫기에 쓰는 아이콘 버튼입니다.",
     preview: <RightPanelHeaderIconButtonExample />,
@@ -1087,7 +1095,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "input",
-    name: "입력창",
+    name: "Input",
+    localName: "입력창",
     category: "input",
     summary: "한 줄 글자를 입력하는 컨트롤입니다.",
     preview: <InputExample />,
@@ -1096,7 +1105,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "textarea",
-    name: "여러 줄 입력창",
+    name: "Textarea",
+    localName: "여러 줄 입력창",
     category: "input",
     summary: "여러 줄 글자를 입력하는 컨트롤입니다. 내용에 맞춰 높이가 늘어납니다.",
     preview: <TextareaExample />,
@@ -1105,7 +1115,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "checkbox",
-    name: "체크박스",
+    name: "Checkbox",
+    localName: "체크박스",
     category: "input",
     summary: "여러 항목을 각각 켜고 끄는 선택 컨트롤입니다.",
     preview: <CheckboxExample />,
@@ -1114,7 +1125,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "switch",
-    name: "스위치",
+    name: "Switch",
+    localName: "스위치",
     category: "input",
     summary: "설정 하나를 바로 켜고 끄는 컨트롤입니다.",
     preview: <SwitchExample />,
@@ -1123,7 +1135,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "radio-group",
-    name: "라디오 그룹",
+    name: "Radio Group",
+    localName: "라디오 그룹",
     category: "input",
     summary: "여러 값 가운데 하나만 고르는 컨트롤입니다.",
     preview: <RadioGroupExample />,
@@ -1132,7 +1145,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "select",
-    name: "셀렉트",
+    name: "Select",
+    localName: "셀렉트",
     category: "input",
     summary: "펼침 목록에서 값 하나를 고르는 컨트롤입니다.",
     preview: <SelectExample />,
@@ -1141,7 +1155,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "segmented-control",
-    name: "세그먼티드 컨트롤",
+    name: "Segmented Control",
+    localName: "세그먼티드 컨트롤",
     category: "input",
     summary: "작은 필터나 화면 모드를 고르는 컨트롤입니다.",
     points: ["크기는 md 28px, sm 24px, xs 24px(조각 20px, 좌우 6px)입니다. xs는 아이콘 버튼과 한 줄에 놓는 사이드 패널 목록 머리에 씁니다."],
@@ -1151,7 +1166,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "toggle-group",
-    name: "토글 그룹",
+    name: "Toggle Group",
+    localName: "토글 그룹",
     category: "input",
     summary: "여러 토글을 한 줄로 묶은 컨트롤입니다.",
     preview: <ToggleGroupExample />,
@@ -1165,7 +1181,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "filter-toggle",
-    name: "필터 토글",
+    name: "Filter Toggle",
+    localName: "필터 토글",
     category: "input",
     summary: "조건 하나를 켜고 끄는 필터 버튼입니다.",
     preview: <FilterToggleExample />,
@@ -1173,7 +1190,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "required-indicator",
-    name: "필수 표시",
+    name: "Required Indicator",
+    localName: "필수 표시",
     category: "input",
     summary: "필수 입력임을 알리는 별표입니다.",
     preview: <RequiredIndicatorExample />,
@@ -1183,7 +1201,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "field",
-    name: "필드",
+    name: "Field",
+    localName: "필드",
     category: "input",
     summary: "라벨, 입력, 도움말, 오류 문구를 한 묶음으로 배치합니다.",
     preview: <FieldExample />,
@@ -1192,7 +1211,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "label",
-    name: "라벨",
+    name: "Label",
+    localName: "라벨",
     category: "input",
     summary: "입력 하나의 이름을 보여 주는 라벨입니다.",
     preview: <LabelExample />,
@@ -1201,7 +1221,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "input-otp",
-    name: "인증 코드 입력",
+    name: "Input OTP",
+    localName: "인증 코드 입력",
     category: "input",
     summary: "이메일로 받은 인증 코드를 한 칸씩 입력합니다.",
     preview: <InputOtpExample />,
@@ -1210,7 +1231,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "autocomplete",
-    name: "자동 완성 입력",
+    name: "Autocomplete",
+    localName: "자동 완성 입력",
     category: "input",
     summary: "추천에서 고르거나 직접 입력할 수 있는 입력입니다.",
     preview: <AutocompleteExample />,
@@ -1220,7 +1242,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "combobox",
-    name: "검색 선택",
+    name: "Combobox",
+    localName: "검색 선택",
     category: "input",
     summary: "검색해서 목록에 있는 항목 하나를 고르는 입력입니다.",
     preview: <ComboboxExample />,
@@ -1230,7 +1253,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "command",
-    name: "명령 목록",
+    name: "Command",
+    localName: "명령 목록",
     category: "input",
     summary: "검색어로 목록을 좁혀서 항목을 고르는 목록입니다.",
     preview: <CommandExample />,
@@ -1239,7 +1263,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "date-picker-day-button",
-    name: "날짜 버튼",
+    name: "Date Picker Day Button",
+    localName: "날짜 버튼",
     category: "input",
     summary: "날짜 선택 달력의 하루를 나타내는 버튼입니다.",
     preview: <DatePickerDayExample />,
@@ -1248,7 +1273,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "side-panel-mini-calendar",
-    name: "간이 달력",
+    name: "Mini Calendar",
+    localName: "간이 달력",
     category: "input",
     summary: "사이드 패널에서 날짜를 바꾸는 작은 달력입니다.",
     preview: <SidePanelMiniCalendarExample />,
@@ -1257,7 +1283,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "registration-dialog",
-    name: "등록 폼 구성",
+    name: "Registration Form",
+    localName: "등록 폼 구성",
     category: "input",
     summary: "보호자와 환자 등록 창의 구역, 입력 줄, 확인 항목입니다.",
     preview: <RegistrationPartsExample />,
@@ -1266,7 +1293,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "tabs",
-    name: "탭",
+    name: "Tabs",
+    localName: "탭",
     category: "navigation",
     summary: "같은 자리에서 내용을 바꿔 보는 탭입니다.",
     preview: <TabsExample />,
@@ -1274,7 +1302,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "line-tabs",
-    name: "라인 탭",
+    name: "Line Tabs",
+    localName: "라인 탭",
     category: "navigation",
     summary: "목록을 나누는 밑줄 모양 필터입니다. 항목마다 개수를 보여 줄 수 있습니다.",
     preview: <LineTabsExample />,
@@ -1283,7 +1312,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "instruction-filter-tabs",
-    name: "오더 그룹 필터",
+    name: "Instruction Filter Tabs",
+    localName: "오더 그룹 필터",
     category: "navigation",
     summary: "오더 목록을 그룹으로 나누어 보는 필터입니다.",
     preview: <InstructionFilterTabsExample />,
@@ -1292,7 +1322,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "module-list-side-panel",
-    name: "메뉴 목록 패널",
+    name: "Module List Panel",
+    localName: "메뉴 목록 패널",
     category: "navigation",
     summary: "메뉴 안의 화면을 고르는 왼쪽 목록 패널입니다.",
     preview: <ModuleListSidePanelExample />,
@@ -1301,7 +1332,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "page-header",
-    name: "페이지 헤더",
+    name: "Page Header",
+    localName: "페이지 헤더",
     category: "layout",
     summary: "화면 제목, 배지, 주요 동작을 한 줄에 놓는 헤더입니다.",
     preview: <PageHeaderExample />,
@@ -1310,7 +1342,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "main-content-header",
-    name: "본문 헤더",
+    name: "Main Content Header",
+    localName: "본문 헤더",
     category: "layout",
     summary: "본문 위에 높이가 고정된 헤더 영역입니다.",
     preview: <MainContentHeaderExample />,
@@ -1319,7 +1352,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "instruction-header-stack",
-    name: "지시서 헤더",
+    name: "Instruction Header",
+    localName: "지시서 헤더",
     category: "layout",
     summary: "지시서 위쪽의 제목 줄, 요청 정보, 필터를 쌓아 배치합니다.",
     preview: <InstructionHeaderStackExample />,
@@ -1328,7 +1362,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "table-workspace-header",
-    name: "표 화면 헤더",
+    name: "Table Workspace Header",
+    localName: "표 화면 헤더",
     category: "layout",
     summary: "표 화면의 제목, 개수, 검색, 표 설정, 주요 동작을 놓는 헤더입니다.",
     preview: <TableWorkspaceHeaderExample />,
@@ -1337,7 +1372,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "card",
-    name: "카드",
+    name: "Card",
+    localName: "카드",
     category: "layout",
     summary: "한 가지 내용을 묶어서 보여 주는 카드입니다.",
     preview: <CardExample />,
@@ -1346,7 +1382,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "separator",
-    name: "구분선",
+    name: "Separator",
+    localName: "구분선",
     category: "layout",
     summary: "한 면 안에서 내용을 나누는 선입니다.",
     preview: <SeparatorExample />,
@@ -1355,7 +1392,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "scroll-area",
-    name: "스크롤 영역",
+    name: "Scroll Area",
+    localName: "스크롤 영역",
     category: "layout",
     summary: "높이가 정해진 영역 안에서 내용을 스크롤합니다.",
     points: [
@@ -1369,7 +1407,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "subpanel",
-    name: "사이드 패널",
+    name: "Subpanel",
+    localName: "사이드 패널",
     category: "layout",
     summary: "제목, 날짜 이동, 목록 헤더, 목록으로 구성한 왼쪽 패널입니다.",
     preview: <SubpanelExample />,
@@ -1378,7 +1417,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "right-panel",
-    name: "오른쪽 패널",
+    name: "Right Panel",
+    localName: "오른쪽 패널",
     category: "layout",
     summary: "헤더, 본문, 하단 동작으로 구성한 오른쪽 패널입니다.",
     preview: <RightPanelExample />,
@@ -1387,7 +1427,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "right-panel-header",
-    name: "오른쪽 패널 헤더",
+    name: "Right Panel Header",
+    localName: "오른쪽 패널 헤더",
     category: "layout",
     summary: "오른쪽 패널의 제목 줄입니다.",
     preview: <RightPanelHeaderExample />,
@@ -1396,7 +1437,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "content-aside-panel",
-    name: "이력 패널",
+    name: "Content Aside Panel",
+    localName: "이력 패널",
     category: "layout",
     summary: "본문 옆에 이력을 보여 주는 패널과 그 헤더입니다.",
     preview: <ContentAsidePanelExample />,
@@ -1405,7 +1447,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "profile-panel",
-    name: "프로필 패널",
+    name: "Profile Panel",
+    localName: "프로필 패널",
     category: "layout",
     summary: "환자, 보호자, 구성원 프로필을 보여 주는 패널입니다.",
     preview: <ProfilePanelExample interactive={false} />,
@@ -1415,7 +1458,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "work-entry-page",
-    name: "업무 시작 전 화면",
+    name: "Work Entry Page",
+    localName: "업무 시작 전 화면",
     category: "layout",
     summary: "업무를 맡기 전에 요청 내용을 확인하는 화면입니다.",
     preview: <WorkEntryPageExample />,
@@ -1424,7 +1468,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "status-badge",
-    name: "상태 배지",
+    name: "Status Badge",
+    localName: "상태 배지",
     category: "feedback",
     summary: "업무 상태를 고정된 의미 색과 아이콘으로 보여 주는 배지입니다.",
     preview: <StatusBadgePreview />,
@@ -1438,7 +1483,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "badge",
-    name: "배지",
+    name: "Badge",
+    localName: "배지",
     category: "feedback",
     summary: "짧은 이름표나 개수를 보여 주는 일반 배지입니다.",
     preview: <BadgeExample />,
@@ -1448,7 +1494,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "inline-alert",
-    name: "인라인 알림",
+    name: "Inline Alert",
+    localName: "인라인 알림",
     category: "feedback",
     summary: "작업 화면 안에 계속 남아 있는 알림입니다.",
     preview: <InlineAlertPreview />,
@@ -1463,7 +1510,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "empty-state",
-    name: "빈 상태",
+    name: "Empty State",
+    localName: "빈 상태",
     category: "feedback",
     summary: "보여 줄 항목이 없는 이유를 알려 주는 자리입니다.",
     preview: <EmptyStatePreview />,
@@ -1477,7 +1525,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "skeleton",
-    name: "스켈레톤",
+    name: "Skeleton",
+    localName: "스켈레톤",
     category: "feedback",
     summary: "읽는 중인 내용의 자리를 미리 잡아 두는 뼈대입니다.",
     preview: <SkeletonExample />,
@@ -1486,7 +1535,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "tooltip",
-    name: "툴팁",
+    name: "Tooltip",
+    localName: "툴팁",
     category: "feedback",
     summary: "마우스를 올리거나 초점을 두면 나타나는 짧은 설명입니다.",
     preview: <TooltipExample />,
@@ -1496,7 +1546,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "toast",
-    name: "토스트",
+    name: "Toast",
+    localName: "토스트",
     category: "feedback",
     summary: "방금 한 동작의 결과를 화면 구석에 잠깐 알려 주는 알림입니다.",
     preview: <ToastExample />,
@@ -1505,7 +1556,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "side-panel-state-icon",
-    name: "업무 상태 아이콘",
+    name: "State Icon",
+    localName: "업무 상태 아이콘",
     category: "feedback",
     summary: "대기열에서 업무 상태를 나타내는 아이콘입니다.",
     points: [
@@ -1518,7 +1570,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "illustration-icon",
-    name: "일러스트 아이콘",
+    name: "Illustration Icon",
+    localName: "일러스트 아이콘",
     category: "feedback",
     summary: "환자 정보에만 쓰는 두 가지 톤의 16px 아이콘입니다.",
     points: [
@@ -1532,7 +1585,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "motion-icon",
-    name: "모션 아이콘",
+    name: "Motion Icon",
+    localName: "모션 아이콘",
     category: "feedback",
     summary: "불러오는 중이나 결과 없음을 움직임으로 알리는 아이콘입니다.",
     preview: <MotionIconExample />,
@@ -1542,7 +1596,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "measured-loading",
-    name: "모양 맞춤 로딩",
+    name: "Measured Skeleton",
+    localName: "모양 맞춤 로딩",
     category: "feedback",
     summary: "불러올 내용의 모양에 맞춰 자리 표시를 보여 줍니다.",
     preview: <MeasuredLoadingExample />,
@@ -1551,7 +1606,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "page-loading-boundary",
-    name: "화면 로딩",
+    name: "Page Loading Boundary",
+    localName: "화면 로딩",
     category: "feedback",
     summary: "필요한 정보를 다 읽을 때까지 화면 내용을 가립니다.",
     preview: <PageLoadingBoundaryExample />,
@@ -1561,7 +1617,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "workspace-entry-loading-screen",
-    name: "진입 화면",
+    name: "Workspace Entry Screen",
+    localName: "진입 화면",
     category: "feedback",
     summary: "로그인한 뒤 진료 공간을 준비하는 동안 보여 주는 화면입니다.",
     preview: <WorkspaceEntryLoadingScreenExample />,
@@ -1571,7 +1628,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "table",
-    name: "표",
+    name: "Table",
+    localName: "표",
     category: "data",
     summary: "행과 열로 정보를 정렬해 보여 주는 표입니다.",
     preview: <TableExample />,
@@ -1581,7 +1639,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "table-density",
-    name: "표 밀도 선택",
+    name: "Table Density Selector",
+    localName: "표 밀도 선택",
     category: "data",
     summary: "표의 행 높이를 사용자가 고르는 컨트롤입니다.",
     preview: (
@@ -1601,7 +1660,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "queue-card",
-    name: "대기열 카드",
+    name: "Task Queue Card",
+    localName: "대기열 카드",
     category: "data",
     summary: "환자, 배지, 상태, 메뉴의 자리를 정해 둔 업무 대기열 카드입니다.",
     preview: <QueueCardExample />,
@@ -1612,7 +1672,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "side-panel-card",
-    name: "사이드 패널 카드",
+    name: "Side Panel Card",
+    localName: "사이드 패널 카드",
     category: "data",
     summary: "사이드 패널 목록에서 항목 하나를 고르는 카드입니다.",
     preview: <SidePanelCardExample />,
@@ -1622,7 +1683,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "avatar",
-    name: "아바타",
+    name: "Avatar",
+    localName: "아바타",
     category: "data",
     summary: "사람을 작은 원이나 둥근 사각형으로 나타내는 표시입니다.",
     preview: <AvatarExample />,
@@ -1631,7 +1693,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "patient-avatar",
-    name: "환자 아바타",
+    name: "Patient Avatar",
+    localName: "환자 아바타",
     category: "data",
     summary: "환자 사진 자리입니다. 사진이 없을 때와 읽는 중일 때의 모양도 정해져 있습니다.",
     preview: <PatientAvatarExample />,
@@ -1640,7 +1703,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "emr-data-table",
-    name: "데이터 표",
+    name: "Data Table",
+    localName: "데이터 표",
     category: "data",
     summary: "정렬, 선택, 행 상태를 갖춘 업무용 표입니다.",
     preview: <DataTableExample compact />,
@@ -1650,7 +1714,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "table-primitives",
-    name: "표 기본 요소",
+    name: "Table Primitives",
+    localName: "표 기본 요소",
     category: "data",
     summary: "정렬 머리 칸, 칸 글자, 표 안의 빈 상태 영역입니다.",
     preview: <TablePrimitivesExample />,
@@ -1659,7 +1724,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "table-checkbox",
-    name: "표 체크박스",
+    name: "Table Checkbox",
+    localName: "표 체크박스",
     category: "data",
     summary: "표의 행을 선택하는 체크박스입니다.",
     preview: <TableCheckboxExample />,
@@ -1668,7 +1734,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "table-filter-trigger",
-    name: "표 필터 버튼",
+    name: "Table Filter Trigger",
+    localName: "표 필터 버튼",
     category: "data",
     summary: "표 필터를 열고, 적용 중인 조건 수를 보여 주는 버튼입니다.",
     preview: <TableFilterTriggerExample />,
@@ -1677,7 +1744,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "table-filter-builder",
-    name: "표 필터",
+    name: "Table Filter Builder",
+    localName: "표 필터",
     category: "data",
     summary: "여러 조건을 조합해서 표의 행을 거르는 필터입니다.",
     preview: <TableFilterBuilderExample />,
@@ -1687,7 +1755,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "order-queue-side-panel",
-    name: "오더 대기열 패널",
+    name: "Order Queue Panel",
+    localName: "오더 대기열 패널",
     category: "data",
     summary: "날짜, 유형, 상태별로 오더를 보여 주는 대기열 패널입니다.",
     preview: <OrderQueueSidePanelExample />,
@@ -1696,7 +1765,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "patient-queue",
-    name: "환자별 대기열",
+    name: "Patient Queue",
+    localName: "환자별 대기열",
     category: "data",
     summary: "대기열의 업무를 환자별로 묶어서 보여 줍니다.",
     preview: <PatientQueueExample />,
@@ -1705,7 +1775,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "side-panel-collapsible-group",
-    name: "접는 목록 그룹",
+    name: "Collapsible Group",
+    localName: "접는 목록 그룹",
     category: "data",
     summary: "대기열의 업무를 상태별로 묶고 접을 수 있는 그룹입니다.",
     preview: <SidePanelCollapsibleGroupExample />,
@@ -1714,7 +1785,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "order-group-section",
-    name: "오더 묶음",
+    name: "Order Group Section",
+    localName: "오더 묶음",
     category: "data",
     summary: "지시서에서 오더를 종류별로 묶고 접을 수 있는 구역입니다.",
     preview: <OrderGroupSectionExample />,
@@ -1723,7 +1795,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "content-history-list",
-    name: "이력 목록",
+    name: "History List",
+    localName: "이력 목록",
     category: "data",
     summary: "이력을 날짜별로 묶어서 보여 주는 목록입니다.",
     preview: <ContentHistoryListExample />,
@@ -1732,7 +1805,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "history-controls",
-    name: "이력 정렬과 필터",
+    name: "History Controls",
+    localName: "이력 정렬과 필터",
     category: "data",
     summary: "이력 목록의 정렬, 기간 필터, 검색 컨트롤입니다.",
     preview: <HistoryControlsExample />,
@@ -1741,7 +1815,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "dialog",
-    name: "다이얼로그",
+    name: "Dialog",
+    localName: "다이얼로그",
     category: "overlay",
     summary: "화면 위에 떠서 확인이나 입력을 받는 창입니다.",
     preview: <DialogExample />,
@@ -1750,7 +1825,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "popover",
-    name: "팝오버",
+    name: "Popover",
+    localName: "팝오버",
     category: "overlay",
     summary: "버튼 옆에 떠서 짧은 내용이나 설정을 보여 주는 창입니다.",
     preview: <PopoverExample />,
@@ -1759,7 +1835,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "sheet",
-    name: "시트",
+    name: "Sheet",
+    localName: "시트",
     category: "overlay",
     summary: "화면 가장자리에서 나와 편집을 받는 창입니다.",
     preview: <SheetExample />,
@@ -1768,7 +1845,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "dialog-shell",
-    name: "다이얼로그 틀",
+    name: "Dialog Shell",
+    localName: "다이얼로그 틀",
     category: "overlay",
     summary: "제목, 본문, 하단 동작의 자리를 정해 둔 다이얼로그 틀입니다.",
     preview: <DialogShellExample />,
@@ -1777,7 +1855,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "confirm-dialog-content",
-    name: "확인 다이얼로그",
+    name: "Confirm Dialog",
+    localName: "확인 다이얼로그",
     category: "overlay",
     summary: "되돌릴 수 없는 동작을 하기 전에 한 번 더 확인합니다.",
     preview: <ConfirmDialogExample />,
@@ -1786,7 +1865,8 @@ const componentItems: GalleryItem[] = [
   },
   {
     id: "popover-shell",
-    name: "팝오버 틀",
+    name: "Popover Shell",
+    localName: "팝오버 틀",
     category: "overlay",
     summary: "제목, 본문, 선택 항목의 자리를 정해 둔 팝오버 틀입니다.",
     preview: <PopoverShellExample />,

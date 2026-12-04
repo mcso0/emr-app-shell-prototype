@@ -1,6 +1,6 @@
 ---
 id: DESIGN-SYSTEM-PR-109
-status: human_review
+status: done
 area: design-system
 priority: P1
 target_pr: User-approved local full UI and Storybook audit
@@ -15,6 +15,10 @@ dependencies: []
 ---
 
 # Origin Main and Storybook Full UI Audit
+
+Accepted by 승욱 on 2026-12-04 and moved to `done`. The accessibility findings in the
+[audit report](../../completed/design-system/2026-10-12-storybook-accessibility-audit.md)
+are not fixed here and remain separate work.
 
 ## Release preparation — 2026-10-12
 
