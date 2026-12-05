@@ -28,11 +28,13 @@ type ExecutionResultDialogProps = {
   ownershipAllowed?: boolean; ownershipKey?: string; authorityStatus?: string; authorityRevision?: number;
   /** Instruction completion may save directly from requested/paused; the server checks roles. */
   onOpenChange: (open: boolean) => void; onSaved: () => Promise<void>;
+  /** Names the order when the caller opens records for more than one, such as the orders of a set. */
+  subject?: ReactNode;
 };
 export function ExecutionResultDialog(props: ExecutionResultDialogProps) {
   return props.open ? <ExecutionResultDialogContent key={`${props.workspaceId}:${props.workItemId}:${props.taskId ?? "current"}`} {...props} /> : null;
 }
-function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, ownershipAllowed, ownershipKey, authorityStatus, authorityRevision, onOpenChange, onSaved }: ExecutionResultDialogProps) {
+function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, ownershipAllowed, ownershipKey, authorityStatus, authorityRevision, onOpenChange, onSaved, subject }: ExecutionResultDialogProps) {
   const [historyTaskId, setHistoryTaskId] = useState<string | null>(null);
   const [context, setContext] = useState<ExecutionContext | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -145,6 +147,7 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
       secondaryAction={<Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>닫기</Button>}
       primaryAction={canWrite ? <Button disabled={!valid || saving} onClick={() => void save()}>{saving ? "저장 중" : amending ? "정정 저장" : "수행기록 저장 및 완료"}</Button> : null}>
       <div className="space-y-4" data-testid="execution-result-dialog">
+        {subject ? <p className="text-sm font-medium" data-testid="execution-result-subject">{subject}</p> : null}
         <TaskInstructionReview controller={instructionReview} readOnly={ownershipAllowed === false || !context?.isCurrentAttempt} />
         {loading ? <p role="status">확정 계획과 수행기록을 불러오는 중입니다.</p> : null}
         {error ? <div role="alert" className="space-y-2"><p>{error}</p><Button variant="outline" onClick={() => {

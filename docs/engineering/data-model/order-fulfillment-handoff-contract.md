@@ -673,8 +673,8 @@ for local equivalence, performance, regressions, and release limits.
 
 ## Order Set Work Bundle On Work Screens — 2026-12-05
 
-The orders that one order set sends to the clinical lab screen, or to the
-dispensing/treatment screen, are one unit of work there. Storage is unchanged: each child order keeps its own work item,
+The orders that one order set sends to the clinical lab screen, the imaging
+screen, or the dispensing/treatment screen, are one unit of work there. Storage is unchanged: each child order keeps its own work item,
 task, result and billing line, and the set parent still creates no work item.
 
 - Read: `20261205130000_fulfillment_queue_order_set.sql` adds `orderSetOrderId`,
@@ -702,9 +702,12 @@ one card per set and queue type as well. The card is completed only when every
 open order is, shows re-requested or held work first, and is otherwise in
 progress once any order has started. Claim, start, hold and completion stay
 with the instruction document's main-assignee rules; the bundle's shared
-transitions above apply to the lab screen only.
+transitions above apply to the lab and imaging screens only.
 
-Imaging follows in a later PR. See
+Imaging shows one card per set and lists every order of the set in Order
+상세정보. Claim, start and assignment are shared as on the lab screen.
+Completion is not shared: each order is completed by saving its own execution
+record, and the record dialog moves to the next order still in progress. See
 [CLINICAL-FULFILLMENT-PR-013](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-013-order-set-work-bundle.md).
 
 ## Patient View Of Execution Queues

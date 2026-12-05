@@ -6,7 +6,7 @@ description: "Shows the orders of one order set as one queue card and one sheet 
 status: "in_progress"
 area: "clinical-fulfillment"
 priority: "P0"
-tags: [fulfillment, order-set, lab, dispensing, treatment, queue, result-sheet]
+tags: [fulfillment, order-set, lab, dispensing, treatment, imaging, queue, result-sheet]
 source_docs:
   - "docs/engineering/data-model/order-fulfillment-handoff-contract.md"
   - "docs/work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-011-patient-queue-view.md"
@@ -34,7 +34,7 @@ The owner chose (2026-12-05) to keep the data model, apply claim, start and comp
 
 ## Scope
 
-Delivered in three PRs. This item covers all three. PR 1 merged as #1231 on 2026-12-05 and is in Production. PR 2 is implemented. PR 3 has not started.
+Delivered in three PRs. This item covers all three. PR 1 merged as #1231 on 2026-12-05 and is in Production. PR 2 merged as #1235 on 2026-12-05 and is in Production. PR 3 is implemented.
 
 ### PR 1: clinical lab
 
@@ -57,7 +57,18 @@ The 지시서 was already one document per set: `clair_get_fulfillment_instructi
 - The patient history aside marks every order of the open set.
 - No server, API or database change. `OrderQueueItem` gains an optional `orderSet.memberItemIds`.
 
-### PR 3: imaging (not started)
+### PR 3: imaging
+
+The imaging screen showed one queue card and one Order detail per order, and each order's 수행기록 was reached from its own card.
+
+- Imaging queue: one card per set with a `세트 N` badge and the set name. Status view and patient view. Search also matches the names of the set's orders.
+- Order 상세정보: one row per order of the set, each with its own status and a `수행기록` button. The title row carries a `세트 N` badge, and the summary card names the set and its size.
+- Shared actions: claim, start, assign, hand off, unassign and return apply to the orders at the least advanced stage that share an assignee, through the same rules as the lab screen. The instruction review covers those orders' tasks.
+- Completion stays per order, because each order needs its own execution record. `판독완료` and `수행기록·이력` open the record of the next order still in progress. Saving a record completes that order and the dialog moves to the next one, with a line naming the order and its position in the set. A row's own button opens that order's record or history at any time.
+- A link, route or stored selection that names any order of the set selects the set's card. The patient history aside marks every order of the open set.
+- The entry screen before work starts names the set and lists its orders.
+- `ExecutionResultDialog` gains an optional `subject` line. No server, API or database change. `ImagingWorkItem` gains an optional `orderSet`.
+- The shared-status sender of the lab sheet moved to one module-level function that both sheets use. Lab behaviour is unchanged.
 
 ## Out Of Scope
 
@@ -74,6 +85,7 @@ The 지시서 was already one document per set: `clair_get_fulfillment_instructi
 - An individual order looks and behaves as before, apart from the section title.
 - Before the migration is applied, sets are still bundled from the frozen snapshot and named `<first order> 외 N건`.
 - A set with several dispensing or treatment orders shows one queue card per queue type, and the card opens the set's one 지시서 whichever of its orders a link names.
+- A set with several imaging orders shows one queue card and one Order detail listing every order, one claim or start moves every order at the same stage, and the execution records can be entered one after another without leaving the screen.
 
 ## Verification
 
@@ -91,10 +103,20 @@ The 지시서 was already one document per set: `clair_get_fulfillment_instructi
 - Production after the PR 1 merge (2026-12-05): the reported day's lab queue shows two set cards (`신장 검사` 세트 8, `간담도 평가 검사 조합` 세트 12) instead of twenty order cards.
 - The hosted demo database holds no dispensing, treatment or imaging set orders yet, so PR 2 has no hosted-data check. Every existing set child task there has an aggregate parent task on the set order (354 of 354), which is what the 지시서 groups by.
 
+### PR 3 (2026-12-05)
+
+- `npx playwright test tests/imaging-execution-browser.spec.ts -g "an imaging order set"`: passed. On the real screen with a mocked transport, a set of three imaging orders next to one individual order shows two cards; the set card carries `세트 3` and the set name, a link naming the third order selects it, the Order detail lists three rows with their statuses, saving the first record moves the dialog to the second order, a row button opens the third, and each saved order reads `확인`.
+- `npx vitest run --project storybook src/features/lab-imaging/lab-workspace.stories.tsx`: 27 passed after the shared-status sender moved.
+- `npx playwright test tests/fulfillment-order-set-bundle.spec.ts`: 7 passed.
+- `npx tsc --noEmit`, `npm run lint`, `npm run docs:check`, `npm run ux-copy:check`, `npm run build`.
+- Production after the PR 2 merge (2026-12-05): see the PR 3 description for the deployment that was checked.
+- The hosted demo database holds no imaging set orders yet, so PR 3 has no hosted-data check.
+
 Unrelated findings, not changed here:
 
 - `tests/dispensing-fulfillment.spec.ts`: 8 other tests fail the same way on `main` without this change (patient history filters, execution history, same-name rows, Cheongdam standalone rows, type-filter totals, unassign and reclaim).
 - `tests/design-tokens.spec.ts`, `tests/demo-reality-start-state.spec.ts` and `tests/queue-realtime-refresh.spec.ts` have 15 failing tests on `main`, and one more chart button test there is flaky.
+- `tests/imaging-execution-browser.spec.ts`: the existing single-order test `imaging CT review starts with blank actuals…` fails on `main` without this change (the record dialog fields are not found).
 - In `order-queue-side-panel.stories.tsx`, `Default`, `CountedListHeader` and `CountedListHeaderLargeCounts` fail on `main` (Storybook app-directory router with Next 16.4, and a `group` role that is now `radiogroup`).
 
 ## Hosted Apply (2026-12-05)
@@ -115,3 +137,4 @@ The owner approved applying the migration to the hosted demo database (`clair-em
 - One overall finding and attachment list per sheet. It is stored on the set's first order.
 - On a narrow sheet each order's rows scroll sideways on their own.
 - The same test ordered in two sets stays in two bundles.
+- Imaging completion is per order. A set stays in progress on the queue until every order has its record.
