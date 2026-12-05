@@ -418,6 +418,83 @@ test("dispensing keeps the exact work item when one encounter has multiple queue
   await expect(page.getByText("두 번째 합성 조제", { exact: true }).first()).toBeVisible();
 });
 
+test("an order set shows as one dispensing card and any of its orders opens that card", async ({ page }) => {
+  await grantCheongdamWorkspaceAccess(page);
+  const workspaceId = PREPARED_EMPTY_CLINIC_WORKSPACE_ID;
+  const encounterId = "97120000-0000-4000-8000-000000000001";
+  const setOrderId = "97120000-0000-4000-8000-000000000002";
+  const [firstId, secondId, thirdId, singleId] = [11, 12, 13, 14].map((suffix) => `97120000-0000-4000-8000-0000000000${suffix}`);
+  const date = "2026-12-05";
+  const createItem = (id: string, orderName: string, set?: { sortOrder: number; status?: string }) => ({
+    workspaceId,
+    id,
+    orderId: id,
+    encounterId,
+    requestCycle: 1,
+    rowRevision: 1,
+    status: set?.status ?? "requested",
+    queueType: "dispensing",
+    requestedByUserId: "97120000-0000-4000-8000-000000000003",
+    patientName: "합성 세트 조제 환자",
+    guardianName: "합성 보호자",
+    requesterName: "합성 요청 수의사",
+    createdAt: `${date}T00:01:00.000Z`,
+    updatedAt: `${date}T00:01:00.000Z`,
+    ...(set ? { orderSetOrderId: setOrderId, orderSetName: "합성 피부 처방 세트", orderSortOrder: set.sortOrder } : {}),
+    sourceSnapshot: {
+      orderDisplayName: orderName,
+      ...(set ? { rowType: "set_child", parentOrderId: setOrderId } : {}),
+    },
+  });
+  // The queue read returns set orders out of chart order and mixed with an individual order.
+  const workItems = [
+    createItem(thirdId, "합성 세트 연고", { sortOrder: 3 }),
+    createItem(singleId, "합성 개별 조제"),
+    createItem(firstId, "합성 세트 내복약", { sortOrder: 1, status: "in_progress" }),
+    createItem(secondId, "합성 세트 점이제", { sortOrder: 2 }),
+  ];
+  const setIds = [firstId, secondId, thirdId];
+  const document = {
+    ...syntheticInstruction,
+    name: "합성 피부 처방 세트",
+    items: setIds.map((id, index) => ({ ...syntheticInstruction.items[0], id, orderId: id, taskId: `synthetic-task-${index}`, name: `합성 세트 품목 ${index + 1}` })),
+  } satisfies InstructionDocument;
+  const instructionReads: string[] = [];
+  await page.route(`**/api/workspaces/${workspaceId}/fulfillment/work-items?*`, async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    await route.fulfill({ json: { ok: true, workItems: params.get("queueType") === "dispensing" && params.get("date") === date ? workItems : [] } });
+  });
+  await page.route(`**/api/workspaces/${workspaceId}/fulfillment/work-items/*/assignees`, (route) =>
+    route.fulfill({ json: { ok: true, assignees: [] } }));
+  await page.route(`**/api/workspaces/${workspaceId}/fulfillment/work-items/*/instruction`, async (route) => {
+    instructionReads.push(new URL(route.request().url()).pathname.split("/").at(-2) ?? "");
+    await route.fulfill({ json: { ok: true, document } });
+  });
+
+  await page.goto(`/w/${workspaceId}/dispensing?date=${date}&modulePanel=open&aside=closed`);
+  const cards = page.getByTestId(/^order-queue-item-live-fulfillment-/);
+  await expect(cards).toHaveCount(2);
+  const setCard = page.getByTestId(`order-queue-item-live-fulfillment-${firstId}`);
+  await expect(setCard).toContainText("조제 세트 3");
+  await expect(setCard).toContainText("합성 피부 처방 세트");
+  await expect(page.getByTestId(`order-queue-item-live-fulfillment-${singleId}`)).toContainText("합성 개별 조제");
+
+  await setCard.click();
+  await expect.poll(() => {
+    const url = new URL(page.url());
+    return { queueItemId: url.searchParams.get("queueItemId"), workItemId: url.searchParams.get("workItemId") };
+  }).toEqual({ queueItemId: `live-fulfillment-${firstId}`, workItemId: firstId });
+  for (const index of [1, 2, 3]) await expect(page.getByText(`합성 세트 품목 ${index}`, { exact: true }).first()).toBeVisible();
+  expect(new Set(instructionReads)).toEqual(new Set([firstId]));
+
+  // A chart link names one order of the set. It opens the same card and keeps that order in focus.
+  await page.goto(`/w/${workspaceId}/dispensing?date=${date}&workItemId=${thirdId}&focusWorkItemId=${thirdId}&modulePanel=open&aside=closed`);
+  await expect(cards).toHaveCount(2);
+  await expect(page.getByTestId(`order-queue-item-live-fulfillment-${firstId}`)).toHaveAttribute("data-selected", "true");
+  await expect(page.getByText("합성 세트 품목 3", { exact: true }).first()).toBeVisible();
+  await expect.poll(() => instructionReads.at(-1)).toBe(thirdId);
+});
+
 test("dispensing resolves same-name live rows by exact id and sends commands to the clicked work item", async ({
   page,
 }) => {

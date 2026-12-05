@@ -6,7 +6,7 @@ description: "Shows the orders of one order set as one queue card and one sheet 
 status: "in_progress"
 area: "clinical-fulfillment"
 priority: "P0"
-tags: [fulfillment, order-set, lab, queue, result-sheet]
+tags: [fulfillment, order-set, lab, dispensing, treatment, queue, result-sheet]
 source_docs:
   - "docs/engineering/data-model/order-fulfillment-handoff-contract.md"
   - "docs/work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-011-patient-queue-view.md"
@@ -34,7 +34,7 @@ The owner chose (2026-12-05) to keep the data model, apply claim, start and comp
 
 ## Scope
 
-Delivered in three PRs. This item covers all three; only PR 1 is implemented so far.
+Delivered in three PRs. This item covers all three. PR 1 merged as #1231 on 2026-12-05 and is in Production. PR 2 is implemented. PR 3 has not started.
 
 ### PR 1: clinical lab
 
@@ -46,7 +46,16 @@ Delivered in three PRs. This item covers all three; only PR 1 is implemented so 
 - Entry screen before work starts: names the set and lists its orders.
 - The result section title of an individual order no longer ends in `세트`.
 
-### PR 2: dispensing and treatment (not started)
+### PR 2: dispensing and treatment
+
+The 지시서 was already one document per set: `clair_get_fulfillment_instruction` resolves any child work item to the set's aggregate task and returns every order of that set for the queue type, with one main assignee and set-level claim, start, hold and completion. Only the queue still showed one card per order, and each of those cards opened the same document.
+
+- Dispensing/treatment queue: one card per set with a `조제 세트 N` or `처치 세트 N` badge and the set name. Status view and patient view. A set that sends orders to both queues keeps one card per queue type, matching the two documents.
+- The card's queue group: completed only when every open order is; re-requested or held work shows first; otherwise in progress once any order has started. The assignee shown is that of the least advanced order.
+- The first order of the set in chart order names the card in routes. A link or stored selection that names any other order of the set selects the same card, and a chart link keeps its named order in focus on the document.
+- The open document reloads when the queue reports a change to any order of the set, and the pending medication-link notice looks at every order of the set.
+- The patient history aside marks every order of the open set.
+- No server, API or database change. `OrderQueueItem` gains an optional `orderSet.memberItemIds`.
 
 ### PR 3: imaging (not started)
 
@@ -55,6 +64,7 @@ Delivered in three PRs. This item covers all three; only PR 1 is implemented so 
 - Any change to work items, tasks, results, billing lines or the set save path.
 - A server-side batch transition. The shared action sends one existing transition per order.
 - The patient history aside. It still lists each order.
+- The dispensing/treatment 지시서 and its actions. They were already set-wide and are unchanged.
 - Applying the migration to any other hosted database. Each database needs the owner's approval.
 
 ## Done Criteria
@@ -63,6 +73,7 @@ Delivered in three PRs. This item covers all three; only PR 1 is implemented so 
 - Orders of the same set at different stages stay on the same sheet. The shared action targets the least advanced ones first.
 - An individual order looks and behaves as before, apart from the section title.
 - Before the migration is applied, sets are still bundled from the frozen snapshot and named `<first order> 외 N건`.
+- A set with several dispensing or treatment orders shows one queue card per queue type, and the card opens the set's one 지시서 whichever of its orders a link names.
 
 ## Verification
 
@@ -70,6 +81,21 @@ Delivered in three PRs. This item covers all three; only PR 1 is implemented so 
 - `npx vitest run --project storybook src/features/lab-imaging/lab-workspace.stories.tsx`: 27 passed (2026-12-05), including `OrderSetSharesOneCardAndSheet` and `OrderSetStartsTogether`. Synthetic transport.
 - `npx tsc --noEmit`, `npm run lint`, `npm run docs:check`, `npm run build`.
 - Read-only check on the hosted demo database (2026-12-05): both patch anchors occur exactly once in the live function definition.
+
+### PR 2 (2026-12-05)
+
+- `npx playwright test tests/dispensing-fulfillment.spec.ts -g "an order set shows as one dispensing card"`: passed. On the real screen with a mocked transport, a set of three dispensing orders returned out of chart order next to one individual order shows two cards; the set card carries `조제 세트 3` and the set name, opens one document with all three orders, and a chart link naming the third order selects the same card and reads that order's document.
+- `npx vitest run --project storybook src/components/emr/order-queue-side-panel.stories.tsx -t "Order Set"`: passed (`OrderSetSharesOneCard`, the exported `DispensingSidePanel` with synthetic rows).
+- `npx playwright test tests/fulfillment-order-set-bundle.spec.ts`: passed.
+- `npx tsc --noEmit`, `npm run lint`, `npm run docs:check`, `npm run ux-copy:check`, `npm run build`.
+- Production after the PR 1 merge (2026-12-05): the reported day's lab queue shows two set cards (`신장 검사` 세트 8, `간담도 평가 검사 조합` 세트 12) instead of twenty order cards.
+- The hosted demo database holds no dispensing, treatment or imaging set orders yet, so PR 2 has no hosted-data check. Every existing set child task there has an aggregate parent task on the set order (354 of 354), which is what the 지시서 groups by.
+
+Unrelated findings, not changed here:
+
+- `tests/dispensing-fulfillment.spec.ts`: 8 other tests fail the same way on `main` without this change (patient history filters, execution history, same-name rows, Cheongdam standalone rows, type-filter totals, unassign and reclaim).
+- `tests/design-tokens.spec.ts`, `tests/demo-reality-start-state.spec.ts` and `tests/queue-realtime-refresh.spec.ts` have 15 failing tests on `main`, and one more chart button test there is flaky.
+- In `order-queue-side-panel.stories.tsx`, `Default`, `CountedListHeader` and `CountedListHeaderLargeCounts` fail on `main` (Storybook app-directory router with Next 16.4, and a `group` role that is now `radiogroup`).
 
 ## Hosted Apply (2026-12-05)
 
