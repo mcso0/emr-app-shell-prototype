@@ -7976,6 +7976,11 @@ function ChartOrderDisabledAction({
   );
 }
 
+type ChartOrderSetChildMotion = "enter" | "exit";
+// Match --motion-panel-enter/--motion-panel-exit, which the setChild animations use.
+const CHART_ORDER_SET_CHILD_ENTER_MS = 160;
+const CHART_ORDER_SET_CHILD_EXIT_MS = 120;
+
 function ChartOrderSetChildCount({
   childRows,
 }: {
@@ -8011,6 +8016,7 @@ function ChartOrderTable({
   blockedCancellationOrderIds,
   chartCompleted,
   collapsedSetOrderIds,
+  setChildMotionByParentId,
   detailOpen,
   quickAdd,
   quickAddOpen,
@@ -8068,6 +8074,8 @@ function ChartOrderTable({
   chartCompleted: boolean;
   /** Set parents whose child rows are hidden; their row shows a child summary. */
   collapsedSetOrderIds: ReadonlySet<string>;
+  /** Set parents whose child rows are currently fading in or out. */
+  setChildMotionByParentId: Readonly<Record<string, ChartOrderSetChildMotion>>;
   quickAdd?: ReactNode;
   quickAddOpen: boolean;
   quickAddSessionActive: boolean;
@@ -10011,7 +10019,15 @@ function ChartOrderTable({
           }}
           getRowProps={(row) => ({
             "data-order-confirmation": getChartOrderConfirmationState(row.original, invalidOrderIds),
-            className: cn("text-[var(--emr-text-secondary)]"),
+            className: cn(
+              "text-[var(--emr-text-secondary)]",
+              row.original.runtimeRow?.rowType === "set_child" &&
+                row.original.runtimeRow.parentOrderId &&
+                {
+                  enter: orderScrollStyles.setChildEnter,
+                  exit: orderScrollStyles.setChildExit,
+                }[setChildMotionByParentId[row.original.runtimeRow.parentOrderId] ?? ""],
+            ),
             style: row.original.order.id === highlightedOrderId && !invalidOrderIds.has(row.original.order.id)
               ? { "--emr-table-row-state-surface": "var(--emr-status-info-bg)" } as CSSProperties
               : undefined,
@@ -12444,6 +12460,14 @@ const OrderArea = memo(function OrderArea({
   const [setExpansionOverrides, setSetExpansionOverrides] = useState<
     Record<string, boolean>
   >({});
+  const [setChildMotionByParentId, setSetChildMotionByParentId] = useState<
+    Record<string, ChartOrderSetChildMotion>
+  >({});
+  const setChildMotionTimersRef = useRef(new Map<string, number>());
+  useEffect(() => {
+    const timers = setChildMotionTimersRef.current;
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, []);
   const visibleSetParentRows = visibleOrderRows.filter(
     (row) => row.runtimeRow?.rowType === "set",
   );
@@ -12455,18 +12479,49 @@ const OrderArea = memo(function OrderArea({
   const allVisibleSetsCollapsed =
     visibleSetParentRows.length > 0 &&
     collapsedSetOrderIds.size === visibleSetParentRows.length;
+  // Child rows fade in after expanding and fade out before collapsing hides them.
+  const applySetExpansion = (orderIds: string[], expanded: boolean) => {
+    if (!orderIds.length) return;
+    const setOverrides = () =>
+      setSetExpansionOverrides((current) => ({
+        ...current,
+        ...Object.fromEntries(orderIds.map((orderId) => [orderId, expanded])),
+      }));
+    const setMotion = (motion: ChartOrderSetChildMotion | null) =>
+      setSetChildMotionByParentId((current) => {
+        const next = { ...current };
+        orderIds.forEach((orderId) => {
+          if (motion) next[orderId] = motion;
+          else delete next[orderId];
+        });
+        return next;
+      });
+    orderIds.forEach((orderId) => {
+      window.clearTimeout(setChildMotionTimersRef.current.get(orderId));
+      setChildMotionTimersRef.current.delete(orderId);
+    });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setMotion(null);
+      setOverrides();
+      return;
+    }
+    if (expanded) setOverrides();
+    setMotion(expanded ? "enter" : "exit");
+    const timer = window.setTimeout(() => {
+      orderIds.forEach((orderId) => setChildMotionTimersRef.current.delete(orderId));
+      if (!expanded) setOverrides();
+      setMotion(null);
+    }, expanded ? CHART_ORDER_SET_CHILD_ENTER_MS : CHART_ORDER_SET_CHILD_EXIT_MS);
+    orderIds.forEach((orderId) => setChildMotionTimersRef.current.set(orderId, timer));
+  };
   const toggleSetExpanded = (orderId: string) => {
-    setSetExpansionOverrides((current) => ({
-      ...current,
-      [orderId]: collapsedSetOrderIds.has(orderId),
-    }));
+    applySetExpansion([orderId], collapsedSetOrderIds.has(orderId));
   };
   const toggleAllSetsExpanded = () => {
-    const expanded = allVisibleSetsCollapsed;
-    setSetExpansionOverrides((current) => ({
-      ...current,
-      ...Object.fromEntries(visibleSetParentRows.map((row) => [row.order.id, expanded])),
-    }));
+    applySetExpansion(
+      visibleSetParentRows.map((row) => row.order.id),
+      allVisibleSetsCollapsed,
+    );
   };
   const quickAddedRow = draftRows.find((row) => getChartDraftRowCatalogSourceKey(row) === quickAddedSourceKey);
   const quickAddedHidden = quickAddedRow && !visibleOrderRows.includes(quickAddedRow);
@@ -15459,6 +15514,7 @@ const OrderArea = memo(function OrderArea({
             onToggleSetChild={toggleSetChild}
             onToggleSetExpanded={toggleSetExpanded}
             collapsedSetOrderIds={collapsedSetOrderIds}
+            setChildMotionByParentId={setChildMotionByParentId}
             onUpdateBillingName={(orderId, billingName) =>
               updateDraftRow(orderId, { billingName })
             }
