@@ -304,13 +304,23 @@ as the planned order change. A rejected save keeps the hold.
 
 ## Chart navigation to a dispensing or treatment instruction — 2026-11-09
 
-- A confirmed executable order with a current dispensing or treatment work item
-  offers `지시서 ›` in the Plan/Order name cell. Pointer hover and keyboard
-  focus reveal the action. Touch keeps the action visible.
-- The dialog names the order and destination. `취소` closes it and returns
-  focus to the order action. `지시서로 이동` reads the exact work item under
-  the existing workspace permission and uses its operating date. The shell
-  runs its existing save guard before switching screens.
+- Updated 2026-12-05: the entry point moved from the Plan/Order name cell to
+  the work status cell. The work status of a confirmed order is a ghost menu
+  button (state icon, label, chevron down) that opens a shortcut menu. An order
+  with no shortcut keeps a plain text status. A set parent has no menu.
+- Menu items by order: `지시서 보러가기` for a current dispensing or treatment
+  work item; `결과지 보러가기` for a current lab, external lab or imaging work
+  item; `완료 처리` opens the instruction dialog (dispensing, treatment) or the
+  order history sheet (work recorded in the chart) while the task is open;
+  `재요청하기` only when re-request is available; `취소하기` unless cancellation
+  is blocked. Re-request and cancel reuse the row action rules and dialogs, and
+  are not offered on a set child.
+- `지시서 보러가기` and `결과지 보러가기` open the confirmation dialog. It
+  names the order and destination. `취소` closes it and returns focus to the
+  status button. Confirming reads the exact work item under the existing
+  workspace permission and uses its operating date. The shell runs its
+  existing save guard before switching screens. Lab and imaging targets open
+  the lab or imaging screen with that work item selected.
 - The destination scrolls to and focuses the exact item in the instruction
   document or the prework order table. The row keeps its standard background
   and shows a focus outline when keyboard focus is visible. For a set, it
