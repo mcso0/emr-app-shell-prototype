@@ -90,7 +90,11 @@ import {
   CdsActionsSearchIcon,
   CdsActionsXIcon,
 } from "@/components/cds-icons/actions-and-controls";
-import { CdsNavigationChevronDownIcon, CdsNavigationChevronRightIcon } from "@/components/cds-icons/navigation";
+import {
+  CdsNavigationChevronDownIcon,
+  CdsNavigationChevronRightIcon,
+  CdsNavigationChevronsDownIcon,
+} from "@/components/cds-icons/navigation";
 import {
   CdsFilesCalendarIcon,
   CdsFilesMoreHorizontalIcon,
@@ -7971,9 +7975,40 @@ function ChartOrderDisabledAction({
   );
 }
 
+function ChartOrderSetCollapsedSummary({
+  childRows,
+}: {
+  childRows: ChartOrderDraftRow[];
+}) {
+  const includedCount = childRows.filter(isChartOrderSetChildIncluded).length;
+  const excludedCount = childRows.length - includedCount;
+  const label = excludedCount > 0
+    ? `${includedCount}/${childRows.length}개`
+    : `${childRows.length}개`;
+
+  // The set row's confirmation badge already reports missing input, so the
+  // collapsed summary only carries the child count to fit the name column.
+  return (
+    <Badge
+      data-testid="chart-order-set-collapsed-summary"
+      variant="secondary"
+      className="shrink-0 tabular-nums"
+      aria-label={
+        excludedCount > 0
+          ? `구성 ${childRows.length}개 중 포함 ${includedCount}개, 제외 ${excludedCount}개`
+          : `구성 ${childRows.length}개`
+      }
+      title={excludedCount > 0 ? `포함 ${includedCount} · 제외 ${excludedCount}` : undefined}
+    >
+      {label}
+    </Badge>
+  );
+}
+
 function ChartOrderTable({
   blockedCancellationOrderIds,
   chartCompleted,
+  collapsedSetOrderIds,
   detailOpen,
   quickAdd,
   quickAddOpen,
@@ -8014,6 +8049,7 @@ function ChartOrderTable({
   onSelectionChange,
   onSort,
   onToggleSetChild,
+  onToggleSetExpanded,
   onUpdateBillingName,
   onUpdateDetailInput,
   onUpdatePriority,
@@ -8028,6 +8064,8 @@ function ChartOrderTable({
 }: {
   blockedCancellationOrderIds: ReadonlySet<string>;
   chartCompleted: boolean;
+  /** Set parents whose child rows are hidden; their row shows a child summary. */
+  collapsedSetOrderIds: ReadonlySet<string>;
   quickAdd?: ReactNode;
   quickAddOpen: boolean;
   quickAddSessionActive: boolean;
@@ -8088,6 +8126,7 @@ function ChartOrderTable({
   onSelectionChange: (orderIds: Set<string>) => void;
   onSort: (key: ChartOrderSortKey) => void;
   onToggleSetChild: (orderId: string) => void;
+  onToggleSetExpanded: (orderId: string) => void;
   onUpdateBillingName: (orderId: string, billingName: string) => void;
   onUpdateDetailInput: (
     orderId: string,
@@ -8209,6 +8248,18 @@ function ChartOrderTable({
       : compareChartOrderValues(a, b, sortState.key);
     return sortState.direction === "desc" ? -difference : difference;
   }, sortHold?.ids), [rows, sortState, invalidOrderIds, sortHold]);
+  const displayedRows = useMemo(
+    () =>
+      collapsedSetOrderIds.size
+        ? sortedRows.filter((row) => {
+          const parentOrderId = row.runtimeRow?.rowType === "set_child"
+            ? row.runtimeRow.parentOrderId
+            : undefined;
+          return !parentOrderId || !collapsedSetOrderIds.has(parentOrderId);
+        })
+        : sortedRows,
+    [sortedRows, collapsedSetOrderIds],
+  );
   const openDetail = (orderId: string) => {
     setSortHold({ ids: sortedRows.map(row => row.order.id), source: "detail" });
     onOpenDetail(orderId);
@@ -8266,6 +8317,7 @@ function ChartOrderTable({
     onSaveIntendedAssignee,
     onSavePrebillingOverride,
     onToggleSetChild,
+    onToggleSetExpanded,
     onUpdateBillingName,
     onUpdateDetailInput,
     onUpdatePriority,
@@ -8279,6 +8331,7 @@ function ChartOrderTable({
     onSaveIntendedAssignee,
     onSavePrebillingOverride,
     onToggleSetChild,
+    onToggleSetExpanded,
     onUpdateBillingName,
     onUpdateDetailInput,
     onUpdatePriority,
@@ -8607,6 +8660,7 @@ function ChartOrderTable({
           const queue = confirmed && task?.taskRole === "execution"
             ? instructionQueuesByTaskId.get(task.taskId) : undefined;
           const queueType = queue?.queueType;
+          const setCollapsed = isSetParent && collapsedSetOrderIds.has(order.id);
 
           return (
             <div
@@ -8617,6 +8671,26 @@ function ChartOrderTable({
                   "pl-4 before:h-5 before:w-px before:bg-[var(--emr-border-default)]",
               )}
             >
+              {isSetParent ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-expanded={!setCollapsed}
+                  aria-label={`${order.displayName} 세트 ${setCollapsed ? "펼치기" : "접기"}`}
+                  className="-ms-1 shrink-0 text-[var(--emr-text-secondary)]"
+                  data-row-interactive="true"
+                  onClick={() =>
+                    editableCallbacksRef.current.onToggleSetExpanded(order.id)
+                  }
+                >
+                  {setCollapsed ? (
+                    <CdsNavigationChevronRightIcon aria-hidden="true" />
+                  ) : (
+                    <CdsNavigationChevronDownIcon aria-hidden="true" />
+                  )}
+                </Button>
+              ) : null}
               <EmrTableCellText
                 mode="one-line"
                 fullText={order.displayName}
@@ -8651,6 +8725,15 @@ function ChartOrderTable({
                   지시서<CdsNavigationChevronRightIcon data-icon="inline-end" aria-hidden="true" />
                 </Button>
               )}
+              {isSetParent && setCollapsed ? (
+                <ChartOrderSetCollapsedSummary
+                  childRows={rows.filter(
+                    (candidate) =>
+                      candidate.runtimeRow?.rowType === "set_child" &&
+                      candidate.runtimeRow.parentOrderId === order.id,
+                  )}
+                />
+              ) : null}
               {isSetChild && !confirmed ? (
                 <Button
                   aria-label={`${order.displayName} 세트 ${included ? "제외" : "포함"}`}
@@ -9463,6 +9546,7 @@ function ChartOrderTable({
     },
     [
       rows,
+      collapsedSetOrderIds,
       actualDispenseInputCache,
       onCellValidityChange,
       actualDispenseSavingOrderIds,
@@ -9483,7 +9567,7 @@ function ChartOrderTable({
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     columns,
-    data: sortedRows,
+    data: displayedRows,
     enableColumnPinning: true,
     columnResizeMode: "onChange",
     enableColumnResizing: true,
@@ -12315,6 +12399,34 @@ const OrderArea = memo(function OrderArea({
       orderDraftSaveState === "conflict" ||
       !pendingRemovalOrderIds.has(row.order.id),
   );
+  // Confirmed sets start collapsed and draft sets start expanded until the user toggles them.
+  const [setExpansionOverrides, setSetExpansionOverrides] = useState<
+    Record<string, boolean>
+  >({});
+  const visibleSetParentRows = visibleOrderRows.filter(
+    (row) => row.runtimeRow?.rowType === "set",
+  );
+  const collapsedSetOrderIds = new Set(
+    visibleSetParentRows
+      .filter((row) => !(setExpansionOverrides[row.order.id] ?? !isChartOrderConfirmedRow(row)))
+      .map((row) => row.order.id),
+  );
+  const allVisibleSetsCollapsed =
+    visibleSetParentRows.length > 0 &&
+    collapsedSetOrderIds.size === visibleSetParentRows.length;
+  const toggleSetExpanded = (orderId: string) => {
+    setSetExpansionOverrides((current) => ({
+      ...current,
+      [orderId]: collapsedSetOrderIds.has(orderId),
+    }));
+  };
+  const toggleAllSetsExpanded = () => {
+    const expanded = allVisibleSetsCollapsed;
+    setSetExpansionOverrides((current) => ({
+      ...current,
+      ...Object.fromEntries(visibleSetParentRows.map((row) => [row.order.id, expanded])),
+    }));
+  };
   const quickAddedRow = draftRows.find((row) => getChartDraftRowCatalogSourceKey(row) === quickAddedSourceKey);
   const quickAddedHidden = quickAddedRow && !visibleOrderRows.includes(quickAddedRow);
   const quickAddExistingKeys = useMemo(() => new Set(draftRows.map(getChartDraftRowCatalogSourceKey)), [draftRows]);
@@ -15000,6 +15112,27 @@ const OrderArea = memo(function OrderArea({
               />
               {!compactToolbarActions && "필터"}
             </Button>
+            {visibleSetParentRows.length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size={compactToolbarActions ? "icon-sm" : "sm"}
+                className={cn(
+                  "rounded-lg bg-card",
+                  !compactToolbarActions && "px-2",
+                )}
+                aria-label={allVisibleSetsCollapsed ? "세트 모두 펼치기" : "세트 모두 접기"}
+                onClick={toggleAllSetsExpanded}
+              >
+                <CdsNavigationChevronsDownIcon
+                  data-icon={compactToolbarActions ? undefined : "inline-start"}
+                  aria-hidden="true"
+                  className={cn(!allVisibleSetsCollapsed && "rotate-180")}
+                />
+                {!compactToolbarActions &&
+                  (allVisibleSetsCollapsed ? "세트 모두 펼치기" : "세트 모두 접기")}
+              </Button>
+            ) : null}
             <EmrTableDensitySelector
               className="h-[var(--clair-control-height-sm)] min-h-[var(--clair-control-height-sm)] px-2 py-0 text-xs"
               value={orderTableDensity}
@@ -15283,6 +15416,8 @@ const OrderArea = memo(function OrderArea({
             onSelectionChange={setSelectedOrderIds}
             onSort={handleOrderSort}
             onToggleSetChild={toggleSetChild}
+            onToggleSetExpanded={toggleSetExpanded}
+            collapsedSetOrderIds={collapsedSetOrderIds}
             onUpdateBillingName={(orderId, billingName) =>
               updateDraftRow(orderId, { billingName })
             }
