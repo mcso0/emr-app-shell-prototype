@@ -57,7 +57,8 @@ function SelectTrigger({
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon className="pointer-events-none shrink-0 text-fg-tertiary">
+      {/* The chevron turns over while the list is open. */}
+      <SelectPrimitive.Icon className="pointer-events-none shrink-0 text-fg-tertiary transition-[rotate] duration-(--motion-panel-enter) ease-(--ease-standard) in-aria-expanded:rotate-180 motion-reduce:transition-none">
         <ChevronDown aria-hidden="true" className={size === "sm" ? "size-3" : "size-4"} />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>

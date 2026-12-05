@@ -1,7 +1,7 @@
 "use client";
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { Check, Minus } from "lucide-react";
+import { Minus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -21,11 +21,32 @@ function Checkbox({ className, indeterminate, ...props }: CheckboxPrimitive.Root
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="flex items-center justify-center">
+      {/* The indicator stays mounted so that the check mark can draw itself when the box is checked. */}
+      <CheckboxPrimitive.Indicator
+        keepMounted
+        data-slot="checkbox-indicator"
+        className="flex items-center justify-center not-data-indeterminate:data-unchecked:invisible"
+      >
         {indeterminate ? (
           <Minus aria-hidden="true" className="size-3" strokeWidth={3} />
         ) : (
-          <Check aria-hidden="true" className="size-3" strokeWidth={3} />
+          // The same shape as the lucide check, drawn from its short stroke so that it reads as handwriting.
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-3"
+          >
+            <path
+              d="M4 12l5 5L20 6"
+              pathLength={1}
+              className="[stroke-dasharray:1] [stroke-dashoffset:1] in-data-checked:[stroke-dashoffset:0] in-data-checked:transition-[stroke-dashoffset] in-data-checked:duration-(--motion-panel-enter) in-data-checked:ease-(--ease-standard) motion-reduce:transition-none"
+            />
+          </svg>
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

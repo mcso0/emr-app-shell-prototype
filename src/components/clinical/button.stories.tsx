@@ -51,6 +51,11 @@ const meta = {
       options: ["xs", "sm", "default", "lg", "xl", "icon", "icon-xs", "icon-sm"],
       description: "Control height and icon scale. Match the surrounding EMR density.",
     },
+    pending: {
+      control: "boolean",
+      description:
+        "The action was sent and its result has not come back. Disables the button and turns a spinner after the label.",
+    },
     disabled: {
       control: "boolean",
       description: "Disabled controls must not replace permission or server-side enforcement.",
@@ -207,4 +212,22 @@ export const DisabledAndInvalid: Story = {
       <Button aria-invalid="true">검증 필요</Button>
     </div></LocalCommands>
   ),
+};
+
+export const Pending: Story = {
+  args: { pending: true, children: "확정 중" },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "확정 중" });
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute("aria-busy", "true");
+    await expect(button.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "결과를 기다리는 동안의 버튼입니다. 비활성화되고 글자 오른쪽에 스피너가 돕니다. 글자는 말줄임표 없이 \"저장 중\"처럼 씁니다.",
+      },
+    },
+  },
 };

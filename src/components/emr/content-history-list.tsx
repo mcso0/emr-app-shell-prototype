@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { KeyboardEvent, ReactNode } from "react";
 import { CalendarIcon, ChevronDownIcon, ClockIcon } from "@/components/icons";
+import { getCollapseTransitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type EmrContentHistoryGroupProps = {
@@ -28,8 +29,6 @@ type EmrContentHistoryItemProps = {
   testId?: string;
 };
 
-const CONTENT_HISTORY_GROUP_EASE = [0.16, 1, 0.3, 1] as const;
-const CONTENT_HISTORY_GROUP_EXIT_EASE = [0.32, 0, 0.67, 0] as const;
 
 export function EmrContentHistoryGroup({
   children,
@@ -42,20 +41,11 @@ export function EmrContentHistoryGroup({
   toggleTestId,
 }: EmrContentHistoryGroupProps) {
   const reduceMotion = useReducedMotion();
-  const contentTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.24, ease: CONTENT_HISTORY_GROUP_EASE },
-        opacity: { duration: 0.14, ease: "easeOut" },
-        y: { duration: 0.2, ease: CONTENT_HISTORY_GROUP_EASE },
-      };
-  const contentExitTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.18, ease: CONTENT_HISTORY_GROUP_EXIT_EASE },
-        opacity: { duration: 0.12, ease: "easeIn" },
-        y: { duration: 0.16, ease: CONTENT_HISTORY_GROUP_EXIT_EASE },
-      };
+  const {
+    enter: contentTransition,
+    exit: contentExitTransition,
+    chrome: collapseChromeTransition,
+  } = getCollapseTransitions(reduceMotion);
 
   const titleContent = (
     <>
@@ -76,7 +66,7 @@ export function EmrContentHistoryGroup({
       <motion.span
         className="flex size-[var(--emr-content-history-group-action-size)] shrink-0 items-center justify-center text-[var(--emr-content-history-group-title-icon)]"
         animate={{ rotate: collapsed ? 180 : 0 }}
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: CONTENT_HISTORY_GROUP_EASE }}
+        transition={collapseChromeTransition}
       >
         <ChevronDownIcon
           className="size-[var(--emr-content-history-group-action-icon-size)] shrink-0"

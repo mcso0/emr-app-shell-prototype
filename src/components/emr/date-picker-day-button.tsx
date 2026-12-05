@@ -20,7 +20,7 @@ const datePickerDayButtonSizeClassName = { md: "size-8", sm: "size-7" } as const
 
 function dayClassName({ className, disabled, inMonth, selected, size = "sm", today = false }: DayPresentation) {
   return cn(
-    "relative flex items-center justify-center rounded-md emr-text-metadata font-medium tabular-nums outline-none transition-[scale,background-color,box-shadow] duration-150 ease-out hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.96]",
+    "relative flex items-center justify-center rounded-md emr-text-metadata font-medium tabular-nums outline-none transition-[scale,background-color,box-shadow] duration-150 ease-out hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97]",
     datePickerDayButtonSizeClassName[size],
     inMonth ? "text-foreground" : "text-muted-foreground",
     today && !selected && !disabled && "font-semibold text-primary ring-1 ring-primary/35 ring-offset-1 ring-offset-background hover:bg-[var(--emr-state-hover)]",

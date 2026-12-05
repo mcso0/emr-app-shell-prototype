@@ -636,3 +636,18 @@
     min-height: var(--emr-main-content-header-height-compact);
   }
 }
+
+/*
+ * Reduced motion: every duration longer than `fast` drops to `fast`, so state changes
+ * still fade but nothing runs long. Components remove their own movement (scale, translate, height).
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --clair-motion-duration-panel-enter: var(--clair-motion-duration-fast);
+    --clair-motion-duration-normal: var(--clair-motion-duration-fast);
+    --clair-motion-duration-drawer-enter: var(--clair-motion-duration-fast);
+    --clair-motion-duration-drawer-exit: var(--clair-motion-duration-fast);
+    --clair-motion-duration-slow: var(--clair-motion-duration-fast);
+    --clair-motion-duration-slower: var(--clair-motion-duration-fast);
+  }
+}
