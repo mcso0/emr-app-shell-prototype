@@ -15793,9 +15793,10 @@ const OrderArea = memo(function OrderArea({
                   setConfirmationOrderIds(null);
                   setConfirmationSource(null);
                 }}>취소</Button>
-                <Button disabled={confirmationReviewRows.length === 0 || chartActualRecords === null || writeDisabled || pendingRemovedRootOrderIds.size > 0 || orderDraftSaveState === "conflict" || orderDraftSaveState === "saving"}
+                <Button disabled={confirmationReviewRows.length === 0 || chartActualRecords === null || writeDisabled || pendingRemovedRootOrderIds.size > 0 || orderDraftSaveState === "conflict"}
+                  pending={orderDraftSaveState === "saving"}
                   onClick={() => void commitOrderConfirmation()}>
-                  {orderDraftSaveState === "saving" ? "확정 중…" : `${confirmationReviewRows.length}건 확정`}
+                  {orderDraftSaveState === "saving" ? "확정 중" : `${confirmationReviewRows.length}건 확정`}
                 </Button>
               </DialogFooter>
             </DialogContent>

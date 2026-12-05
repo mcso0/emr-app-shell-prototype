@@ -43,8 +43,6 @@ function SegmentedControl<Value extends string = string>({
   const groupRef = useRef<HTMLDivElement>(null);
   // Where the selected segment sits inside the track. Null until it is measured, and while nothing is selected.
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
-  // The indicator slides only between two measured places, so it does not fly in from the edge on the first paint.
-  const [indicatorSlides, setIndicatorSlides] = useState(false);
 
   useLayoutEffect(() => {
     const group = groupRef.current;
@@ -60,21 +58,13 @@ function SegmentedControl<Value extends string = string>({
     }
 
     measure();
+    if (typeof ResizeObserver === "undefined") return;
     // A count or a label can change the width of a segment without a new value.
     const observer = new ResizeObserver(measure);
     observer.observe(group);
     for (const segment of group.querySelectorAll('[role="radio"]')) observer.observe(segment);
     return () => observer.disconnect();
   }, [items, value, size]);
-
-  useLayoutEffect(() => {
-    if (!indicator) {
-      setIndicatorSlides(false);
-      return;
-    }
-    const frame = requestAnimationFrame(() => setIndicatorSlides(true));
-    return () => cancelAnimationFrame(frame);
-  }, [indicator === null]);
 
   function moveSelection(event: KeyboardEvent<HTMLDivElement>) {
     const step =
@@ -113,11 +103,8 @@ function SegmentedControl<Value extends string = string>({
         <span
           aria-hidden="true"
           data-slot="segmented-control-indicator"
-          className={cn(
-            "pointer-events-none absolute inset-y-0.5 left-0 rounded-(--radius-chip) bg-surface-panel shadow-xs forced-colors:bg-[Highlight]",
-            indicatorSlides &&
-              "transition-[translate,width] duration-(--motion-panel-enter) ease-(--ease-standard) motion-reduce:transition-none",
-          )}
+          // It is placed when it mounts, so the first paint does not slide. Later changes do.
+          className="pointer-events-none absolute inset-y-0.5 left-0 rounded-(--radius-chip) bg-surface-panel shadow-xs transition-[translate,width] duration-(--motion-panel-enter) ease-(--ease-standard) forced-colors:bg-[Highlight] motion-reduce:transition-none"
           style={{ width: indicator.width, translate: `${indicator.left}px` }}
         />
       ) : null}

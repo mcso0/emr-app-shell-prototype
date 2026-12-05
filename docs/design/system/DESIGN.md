@@ -434,9 +434,86 @@ Interaction should be predictable and low-friction:
 - queue header search opens inline in place, keeps the current tab/filter/sort scope, shows a compact `검색 결과 N건` summary only while a query is active, and clears the query when closed
 - context-bar memo actions are secondary review actions; they may summarize current state or explain unavailable source screens, but they must not imply live persistence or cross-module editing unless separately scoped
 - charts, orders, and billing actions remain session-only until explicitly connected to live persistence
-- keep motion short with the `clair-motion-*` tokens: `fast` 120ms by default,
-  panels 160ms enter / 120ms exit, drawers 180ms enter / 140ms exit, and the
-  `standard` easing `cubic-bezier(0.2, 0, 0, 1)`
+- motion follows the Motion section below
+
+## Motion
+
+The more often a staff member triggers something, the less it moves. Feedback that answers input at
+once is welcome; motion that makes someone wait is not. Decided with 승욱 on 2026-12-05.
+
+Before adding motion, check in this order and stop at the first failure:
+
+1. Frequency. See the table below.
+2. Purpose. It must be one of: feedback, showing where something came from, showing a state change,
+   softening an abrupt change. "It looks good" is not a purpose.
+3. Data being read (values, tables, chart body) does not move for decoration.
+
+| Frequency | Examples | Rule |
+| --- | --- | --- |
+| 100+ a day | shortcuts, command palette, table row hover and selection, menu item highlight, panel content on a tab change | no motion |
+| tens a day | hover, press, checkbox, radio, switch, fold | color or feedback at `fast`, small distance |
+| occasional | dialog, sheet, side panel, toast | standard motion, 160 to 180ms |
+| rare | workspace entry, completion | `slow` and longer allowed |
+
+A keyboard-initiated action does not animate, whatever its frequency.
+
+### Tokens
+
+`--clair-motion-*` in `src/styles/tokens/clair.css` is the only set of values. That file is generated:
+do not edit it. `globals.css` gives short names (`--motion-fast`, `--motion-panel-enter`,
+`--motion-panel-exit`, `--motion-drawer-enter`, `--motion-drawer-exit`, `--ease-standard`) that point
+at the tokens. framer-motion reads the same values from `src/lib/motion.ts`. Do not type a duration,
+a cubic-bezier or a Tailwind default such as `duration-150` in a component.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `fast` | 120ms | hover, press, color, tooltip, small indicators |
+| `panel-enter` / `panel-exit` | 160ms / 120ms | dropdown, popover, select, dialog, fold, sliding indicators |
+| `drawer-enter` / `drawer-exit` | 180ms / 140ms | sheet, side panel |
+| `normal` | 180ms | an element that changes place on screen |
+| `slow` / `slower` | 260ms / 360ms | rare moments only |
+
+Easing is `standard` (`cubic-bezier(0.2, 0, 0, 1)`) for enter and exit alike. An exit is shorter than
+its enter; it does not start slowly. Do not use an ease-in curve on UI, which includes the generated
+`*-exit` easing tokens and framer-motion's `easeIn`. Spinners and progress use `linear`.
+
+### Patterns
+
+| Pattern | What moves | Timing |
+| --- | --- | --- |
+| Button, toggle | colors; scale 0.97 while pressed, except inside a table cell | `fast` |
+| Pending button | disabled, label such as "저장 중" without an ellipsis, spinner after the label (`pending` on `Button`) | spinner `linear` |
+| Checkbox | box color; the check mark draws itself as a line; unchecking is immediate | color `fast`, mark `panel-enter` |
+| Radio | circle color; the dot grows in | `fast` |
+| Switch | thumb slides, track color | `fast` |
+| Segmented control, line tabs | the selected surface or underline slides to the new choice; panel content changes at once | `panel-enter` |
+| Input | border color; the focus ring is immediate | `fast` |
+| Tooltip | opacity and scale 0.95 from the trigger; instant after the first one | `fast` |
+| Dropdown, popover, select | opacity and scale 0.95 from the trigger; the select chevron turns over | `panel` |
+| Dialog | opacity and scale 0.98 from the middle; the scrim only fades | `panel` |
+| Sheet, side panel | slides and fades, and leaves the way it came | `drawer` |
+| Fold | height and opacity, chevron turns with it (`getCollapseTransitions`) | `panel` |
+| Notification badge | grows in from 0.8, without a fade so that it is readable at once | `fast` |
+| Table row, menu and list item highlight | nothing | immediate |
+
+Common rules:
+
+- Never enter from scale 0. Start at 0.95 or more, with opacity.
+- What opens from a trigger grows from the trigger. Only dialogs grow from the middle.
+- Anything a person can fire twice in a second, or reverse midway, uses a transition or framer-motion,
+  not keyframes. Keyframes are for motion that repeats, such as a spinner.
+- When several things move together, one of them leads and the rest fade. Do not stagger clinical lists.
+- Name the properties that change. Do not use `transition-all`.
+- Move `transform` and `opacity`. Height is allowed for a fold only.
+- No artificial delay, and input is never blocked while something moves.
+
+### Reduced motion
+
+With `prefers-reduced-motion`, movement goes and short fades stay:
+
+- every duration longer than `fast` becomes `fast` (in `emr-foundation.css`)
+- overlays drop their scale (in `globals.css`); components drop their own slide, scale and height
+- a spinner keeps turning, because it is the only sign that work is going on
 
 ## Empty And Info States
 

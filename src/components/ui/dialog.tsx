@@ -53,9 +53,10 @@ function DialogOverlay({
       data-slot="dialog-overlay"
       className={cn(
         "fixed inset-0 isolate z-50 bg-scrim",
+        // Transitions, not keyframes: a dialog closed while it opens turns back from where it is.
         motion === "none"
-          ? "duration-0 data-open:animate-none data-closed:animate-none"
-          : "duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+          ? "transition-none"
+          : "transition-opacity duration-(--motion-panel-enter) ease-(--ease-standard) data-ending-style:opacity-0 data-ending-style:duration-(--motion-panel-exit) data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -84,9 +85,10 @@ function DialogContent({
         data-module-side-panel-owner={panel?.ownerId}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-(--radius-panel) border border-line bg-surface-panel p-5 type-body text-fg shadow-xl outline-none sm:max-w-sm",
+          // The dialog grows from the middle of the screen, because no trigger anchors it.
           motion === "none"
-            ? "duration-0 data-open:animate-none data-closed:animate-none"
-            : "duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            ? "transition-none"
+            : "transition-[opacity,scale] duration-(--motion-panel-enter) ease-(--ease-standard) data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-(--motion-panel-exit) data-starting-style:scale-[0.98] data-starting-style:opacity-0",
           className
         )}
         {...props}
