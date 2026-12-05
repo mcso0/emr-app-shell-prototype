@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { CdsNavigationArrowDownIcon } from "@/components/cds-icons/navigation";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { Badge } from "@/components/ui/badge";
+import { getCollapseTransitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type EmrOrderGroupSectionProps = {
@@ -20,8 +21,6 @@ type EmrOrderGroupSectionProps = {
   titleClassName?: string;
 };
 
-const ORDER_GROUP_EASE = [0.16, 1, 0.3, 1] as const;
-const ORDER_GROUP_EXIT_EASE = [0.32, 0, 0.67, 0] as const;
 
 function getAccessibleTitle(title: ReactNode) {
   return typeof title === "string" ? title : "오더 그룹";
@@ -41,20 +40,11 @@ export function EmrOrderGroupSection({
 }: EmrOrderGroupSectionProps) {
   const accessibleTitle = getAccessibleTitle(title);
   const reduceMotion = useReducedMotion();
-  const contentTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.24, ease: ORDER_GROUP_EASE },
-        opacity: { duration: 0.14, ease: "easeOut" },
-        y: { duration: 0.2, ease: ORDER_GROUP_EASE },
-      };
-  const contentExitTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.18, ease: ORDER_GROUP_EXIT_EASE },
-        opacity: { duration: 0.12, ease: "easeIn" },
-        y: { duration: 0.16, ease: ORDER_GROUP_EXIT_EASE },
-      };
+  const {
+    enter: contentTransition,
+    exit: contentExitTransition,
+    chrome: collapseChromeTransition,
+  } = getCollapseTransitions(reduceMotion);
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
@@ -66,7 +56,7 @@ export function EmrOrderGroupSection({
       <motion.section
         className="overflow-hidden rounded-xl border border-[var(--emr-border-default)] bg-card px-4"
         animate={{ paddingBottom: collapsed ? 0 : 16 }}
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: ORDER_GROUP_EASE }}
+        transition={collapseChromeTransition}
       >
         <div className="flex h-14 items-center justify-between px-1 py-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -79,7 +69,7 @@ export function EmrOrderGroupSection({
               <motion.span
                 className="flex shrink-0 items-center justify-center"
                 animate={{ rotate: collapsed ? -90 : 0 }}
-                transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: ORDER_GROUP_EASE }}
+                transition={collapseChromeTransition}
               >
                 <CdsNavigationArrowDownIcon />
               </motion.span>

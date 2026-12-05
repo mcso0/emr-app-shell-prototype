@@ -146,7 +146,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-line transition-colors duration-(--motion-fast) hover:bg-state-hover has-aria-expanded:bg-state-hover data-[state=selected]:bg-state-selected",
+        "border-b border-line hover:bg-state-hover has-aria-expanded:bg-state-hover data-[state=selected]:bg-state-selected",
         className
       )}
       {...props}
@@ -191,7 +191,8 @@ function TableCell({
       data-emr-column-pinned={pinned}
       data-emr-pinned-edge={pinnedEdge ? "true" : undefined}
       className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        // Buttons inside a cell do not shrink when pressed: the rows around them are being read.
+        "p-2 align-middle whitespace-nowrap [&_[data-slot=button]:active]:scale-100 [&:has([role=checkbox])]:pr-0",
         className
       )}
       style={getPinnedCellStyle(pinned, pinnedOffset, style)}

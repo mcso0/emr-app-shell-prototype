@@ -85,8 +85,6 @@ import { EmrMainContentHeader } from "@/components/emr/main-content-header";
 import { EmrPatientContextBar } from "@/components/emr/patient-context-bar";
 import { EmrTableDensitySelector } from "@/components/emr/table-density-selector";
 import {
-  EMR_SIDE_PANEL_COLLAPSE_EASE,
-  EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE,
   EmrSidePanelCollapsibleGroup,
 } from "@/components/emr/side-panel-collapsible-group";
 import {
@@ -170,6 +168,7 @@ import {
   formatShortOperatingDate,
   getOperatingDateFromIso,
 } from "@/lib/emr-domain/demo-date";
+import { getCollapseTransitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
   WorkspaceDocumentToolbar,
@@ -3433,20 +3432,11 @@ function LabReceiptCard({
   receipt: EquipmentReceipt;
 }) {
   const reduceMotion = useReducedMotion();
-  const contentTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.24, ease: EMR_SIDE_PANEL_COLLAPSE_EASE },
-        opacity: { duration: 0.14, ease: "easeOut" },
-        y: { duration: 0.2, ease: EMR_SIDE_PANEL_COLLAPSE_EASE },
-      };
-  const contentExitTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.18, ease: EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE },
-        opacity: { duration: 0.12, ease: "easeIn" },
-        y: { duration: 0.16, ease: EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE },
-      };
+  const {
+    enter: contentTransition,
+    exit: contentExitTransition,
+    chrome: collapseChromeTransition,
+  } = getCollapseTransitions(reduceMotion);
   const actionLabel = linkedToCurrentOrder
     ? "결과 붙여넣기"
     : receipt.status === "matched"
@@ -3486,9 +3476,7 @@ function LabReceiptCard({
           className="mt-1 flex shrink-0 items-center justify-center"
           animate={{ rotate: expanded ? 180 : 0 }}
           transition={
-            reduceMotion
-              ? { duration: 0 }
-              : { duration: 0.2, ease: EMR_SIDE_PANEL_COLLAPSE_EASE }
+            collapseChromeTransition
           }
         >
           <ChevronDownIcon

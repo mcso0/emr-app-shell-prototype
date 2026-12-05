@@ -54,7 +54,11 @@ function RadioGroupItem<Value = string>({ className, children, ...props }: Radio
         {...props}
       >
         {/* The dot is a border, not a background, so it stays visible in forced-colors mode. */}
-        <RadioPrimitive.Indicator className="size-1.5 rounded-full border-3 border-command-fg" />
+        {/* It stays mounted so that it can grow in when its option is picked. */}
+        <RadioPrimitive.Indicator
+          keepMounted
+          className="size-1.5 rounded-full border-3 border-command-fg transition-[scale,opacity] duration-(--motion-fast) ease-(--ease-standard) data-unchecked:scale-50 data-unchecked:opacity-0 motion-reduce:transition-none"
+        />
       </RadioPrimitive.Root>
       {children}
     </label>

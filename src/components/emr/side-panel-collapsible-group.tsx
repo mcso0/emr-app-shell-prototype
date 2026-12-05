@@ -8,6 +8,7 @@ import {
 } from "@/components/emr/side-panel-state-icon";
 import { getEmrSidePanelStatusIconState } from "@/components/emr/side-panel-status-title";
 import { ChevronDownIcon } from "@/components/icons";
+import { getCollapseTransitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type EmrSidePanelCollapsibleGroupProps = {
@@ -27,8 +28,6 @@ type EmrSidePanelCollapsibleGroupProps = {
   statusColorToken?: string;
 };
 
-export const EMR_SIDE_PANEL_COLLAPSE_EASE = [0.16, 1, 0.3, 1] as const;
-export const EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE = [0.32, 0, 0.67, 0] as const;
 
 function getAccessibleLabel(label: ReactNode, accessibleLabel?: string) {
   return accessibleLabel ?? (typeof label === "string" ? label : "목록 그룹");
@@ -72,20 +71,11 @@ export function EmrSidePanelCollapsibleGroup({
 }: EmrSidePanelCollapsibleGroupProps) {
   const reduceMotion = useReducedMotion();
   const resolvedAccessibleLabel = getAccessibleLabel(label, accessibleLabel);
-  const contentTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.24, ease: EMR_SIDE_PANEL_COLLAPSE_EASE },
-        opacity: { duration: 0.14, ease: "easeOut" },
-        y: { duration: 0.2, ease: EMR_SIDE_PANEL_COLLAPSE_EASE },
-      };
-  const contentExitTransition = reduceMotion
-    ? { duration: 0 }
-    : {
-        height: { duration: 0.18, ease: EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE },
-        opacity: { duration: 0.12, ease: "easeIn" },
-        y: { duration: 0.16, ease: EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE },
-      };
+  const {
+    enter: contentTransition,
+    exit: contentExitTransition,
+    chrome: collapseChromeTransition,
+  } = getCollapseTransitions(reduceMotion);
   const countBadgeTokens = getCountBadgeTokens(countBadgeColorToken);
   const countBadgeStyle = countBadgeTokens
     ? {
@@ -146,7 +136,7 @@ export function EmrSidePanelCollapsibleGroup({
           <motion.span
             className="flex size-[var(--emr-sidepanel-list-title-action-size)] shrink-0 items-center justify-center rounded-[var(--emr-sidepanel-list-title-action-radius)] p-1"
             animate={{ rotate: collapsed ? 180 : 0 }}
-            transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: EMR_SIDE_PANEL_COLLAPSE_EASE }}
+            transition={collapseChromeTransition}
           >
             <ChevronDownIcon className="size-[var(--emr-sidepanel-list-title-action-icon-size)] shrink-0 text-[var(--emr-sidepanel-list-title-action-icon)]" aria-hidden="true" />
           </motion.span>

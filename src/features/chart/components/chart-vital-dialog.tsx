@@ -11,7 +11,6 @@ import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content
 import { EmrContentLoadingState, EmrEmptyState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
-import { EMR_SIDE_PANEL_COLLAPSE_EASE, EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE } from "@/components/emr/side-panel-collapsible-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
@@ -22,6 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { hasPatientVitalValue, toPatientVitalWriteInput, type PatientVitalMeasurement, type PatientVitalWriteInput } from "@/features/patient-vitals/patient-vital-types";
 import { parsePatientVitalDraft, getPatientVitalFieldWarnings, workspaceVitalKeyByField, type PatientVitalValidationContext } from "@/features/patient-vitals/patient-vital-validation";
 import { fromCanonicalVitalValue, getEnabledWorkspaceVitalSettings, type WorkspaceVitalKey, type WorkspaceVitalSettingsSnapshot } from "@/features/patient-vitals/workspace-vital-settings";
+import { getCollapseTransitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import styles from "./chart-vital-dialog.module.css";
 
@@ -255,16 +255,11 @@ function VitalHistoryList({ groups, expanded, activeId, newId, saving, status, n
   onLoadMore: () => void; onToggle: (day: string) => void; onSelect: (record: PatientVitalMeasurement | DraftMeasurement) => void;
 }) {
   const reduceMotion = useReducedMotion();
-  const contentTransition = reduceMotion ? { duration: 0 } : {
-    height: { duration: 0.24, ease: EMR_SIDE_PANEL_COLLAPSE_EASE },
-    opacity: { duration: 0.14, ease: "easeOut" },
-    y: { duration: 0.2, ease: EMR_SIDE_PANEL_COLLAPSE_EASE },
-  };
-  const contentExitTransition = reduceMotion ? { duration: 0 } : {
-    height: { duration: 0.18, ease: EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE },
-    opacity: { duration: 0.12, ease: "easeIn" },
-    y: { duration: 0.16, ease: EMR_SIDE_PANEL_COLLAPSE_EXIT_EASE },
-  };
+  const {
+    enter: contentTransition,
+    exit: contentExitTransition,
+    chrome: collapseChromeTransition,
+  } = getCollapseTransitions(reduceMotion);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ top: false, bottom: false });
   const updateFade = useCallback(() => {
@@ -298,7 +293,7 @@ function VitalHistoryList({ groups, expanded, activeId, newId, saving, status, n
     <nav className={styles.historyContent} aria-label="날짜별 바이탈 측정 기록">
       {groups.map(([day, records]) => <section key={day} className={styles.day}>
         <Button variant="ghost" className={styles.dayToggle} aria-expanded={expanded.has(day)} aria-controls={`vital-day-${day}`} disabled={saving} onClick={() => onToggle(day)}>
-          <CdsFilesCalendarIcon className="size-3.5" /><span className={styles.dayDetails}><span className={styles.dayLabel}>{day.slice(2).replaceAll("-", ".")}</span><span className={styles.dayCount}>{records.filter((record) => record.id !== newId).length}</span></span><motion.span className={styles.chevron} initial={false} animate={{ rotate: expanded.has(day) ? 0 : 180 }} transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: EMR_SIDE_PANEL_COLLAPSE_EASE }}><CdsNavigationChevronUpIcon className="size-3.5" /></motion.span>
+          <CdsFilesCalendarIcon className="size-3.5" /><span className={styles.dayDetails}><span className={styles.dayLabel}>{day.slice(2).replaceAll("-", ".")}</span><span className={styles.dayCount}>{records.filter((record) => record.id !== newId).length}</span></span><motion.span className={styles.chevron} initial={false} animate={{ rotate: expanded.has(day) ? 0 : 180 }} transition={collapseChromeTransition}><CdsNavigationChevronUpIcon className="size-3.5" /></motion.span>
         </Button>
         <motion.div id={`vital-day-${day}`} className={styles.dayMotion} initial={false}
           animate={{ height: expanded.has(day) ? "auto" : 0, opacity: expanded.has(day) ? 1 : 0, y: expanded.has(day) ? 0 : -4 }}
