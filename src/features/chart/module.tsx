@@ -53,9 +53,11 @@ import {
 import {
   getCoreRowModel,
   useReactTable,
+  type CellContext,
   type ColumnDef,
   type ColumnOrderState,
   type ColumnPinningState,
+  type HeaderContext,
   type RowSelectionState,
   type SortingState,
   type Updater,
@@ -7830,6 +7832,7 @@ function ChartOrderLegacyActualDispenseCell({
             disabled={customReason.trim().length < 3}
             onClick={() => {
               onSave(nextQuantity, customReason.trim());
+              setCustomReason("");
               setReasonOpen(false);
             }}
             size="sm"
@@ -9610,10 +9613,48 @@ function ChartOrderTable({
       draftWriteDisabled,
     ],
   );
+  // The renderers above close over row data and saving state, so `columns` is
+  // rebuilt whenever those change. React treats a rebuilt renderer as a new
+  // component and remounts every cell: the focused input is lost and the whole
+  // table repeats its mount work. Give the table one renderer identity per
+  // column and call the latest definition through it.
+  const latestColumnsRef = useRef(columns);
+  latestColumnsRef.current = columns;
+  const columnCount = columns.length;
+  const stableColumnRenderers = useMemo(
+    () =>
+      Array.from({ length: columnCount }, (_, index) => ({
+        cell: (context: CellContext<ChartOrderDraftRow, unknown>) => {
+          const cell = latestColumnsRef.current[index]?.cell;
+          return typeof cell === "function" ? cell(context) : cell;
+        },
+        header: (context: HeaderContext<ChartOrderDraftRow, unknown>) => {
+          const header = latestColumnsRef.current[index]?.header;
+          return typeof header === "function" ? header(context) : header;
+        },
+      })),
+    [columnCount],
+  );
+  const tableColumns = useMemo(
+    () =>
+      columns.map((column, index) => ({
+        ...column,
+        ...(typeof column.cell === "function"
+          ? { cell: stableColumnRenderers[index].cell }
+          : null),
+        ...(typeof column.header === "function"
+          ? { header: stableColumnRenderers[index].header }
+          : null),
+      })) as ColumnDef<ChartOrderDraftRow, unknown>[],
+    [columns, stableColumnRenderers],
+  );
   // TanStack Table owns the controller lifecycle; React Compiler cannot safely memoize it.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    columns,
+    // No pagination here. The default reset writes table state after every
+    // data change and renders the whole table a second time.
+    autoResetPageIndex: false,
+    columns: tableColumns,
     data: displayedRows,
     enableColumnPinning: true,
     columnResizeMode: "onChange",
@@ -12419,22 +12460,26 @@ const OrderArea = memo(function OrderArea({
       row.runtimeRow?.parentOrderId ?? row.order.id,
     [],
   );
-  const orderCountByType = draftRows.reduce<Record<ClinicalOrderType, Set<string>>>(
-    (counts, row) => {
-      counts[getChartOrderClinicalType(row)].add(orderRootId(row));
-      return counts;
-    },
-    {
-      clinical_lab: new Set(),
-      consultation: new Set(),
-      dispensing: new Set(),
-      external_lab: new Set(),
-      hospitalization: new Set(),
-      imaging: new Set(),
-      other: new Set(),
-      system_exam: new Set(),
-      treatment: new Set(),
-    },
+  const orderCountByType = useMemo(
+    () =>
+      draftRows.reduce<Record<ClinicalOrderType, Set<string>>>(
+        (counts, row) => {
+          counts[getChartOrderClinicalType(row)].add(orderRootId(row));
+          return counts;
+        },
+        {
+          clinical_lab: new Set(),
+          consultation: new Set(),
+          dispensing: new Set(),
+          external_lab: new Set(),
+          hospitalization: new Set(),
+          imaging: new Set(),
+          other: new Set(),
+          system_exam: new Set(),
+          treatment: new Set(),
+        },
+      ),
+    [draftRows, orderRootId],
   );
   const orderTabItems = chartOrderTabs.map((tab) => ({
     ...tab,
@@ -12443,19 +12488,26 @@ const OrderArea = memo(function OrderArea({
         ? topLevelOrderRows.length
         : orderCountByType[tab.value].size,
   }));
-  const filteredRootIds =
-    orderFilter === "all"
-      ? null
-      : orderCountByType[orderFilter];
-  const filteredOrderRows = draftRows.filter(
-    (row) => !filteredRootIds || filteredRootIds.has(orderRootId(row)),
-  );
-  const visibleOrderRows = filteredOrderRows.filter(
-    (row) =>
-      orderDraftSaveState === "error" ||
-      orderDraftSaveState === "conflict" ||
-      !pendingRemovalOrderIds.has(row.order.id),
-  );
+  const pendingRemovalRowsVisible =
+    orderDraftSaveState === "error" || orderDraftSaveState === "conflict";
+  // The table rebuilds its column and row models when these identities
+  // change. Keep them stable across unrelated renders.
+  const visibleOrderRows = useMemo(() => {
+    const filteredRootIds =
+      orderFilter === "all" ? null : orderCountByType[orderFilter];
+    return draftRows.filter(
+      (row) =>
+        (!filteredRootIds || filteredRootIds.has(orderRootId(row))) &&
+        (pendingRemovalRowsVisible || !pendingRemovalOrderIds.has(row.order.id)),
+    );
+  }, [
+    draftRows,
+    orderCountByType,
+    orderFilter,
+    orderRootId,
+    pendingRemovalOrderIds,
+    pendingRemovalRowsVisible,
+  ]);
   // Sets start expanded; only sets the user collapsed in this session are hidden.
   const [setExpansionOverrides, setSetExpansionOverrides] = useState<
     Record<string, boolean>
@@ -12468,13 +12520,18 @@ const OrderArea = memo(function OrderArea({
     const timers = setChildMotionTimersRef.current;
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
-  const visibleSetParentRows = visibleOrderRows.filter(
-    (row) => row.runtimeRow?.rowType === "set",
+  const visibleSetParentRows = useMemo(
+    () => visibleOrderRows.filter((row) => row.runtimeRow?.rowType === "set"),
+    [visibleOrderRows],
   );
-  const collapsedSetOrderIds = new Set(
-    visibleSetParentRows
-      .filter((row) => setExpansionOverrides[row.order.id] === false)
-      .map((row) => row.order.id),
+  const collapsedSetOrderIds = useMemo(
+    () =>
+      new Set(
+        visibleSetParentRows
+          .filter((row) => setExpansionOverrides[row.order.id] === false)
+          .map((row) => row.order.id),
+      ),
+    [setExpansionOverrides, visibleSetParentRows],
   );
   const allVisibleSetsCollapsed =
     visibleSetParentRows.length > 0 &&
@@ -12719,50 +12776,53 @@ const OrderArea = memo(function OrderArea({
 
       return committedRow ? isChartOrderDraftRowDirty(row) : true;
     }).length + deletedDraftOrderCount;
-  const draftSaveInvalidOrderIds = new Set<string>();
-  const confirmationInvalidOrderIds = new Set<string>();
-  for (const row of draftRows) {
-    if (pendingRemovalOrderIds.has(row.order.id)) continue;
-    if (getDraftQuantity(row.quantityInput) === null) {
-      draftSaveInvalidOrderIds.add(row.order.id);
-      confirmationInvalidOrderIds.add(row.order.id);
-    }
-    if (
-      isChartOrderConfirmedRow(row) ||
-      row.runtimeRow?.rowType === "set" ||
-      !isChartOrderSetChildIncluded(row)
-    ) {
-      continue;
-    }
-    const partialValidation = validateClinicalOrderDetailInputs({
-      clinicalOrderType: getChartOrderClinicalType(row),
-      detailInputs: row.detailInputs,
-      requireComplete: false,
-      schemaVersion: row.detailSchemaVersion,
-    });
-    if (!partialValidation.valid) {
-      draftSaveInvalidOrderIds.add(row.order.id);
-      confirmationInvalidOrderIds.add(row.order.id);
-    }
-    const confirmationValidation = validateClinicalOrderDetailInputs({
-      clinicalOrderType: getChartOrderClinicalType(row),
-      detailInputs: row.detailInputs,
-      requireComplete: true,
-      schemaVersion: row.detailSchemaVersion,
-    });
-    if (!confirmationValidation.valid) {
-      confirmationInvalidOrderIds.add(row.order.id);
-      if (row.runtimeRow?.parentOrderId) {
-        confirmationInvalidOrderIds.add(row.runtimeRow.parentOrderId);
+  const { draftSaveInvalidOrderIds, confirmationInvalidOrderIds } = useMemo(() => {
+    const draftSaveInvalidOrderIds = new Set<string>();
+    const confirmationInvalidOrderIds = new Set<string>();
+    for (const row of draftRows) {
+      if (pendingRemovalOrderIds.has(row.order.id)) continue;
+      if (getDraftQuantity(row.quantityInput) === null) {
+        draftSaveInvalidOrderIds.add(row.order.id);
+        confirmationInvalidOrderIds.add(row.order.id);
+      }
+      if (
+        isChartOrderConfirmedRow(row) ||
+        row.runtimeRow?.rowType === "set" ||
+        !isChartOrderSetChildIncluded(row)
+      ) {
+        continue;
+      }
+      const partialValidation = validateClinicalOrderDetailInputs({
+        clinicalOrderType: getChartOrderClinicalType(row),
+        detailInputs: row.detailInputs,
+        requireComplete: false,
+        schemaVersion: row.detailSchemaVersion,
+      });
+      if (!partialValidation.valid) {
+        draftSaveInvalidOrderIds.add(row.order.id);
+        confirmationInvalidOrderIds.add(row.order.id);
+      }
+      const confirmationValidation = validateClinicalOrderDetailInputs({
+        clinicalOrderType: getChartOrderClinicalType(row),
+        detailInputs: row.detailInputs,
+        requireComplete: true,
+        schemaVersion: row.detailSchemaVersion,
+      });
+      if (!confirmationValidation.valid) {
+        confirmationInvalidOrderIds.add(row.order.id);
+        if (row.runtimeRow?.parentOrderId) {
+          confirmationInvalidOrderIds.add(row.runtimeRow.parentOrderId);
+        }
+      }
+      if (!isChartOrderActualDispenseConfirmationValid(row)) {
+        confirmationInvalidOrderIds.add(row.order.id);
+        if (row.runtimeRow?.parentOrderId) {
+          confirmationInvalidOrderIds.add(row.runtimeRow.parentOrderId);
+        }
       }
     }
-    if (!isChartOrderActualDispenseConfirmationValid(row)) {
-      confirmationInvalidOrderIds.add(row.order.id);
-      if (row.runtimeRow?.parentOrderId) {
-        confirmationInvalidOrderIds.add(row.runtimeRow.parentOrderId);
-      }
-    }
-  }
+    return { draftSaveInvalidOrderIds, confirmationInvalidOrderIds };
+  }, [draftRows, pendingRemovalOrderIds]);
   const orderConfirmationCounts = topLevelOrderRows.reduce(
     (counts, row) => {
       counts[
