@@ -4,7 +4,7 @@
 
 - Use `docs/agent-start-here.md` when choosing a reading path. A typo, local explanation, or isolated fix does not require the full startup stack.
 - Read `docs/engineering/current-status.md` when product scope, module status, mock/live boundaries, data, permissions, or release readiness affect the task. Use the active work item for exact current evidence.
-- For changes that depend on Next.js APIs, configuration, routing, rendering, caching, or framework behavior, read the relevant installed guide in `node_modules/next/dist/docs/`. Unrelated copy or styling edits do not require it.
+- The generated Next.js block at the end of this file applies only to changes that depend on Next.js APIs, configuration, routing, rendering, caching, or framework behavior; for those, read the relevant installed guide in `node_modules/next/dist/docs/` first. Copy, styling, and other changes that do not touch framework behavior do not require it.
 - Search `docs/work/index.md` before PR-sized work and reuse an existing item. Ordinary questions and small, low-impact fixes do not require a new work item unless a project rule requires one for that work. All applicable data, permission, and release rules still apply.
 - Use `docs/_meta/agent-rag-map.md` only when the owning source docs are unclear. Read the relevant sections, not every link.
 
