@@ -91,3 +91,94 @@ test("imaging CT review starts with blank actuals and explicitly records existin
   expect(runtimeErrors).toEqual([]);
   await page.screenshot({ path: "/tmp/wp06-imaging-review-amended.png", fullPage: false });
 });
+
+test("an imaging order set is one queue card, lists every order and records them one after another", async ({ page }) => {
+  const runtimeErrors: string[] = [];
+  page.on("pageerror", error => runtimeErrors.push(error.message));
+  await grantWorkspace(page);
+  const workspaceId = PREPARED_EMPTY_CLINIC_WORKSPACE_ID;
+  const setOrderId = "97121000-0000-4000-8000-000000000009";
+  const encounterId = "97121000-0000-4000-8000-000000000008";
+  const ids = [1, 2, 3].map(index => `97121000-0000-4000-8000-00000000000${index}`);
+  const names = ["합성 흉부 방사선", "합성 복부 방사선", "합성 복부 초음파"];
+  const contexts = new Map<string, ExecutionContext>(ids.map(id => [id, { workspaceId, workItemId: id, taskId: id, orderId: id, encounterId,
+    attemptNo: 1, workItemRevision: 2, clinicalOrderType: "imaging", status: "in_progress", isCurrentAttempt: true,
+    planSnapshot: { detailSchemaVersion: 1, detailInputs: { bodyRegion: "합성 부위", views: 1, contrastRequired: false, sedationRequired: false } },
+    planSha256: "d".repeat(64), resultRequired: true, canRecord: true, results: [] }]));
+  const posted: string[] = [];
+  await page.route(`**/api/workspaces/${workspaceId}/fulfillment/work-items?*`, async route => {
+    const queueType = new URL(route.request().url()).searchParams.get("queueType");
+    // The queue read returns the orders of the set out of chart order.
+    await route.fulfill({ json: { ok: true, workItems: queueType === "imaging" ? [2, 0, 1].map(index => {
+      const context = contexts.get(ids[index])!;
+      return { workspaceId, id: ids[index], orderId: ids[index], encounterId, taskId: ids[index], taskAttemptNo: 1, requestCycle: 1,
+        rowRevision: context.workItemRevision, status: context.status, queueType: "imaging", assignedToUserId: ids[0], requestedByUserId: ids[0],
+        orderSetOrderId: setOrderId, orderSetName: "합성 영상 검사 세트", orderSortOrder: index + 1,
+        createdAt: "2026-12-05T00:00:00.000Z", updatedAt: "2026-12-05T00:00:00.000Z",
+        sourceSnapshot: { patientName: "합성 세트 영상 환자", guardianName: "합성 보호자", orderDisplayName: names[index],
+          requestingVetName: "합성 수의사", rowType: "set_child", parentOrderId: setOrderId } };
+    }) : [] } });
+  });
+  await page.route(`**/api/workspaces/${workspaceId}/fulfillment/work-items/*/execution*`, async route => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-2)!;
+    let context = contexts.get(id)!;
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON(); posted.push(id);
+      const record: ExecutionResultVersion = { id: `97121000-0000-4000-8000-0000000001${posted.length}0`, version: 1, previousResultId: null, schemaVersion: 1,
+        payload: body.payload, performedAt: body.performedAt, performedByUserId: ids[0], recordedByUserId: ids[0],
+        recordedAt: new Date().toISOString(), varianceReason: body.varianceReason, amendmentReason: body.amendmentReason, planSha256: context.planSha256 };
+      context = { ...context, status: "completed", workItemRevision: 3, results: [record] };
+      contexts.set(id, context);
+    }
+    await route.fulfill({ json: { ok: true, context } });
+  });
+  await page.route("**/fulfillment/instruction-review?*", route => {
+    const taskIds = new URL(route.request().url()).searchParams.get("taskIds")?.split(",") ?? [];
+    return route.fulfill({ json: { ok: true, reviews: taskIds.map(taskId => ({ taskId, requiresAcknowledgement: false, previous: null, snapshots: [], current: null })) } });
+  });
+
+  // A link that names the last order of the set opens the set's one card.
+  await page.goto(`/w/${workspaceId}/imaging?date=2026-12-05&imagingStudyId=live-imaging-${ids[2]}&modulePanel=open`);
+  const card = page.getByTestId(`imaging-queue-item-live-imaging-${ids[0]}`);
+  await expect(card).toContainText("세트 3");
+  await expect(card).toContainText("합성 영상 검사 세트");
+  await expect(page.getByTestId(/^imaging-queue-item-live-imaging-/)).toHaveCount(1);
+  await expect(page.getByTestId("imaging-order-set-badge")).toHaveText("세트 3");
+  const table = page.getByRole("table", { name: "영상검사 Order 상세정보", exact: true });
+  for (const [index, name] of names.entries()) await expect(table.getByTestId(`imaging-order-detail-row-live-imaging-${ids[index]}`)).toContainText(name);
+
+  const dialog = page.getByRole("dialog", { name: "실제 수행기록" });
+  const record = async (interpretation: string) => {
+    await dialog.getByRole("button", { name: "현재 시각", exact: true }).click();
+    await dialog.getByLabel("영상 수행 구분", { exact: false }).click();
+    await page.getByRole("option", { name: "새 영상 촬영", exact: true }).click();
+    await dialog.getByLabel("실제 획득·검토한 영상 뷰", { exact: false }).fill("합성 뷰");
+    await dialog.getByLabel("실제 촬영·판독 프로토콜", { exact: false }).fill("합성 프로토콜");
+    await dialog.getByLabel("영상 품질", { exact: false }).click();
+    await page.getByRole("option", { name: "판독 가능", exact: true }).click();
+    await dialog.getByLabel("영상 소견", { exact: false }).fill("합성 소견");
+    await dialog.getByLabel("판독 결과", { exact: false }).fill(interpretation);
+    await dialog.getByRole("button", { name: "수행기록 저장 및 완료" }).click();
+  };
+  await page.getByRole("button", { name: "수행기록·이력", exact: true }).click();
+  await expect(dialog.getByTestId("execution-result-subject")).toHaveText(`세트 3건 중 1번째 · ${names[0]}`);
+  await record("합성 판독 1");
+  // Saving completes that order and the dialog moves on to the next one still in progress.
+  await expect(dialog.getByTestId("execution-result-subject")).toHaveText(`세트 3건 중 2번째 · ${names[1]}`);
+  await expect(dialog.getByLabel("판독 결과", { exact: false })).toHaveValue("");
+  await dialog.getByRole("button", { name: "닫기", exact: true }).click();
+  expect(posted).toEqual([ids[0]]);
+  await expect(table.getByTestId(`imaging-order-detail-row-live-imaging-${ids[0]}`)).toContainText("확인");
+
+  // Each row opens the record of its own order.
+  await table.getByRole("button", { name: `${names[2]} 수행기록·이력` }).click();
+  await expect(dialog.getByTestId("execution-result-subject")).toHaveText(`세트 3건 중 3번째 · ${names[2]}`);
+  await record("합성 판독 3");
+  await expect(dialog.getByTestId("execution-result-subject")).toHaveText(`세트 3건 중 2번째 · ${names[1]}`);
+  await record("합성 판독 2");
+  await expect(dialog.getByText("버전 1", { exact: false })).toBeVisible();
+  expect(posted).toEqual([ids[0], ids[2], ids[1]]);
+  await dialog.getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(page.getByTestId("imaging-study-status-label")).toHaveText("확인");
+  expect(runtimeErrors).toEqual([]);
+});

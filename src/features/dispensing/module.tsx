@@ -66,6 +66,11 @@ import { FulfillmentExecutionActions } from "@/features/fulfillment/components/e
 import { loadFulfillmentEligibleAssigneesRoute } from "@/features/fulfillment/client-eligible-assignees";
 import { InstructionActions, InstructionBody, InstructionDocumentOutputMenu } from "./components/instruction-workspace";
 import { useFulfillmentInstruction } from "./use-fulfillment-instruction";
+import {
+  getOrderSetActionMember,
+  getOrderSetFallbackName,
+  groupWorkItemsByOrderSet,
+} from "@/features/fulfillment/order-set-bundle";
 import { getInstructionStatusLabel, hasPendingInstructionRerequest, isPendingFulfillmentRerequest, isWaitingInstruction } from "./instruction-view-model";
 import {
   getFulfillmentOrderDisplayName,
@@ -137,7 +142,7 @@ type FulfillmentQueueType = "dispensing" | "treatment";
 type FulfillmentTransitionCommand =
   | FulfillmentWorkItemAction
   | ({ action: FulfillmentWorkItemAction } & FulfillmentTransitionOptions);
-type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "pauseReason" | "pauseUntil"> & {
+type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "orderSetName" | "orderSetOrderId" | "orderSortOrder" | "pauseReason" | "pauseUntil"> & {
   assignedToDisplayName?: string | null;
   canManage?: boolean;
   assignedToUserId?: string | null;
@@ -251,6 +256,8 @@ export function DispensingSlotAvailabilityProvider({
   return children({ hasContentAside: Boolean(selectedQueueItemId) });
 }
 
+const liveItemPrefix = "live-fulfillment-";
+
 function useSelectedDispensingQueueItemId(moduleId: string) {
   const searchParams = useSearchParams();
   const selectedQueueItemId = useLayoutStore(
@@ -258,7 +265,7 @@ function useSelectedDispensingQueueItemId(moduleId: string) {
   );
   const queryQueueItemId = searchParams.get("queueItemId");
   const queryWorkItemId = searchParams.get("workItemId");
-  return queryQueueItemId ?? (queryWorkItemId ? `live-fulfillment-${queryWorkItemId}` : selectedQueueItemId);
+  return queryQueueItemId ?? (queryWorkItemId ? `${liveItemPrefix}${queryWorkItemId}` : selectedQueueItemId);
 }
 
 function getQueueStatusLabel(moduleId: string, item: OrderQueueItem | null) {
@@ -534,9 +541,24 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
   };
 }
 
+/** A route or link may name any order of a set; it selects the set's one card. */
+function findQueueItem(items: OrderQueueItem[], queueItemId: string | null | undefined) {
+  return queueItemId
+    ? items.find((item) => item.id === queueItemId || item.orderSet?.memberItemIds.includes(queueItemId))
+    : undefined;
+}
+
+/** Every work item behind a card: one for an individual order, each order for a set. */
+function getQueueItemWorkItems(item: OrderQueueItem | null | undefined, workItems: FulfillmentWorkItem[]) {
+  const ids = new Set(item?.orderSet?.memberItemIds ?? (item ? [item.id] : []));
+  return workItems.filter((workItem) => ids.has(`${liveItemPrefix}${workItem.id}`));
+}
+
+/** A set card stands on its first order unless the caller names another order of the same set. */
 function findFulfillmentForQueueItem(
   item: OrderQueueItem | null,
   workItems: FulfillmentWorkItem[],
+  preferredWorkItemId?: string | null,
 ) {
   if (!workItems.length) return undefined;
   const queueType =
@@ -547,9 +569,10 @@ function findFulfillmentForQueueItem(
   if (!queueItems.length) return undefined;
   if (!item) return queueItems[0];
 
-  const liveItemPrefix = "live-fulfillment-";
   if (item.id.startsWith(liveItemPrefix)) {
-    const workItemId = item.id.slice(liveItemPrefix.length);
+    const workItemId = preferredWorkItemId && item.orderSet?.memberItemIds.includes(`${liveItemPrefix}${preferredWorkItemId}`)
+      ? preferredWorkItemId
+      : item.id.slice(liveItemPrefix.length);
     return queueItems.find((workItem) => workItem.id === workItemId);
   }
 
@@ -599,7 +622,7 @@ function applyFulfillmentToQueueItems(
     const workItem = workItems
       .filter((candidate) => !usedWorkItemIds.has(candidate.id))
       .find((candidate) => {
-        if (item.id === `live-fulfillment-${candidate.id}`) return true;
+        if (item.id === `${liveItemPrefix}${candidate.id}`) return true;
         const displayName = getFulfillmentDisplayName(candidate);
         return Boolean(displayName && item.orderName.includes(displayName));
       });
@@ -617,14 +640,9 @@ function applyFulfillmentToQueueItems(
     };
   });
 
-  const liveOnlyItems = workItems
-    .filter((workItem) => !usedWorkItemIds.has(workItem.id))
-    .filter(
-      (workItem) =>
-        workItem.queueType === "dispensing" ||
-        workItem.queueType === "treatment",
-    )
-    .map(createLiveQueueItem);
+  const liveOnlyItems = createLiveQueueItems(
+    workItems.filter((workItem) => !usedWorkItemIds.has(workItem.id)),
+  );
 
   return [...mappedItems, ...liveOnlyItems];
 }
@@ -650,7 +668,7 @@ function createLiveQueueItem(workItem: FulfillmentWorkItem): OrderQueueItem {
       originChartId: workItem.originChartId,
       originChartCreatedAt: workItem.originChartCreatedAt,
     },
-    id: `live-fulfillment-${workItem.id}`,
+    id: `${liveItemPrefix}${workItem.id}`,
     instructionId: `${isTreatment ? "TR" : "RX"}-${workItem.id.slice(0, 8).toUpperCase()}`,
     patientName:
       workItem.patientName ?? workItem.sourceSnapshot?.patientName ?? "환자 미상",
@@ -674,19 +692,54 @@ function createLiveQueueItem(workItem: FulfillmentWorkItem): OrderQueueItem {
   };
 }
 
+/** Queue group of a set card: finished only when every open order is, and anything needing attention shows first. */
+function getOrderSetQueueStatusId(members: FulfillmentWorkItem[]) {
+  const all = members.map((member) => mapFulfillmentToQueueStatusId(member, "waiting"));
+  const open = all.filter((statusId) => statusId !== "canceled");
+  if (!open.length) return "canceled";
+  if (open.every((statusId) => statusId === "completed")) return "completed";
+  if (open.includes("reRequested")) return "reRequested";
+  if (members.some((member) => member.pauseReason)) return "paused";
+  if (open.includes("inProgress") || open.includes("completed")) return "inProgress";
+  return open.includes("paused") ? "paused" : "waiting";
+}
+
+/** An order set shows as one card. Its 지시서 already lists every order of the set. */
+function createLiveQueueItems(workItems: FulfillmentWorkItem[]): OrderQueueItem[] {
+  return groupWorkItemsByOrderSet(
+    workItems.filter((workItem) => workItem.queueType === "dispensing" || workItem.queueType === "treatment"),
+  ).map(({ anchor, members, setName }) => {
+    const item = createLiveQueueItem(anchor);
+    if (members.length < 2) return item;
+    // The first order names the card; the least advanced order carries the state still to act on.
+    const actionMember = getOrderSetActionMember(members);
+    const statusId = getOrderSetQueueStatusId(members);
+    const startedAt = members.map((member) => member.startedAt).filter(Boolean).sort()[0];
+    return {
+      ...item,
+      assigneeName: getFulfillmentAssigneeName(actionMember),
+      orderName: setName ?? getOrderSetFallbackName(members.map((member) => getFulfillmentDisplayName(member) ?? "오더명 없음")),
+      orderSet: { memberItemIds: members.map((member) => `${liveItemPrefix}${member.id}`) },
+      patientQueue: {
+        ...item.patientQueue,
+        assignedToUserId: actionMember.assignedToUserId,
+        status: statusId === "reRequested" ? "re_requested" : statusId === "waiting" ? "requested"
+          : statusId === "inProgress" ? "in_progress" : statusId === "canceled" ? "cancelled" : statusId,
+      },
+      startedAt: startedAt ? formatOperatingShortTime(startedAt) : undefined,
+      statusId,
+      waitMinutes: statusId === "waiting" ? 0 : undefined,
+    };
+  });
+}
+
 function getQueueItemsForRuntime(
   workItems: FulfillmentWorkItem[],
   options: { allowFixtureItems?: boolean } = {},
 ) {
   const allowFixtureItems = options.allowFixtureItems ?? true;
   if (isLiveAuthRuntime() || !allowFixtureItems) {
-    return workItems
-      .filter(
-        (workItem) =>
-          workItem.queueType === "dispensing" ||
-          workItem.queueType === "treatment",
-      )
-      .map(createLiveQueueItem);
+    return createLiveQueueItems(workItems);
   }
 
   return applyFulfillmentToQueueItems(
@@ -1049,7 +1102,10 @@ function getDispensingTaskCardItem(item: OrderQueueItem): EmrTaskQueueCardItem {
     guardianName: item.guardianName,
     patientName: item.patientName,
     receptionType: item.receptionType,
-    secondLineBadgeLabel: getDispensingTaskCardTypeLabel(item),
+    // One card for a whole order set: the badge says so and counts its orders.
+    secondLineBadgeLabel: item.orderSet
+      ? `${getDispensingTaskCardTypeLabel(item)} 세트 ${item.orderSet.memberItemIds.length}`
+      : getDispensingTaskCardTypeLabel(item),
     secondLineText: item.orderName,
     testId: `order-queue-item-${item.id}`,
   };
@@ -1078,8 +1134,8 @@ export function DispensingSidePanel({
   useEffect(() => {
     if (passivePanel) return;
     const queryQueueItem =
-      (queryQueueItemId ? items.find((item) => item.id === queryQueueItemId) : undefined) ??
-      (queryWorkItemId ? items.find((item) => item.id === `live-fulfillment-${queryWorkItemId}`) : undefined) ??
+      findQueueItem(items, queryQueueItemId) ??
+      (queryWorkItemId ? findQueueItem(items, `${liveItemPrefix}${queryWorkItemId}`) : undefined) ??
       findQueueItemByEncounterId(items, fulfillmentQueue.workItems, queryEncounterId);
 
     if (queryQueueItem) {
@@ -1092,8 +1148,7 @@ export function DispensingSidePanel({
       return;
     }
     if (!selectedQueueItemIds.dispensing) return;
-    if (items.some((item) => item.id === selectedQueueItemIds.dispensing))
-      return;
+    if (findQueueItem(items, selectedQueueItemIds.dispensing)) return;
     setSelectedQueueItem("dispensing", "");
   }, [passivePanel, fulfillmentQueue.workItems,
     items,
@@ -1173,7 +1228,7 @@ export function DispensingSidePanel({
       sourceTotalCount={fulfillmentQueue.sourceTotalCount}
       title="조제/처치"
       selectedDate={selectedDate}
-      selectedItemId={queryQueueItemId ?? selectedQueueItemIds.dispensing}
+      selectedItemId={findQueueItem(items, queryQueueItemId ?? selectedQueueItemIds.dispensing)?.id ?? queryQueueItemId ?? selectedQueueItemIds.dispensing}
       todayDate={todayDate}
       typeFilterPlacement="list-header"
       onCollapse={() => setModulePanelOpen(false)}
@@ -1198,7 +1253,7 @@ export function DispensingHeader({
     [fulfillmentQueue.workItems, workspaceId],
   );
   const selectedQueueItem =
-    items.find((item) => item.id === selectedQueueItemId) ??
+    findQueueItem(items, selectedQueueItemId) ??
     (allowLegacyFixtureFallback
       ? getSelectedOrderQueueItem(moduleId, selectedQueueItemId)
       : null);
@@ -1328,7 +1383,7 @@ export function DispensingContentAside({
     [fulfillmentQueue.workItems, workspaceId],
   );
   const selectedQueueItem =
-    items.find((item) => item.id === selectedQueueItemId) ??
+    findQueueItem(items, selectedQueueItemId) ??
     (allowLegacyFixtureFallback
       ? getSelectedOrderQueueItem(moduleId, selectedQueueItemId)
       : null);
@@ -1340,6 +1395,10 @@ export function DispensingContentAside({
     workspaceId,
     selectedWorkItem?.patientId ?? undefined,
     ["dispensing", "treatment"],
+  );
+  // An open set card marks every one of its orders in the patient's history.
+  const selectedWorkItemIds = new Set(
+    getQueueItemWorkItems(selectedQueueItem, fulfillmentQueue.workItems).map((item) => item.id),
   );
 
   if (!selectedQueueItem) return null;
@@ -1381,7 +1440,7 @@ export function DispensingContentAside({
           assignee: first.assignedToUserId
             ? history.assigneeNames[first.assignedToUserId] ?? getFulfillmentAssigneeName(first) ?? "확인 불가"
             : undefined,
-          selected: taskItems.some((item) => item.id === selectedWorkItem?.id),
+          selected: taskItems.some((item) => selectedWorkItemIds.has(item.id)),
           onSelect: () => {
             if (onNavigateWorkspaceSurface) {
               onNavigateWorkspaceSurface(
@@ -1395,7 +1454,7 @@ export function DispensingContentAside({
                 targetModule,
               );
             } else if (date === selectedDate) {
-              setSelectedQueueItem(targetModule, `live-fulfillment-${first.id}`);
+              setSelectedQueueItem(targetModule, `${liveItemPrefix}${first.id}`);
             }
           },
         };
@@ -1748,9 +1807,7 @@ export function DispensingContent({
   );
   const selectedQueueItem = useMemo(() => {
     return (
-      currentWorkspaceQueueItems.find(
-        (item) => item.id === selectedQueueItemId,
-      ) ??
+      findQueueItem(currentWorkspaceQueueItems, selectedQueueItemId) ??
       (allowLegacyFixtureFallback
         ? getSelectedOrderQueueItem(moduleId, selectedQueueItemId)
         : null)
@@ -1817,13 +1874,24 @@ function DispensingContentBody({
       selectedQueueItem ? findFulfillmentForQueueItem(
         selectedQueueItem,
         fulfillmentQueue.workItems,
+        focusWorkItemId,
       ) : undefined,
-    [fulfillmentQueue.workItems, selectedQueueItem],
+    [focusWorkItemId, fulfillmentQueue.workItems, selectedQueueItem],
+  );
+  // The 지시서 covers the whole set, so a change to any of its orders reloads it.
+  const instructionRevisionKey = useMemo(
+    () => selectedFulfillmentWorkItem && selectedQueueItem?.orderSet
+      ? getQueueItemWorkItems(selectedQueueItem, fulfillmentQueue.workItems)
+          .map((item) => `${item.id}:${item.rowRevision}:${item.pauseReason ?? ""}`).sort().join(",")
+      : selectedFulfillmentWorkItem
+        ? `${selectedFulfillmentWorkItem.rowRevision}:${selectedFulfillmentWorkItem.pauseReason ?? ""}`
+        : undefined,
+    [fulfillmentQueue.workItems, selectedFulfillmentWorkItem, selectedQueueItem],
   );
   const instruction = useFulfillmentInstruction(
     !allowLegacyFixtureFallback ? selectedFulfillmentWorkItem?.workspaceId : undefined,
     !allowLegacyFixtureFallback ? selectedFulfillmentWorkItem?.id : undefined,
-    selectedFulfillmentWorkItem ? `${selectedFulfillmentWorkItem.rowRevision}:${selectedFulfillmentWorkItem.pauseReason ?? ""}` : undefined,
+    instructionRevisionKey,
   );
   const focusedItemId = selectedFulfillmentWorkItem?.id === focusWorkItemId
     ? focusWorkItemId ?? undefined
@@ -1847,11 +1915,15 @@ function DispensingContentBody({
   });
   const prework = preworkEligible && (entry.show || preworkCompletionRoot === instructionScope);
   usePageReadiness(instruction.loading, `${workspaceId}:${selectedFulfillmentWorkItem?.id}:${entry.show ? "entry" : "instruction"}`);
-  const medicationLinkPending = selectedFulfillmentWorkItem?.queueType === "treatment"
-    && selectedFulfillmentWorkItem.sourceSnapshot?.detailSchemaVersion === 3
-    && selectedFulfillmentWorkItem.sourceSnapshot.detailInputs?.administrationPolicy === "separate_medication_order"
-    && !selectedFulfillmentWorkItem.sourceSnapshot.detailInputs.linkedMedicationOrderId
-    && selectedFulfillmentWorkItem.status === "requested";
+  // Any order of an open set can still wait for its medication order.
+  const medicationLinkPendingItem = (selectedQueueItem?.orderSet
+    ? getQueueItemWorkItems(selectedQueueItem, fulfillmentQueue.workItems)
+    : selectedFulfillmentWorkItem ? [selectedFulfillmentWorkItem] : []
+  ).find((item) => item.queueType === "treatment"
+    && item.sourceSnapshot?.detailSchemaVersion === 3
+    && item.sourceSnapshot.detailInputs?.administrationPolicy === "separate_medication_order"
+    && !item.sourceSnapshot.detailInputs.linkedMedicationOrderId
+    && item.status === "requested");
   const initialTableGroups = useMemo(() =>
     selectedFulfillmentWorkItem
       ? createLiveOrderTableGroups(
@@ -2369,9 +2441,9 @@ function DispensingContentBody({
       />
 
       <div className={cn("mt-3 grid gap-2 empty:hidden", !documentLayout && "px-4")}>
-        {medicationLinkPending && selectedFulfillmentWorkItem ? <EmrInlineAlert severity="warning" title="수행 전 약품 오더 연결이 필요합니다."
-          action={onOpenChart ? <Button size="sm" variant="outline" onClick={() => onOpenChart(selectedFulfillmentWorkItem.encounterId)}>차트에서 약품 오더 연결</Button> : undefined}>
-          차트에서 ‘{getFulfillmentDisplayName(selectedFulfillmentWorkItem) ?? "처치"}’의 오더 정정을 열어 같은 진료의 약품 오더를 연결해 주세요. 약품 오더가 없다면 먼저 추가하고 확정해 주세요.
+        {medicationLinkPendingItem ? <EmrInlineAlert severity="warning" title="수행 전 약품 오더 연결이 필요합니다."
+          action={onOpenChart ? <Button size="sm" variant="outline" onClick={() => onOpenChart(medicationLinkPendingItem.encounterId)}>차트에서 약품 오더 연결</Button> : undefined}>
+          차트에서 ‘{getFulfillmentDisplayName(medicationLinkPendingItem) ?? "처치"}’의 오더 정정을 열어 같은 진료의 약품 오더를 연결해 주세요. 약품 오더가 없다면 먼저 추가하고 확정해 주세요.
         </EmrInlineAlert> : null}
         <DispensingFulfillmentQueueNotice
           status={fulfillmentQueue.status}
