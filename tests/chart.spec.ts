@@ -10958,7 +10958,15 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   expect(retrySetRow?.rowType).toBe("set");
   expect(retrySetRow?.orderId).toBe(firstSetRow?.orderId);
 
-  // Draft sets start expanded; collapsing hides child rows behind a summary.
+  // Sets start expanded with a child-count badge; the hover toggle hides child rows.
+  const setNameCellParent = page
+    .getByRole("row")
+    .filter({ hasText: "구토 기본 세트" })
+    .first();
+  await expect(
+    setNameCellParent.getByTestId("chart-order-set-child-count"),
+  ).toHaveText("2");
+  await setNameCellParent.getByText("구토 기본 세트").first().hover();
   const setCollapseToggle = page.getByRole("button", {
     name: "구토 기본 세트 세트 접기",
   });
@@ -10967,26 +10975,16 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   await expect(
     page.getByRole("button", { name: /Maropitant.*세트 (제외|포함)/ }),
   ).toHaveCount(0);
-  const collapsedParent = page
-    .getByRole("row")
-    .filter({ hasText: "구토 기본 세트" })
-    .first();
   await expect(
-    collapsedParent.getByTestId("chart-order-set-collapsed-summary"),
-  ).toHaveText("2개");
-  await expect(
-    page.getByRole("button", { name: "세트 모두 펼치기" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "구토 기본 세트 세트 펼치기" }),
+  ).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("button", { name: "세트 모두 펼치기" }).click();
-  await expect(
-    page.getByRole("button", { name: "구토 기본 세트 세트 접기" }),
-  ).toHaveAttribute("aria-expanded", "true");
   await expect(
     page.getByRole("button", { name: /Maropitant.*세트 제외/ }).first(),
   ).toBeVisible();
   await expect(
-    page.getByTestId("chart-order-set-collapsed-summary"),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: "세트 모두 접기" }),
+  ).toBeVisible();
 });
 
 test("chart confirmation retries the same atomic command without rewriting the draft", async ({
