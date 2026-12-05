@@ -815,3 +815,40 @@ test("synthetic linked adjustment fixture exposes the paired editor", async ({
   await expect(amount).toHaveValue("-12000");
   await expect(reason).toHaveValue("자유 사유");
 });
+
+test("Plan/Order editable cells stay mounted while typing and selecting", async ({
+  page,
+}) => {
+  await page.goto(chartOrderUrl);
+  const table = page.getByRole("table", { name: "처방/오더 테이블" });
+  await expect(table).toBeVisible();
+
+  const billingName = table
+    .locator('input[aria-label$="청구서명 수정"]:not([disabled])')
+    .first();
+  const initialValue = await billingName.inputValue();
+  await billingName.click();
+  await billingName.evaluate((element) => {
+    const input = element as HTMLInputElement & { mountMarker?: string };
+    input.mountMarker = "kept";
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
+  // One key at a time: each keystroke updates the draft rows and re-renders the table.
+  await page.keyboard.type("123", { delay: 50 });
+
+  await expect(billingName).toBeFocused();
+  await expect(billingName).toHaveValue(`${initialValue}123`);
+  expect(
+    await billingName.evaluate(
+      (element) => (element as HTMLInputElement & { mountMarker?: string }).mountMarker,
+    ),
+  ).toBe("kept");
+
+  // A selection change must not rebuild the other cells either.
+  await table.locator('tbody [role="checkbox"]').first().click();
+  expect(
+    await billingName.evaluate(
+      (element) => (element as HTMLInputElement & { mountMarker?: string }).mountMarker,
+    ),
+  ).toBe("kept");
+});
