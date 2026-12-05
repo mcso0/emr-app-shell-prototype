@@ -8537,7 +8537,7 @@ function ChartOrderTable({
             row.original.runtimeRow?.rowType === "set" ||
             row.original.catalogSearchRow?.rowType === "set" ||
             Boolean(row.original.setPreview)
-              ? "Order 세트"
+              ? "세트"
               : row.original.runtimeRow?.rowType === "set_child"
                 ? CLINICAL_ORDER_FIELD_SCHEMAS[clinicalOrderType].label
                 : CLINICAL_ORDER_FIELD_SCHEMAS[clinicalOrderType].label;

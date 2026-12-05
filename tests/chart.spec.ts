@@ -10803,7 +10803,7 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
     .getByRole("row")
     .filter({ hasText: "구토 기본 세트" })
     .first();
-  await expect(setParentRow).toContainText("Order 세트");
+  await expect(setParentRow.getByText("세트", { exact: true })).toBeVisible();
   await expect(
     setParentRow.getByLabel("구토 기본 세트 청구서명 수정"),
   ).toHaveCount(0);
@@ -10871,7 +10871,7 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
     .getByRole("row")
     .filter({ hasText: "구토 기본 세트" })
     .first();
-  await expect(reloadedParent).toContainText("Order 세트");
+  await expect(reloadedParent.getByText("세트", { exact: true })).toBeVisible();
   const reloadedSetToggle = page.getByRole("button", {
     name: /Maropitant.*세트 제외/,
   });
