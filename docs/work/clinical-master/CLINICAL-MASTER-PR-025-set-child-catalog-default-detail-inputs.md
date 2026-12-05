@@ -7,7 +7,7 @@ status: "in_progress"
 area: "clinical-master"
 priority: "P0"
 tags: [plan-order, order-set, order-execution-defaults, snapshots]
-target_pr: "TBD"
+target_pr: "#1229"
 source_docs:
   - "docs/work/clinical-master/CLINICAL-MASTER-PR-022-all-category-order-execution-presets.md"
   - "docs/work/clinical-master/CLINICAL-MASTER-PR-006-phase-1b-3-chart-set-runtime.md"
