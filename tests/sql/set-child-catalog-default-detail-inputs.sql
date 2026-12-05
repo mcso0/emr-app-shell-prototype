@@ -5,8 +5,8 @@
 --
 -- The block always ends with "SET_CHILD_DEFAULTS_CONTRACT_ROLLBACK {...}" and
 -- saves nothing. A failed expectation ends with "SET_CHILD_DEFAULTS_CONTRACT_FAILED".
--- Not run yet: there is no local database with the fixture set, and a hosted
--- run needs approval.
+-- Passed on the hosted demo database on 2026-12-05 with the migration and this
+-- block in one transaction that was rolled back.
 
 do $contract$
 declare

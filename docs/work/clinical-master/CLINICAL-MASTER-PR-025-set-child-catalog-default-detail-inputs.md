@@ -60,10 +60,11 @@ The set's 12 children were stored with `detail_inputs = {}`. A clinical lab orde
 
 - `npx playwright test tests/set-child-catalog-default-detail-inputs-migration.spec.ts`
 - `npx tsc --noEmit`, `npm run docs:check`
-- `tests/sql/set-child-catalog-default-detail-inputs.sql` on a database with the Cheongdam synthetic workspace and this migration applied. Not run yet.
+- `tests/sql/set-child-catalog-default-detail-inputs.sql` on a database with the Cheongdam synthetic workspace and this migration applied. Passed on the hosted demo database on 2026-12-05 inside a rolled-back transaction.
 
 ## Notes
 
 - 2026-12-05 read-only checks on the hosted demo database: each of the four patch anchors occurs exactly once in the live function definition; the 12 empty draft children all resolve to catalog defaults that pass `clair_order_detail_inputs_are_valid`; the fixture set is active with 12 items.
-- The migration has not been applied anywhere. Applying it, a hosted rolled-back contract run, and any backfill each need the owner's approval.
+- 2026-12-05 hosted verification without persistence (owner approved the rolled-back run only): the helper function, the function patch and the contract ran in one transaction on the hosted demo database and the transaction was force-rolled back. Result: `SET_CHILD_DEFAULTS_CONTRACT_ROLLBACK passed {"children": 12}`. All 12 children of a newly added `간담도 평가 검사 조합` took the catalog defaults and schema version and passed the complete-input check; on the second save the emptied child stayed empty and the edited child kept its edit. Readback after rollback: the helper function does not exist, the draft save function is unchanged, no encounter was created, and the 12 reported empty children are untouched.
+- The migration has not been applied anywhere. Applying it and any backfill each need the owner's approval.
 - The chart sends schema version 1 for every new set child. With this change the stored version of a new child comes from the catalog, which also covers treatment items on version 2 or 3.
