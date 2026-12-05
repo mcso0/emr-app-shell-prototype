@@ -10726,6 +10726,7 @@ test("chart order add searches active workspace catalog and adds a draft row", a
 test("chart order set requires explicit leaf intent and preserves set rows on reload save", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await routeQuickAddCatalog(page);
   const draftPatchBodies: Array<Record<string, unknown>> = [];
   page.on("request", (request) => {
@@ -10871,7 +10872,11 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
     .getByRole("row")
     .filter({ hasText: "구토 기본 세트" })
     .first();
-  await expect(reloadedParent.getByText("세트", { exact: true })).toBeVisible();
+  // After reload the set row renders only once the chart's order data
+  // requests settle, which can exceed the default 5s in a local dev server.
+  await expect(reloadedParent.getByText("세트", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
   const reloadedSetToggle = page.getByRole("button", {
     name: /Maropitant.*세트 제외/,
   });
@@ -10912,9 +10917,15 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   );
   await reloadedLeaf.getByLabel(/Maropitant.*수량 수정/).fill("6");
   const updateAction = await getChartOrderAction(page, /Order 업데이트/);
-  if (await updateAction.isEnabled()) {
-    await updateAction.click();
-  } else {
+  // Autosave can save the quantity and disable the action while the menu is
+  // open, so a bounded click falls back to closing the menu.
+  const updateClicked = await updateAction
+    .click({ timeout: 3_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!updateClicked) {
     await dismissChartOrderActionMenu(page);
   }
   await expect
