@@ -12,8 +12,8 @@ Use this repo's manual Linear workflow as a lightweight Symphony replacement. Ke
 - Keep `DEN` as the Linear team key; manage work order through sortable title prefixes like `00-01`.
 - Ask 승욱 before creating a new project, moving work between projects, adding or changing milestones, or choosing new project vs existing project.
 - Use Linear milestones for multi-issue projects when work has clear phases, quality gates, or review checkpoints; keep one-off issues milestone-free unless grouping improves execution.
-- Default to one Linear issue, one Codex owner, one branch, and one PR.
-- In 승욱's solo multi-Codex workflow, one thread may own a coherent Linear project or work bundle with multiple issues when the branch/PR strategy is stated up front.
+- Default to one Linear issue, one agent owner, one branch, and one PR.
+- In 승욱's solo multi-agent workflow (Codex/Claude), one thread may own a coherent Linear project or work bundle with multiple issues when the branch/PR strategy is stated up front.
 - Individual work tasks use PR Preview; `main`/Production requires exact-candidate approval. Route Production, Vercel, or release requests through `$release-deployment-ops`.
 - Use `Human Review` for pending acceptance after authorized implementation/verification. Continue remaining work already authorized in the same objective; mark `Done` only when 승욱 accepts or asks.
 - Use `docs/_meta/result-review-rules.md` for completion/report depth; Linear membership alone does not require an HTML report.
@@ -59,7 +59,7 @@ Read `docs/engineering/agent-orchestration/manual-linear-operations.md` before:
 
 - creating a new project or milestone
 - deciding new project vs existing project
-- coordinating multiple Codex sessions
+- coordinating multiple agent sessions
 - handling `Rework`, `Done`, or ambiguous status transitions
 - grouping multiple issues into one PR
 - planning Production or release handoff with Linear work

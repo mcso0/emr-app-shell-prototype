@@ -4,7 +4,7 @@
 
 - Use `docs/agent-start-here.md` when choosing a reading path. A typo, local explanation, or isolated fix does not require the full startup stack.
 - Read `docs/engineering/current-status.md` when product scope, module status, mock/live boundaries, data, permissions, or release readiness affect the task. Use the active work item for exact current evidence.
-- For changes that depend on Next.js APIs, configuration, routing, rendering, caching, or framework behavior, read the relevant installed guide in `node_modules/next/dist/docs/`. Unrelated copy or styling edits do not require it.
+- The generated Next.js block at the end of this file applies only to changes that depend on Next.js APIs, configuration, routing, rendering, caching, or framework behavior; for those, read the relevant installed guide in `node_modules/next/dist/docs/` first. Copy, styling, and other changes that do not touch framework behavior do not require it.
 - Search `docs/work/index.md` before PR-sized work and reuse an existing item. Ordinary questions and small, low-impact fixes do not require a new work item unless a project rule requires one for that work. All applicable data, permission, and release rules still apply.
 - Use `docs/_meta/agent-rag-map.md` only when the owning source docs are unclear. Read the relevant sections, not every link.
 
@@ -34,8 +34,8 @@
 
 ## Tools And Agents
 
-- Preserve the user-selected parent model and reasoning effort, including Plan mode. Keep existing configuration outside this guidance change; do not claim runtime changes from file edits.
-- Keep specialist role configuration in `.codex/agents/`. Apply `.agents/skills/subagent-decision/SKILL.md` before dispatch: smallest useful read-only delegation, maximum four open spawned agents across the task tree excluding the parent; parallel implementation requires explicit user request and clear ownership.
+- Preserve the user-selected parent model and reasoning effort, including Plan mode. Do not change agent runtime configuration unless asked; editing instruction files does not change the running model or effort.
+- Codex specialist roles live in `.codex/agents/`; other agents use their native subagents under the same limits. Apply `.agents/skills/subagent-decision/SKILL.md` before dispatch: smallest useful read-only delegation, maximum four open spawned agents across the task tree excluding the parent; parallel implementation requires explicit user request and clear ownership.
 - For shared UI work, query component documentation through project-scoped `clair_storybook` when local Storybook is running. Do not invent props or variants. Keep its endpoint local and do not publish or tunnel it without explicit approval.
 - For external API/SDK/library implementation, use `.agents/skills/context-hub-docs-router/SKILL.md`; Context Hub is an optional documentation tool, not an app dependency. Use official OpenAI docs for OpenAI/Codex questions.
 - Prefer targeted `rg` and bounded reads for docs, logs, generated files, and tests. Load a skill only when explicitly invoked or its specific workflow applies. Report high-output sources before changing token-related settings.
