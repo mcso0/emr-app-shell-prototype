@@ -79,6 +79,7 @@ export const statusLabels = {
     reading: "판독중",
     read: "판독완료",
     reviewed: "확인",
+    cancelled: "취소",
   },
   invoice: {
     draft: "미수납",
@@ -102,6 +103,7 @@ export const statusLabels = {
     entered: "입력",
     completed: "완료",
     reviewed: "확인",
+    cancelled: "취소",
   },
   message: {
     queued: "대기",
