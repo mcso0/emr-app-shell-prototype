@@ -97,7 +97,35 @@
   }
 }
 
+/* Panel motion tokens (160ms/120ms) mirror CHART_ORDER_SET_CHILD_ENTER_MS/EXIT_MS in module.tsx. */
+.setChildEnter > td {
+  animation: set-child-enter var(--motion-panel-enter) var(--ease-standard) both;
+}
+
+.setChildExit > td {
+  animation: set-child-exit var(--motion-panel-exit) var(--ease-standard) both;
+}
+
+@keyframes set-child-enter {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@keyframes set-child-exit {
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .setChildEnter > td,
+  .setChildExit > td {
+    animation: none;
+  }
+
   .scrollbarRevealRoot :global([data-emr-pinned-table-scrollbar]) {
     transition: none;
   }
