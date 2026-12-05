@@ -5,9 +5,10 @@ import { evaluateLabProfileValue, type LabProfileRule } from "./result-profile-c
 import { parsePersistedLabResult } from "./persisted-result-contract";
 import { parseLabProfileConfiguration } from "./server-result-profile-core";
 
-export type LabWorkspaceScenario = "ready" | "readonly" | "queue-error" | "queue-denied" | "empty" | "entries-error" | "row-save-error" | "overall-save-error" | "numeric-no-interval" | "assigned-request" | "external-request" | "rerequest";
+export type LabWorkspaceScenario = "ready" | "readonly" | "queue-error" | "queue-denied" | "empty" | "entries-error" | "row-save-error" | "overall-save-error" | "numeric-no-interval" | "assigned-request" | "external-request" | "rerequest" | "order-set" | "order-set-request";
 const workItemId = "97000000-0000-4000-8000-000000000001";
 const pendingWorkItemId = "97000000-0000-4000-8000-000000000002";
+const orderSetOrderId = "97000000-0000-4000-8004-0000000000a0";
 const numeric: LabProfileRule = { testMasterKey: "synthetic-numeric", code: "SYN-N", resultValueKind: "numeric", unit: "synthetic-unit", decimalScale: 1, supported: true, numericMin: 0, numericMax: 100, referenceInterval: { low: 1, high: 5, lowInclusive: true, highInclusive: true }, displayRange: { low: 0, high: 20 }, codes: [], referenceStatus: "synthetic_functional_fixture", provenance: {}, allowedQualifiers: ["exact", "less_than", "greater_than"] };
 const coded: LabProfileRule = { ...numeric, testMasterKey: "synthetic-coded", code: "SYN-C", resultValueKind: "coded", unit: null, decimalScale: null, numericMin: null, numericMax: null, referenceInterval: null, displayRange: null, codes: [{ code: "synthetic-clear", label: "합성 선택 A", judgment: "normal" }, { code: "synthetic-flag", label: "합성 선택 B", judgment: "abnormal" }], allowedQualifiers: undefined };
 const text: LabProfileRule = { ...coded, testMasterKey: "synthetic-text", code: "SYN-T", resultValueKind: "text", codes: [] };
@@ -28,7 +29,7 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
     saveDelays.set(kind, new Promise(resolve => { release = resolve; }));
     return () => { saveDelays.delete(kind); release(); };
   }
-  const hasTask = ["assigned-request", "external-request", "rerequest"].includes(scenario);
+  const hasTask = ["assigned-request", "external-request", "rerequest", "order-set-request"].includes(scenario);
   const instance = createPhase2Fixture(scenario === "readonly" ? "readonly" : scenario === "overall-save-error" ? "save-error" : "ready", { workspaceId, handleAdditionalRequest: async (url, method, body) => {
     const queuePath = `/api/workspaces/${workspaceId}/fulfillment/work-items`;
     const entriesPath = `/api/workspaces/${workspaceId}/lab-imaging/result-entries`;
@@ -71,10 +72,25 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
       entryReads++;
       const pendingItem = workItems.find(item => item.id === pendingWorkItemId)!;
       if (url.searchParams.get("workItemId") === pendingItem.id && url.searchParams.get("orderId") === pendingItem.orderId) return Response.json({ ok: true, savedResult: null });
+      const sibling = setSiblings.find(item => item.workItemId === url.searchParams.get("workItemId") && item.orderId === url.searchParams.get("orderId"));
+      if (sibling) return Response.json(siblingPayload(sibling));
       if (url.searchParams.get("workItemId") !== workItemId || url.searchParams.get("orderId") !== instance.result.orderId) throw new Error("Synthetic result selector mismatch");
       if (!entriesHealthy) return Response.json({ ok: false }, { status: 503 });
       return Response.json(payload());
     }
+    const savedSibling = url.pathname === entriesPath && method === "POST" ? setSiblings.find(item => item.resultId === body?.resultId) : undefined;
+    if (savedSibling) {
+      if (!body || body.workItemId !== savedSibling.workItemId || body.orderId !== savedSibling.orderId || body.expectedEntryWriteRevision !== savedSibling.entryWriteRevision || !Array.isArray(body.rows)) throw new Error("Synthetic set row command identity/revision mismatch");
+      writes.push(structuredClone(body));
+      savedSibling.rows = savedSibling.rows.map(row => {
+        const update = (body.rows as Array<Record<string, unknown>>).find(candidate => candidate.rowId === row.id);
+        if (!update || !(update.value === null || typeof update.value === "string")) throw new Error("Synthetic set result row mismatch");
+        return evaluated({ ...row, value: update.value === null ? undefined : update.value });
+      });
+      return Response.json({ ok: true, entryWriteRevision: ++savedSibling.entryWriteRevision });
+    }
+    const siblingPhase2 = url.pathname.endsWith("/lab-imaging/result-phase2") && method === "GET" ? setSiblings.find(item => item.resultId === url.searchParams.get("resultId")) : undefined;
+    if (siblingPhase2) return Response.json({ ok: true, data: { resultId: siblingPhase2.resultId, orderId: siblingPhase2.orderId, overallFinding: "", overallRevision: 0, canEdit: true, events: [], attachments: [] } });
     if (url.pathname === entriesPath && method === "POST") {
       if (!body || body.resultId !== instance.result.id || body.workItemId !== workItemId || body.orderId !== instance.result.orderId || body.encounterId !== instance.result.encounterId || body.expectedEntryWriteRevision !== instance.result.entryWriteRevision || typeof body.requestId !== "string" || !Array.isArray(body.rows)) throw new Error("Synthetic row command identity/revision mismatch");
       writes.push(structuredClone(body));
@@ -107,11 +123,26 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
   instance.result.rows = initialRows.map(row => evaluated(scenario === "rerequest" ? { ...row, value: undefined, note: undefined } : row));
   if (scenario === "rerequest") { instance.state.overallFinding = ""; instance.state.attachments = []; }
   const baseItem: FulfillmentWorkItem = { id: workItemId, workspaceId, orderId: instance.result.orderId!, encounterId: instance.result.encounterId, patientId: instance.result.patientId, patientName: "합성 환자 A", guardianName: "합성 보호자 A", queueType: "lab", orderType: "lab", clinicalOrderType: scenario === "external-request" ? "external_lab" : "clinical_lab", destinationModule: scenario === "external-request" ? "external_lab" : "lab", priority: "normal", status: hasTask ? "requested" : "in_progress", canManage: true, ...(hasTask ? { taskId: "97000000-0000-4000-8007-000000000001", taskAttemptNo: scenario === "rerequest" ? 2 : 1 } : {}), assignedToUserId: "user-tech", requestedByUserId: "synthetic-vet", requesterName: "합성 수의사", requestCycle: 1, rowRevision: 2, createdAt: "2026-10-11T00:00:00Z", updatedAt: "2026-10-11T00:00:00Z", sourceSnapshot: { billingReflectionEnabled: false, orderDisplayName: instance.result.resultName, instruction: "합성 직원 전달 사항", detail: { breed: "합성 품종", age: "합성 나이" } } };
-  const workItems: FulfillmentWorkItem[] = [baseItem, { ...baseItem, id: pendingWorkItemId, orderId: "97000000-0000-4000-8004-000000000002", patientId: "97000000-0000-4000-8002-000000000002", patientName: "합성 환자 B", guardianName: "합성 보호자 B", status: "requested", assignedToUserId: null }];
+  // One order set sends three orders to the lab; the queue and the sheet show them as one.
+  const setSiblings = scenario.startsWith("order-set") ? [1, 2].map(index => ({
+    workItemId: `97000000-0000-4000-8000-00000000001${index}`, orderId: `97000000-0000-4000-8004-00000000001${index}`,
+    resultId: `97000000-0000-4000-8008-00000000001${index}`, name: `합성 세트 검사 ${index + 1}`, entryWriteRevision: 1,
+    rows: [evaluated({ id: `97000000-0000-4000-8001-00000000001${index}`, analyteName: `합성 세트 수치 ${index + 1}`, resultValueKind: "numeric", interpretationRule: numeric, value: index === 1 ? "3" : "9", unit: "synthetic-unit", decimalScale: 1, referenceRange: "1 - 5", resultPresence: "value", qualifier: "exact", judgment: "normal" })],
+  })) : [];
+  const singleOrder = { orderSetName: null, orderSetOrderId: null, orderSortOrder: null, sourceSnapshot: baseItem.sourceSnapshot };
+  if (setSiblings.length) Object.assign(baseItem, { orderSetName: "합성 세트 오더", orderSetOrderId, orderSortOrder: 1,
+    sourceSnapshot: { ...baseItem.sourceSnapshot, rowType: "set_child", parentOrderId: orderSetOrderId } });
+  const workItems: FulfillmentWorkItem[] = [baseItem, ...setSiblings.map((sibling, index) => ({ ...baseItem, id: sibling.workItemId, orderId: sibling.orderId, orderSortOrder: index + 2,
+    sourceSnapshot: { ...baseItem.sourceSnapshot, orderDisplayName: sibling.name, instruction: undefined } })), { ...baseItem, id: pendingWorkItemId, orderId: "97000000-0000-4000-8004-000000000002", patientId: "97000000-0000-4000-8002-000000000002", patientName: "합성 환자 B", guardianName: "합성 보호자 B", status: "requested", assignedToUserId: null, ...singleOrder }];
   function evaluated(row: LabResultRow): LabResultRow {
     const evaluation = evaluateLabProfileValue(row.interpretationRule!, { value: row.value ?? null, qualifier: row.qualifier, deviceFlag: row.deviceFlag, resultState: row.resultPresence });
     if (!evaluation.valid) throw new Error("Invalid synthetic interpreted row");
     return { ...row, judgment: evaluation.judgment, resultState: evaluation.state };
+  }
+  function siblingPayload(sibling: typeof setSiblings[number]) {
+    return { ok: true, workspaceId, workItemId: sibling.workItemId, ...(hasTask ? { taskId: baseItem.taskId, taskAttemptNo: baseItem.taskAttemptNo } : {}), orderId: sibling.orderId, encounterId: instance.result.encounterId, resultId: sibling.resultId, entryWriteRevision: sibling.entryWriteRevision,
+      resultDefinitionSnapshot: { schemaVersion: 2, resultProfile: { profileKey: "synthetic-functional", revision: 1, clinicalUseAllowed: false, integrationStatus: "not_integrated", device: { name: "합성 수동 입력" } } },
+      rows: sibling.rows.map(row => ({ ...row, value: row.value ?? null, unit: row.interpretationRule!.unit, decimalScale: row.interpretationRule!.decimalScale, deviceFlag: row.deviceFlag ?? null })) };
   }
   function payload() {
     const value = { ok: true, workspaceId, workItemId, ...(hasTask ? { taskId: baseItem.taskId, taskAttemptNo: baseItem.taskAttemptNo } : {}), orderId: instance.result.orderId, encounterId: instance.result.encounterId, resultId: instance.result.id, entryWriteRevision: instance.result.entryWriteRevision, resultDefinitionSnapshot: { schemaVersion: 2, resultProfile: { profileKey: "synthetic-functional", revision: 1, clinicalUseAllowed: false, integrationStatus: "not_integrated", device: { name: "합성 수동 입력" } } }, rows: instance.result.rows.map(row => ({ ...row, value: row.value ?? null, unit: row.interpretationRule!.unit, decimalScale: row.interpretationRule!.decimalScale, deviceFlag: row.deviceFlag ?? null })) };

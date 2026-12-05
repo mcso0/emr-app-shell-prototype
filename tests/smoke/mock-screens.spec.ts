@@ -46,7 +46,7 @@ const screens: Array<[name: string, path: string, text: string | RegExp]> = [
   ["reception", "/w/clair-demo/reception?modulePanel=open&date=2026-05-01", "접수/예약 생성"],
   ["chart", chartPath, "차트 작성 완료"],
   ["dispensing", "/w/clair-demo/dispensing?modulePanel=open&aside=closed&date=2026-05-01", "Maropitant 16mg T"],
-  ["lab", "/w/clair-demo/lab?modulePanel=open&date=2026-05-01", "CBC 검사 세트"],
+  ["lab", "/w/clair-demo/lab?modulePanel=open&date=2026-05-01", "임상병리검사 결과지"],
   ["imaging", "/w/clair-demo/imaging?modulePanel=open&date=2026-05-01", "영상검사 Order 상세"],
   ["billing", "/w/clair-demo/billing?modulePanel=open&aside=open", "수납 요약"],
   ["customer", "/w/clair-demo/customer?modulePanel=open", "동물 검색"],

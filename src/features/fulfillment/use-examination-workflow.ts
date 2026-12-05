@@ -11,11 +11,13 @@ import type { FulfillmentTransitionOptions } from "./components/work-lifecycle-a
 type Transition = (id: string, transitions: ({ action: FulfillmentWorkItemAction } & FulfillmentTransitionOptions)[], onError?: (code: string) => void) => Promise<boolean>;
 
 /** Examinations use the same acknowledgement and explicit restart as instructions. */
-export function useExaminationWorkflow(workspaceId: string, item: Pick<FulfillmentWorkItem, "id" | "taskId" | "taskAttemptNo" | "rowRevision" | "pauseReason" | "canManage" | "assignedToUserId" | "status" | "queueType"> | undefined, enabled: boolean, loading: boolean, updateStatus: Transition) {
-  const authority = `${workspaceId}:${item?.taskId}:${item?.taskAttemptNo}:${item?.rowRevision}:${item?.pauseReason ?? ""}:${item?.canManage}`;
+export function useExaminationWorkflow(workspaceId: string, item: Pick<FulfillmentWorkItem, "id" | "taskId" | "taskAttemptNo" | "rowRevision" | "pauseReason" | "canManage" | "assignedToUserId" | "status" | "queueType"> | undefined, enabled: boolean, loading: boolean, updateStatus: Transition,
+  /** Tasks that take this item's actions with it, such as the other orders of its order set. Includes the item's own. */
+  sharedTaskIds?: readonly string[]) {
+  const authority = `${workspaceId}:${item?.taskId}:${item?.taskAttemptNo}:${item?.rowRevision}:${item?.pauseReason ?? ""}:${item?.canManage}${sharedTaskIds ? `:${sharedTaskIds.join(",")}` : ""}`;
   const latest = useRef(authority);
   useLayoutEffect(() => { latest.current = authority; }, [authority]);
-  const review = useTaskInstructionReview(workspaceId, enabled && item?.taskId ? [item.taskId] : [], authority);
+  const review = useTaskInstructionReview(workspaceId, enabled && item?.taskId ? sharedTaskIds ?? [item.taskId] : [], authority);
   const pendingRerequest = Boolean(item && isPendingFulfillmentRerequest(item.status, item.taskAttemptNo ?? 1, item.assignedToUserId));
   const assignedRerequest = pendingRerequest && Boolean(item?.assignedToUserId);
   const execute = async (action: FulfillmentWorkItemAction, options?: FulfillmentTransitionOptions) => {

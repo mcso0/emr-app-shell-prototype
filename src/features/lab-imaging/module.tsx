@@ -6,18 +6,26 @@ import { useOrderPrework } from "@/features/fulfillment/use-order-prework";
 import { ExamOrderPrework } from "@/features/fulfillment/components/exam-order-prework";
 
 import { isPendingFulfillmentRerequest } from "@/features/fulfillment/rerequest";
+import {
+  getOrderSetActionCohort,
+  getOrderSetActionMember,
+  getOrderSetDisplayStatus,
+  getOrderSetFallbackName,
+  groupWorkItemsByOrderSet,
+} from "@/features/fulfillment/order-set-bundle";
 import { useExaminationWorkflow } from "@/features/fulfillment/use-examination-workflow";
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
 
 import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components/emr/module-side-panel-context";
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
   type ColumnSizingState,
 } from "@tanstack/react-table";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
@@ -89,6 +97,7 @@ import {
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrCopyLinkButton, copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -106,6 +115,7 @@ import {
   type ImagingDetail,
   type ImagingWorkItem,
   type LabDetail,
+  type LabOrderSetBundle,
   type LabWorkItem,
 } from "@/features/lab-imaging/data";
 import { LabImagingStatusAction } from "@/features/lab-imaging/components/status-action";
@@ -238,7 +248,8 @@ function getLabTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    secondLineBadgeLabel: item.result.resultName,
+    // One card for a whole order set: the badge says so and counts its orders.
+    secondLineBadgeLabel: item.orderSet ? `세트 ${item.orderSet.members.length}` : item.result.resultName,
     secondLineText: orderLabel,
     testId,
   };
@@ -425,7 +436,11 @@ type FulfillmentWorkItem = {
   assignedToUserId?: string | null;
   completedAt?: string | null;
   createdAt?: string;
+  destinationModule?: string | null;
   encounterId: string;
+  orderSetName?: string | null;
+  orderSetOrderId?: string | null;
+  orderSortOrder?: number | null;
   originChartId?: string | null;
   originChartCreatedAt?: string | null;
   guardianName?: string | null;
@@ -823,7 +838,7 @@ function useFulfillmentQueue(
   }, [enabled, hasHeldWork, load]);
 
   const updateStatus = useCallback(
-    async (workItemId: string, transitions: FulfillmentTransitionCommand[], onError?: (code: string) => void) => {
+    async (workItemId: string, transitions: FulfillmentTransitionCommand[], onError?: (code: string) => void, options?: { refresh?: boolean }) => {
       let allTransitionsSucceeded = true;
       let expectedRevision = snapshot.workItems.find(
         (item) => item.id === workItemId,
@@ -861,7 +876,8 @@ function useFulfillmentQueue(
           body.workItems?.find((item) => item.id === workItemId)?.rowRevision ??
           expectedRevision + 1;
       }
-      await refresh();
+      // A shared order-set action reads the queue once, after its last order.
+      if (options?.refresh !== false) await refresh();
       return allTransitionsSucceeded;
     },
     [refresh, snapshot.workItems, workspaceId],
@@ -1206,19 +1222,32 @@ function applyFulfillmentToImagingItems(
 }
 
 function createLiveLabItems(workItems: FulfillmentWorkItem[]): LabWorkItem[] {
-  return workItems
-    .filter((workItem) => workItem.queueType === "lab")
-    .map((workItem): LabWorkItem => {
+  return groupWorkItemsByOrderSet(workItems.filter((workItem) => workItem.queueType === "lab"))
+    .map(({ anchor: workItem, members, setName }): LabWorkItem => {
       const patient = getLivePatientFromWorkItem(workItem);
       const primaryGuardian = getLiveGuardianFromWorkItem(workItem);
       const encounter = getLiveEncounterFromWorkItem(workItem, patient);
-      const order = getLiveOrderFromWorkItem(workItem);
+      const bundled = members.length > 1;
+      // The anchor keeps the order identity; the least advanced member carries the shared state.
+      const actionMember = getOrderSetActionMember(members);
+      const order = bundled
+        ? { ...getLiveOrderFromWorkItem(actionMember), id: workItem.orderId, instruction: workItem.sourceSnapshot?.instruction }
+        : getLiveOrderFromWorkItem(workItem);
+      const memberNames = members.map((member) => getLiveOrderFromWorkItem(member).displayName);
+      const orderSet = bundled ? {
+        actionWorkItemId: actionMember.id,
+        members: members.map((member, index) => ({ name: memberNames[index], resultId: `live-lab-${member.id}`, workItemId: member.id })),
+        name: setName ?? getOrderSetFallbackName(memberNames),
+        status: getOrderSetDisplayStatus(members),
+      } : undefined;
+      if (orderSet) order.displayName = orderSet.name;
       return {
         encounter,
         order,
+        orderSet,
         patient,
         primaryGuardian,
-        technicianName: workItem.assignedToDisplayName ?? undefined,
+        technicianName: actionMember.assignedToDisplayName ?? undefined,
         result: {
           id: `live-lab-${workItem.id}`,
           workspaceId: workItem.workspaceId,
@@ -1226,7 +1255,7 @@ function createLiveLabItems(workItems: FulfillmentWorkItem[]): LabWorkItem[] {
           encounterId: workItem.encounterId,
           orderId: workItem.orderId,
           resultName: order.displayName,
-          status: mapFulfillmentToLabStatus(workItem.status, "pending"),
+          status: mapFulfillmentToLabStatus(orderSet?.status ?? workItem.status, "pending"),
           rows: [],
           // Queue creation/assignment is not specimen collection or performance.
           // Actual metadata must come from its persisted result/execution record.
@@ -1238,6 +1267,12 @@ function createLiveLabItems(workItems: FulfillmentWorkItem[]): LabWorkItem[] {
       const bTime = b.result.receivedAt ?? b.result.collectedAt ?? "";
       return bTime.localeCompare(aTime);
     });
+}
+
+/** A route or link may name any order of a set; it selects the set's one queue item. */
+function isLabItemResult(item: LabWorkItem, resultId: string | undefined) {
+  return Boolean(resultId) && (item.result.id === resultId
+    || Boolean(item.orderSet?.members.some((member) => member.resultId === resultId)));
 }
 
 function createLiveImagingItems(
@@ -1313,7 +1348,7 @@ function getLiveLabDetail(
   workItems: FulfillmentWorkItem[],
 ): LabDetail | null {
   const item = createLiveLabItems(workItems).find(
-    ({ result }) => result.id === labResultId,
+    (candidate) => isLabItemResult(candidate, labResultId),
   );
   if (!item) return null;
 
@@ -1455,6 +1490,7 @@ function getLabWorkItemSearchText(item: LabWorkItem) {
     item.primaryGuardian?.name,
     getReceptionTypeLabel(item.encounter),
     item.order?.displayName,
+    ...(item.orderSet?.members.map((member) => member.name) ?? []),
     item.order?.status,
     item.result.resultName,
     item.result.status,
@@ -1498,13 +1534,15 @@ function getPatientQueueRows(items: Array<LabWorkItem | ImagingWorkItem>, workIt
   return items.map(item => {
     const isLab = "result" in item;
     const id = isLab ? item.result.id : item.study.id;
-    const work = source.get(id) ?? (item.order ? byOrder.get(item.order.id) : undefined);
+    const orderSet = isLab ? item.orderSet : undefined;
+    const work = (orderSet && workItems.find(candidate => candidate.id === orderSet.actionWorkItemId))
+      ?? source.get(id) ?? (item.order ? byOrder.get(item.order.id) : undefined);
     const card = isLab
       ? getLabTaskQueueCardItem({ item, testId: `lab-queue-item-${id}`, actionTestId: `lab-queue-item-action-${id}` })
       : getImagingTaskQueueCardItem({ item, testId: `imaging-queue-item-${id}`, actionTestId: `imaging-queue-item-action-${id}` });
     const requestedAt = work?.createdAt ?? item.order?.requestedAt;
     return { id, card, assigneeSortName: card.assigneeName, assignedToUserId: work ? work.assignedToUserId : item.order?.currentAssigneeUserId, patientId: work ? work.patientId : item.patient.id, workspaceId: work?.workspaceId ?? item.patient.workspaceId,
-      status: work && isPendingFulfillmentRerequest(work.status, work.taskAttemptNo ?? 1, work.assignedToUserId) && !work.pauseReason ? "re_requested" : work?.status ?? item.order?.status ?? (isLab ? item.result.status : item.study.status), priority: work?.priority ?? item.order?.priority,
+      status: work && isPendingFulfillmentRerequest(work.status, work.taskAttemptNo ?? 1, work.assignedToUserId) && !work.pauseReason ? "re_requested" : (work?.pauseReason ? undefined : orderSet?.status) ?? work?.status ?? item.order?.status ?? (isLab ? item.result.status : item.study.status), priority: work?.priority ?? item.order?.priority,
       requestedAt, originChartId: work?.originChartId, originChartCreatedAt: work?.originChartCreatedAt,
       waitMinutes: requestedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(requestedAt)) / 60000)) : 0 };
   });
@@ -1684,7 +1722,7 @@ export function LabSidePanel({
   useEffect(() => {
     if (passivePanel) return;
     if (queryLabResultId) {
-      if (items.some((item) => item.result.id === queryLabResultId)) {
+      if (items.some((item) => isLabItemResult(item, queryLabResultId))) {
         selectLabResult(queryLabResultId);
       }
       return;
@@ -1696,7 +1734,7 @@ export function LabSidePanel({
     }
 
     if (!selectedLabResultId) return;
-    if (items.some((item) => item.result.id === selectedLabResultId)) return;
+    if (items.some((item) => isLabItemResult(item, selectedLabResultId))) return;
     selectLabResult("");
   }, [passivePanel, items, queryLabResultId, selectLabResult, selectedLabResultId]);
   function handleSelectLabResult(resultId: string) {
@@ -1745,11 +1783,9 @@ export function LabSidePanel({
     if (panelPresentation) panelPresentation.onDateChange(href);
     else onNavigateWorkspaceSurface?.(href, "lab");
   }
-  const effectiveSelectedLabResultId = items.some(
-    (item) => item.result.id === selectedLabResultId,
-  )
-    ? selectedLabResultId
-    : undefined;
+  const effectiveSelectedLabResultId = items.find(
+    (item) => isLabItemResult(item, selectedLabResultId),
+  )?.result.id;
   const patientRows = useMemo(() => getPatientQueueRows(items, fulfillmentQueue.workItems), [items, fulfillmentQueue.workItems]);
   const patientRowsById = useMemo(() => new Map(patientRows.map(row => [row.id, row])), [patientRows]);
   const filteredItems = useMemo(
@@ -2174,10 +2210,13 @@ function LabResultInputSection({
   onPhase2Refresh,
   paused = false,
   result,
+  setMember,
 }: {
   assigneeName: string;
   routeResultId: string;
   search: string;
+  /** Set when these rows sit inside their order set's section, which owns the header and its controls. */
+  setMember?: LabOrderSetMemberSlot;
   staffInstruction?: string;
   catalogStatus?: LabResultSheetCatalogStatus;
   emptyRowsKind?: Extract<EmrEmptyStateKind, "no-data" | "upstream-pending">;
@@ -2195,8 +2234,11 @@ function LabResultInputSection({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [density, setDensity] = useState<EmrTableDensity>("standard");
+  const [ownHistoryOpen, setOwnHistoryOpen] = useState(false);
+  const [ownDensity, setDensity] = useState<EmrTableDensity>("standard");
+  const density = setMember?.density ?? ownDensity;
+  const historyOpen = setMember?.historyOpen ?? ownHistoryOpen;
+  const setHistoryOpen = setMember?.onHistoryOpenChange ?? setOwnHistoryOpen;
   const autosave = useLabAutosave<LabResultRow[]>(
     `${result.workspaceId}:${result.id}:rows`,
     async (snapshot, requestId, expectedRevision) => {
@@ -2245,60 +2287,37 @@ function LabResultInputSection({
     (row) => row.judgment !== "normal" && row.judgment !== "not_judged",
   );
   const notJudgedRows = rows.filter(row => row.judgment === "not_judged");
+  const summary = { abnormal: abnormalRows.length, count: rows.length, notJudged: notJudgedRows.length };
+  const memberId = setMember?.id;
+  const reportSummary = setMember?.onSummary;
+  useEffect(() => {
+    if (memberId) reportSummary?.(memberId, { abnormal: summary.abnormal, count: summary.count, notJudged: summary.notJudged, save: currentSaveState });
+  }, [currentSaveState, memberId, reportSummary, summary.abnormal, summary.count, summary.notJudged]);
+  const statusPrefix = setMember ? `${setMember.name}: ` : "";
   const catalogMessage =
     catalogStatus === "loading"
-      ? "결과지 항목을 불러오는 중"
+      ? setMember ? null : "결과지 항목을 불러오는 중"
       : catalogStatus === "permission_denied"
-        ? "결과지 항목을 볼 권한이 없습니다."
+        ? `${statusPrefix}결과지 항목을 볼 권한이 없습니다.`
         : catalogStatus === "error"
-          ? "결과지 항목을 불러오지 못했습니다."
+          ? `${statusPrefix}결과지 항목을 불러오지 못했습니다.`
           : catalogStatus === "empty"
-            ? "연결된 결과지 항목이 없습니다."
+            ? `${statusPrefix}연결된 결과지 항목이 없습니다.`
             : null;
-
-  return (
-    <div className="flex flex-col gap-2" onBlurCapture={autosave.flush}>
-    <EmrOrderGroupSection
-      className="lab-result-sheet-order-group [&>section]:px-4 [&>section]:pt-3 [&>section]:!pb-3 [&>section>div:first-child]:h-7 [&>section>div:first-child]:px-0 [&>section>div:first-child]:py-0"
-      title={`${result.resultName} 세트`}
-      titleClassName="emr-text-body font-medium leading-5"
-      count={rows.length}
-      meta={
-        abnormalRows.length > 0 ? (
-          <span className="emr-text-metadata font-medium text-destructive">
-            비정상 {abnormalRows.length}
-          </span>
-        ) : notJudgedRows.length ? (
-          <span className="emr-text-metadata font-medium text-muted-foreground">미판정 {notJudgedRows.length}</span>
-        ) : (
-          <span className="emr-text-metadata font-medium text-muted-foreground">
-            정상 범위
-          </span>
-        )
-      }
-      actions={
-        <>
-          <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 w-[82px] rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
-          <Button variant="outline" size="sm" className="h-7 w-[79px] gap-1 rounded-[8px] px-2" disabled={!phase2} onClick={() => setHistoryOpen(true)}>
-            <CdsUtilitiesHistoryIcon className="!size-3" aria-hidden="true" />수정이력
-          </Button>
-          <LabResultTableLinkButton
-            date={getOperatingDateFromIso(result.enteredAt ?? result.receivedAt ?? result.collectedAt) ?? new URLSearchParams(search).get("date") ?? undefined}
-            resultId={routeResultId}
-            search={search}
-            workspaceId={result.workspaceId}
-          />
-        </>
-      }
-      collapsed={collapsed}
-      onToggle={() => setCollapsed((current) => !current)}
-    >
+  const saveStatus = currentSaveState !== "idle" ? <div className="flex min-h-7 flex-wrap items-center justify-end gap-2 px-4">
+    <span role="status" data-testid="lab-result-save-status" className={cn("emr-text-metadata font-medium",
+      ["error", "invalid", "permission_denied", "conflict"].includes(currentSaveState) ? "text-destructive" : "text-muted-foreground"
+    )}>{statusPrefix}{autosave.state.message}</span>
+    {autosave.state.retryable ? <Button variant="outline" size="xs" data-testid="lab-result-save-retry-button" onClick={autosave.retry}>다시 시도</Button> : null}
+  </div> : null;
+  const sheetBody = (
       <div>
         {catalogMessage ? (
           <div
             data-testid="lab-result-catalog-status"
             className={cn(
               "mb-3 flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 emr-text-metadata font-medium",
+              setMember && "mt-3",
               catalogStatus === "permission_denied" || catalogStatus === "error"
                 ? "border-[var(--emr-status-danger-border)] bg-[var(--emr-status-danger-bg)] text-[var(--emr-status-danger-text)]"
                 : "border-border bg-[var(--emr-surface-muted)] text-muted-foreground",
@@ -2318,8 +2337,8 @@ function LabResultInputSection({
             ) : null}
           </div>
         ) : null}
-        {phase2Status === "error" || phase2Status === "permission_denied" ? <div role="alert" className="mb-3 flex items-center justify-between gap-2 rounded-md border border-[var(--emr-status-danger-border)] bg-[var(--emr-status-danger-bg)] px-3 py-2 emr-text-metadata text-[var(--emr-status-danger-text)]">
-          <span>{phase2Status === "permission_denied" ? "소견과 첨부자료를 볼 권한이 없습니다." : "소견과 첨부자료를 불러오지 못했습니다."}</span>
+        {phase2Status === "error" || phase2Status === "permission_denied" ? <div role="alert" className={cn("mb-3 flex items-center justify-between gap-2 rounded-md border border-[var(--emr-status-danger-border)] bg-[var(--emr-status-danger-bg)] px-3 py-2 emr-text-metadata text-[var(--emr-status-danger-text)]", setMember && "mt-3")}>
+          <span>{statusPrefix}{phase2Status === "permission_denied" ? "소견과 첨부자료를 볼 권한이 없습니다." : "소견과 첨부자료를 불러오지 못했습니다."}</span>
           {phase2Status === "error" ? <Button variant="outline" size="xs" onClick={onPhase2Refresh}>다시 불러오기</Button> : null}
         </div> : null}
         <LabResultDataTable
@@ -2337,16 +2356,166 @@ function LabResultInputSection({
           phase2Status={phase2Status}
           onPhase2Refresh={onPhase2Refresh}
           rows={rows}
+          stack={setMember}
         />
         <LabResultHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} result={result} events={phase2?.events ?? []} />
       </div>
-    </EmrOrderGroupSection>
-    {currentSaveState !== "idle" ? <div className="flex min-h-7 flex-wrap items-center justify-end gap-2 px-4">
-      <span role="status" data-testid="lab-result-save-status" className={cn("emr-text-metadata font-medium",
-        ["error", "invalid", "permission_denied", "conflict"].includes(currentSaveState) ? "text-destructive" : "text-muted-foreground"
-      )}>{autosave.state.message}</span>
-      {autosave.state.retryable ? <Button variant="outline" size="xs" data-testid="lab-result-save-retry-button" onClick={autosave.retry}>다시 시도</Button> : null}
+  );
 
+  if (setMember) return (
+    <div data-testid={`lab-order-set-member-${setMember.id}`} onBlurCapture={autosave.flush}>
+      {sheetBody}
+      {/* Routine progress is one line for the whole set; a save that needs attention names its order. */}
+      {setMember.statusHost && !labQuietSaveStates.includes(currentSaveState) ? createPortal(saveStatus, setMember.statusHost) : null}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-2" onBlurCapture={autosave.flush}>
+    <EmrOrderGroupSection
+      className={labResultOrderGroupClassName}
+      title={result.resultName}
+      titleClassName="emr-text-body font-medium leading-5"
+      count={rows.length}
+      meta={<LabResultSummaryMeta summary={summary} />}
+      actions={
+        <>
+          <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 w-[82px] rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
+          <Button variant="outline" size="sm" className="h-7 w-[79px] gap-1 rounded-[8px] px-2" disabled={!phase2} onClick={() => setHistoryOpen(true)}>
+            <CdsUtilitiesHistoryIcon className="!size-3" aria-hidden="true" />수정이력
+          </Button>
+          <LabResultTableLinkButton
+            date={getOperatingDateFromIso(result.enteredAt ?? result.receivedAt ?? result.collectedAt) ?? new URLSearchParams(search).get("date") ?? undefined}
+            resultId={routeResultId}
+            search={search}
+            workspaceId={result.workspaceId}
+          />
+        </>
+      }
+      collapsed={collapsed}
+      onToggle={() => setCollapsed((current) => !current)}
+    >
+      {sheetBody}
+    </EmrOrderGroupSection>
+    {saveStatus}
+    </div>
+  );
+}
+
+const labResultOrderGroupClassName = "lab-result-sheet-order-group [&>section]:px-4 [&>section]:pt-3 [&>section]:!pb-3 [&>section>div:first-child]:h-7 [&>section>div:first-child]:px-0 [&>section>div:first-child]:py-0";
+
+type LabResultRowsSummary = { abnormal: number; count: number; notJudged: number };
+
+function LabResultSummaryMeta({ summary }: { summary: LabResultRowsSummary }) {
+  return summary.abnormal > 0 ? (
+    <span className="emr-text-metadata font-medium text-destructive">
+      비정상 {summary.abnormal}
+    </span>
+  ) : summary.notJudged ? (
+    <span className="emr-text-metadata font-medium text-muted-foreground">미판정 {summary.notJudged}</span>
+  ) : (
+    <span className="emr-text-metadata font-medium text-muted-foreground">
+      정상 범위
+    </span>
+  );
+}
+
+type LabSaveState = ReturnType<typeof useLabAutosave>["state"]["value"];
+const labQuietSaveStates: LabSaveState[] = ["idle", "waiting", "saving", "saved"];
+type LabOrderSetMemberSummary = LabResultRowsSummary & { save: LabSaveState };
+
+/** What an order set's section hands to each of its orders' rows. */
+type LabOrderSetMemberSlot = {
+  density: EmrTableDensity;
+  historyOpen: boolean;
+  /** Work item id of the order. */
+  id: string;
+  name: string;
+  onHistoryOpenChange: (open: boolean) => void;
+  onSummary: (id: string, summary: LabOrderSetMemberSummary) => void;
+  position: "first" | "middle" | "last";
+  /** Where a save that needs attention is reported, below the set's table. */
+  statusHost: HTMLElement | null;
+};
+
+/** One section for every order of a set. The orders' rows stack as one table under a shared header. */
+function LabOrderSetResultSection({ link, members, name, renderMember }: {
+  link: ReactNode;
+  members: LabOrderSetBundle["members"];
+  name: string;
+  renderMember: (member: LabOrderSetBundle["members"][number], slot: LabOrderSetMemberSlot) => ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [density, setDensity] = useState<EmrTableDensity>("standard");
+  const [historyMemberId, setHistoryMemberId] = useState<string | null>(null);
+  const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
+  const [summaries, setSummaries] = useState<Record<string, LabOrderSetMemberSummary>>({});
+  const reportSummary = useCallback((id: string, summary: LabOrderSetMemberSummary) => setSummaries((current) => {
+    const previous = current[id];
+    return previous && previous.abnormal === summary.abnormal && previous.count === summary.count
+      && previous.notJudged === summary.notJudged && previous.save === summary.save
+      ? current : { ...current, [id]: summary };
+  }), []);
+  const saves = collapsed ? [] : members.map((member) => summaries[member.workItemId]?.save ?? "idle");
+  const saveProgress = saves.some((save) => !labQuietSaveStates.includes(save)) ? null
+    : saves.includes("saving") ? "저장 중" : saves.includes("waiting") ? "저장 대기 중" : saves.includes("saved") ? "저장됨" : null;
+  const total = members.reduce((sum, member) => {
+    const summary = summaries[member.workItemId];
+    return summary ? { abnormal: sum.abnormal + summary.abnormal, count: sum.count + summary.count, notJudged: sum.notJudged + summary.notJudged } : sum;
+  }, { abnormal: 0, count: 0, notJudged: 0 });
+
+  return (
+    <div className="flex flex-col gap-2">
+    <EmrOrderGroupSection
+      className={labResultOrderGroupClassName}
+      title={name}
+      titleClassName="emr-text-body font-medium leading-5"
+      count={total.count}
+      meta={<>
+        <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="lab-order-set-badge">세트 {members.length}</Badge>
+        <LabResultSummaryMeta summary={total} />
+      </>}
+      actions={
+        <>
+          <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 w-[82px] rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-7 w-[79px] gap-1 rounded-[8px] px-2" disabled={collapsed} />}>
+              <CdsUtilitiesHistoryIcon className="!size-3" aria-hidden="true" />수정이력
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-80 w-56">
+              {members.map((member) => (
+                <DropdownMenuItem key={member.workItemId} className="h-8 cursor-pointer" onClick={() => setHistoryMemberId(member.workItemId)}>
+                  <span className="truncate">{member.name}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {link}
+        </>
+      }
+      collapsed={collapsed}
+      onToggle={() => setCollapsed((current) => !current)}
+    >
+      <div data-testid="lab-order-set-results">
+        {members.map((member, index) => (
+          <Fragment key={member.workItemId}>
+            {renderMember(member, {
+              density,
+              historyOpen: historyMemberId === member.workItemId,
+              id: member.workItemId,
+              name: member.name,
+              onHistoryOpenChange: (open) => setHistoryMemberId(open ? member.workItemId : null),
+              onSummary: reportSummary,
+              position: index === 0 ? "first" : index === members.length - 1 ? "last" : "middle",
+              statusHost,
+            })}
+          </Fragment>
+        ))}
+      </div>
+    </EmrOrderGroupSection>
+    <div ref={setStatusHost} className="flex flex-col empty:hidden" />
+    {saveProgress ? <div className="flex min-h-7 items-center justify-end px-4">
+      <span role="status" data-testid="lab-result-save-status" className="emr-text-metadata font-medium text-muted-foreground">{saveProgress}</span>
     </div> : null}
     </div>
   );
@@ -2408,8 +2577,11 @@ function LabResultDataTable({
   phase2Status,
   onPhase2Refresh,
   rows,
+  stack,
 }: {
   assigneeName: string;
+  /** Set when this table is one order of a set: only the first keeps the header, and the rest continue it. */
+  stack?: Pick<LabOrderSetMemberSlot, "name" | "position">;
   staffInstruction?: string;
   density: EmrTableDensity;
   emptyRowsKind: Extract<EmrEmptyStateKind, "no-data" | "upstream-pending">;
@@ -2426,6 +2598,7 @@ function LabResultDataTable({
 }) {
   const tableAnchorRef = useRef<HTMLDivElement>(null);
   const [availableWidth, setAvailableWidth] = useState(0);
+  const continued = Boolean(stack && stack.position !== "first");
 
   useEffect(() => {
     const viewport = tableAnchorRef.current?.querySelector<HTMLDivElement>('[data-slot="table-container"]');
@@ -2609,11 +2782,15 @@ function LabResultDataTable({
   });
 
   return (
-    <div ref={tableAnchorRef} id="lab-result-table" data-testid="lab-result-table-anchor" tabIndex={-1} className="lab-result-sheet-table-anchor mt-3 scroll-mt-2 outline-none [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only">
+    <div ref={tableAnchorRef} id={continued ? undefined : "lab-result-table"} data-testid="lab-result-table-anchor" tabIndex={-1} className={cn(
+      "lab-result-sheet-table-anchor scroll-mt-2 outline-none [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
+      continued ? "[&_[data-slot=table-header]]:sr-only" : "mt-3",
+    )}>
     <EmrDataTable
-      aria-label="임상병리 검사 결과 입력"
+      aria-label={stack ? `${stack.name} 검사 결과 입력` : "임상병리 검사 결과 입력"}
       className="table-fixed"
-      containerClassName="overflow-x-auto overflow-y-hidden rounded-lg bg-[var(--emr-surface-muted)] px-2 pb-2 pt-1"
+      containerClassName={cn("overflow-x-auto overflow-y-hidden rounded-lg bg-[var(--emr-surface-muted)] px-2 pb-2 pt-1",
+        continued && "rounded-t-none pt-0", stack && stack.position !== "last" && "rounded-b-none pb-0")}
       density={density}
       initialLoading={initialLoading}
       renderAfterRows={({ visibleColumnCount }) =>
@@ -2624,7 +2801,7 @@ function LabResultDataTable({
                 <EmrEmptyState
                   surface="table"
                   kind={emptyRowsKind}
-                  title="검사 결과 항목이 없습니다"
+                  title={stack ? `${stack.name} 결과 항목이 없습니다` : "검사 결과 항목이 없습니다"}
                   description="결과지 항목이 연결되면 입력할 수 있습니다."
                 />
               </div>
@@ -2643,7 +2820,7 @@ function LabResultDataTable({
           </TableCell>
         </TableRow>
       ) : null}
-      skeletonRowCount={5}
+      skeletonRowCount={stack ? 1 : 5}
       table={table}
       viewportMode="content"
       getRowProps={(row) => ({
@@ -3019,7 +3196,9 @@ export function LabContentAside({ onNavigateWorkspaceSurface, workspaceId }: She
         assignee: item.assignedToUserId
           ? history.assigneeNames[item.assignedToUserId] ?? getStaffName(item.assignedToUserId) ?? "확인 불가"
           : undefined,
-        selected: `live-lab-${item.id}` === selectedLabResultId,
+        // Every order of the open set is on the sheet.
+        selected: `live-lab-${item.id}` === selectedLabResultId
+          || Boolean(detail.orderSet?.members.some((member) => member.workItemId === item.id)),
         onSelect: () => selectHistoryResult(`live-lab-${item.id}`, item.encounterId, item.createdAt),
       }));
 
@@ -3388,6 +3567,148 @@ function LabReceiptCard({
   );
 }
 
+/** What the set's completion check reads from each order's result. */
+type LabOrderSetSheetState = { attempt?: number | null; empty: boolean; resultId?: string };
+
+/** One order's result sheet: saved rows, findings access and row save. A set mounts one per order. */
+function useLabResultSheet({ allowDemoContent, base, workItem, workspaceId }: {
+  allowDemoContent: boolean;
+  base?: LabResult;
+  workItem?: FulfillmentWorkItem;
+  workspaceId: string;
+}) {
+  const catalogRowsState = useLabResultSheetCatalogRows({
+    result: allowDemoContent ? base : undefined,
+    workItem,
+    workspaceId,
+  });
+  const persistedResult = usePersistedLabResult(workspaceId, workItem?.id, base, !allowDemoContent, workItem?.taskId, workItem?.taskAttemptNo);
+  const reloadPersistedResult = persistedResult.retry;
+  const result = useMemo(() => {
+    if (!base) return null;
+    if (!allowDemoContent) return persistedResult.result ?? { ...base, rows: [], priorResults: persistedResult.priorResults };
+    if (base.rows.length > 0 || catalogRowsState.rows.length === 0)
+      return base;
+
+    return { ...base, rows: catalogRowsState.rows };
+  }, [allowDemoContent, catalogRowsState.rows, base, persistedResult.result, persistedResult.priorResults]);
+  const phase2 = useLabResultPhase2(workspaceId, result?.id, !allowDemoContent && Boolean(persistedResult.result), workItem?.rowRevision);
+  const assignedRerequest = Boolean(workItem?.assignedToUserId
+    && isPendingFulfillmentRerequest(workItem.status, workItem.taskAttemptNo ?? 1, workItem.assignedToUserId));
+  const resultPhase2 = phase2.data ? { ...phase2.data, canEdit: phase2.data.canEdit && !workItem?.pauseReason && workItem?.status === "in_progress",
+    canRequestRetest: phase2.data.canRequestRetest && !workItem?.pauseReason && !assignedRerequest } : null;
+  const refreshPhase2 = phase2.refresh;
+  const [savedEntryRevision, setSavedEntryRevision] = useState<{
+    workspaceId: string;
+    resultId: string;
+    revision: number;
+  } | null>(null);
+  const saveResultRevision =
+    savedEntryRevision?.workspaceId === workspaceId && savedEntryRevision?.resultId === result?.id
+      ? Math.max(savedEntryRevision.revision, result?.entryWriteRevision ?? 0)
+      : result?.entryWriteRevision;
+  const saveResultRows = useCallback(
+    async (rows: LabResultRow[], requestId: string, expectedRevision: number) => {
+      if (workItem?.pauseReason) return { ok: false, reason: "held", message: "오더 수정 중입니다. 입력은 이 화면에 보관됩니다.", retryable: true } satisfies LabResultSaveOutcome;
+      if (!phase2.data?.canEdit || workItem?.status !== "in_progress") return { ok: false, reason: "permission_denied", message: "현재 담당자만 수정할 수 있습니다.", retryable: false } satisfies LabResultSaveOutcome;
+      if (!result) {
+        return Promise.resolve({
+          message: "선택된 검사 결과가 없습니다.",
+          ok: false,
+          reason: "invalid",
+          retryable: false,
+        } satisfies LabResultSaveOutcome);
+      }
+      const outcome = await saveLabResultEntry({
+        result: {
+          ...result,
+          entryWriteRevision: expectedRevision,
+        },
+        requestId,
+        rows,
+        workItem,
+        workspaceId,
+      });
+      if (outcome.ok && outcome.entryWriteRevision !== undefined) {
+        setSavedEntryRevision({
+          workspaceId,
+          resultId: result.id,
+          revision: outcome.entryWriteRevision,
+        });
+        if (!allowDemoContent) reloadPersistedResult();
+        refreshPhase2();
+      }
+      return outcome;
+    },
+    [
+      result,
+      workItem,
+      workspaceId,
+      reloadPersistedResult,
+      allowDemoContent,
+      refreshPhase2,
+      phase2.data?.canEdit,
+    ],
+  );
+  const displayResult = useMemo(
+    () => result ? { ...result, entryWriteRevision: saveResultRevision } : null,
+    [result, saveResultRevision],
+  );
+
+  return { catalogRowsState, displayResult, persistedResult, phase2, result, resultPhase2, saveResultRows };
+}
+
+/** Another order of the set on the same sheet. It keeps its own saved result, edit access and autosave. */
+function LabOrderSetSiblingResult({ onSheetState, patientId, search, slot, workItem, workspaceId }: {
+  onSheetState: (workItemId: string, state: LabOrderSetSheetState) => void;
+  patientId: string;
+  search: string;
+  slot: LabOrderSetMemberSlot;
+  workItem: FulfillmentWorkItem;
+  workspaceId: string;
+}) {
+  const base = useMemo<LabResult>(() => ({
+    id: `live-lab-${workItem.id}`,
+    workspaceId: workItem.workspaceId,
+    patientId,
+    encounterId: workItem.encounterId,
+    orderId: workItem.orderId,
+    resultName: slot.name,
+    status: mapFulfillmentToLabStatus(workItem.status, "pending"),
+    rows: [],
+  }), [patientId, slot.name, workItem.encounterId, workItem.id, workItem.orderId, workItem.status, workItem.workspaceId]);
+  const sheet = useLabResultSheet({ allowDemoContent: false, base, workItem, workspaceId });
+  const { persistedResult, phase2 } = sheet;
+  const resultId = persistedResult.result?.id;
+  const empty = persistedResult.status === "empty";
+  useEffect(() => {
+    onSheetState(workItem.id, { attempt: workItem.taskAttemptNo, empty, resultId });
+  }, [empty, onSheetState, resultId, workItem.id, workItem.taskAttemptNo]);
+  if (!sheet.result) return null;
+  const paused = Boolean(workItem.pauseReason) || phase2.status === "loading";
+
+  return <>
+    <LabResultInputSection
+      key={`${workspaceId}:${sheet.result.id}:rows`}
+      setMember={slot}
+      routeResultId={base.id}
+      assigneeName={workItem.assignedToUserId ? workItem.assignedToDisplayName ?? "담당자 지정됨" : "미지정"}
+      search={search}
+      staffInstruction={workItem.sourceSnapshot?.instruction}
+      catalogStatus={persistedResult.status}
+      emptyRowsKind="upstream-pending"
+      result={sheet.result}
+      onCatalogRetry={persistedResult.retry}
+      onSave={sheet.saveResultRows}
+      paused={paused}
+      phase2={sheet.resultPhase2}
+      phase2Status={phase2.status}
+      onPhase2Refresh={phase2.refresh}
+    />
+    <PriorLabResults key={`${workspaceId}:${sheet.result.id}:prior`} result={sheet.displayResult ?? sheet.result} />
+  </>;
+}
+
 export function LabContent({
   hasRightPanel,
   workspaceId,
@@ -3424,17 +3745,29 @@ export function LabContent({
       ),
     [detail?.order?.id, fulfillmentQueue.workItems],
   );
-  const catalogRowsState = useLabResultSheetCatalogRows({
-    result: allowDemoContent ? detail?.result : undefined,
-    workItem: fulfillmentWorkItem,
-    workspaceId,
-  });
-  const persistedResult = usePersistedLabResult(workspaceId, fulfillmentWorkItem?.id, detail?.result, !allowDemoContent, fulfillmentWorkItem?.taskId, fulfillmentWorkItem?.taskAttemptNo);
+  // An order set is worked as one unit: the sheet shows every order, and a shared
+  // action goes to the orders at the least advanced stage. `fulfillmentWorkItem`
+  // stays the first order, which owns the sheet's overall finding.
+  const setMemberIds = detail?.orderSet?.members.map((member) => member.workItemId).join(",") ?? "";
+  const setWorkItems = useMemo(
+    () => setMemberIds.split(",").flatMap((id) => fulfillmentQueue.workItems.find((item) => item.id === id) ?? []),
+    [fulfillmentQueue.workItems, setMemberIds],
+  );
+  const actionCohort = useMemo(() => setWorkItems.length > 1 ? getOrderSetActionCohort(setWorkItems) : [], [setWorkItems]);
+  const actionWorkItem = setWorkItems.length > 1 ? getOrderSetActionMember(setWorkItems) : fulfillmentWorkItem;
+  const siblingSheets = useRef(new Map<string, LabOrderSetSheetState>());
+  // Kept while the section is collapsed, so completion can still save what was typed.
+  const registerSiblingSheet = useCallback((workItemId: string, state: LabOrderSetSheetState) => {
+    siblingSheets.current.set(workItemId, state);
+  }, []);
+  const sheet = useLabResultSheet({ allowDemoContent, base: detail?.result, workItem: fulfillmentWorkItem, workspaceId });
+  const { catalogRowsState, persistedResult, phase2, resultPhase2, saveResultRows } = sheet;
   const actor = useLabAutosaveActorScope();
   const resultId = persistedResult.result?.id;
   const completionScope = JSON.stringify([actor, workspaceId, resultId, fulfillmentWorkItem?.id,
     fulfillmentWorkItem?.taskId, fulfillmentWorkItem?.taskAttemptNo, fulfillmentWorkItem?.rowRevision,
-    fulfillmentWorkItem?.assignedToUserId, fulfillmentWorkItem?.canManage, fulfillmentWorkItem?.pauseReason]);
+    fulfillmentWorkItem?.assignedToUserId, fulfillmentWorkItem?.canManage, fulfillmentWorkItem?.pauseReason,
+    ...actionCohort.map((member) => `${member.id}:${member.taskAttemptNo}:${member.rowRevision}:${member.assignedToUserId}`)]);
   const scopeToken = useMemo(() => ({ key: completionScope }), [completionScope]);
   const currentScope = useRef<{ token: typeof scopeToken; gate: LabCompletionGate } | null>(null);
   useLayoutEffect(() => {
@@ -3444,102 +3777,63 @@ export function LabContent({
   }, [scopeToken]);
   const [pendingToken, setPendingToken] = useState<typeof scopeToken | null>(null);
   const completing = pendingToken === scopeToken;
+  const sharesAction = (id: string) => actionCohort.length > 0 && id === actionWorkItem?.id;
+  // One shared action moves every order of the set that is at the same stage.
+  const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) => {
+    if (!sharesAction(id)) return fulfillmentQueue.updateStatus(id, transitions, onError);
+    const pending = [...actionCohort];
+    let failedCount = 0;
+    let failureCode: string | undefined;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      for (let target = pending.shift(); target; target = pending.shift()) {
+        const updated = await fulfillmentQueue.updateStatus(target.id, transitions, (code) => { failureCode ??= code; }, { refresh: false });
+        if (!updated) failedCount += 1;
+      }
+    }));
+    await fulfillmentQueue.refresh();
+    if (failureCode) onError?.(failureCode);
+    // The orders left behind become the next shared action of this sheet.
+    if (failedCount && failedCount < actionCohort.length)
+      toast.error(`${actionCohort.length}건 중 ${failedCount}건의 상태를 변경하지 못했습니다. 남은 검사를 확인해 주세요.`);
+    return failedCount === 0;
+  };
   // Run after instruction review and immediately before the completion PATCH.
   const updateLabStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) => {
     if (allowDemoContent || !transitions.some(command => (typeof command === "string" ? command : command.action) === "complete"))
-      return fulfillmentQueue.updateStatus(id, transitions, onError);
+      return updateSharedStatus(id, transitions, onError);
     const authority = currentScope.current;
     if (!authority || authority.token !== scopeToken || !actor) return false;
     return authority.gate.run(async () => {
+      const firstSheet: LabOrderSetSheetState = { empty: persistedResult.status === "empty", resultId };
+      const sheets = sharesAction(id)
+        ? actionCohort.map((member) => {
+            if (member.id === fulfillmentWorkItem?.id) return firstSheet;
+            const state = siblingSheets.current.get(member.id);
+            return state?.attempt === member.taskAttemptNo ? state : undefined;
+          })
+        : [firstSheet];
       // Confirmed empty legacy results keep their existing server-side completion rules.
-      const saved = resultId ? await flushLabResultForCompletion(actor, workspaceId, resultId) : persistedResult.status === "empty";
+      const saved = (await Promise.all(sheets.map((state) =>
+        state?.resultId ? flushLabResultForCompletion(actor, workspaceId, state.resultId) : Boolean(state?.empty),
+      ))).every(Boolean);
       if (!saved && currentScope.current === authority)
         toast.error("검사값과 종합소견의 저장 상태를 확인한 뒤 다시 완료해 주세요.");
       return saved;
-    }, () => fulfillmentQueue.updateStatus(id, transitions, onError), pending => {
+    }, () => updateSharedStatus(id, transitions, onError), pending => {
       setPendingToken(pending ? scopeToken : null);
     });
   };
-  const workflow = useExaminationWorkflow(workspaceId, fulfillmentWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateLabStatus);
+  const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateLabStatus,
+    actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
   const entry = useOrderPrework({
-    scopeKey: `${workspaceId}:${fulfillmentWorkItem?.id ?? ""}:${fulfillmentWorkItem?.taskId}:${fulfillmentWorkItem?.taskAttemptNo}`,
-    requested: !allowDemoContent && fulfillmentWorkItem?.status === "requested" && !workflow.assignedRerequest,
-    ownsWork: Boolean(fulfillmentWorkItem?.canManage && fulfillmentWorkItem.assignedToUserId),
+    scopeKey: `${workspaceId}:${actionWorkItem?.id ?? ""}:${actionWorkItem?.taskId}:${actionWorkItem?.taskAttemptNo}`,
+    requested: !allowDemoContent && actionWorkItem?.status === "requested" && !workflow.assignedRerequest,
+    ownsWork: Boolean(actionWorkItem?.canManage && actionWorkItem.assignedToUserId),
     pending: !allowDemoContent && fulfillmentQueue.status === "loading" && !fulfillmentWorkItem,
   });
-  const reloadPersistedResult = persistedResult.retry;
-  const effectiveDetail = useMemo(() => {
-    if (!detail) return null;
-    if (!allowDemoContent) return { ...detail, result: persistedResult.result ?? { ...detail.result, rows: [], priorResults: persistedResult.priorResults } };
-    if (detail.result.rows.length > 0 || catalogRowsState.rows.length === 0)
-      return detail;
-
-    return {
-      ...detail,
-      result: {
-        ...detail.result,
-        rows: catalogRowsState.rows,
-      },
-    };
-  }, [allowDemoContent, catalogRowsState.rows, detail, persistedResult.result, persistedResult.priorResults]);
-  const phase2 = useLabResultPhase2(workspaceId, effectiveDetail?.result.id, !allowDemoContent && Boolean(persistedResult.result), fulfillmentWorkItem?.rowRevision);
+  const effectiveDetail = detail && sheet.result ? { ...detail, result: sheet.result } : null;
   usePageReadiness(fulfillmentQueue.status === "loading" || (!allowDemoContent && Boolean(fulfillmentWorkItem) && (persistedResult.status === "loading" || phase2.status === "loading")), `${workspaceId}:${selectedDate}:${queryLabResultId ?? selectedLabResultId}:${entry.show ? "entry" : "instruction"}`);
-  const resultPhase2 = phase2.data ? { ...phase2.data, canEdit: phase2.data.canEdit && !fulfillmentWorkItem?.pauseReason && fulfillmentWorkItem?.status === "in_progress",
-    canRequestRetest: phase2.data.canRequestRetest && !fulfillmentWorkItem?.pauseReason && !workflow.assignedRerequest } : null;
-  const refreshPhase2 = phase2.refresh;
-  const [savedEntryRevision, setSavedEntryRevision] = useState<{
-    workspaceId: string;
-    resultId: string;
-    revision: number;
-  } | null>(null);
-  const saveResultRevision =
-    savedEntryRevision?.workspaceId === workspaceId && savedEntryRevision?.resultId === effectiveDetail?.result.id
-      ? Math.max(savedEntryRevision.revision, effectiveDetail?.result.entryWriteRevision ?? 0)
-      : effectiveDetail?.result.entryWriteRevision;
-  const saveResultRows = useCallback(
-    async (rows: LabResultRow[], requestId: string, expectedRevision: number) => {
-      if (fulfillmentWorkItem?.pauseReason) return { ok: false, reason: "held", message: "오더 수정 중입니다. 입력은 이 화면에 보관됩니다.", retryable: true } satisfies LabResultSaveOutcome;
-      if (!phase2.data?.canEdit || fulfillmentWorkItem?.status !== "in_progress") return { ok: false, reason: "permission_denied", message: "현재 담당자만 수정할 수 있습니다.", retryable: false } satisfies LabResultSaveOutcome;
-      if (!effectiveDetail) {
-        return Promise.resolve({
-          message: "선택된 검사 결과가 없습니다.",
-          ok: false,
-          reason: "invalid",
-          retryable: false,
-        } satisfies LabResultSaveOutcome);
-      }
-      const outcome = await saveLabResultEntry({
-        result: {
-          ...effectiveDetail.result,
-          entryWriteRevision: expectedRevision,
-        },
-        requestId,
-        rows,
-        workItem: fulfillmentWorkItem,
-        workspaceId,
-      });
-      if (outcome.ok && outcome.entryWriteRevision !== undefined) {
-        setSavedEntryRevision({
-          workspaceId,
-          resultId: effectiveDetail.result.id,
-          revision: outcome.entryWriteRevision,
-        });
-        if (!allowDemoContent) reloadPersistedResult();
-        refreshPhase2();
-      }
-      return outcome;
-    },
-    [
-      effectiveDetail,
-      fulfillmentWorkItem,
-      workspaceId,
-      reloadPersistedResult,
-      allowDemoContent,
-      refreshPhase2,
-      phase2.data?.canEdit,
-    ],
-  );
   const initialAssignment = {
     assigneeName: detail?.technicianName ?? "미지정",
     resultId: detail?.result.id ?? "",
@@ -3618,10 +3912,10 @@ export function LabContent({
   };
   const transitionFulfillment = workflow.transition;
   const loadEligibleAssignees = () =>
-    fulfillmentWorkItem
+    actionWorkItem
       ? loadFulfillmentEligibleAssigneesRoute({
-          workItemId: fulfillmentWorkItem.id,
-          workspaceId: fulfillmentWorkItem.workspaceId,
+          workItemId: actionWorkItem.id,
+          workspaceId: actionWorkItem.workspaceId,
         })
       : Promise.resolve([]);
 
@@ -3721,23 +4015,50 @@ export function LabContent({
     params: { labResultId: detail?.result.id ?? effectiveDetail.result.id },
     workspaceId,
   };
-  if (entry.show && fulfillmentWorkItem) return <ExamOrderPrework
-    workItem={fulfillmentWorkItem} review={instructionReview}
+  if (entry.show && actionWorkItem) return <ExamOrderPrework
+    workItem={actionWorkItem} review={instructionReview}
+    orderSet={detail?.orderSet ? { name: detail.orderSet.name, orders: detail.orderSet.members.map((member) => ({
+      id: member.workItemId, name: member.name,
+      instruction: setWorkItems.find((item) => item.id === member.workItemId)?.sourceSnapshot?.instruction,
+    })) } : undefined}
     busy={false} onEntered={entry.enter}
     onCopyOrderLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: selectedDate })}
     onConfirm={async () => {
-      if (!fulfillmentWorkItem.canManage) return false;
-      if (!fulfillmentWorkItem.assignedToUserId) return transitionFulfillment("claim");
+      if (!actionWorkItem.canManage) return false;
+      if (!actionWorkItem.assignedToUserId) return transitionFulfillment("claim");
       return transitionFulfillment("start", { detailedPhase: "inputting" });
     }} />;
 
-  const displayDetail = {
-    ...effectiveDetail,
-    result: {
-      ...effectiveDetail.result,
-      entryWriteRevision: saveResultRevision,
-    },
-  };
+  const displayDetail = { ...effectiveDetail, result: sheet.displayResult ?? effectiveDetail.result };
+  const orderSet = detail?.orderSet;
+  // The selected order's rows: the whole section, or the first rows of its order set's section.
+  const firstOrderRows = (setMember?: LabOrderSetMemberSlot) => (
+    <LabResultInputSection
+      key={`${workspaceId}:${displayDetail.result.id}:rows`}
+      setMember={setMember}
+      routeResultId={detail?.result.id ?? selectedLabResultId ?? displayDetail.result.id}
+      assigneeName={
+        allowDemoContent
+          ? assignment.assigneeName
+        : fulfillmentWorkItem?.assignedToUserId ? fulfillmentWorkItem.assignedToDisplayName ?? "담당자 지정됨" : "미지정"
+      }
+      search={routeSearch}
+      staffInstruction={displayDetail.order?.instruction}
+      catalogStatus={
+        !allowDemoContent ? persistedResult.status : detail?.result.rows.length === 0
+          ? catalogRowsState.status
+          : "idle"
+      }
+      emptyRowsKind={fulfillmentWorkItem ? "upstream-pending" : "no-data"}
+      result={effectiveDetail.result}
+      onCatalogRetry={allowDemoContent ? catalogRowsState.retry : persistedResult.retry}
+      onSave={saveResultRows}
+      paused={Boolean(fulfillmentWorkItem?.pauseReason) || phase2.status === "loading"}
+      phase2={resultPhase2}
+      phase2Status={phase2.status}
+      onPhase2Refresh={phase2.refresh}
+    />
+  );
 
   const titleBar = (
     <EmrInstructionTitleBar
@@ -3788,19 +4109,19 @@ export function LabContent({
                     </span>
                   ) : null}
                 </Button>
-                {fulfillmentWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
-                  <Button size="sm" disabled={!fulfillmentWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : fulfillmentWorkItem ? (
+                {actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
+                  <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : actionWorkItem ? (
                   <FulfillmentWorkLifecycleAction
-                    key={JSON.stringify([actor, fulfillmentWorkItem.id, fulfillmentWorkItem.taskId, fulfillmentWorkItem.taskAttemptNo])}
+                    key={JSON.stringify([actor, actionWorkItem.id, actionWorkItem.taskId, actionWorkItem.taskAttemptNo])}
                     activityLabel="검사"
-                    assignedToUserId={fulfillmentWorkItem.assignedToUserId}
-                    assignedToDisplayName={fulfillmentWorkItem.assignedToDisplayName}
-                    canManage={fulfillmentWorkItem.canManage}
+                    assignedToUserId={actionWorkItem.assignedToUserId}
+                    assignedToDisplayName={actionWorkItem.assignedToDisplayName}
+                    canManage={actionWorkItem.canManage}
                     completeLabel="검사완료"
                     loadEligibleAssignees={loadEligibleAssignees}
                     onTransition={transitionFulfillment}
                     startPhase="inputting"
-                    status={fulfillmentWorkItem.status}
+                    status={actionWorkItem.status}
                   />
                 ) : (
                   <LabImagingStatusAction
@@ -3841,9 +4162,10 @@ export function LabContent({
                     {formatShortDateTime(displayDetail.order?.requestedAt)}
                   </span>
                   <EmrStatusBadge
-                    label={fulfillmentWorkItem?.pauseReason ? "일시중지" : workflow.assignedRerequest ? "재요청" : getStatusLabel(
+                    label={actionWorkItem?.pauseReason ? "일시중지" : workflow.assignedRerequest ? "재요청" : getStatusLabel(
                       "labResult",
-                      displayDetail.result.status,
+                      // A set shows its shared queue status, not the first order's.
+                      detail?.orderSet ? detail.result.status : displayDetail.result.status,
                     )}
                     marker="none"
                     testId="lab-result-status-label"
@@ -3871,8 +4193,8 @@ export function LabContent({
                 <span key="lab-assignee" aria-live="polite">
                   {allowDemoContent
                     ? assignment.assigneeName
-                    : fulfillmentWorkItem?.assignedToUserId
-                      ? fulfillmentWorkItem.assignedToDisplayName ?? "담당자 지정됨"
+                    : actionWorkItem?.assignedToUserId
+                      ? actionWorkItem.assignedToDisplayName ?? "담당자 지정됨"
                       : "미지정"}
                 </span>,
               ],
@@ -3903,42 +4225,43 @@ export function LabContent({
             aria-label="검사 결과 개수"
             className="flex min-h-8 items-center border-b border-[var(--emr-border-default)] pb-2 emr-text-dense font-medium"
           >
-            전체 {displayDetail.result.rows.length}
+            {detail?.orderSet ? `검사 ${detail.orderSet.members.length}건` : `전체 ${displayDetail.result.rows.length}`}
           </div>
         }
       />
 
       <ScrollArea data-slot="lab-result-scroll-area" className="min-h-0 flex-1">
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(fulfillmentWorkItem?.pauseReason)} />
-          {phase2.status === "ready" && !resultPhase2?.canEdit ? <div role="status" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
-            {fulfillmentWorkItem?.pauseReason ? "오더 수정 중입니다." : workflow.assignedRerequest ? "변경 내용을 확인하고 업무를 이어가 주세요." : !fulfillmentWorkItem?.assignedToUserId ? "담당하기 후 결과·소견·첨부자료를 입력할 수 있습니다." : "현재 담당자만 결과·소견·첨부자료를 수정할 수 있습니다."}
+          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          {phase2.status === "ready" && (orderSet ? actionWorkItem?.status !== "in_progress" || actionWorkItem.pauseReason : !resultPhase2?.canEdit) ? <div role="status" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
+            {actionWorkItem?.pauseReason ? "오더 수정 중입니다." : workflow.assignedRerequest ? "변경 내용을 확인하고 업무를 이어가 주세요." : !actionWorkItem?.assignedToUserId ? "담당하기 후 결과·소견·첨부자료를 입력할 수 있습니다." : "현재 담당자만 결과·소견·첨부자료를 수정할 수 있습니다."}
           </div> : null}
           <div className="contents" inert={completing} aria-busy={completing}>
-            <LabResultInputSection
-              key={`${workspaceId}:${displayDetail.result.id}:rows`}
-              routeResultId={detail?.result.id ?? selectedLabResultId ?? displayDetail.result.id}
-              assigneeName={
-                allowDemoContent
-                  ? assignment.assigneeName
-                : fulfillmentWorkItem?.assignedToUserId ? fulfillmentWorkItem.assignedToDisplayName ?? "담당자 지정됨" : "미지정"
-              }
-              search={routeSearch}
-              staffInstruction={displayDetail.order?.instruction}
-              catalogStatus={
-                !allowDemoContent ? persistedResult.status : detail?.result.rows.length === 0
-                  ? catalogRowsState.status
-                  : "idle"
-              }
-              emptyRowsKind={fulfillmentWorkItem ? "upstream-pending" : "no-data"}
-              result={effectiveDetail.result}
-              onCatalogRetry={allowDemoContent ? catalogRowsState.retry : persistedResult.retry}
-              onSave={saveResultRows}
-              paused={Boolean(fulfillmentWorkItem?.pauseReason) || phase2.status === "loading"}
-              phase2={resultPhase2}
-              phase2Status={phase2.status}
-              onPhase2Refresh={phase2.refresh}
-            />
+            {orderSet ? (
+              <LabOrderSetResultSection
+                key={`${workspaceId}:${displayDetail.result.id}:set`}
+                name={orderSet.name}
+                members={orderSet.members}
+                link={<LabResultTableLinkButton
+                  date={getOperatingDateFromIso(displayDetail.result.enteredAt ?? displayDetail.result.receivedAt ?? displayDetail.result.collectedAt) ?? new URLSearchParams(routeSearch).get("date") ?? undefined}
+                  resultId={displayDetail.result.id}
+                  search={routeSearch}
+                  workspaceId={workspaceId}
+                />}
+                renderMember={(member, slot) => {
+                  if (member.workItemId === fulfillmentWorkItem?.id) return firstOrderRows(slot);
+                  const workItem = setWorkItems.find((item) => item.id === member.workItemId);
+                  return workItem ? <LabOrderSetSiblingResult
+                    onSheetState={registerSiblingSheet}
+                    patientId={displayDetail.patient.id}
+                    search={routeSearch}
+                    slot={slot}
+                    workItem={workItem}
+                    workspaceId={workspaceId}
+                  /> : null;
+                }}
+              />
+            ) : firstOrderRows()}
             <PriorLabResults key={`${workspaceId}:${displayDetail.result.id}:prior`} result={displayDetail.result} />
             <LabOverallFinding key={`${workspaceId}:${displayDetail.result.id}:overall`} result={displayDetail.result} paused={Boolean(fulfillmentWorkItem?.pauseReason) || phase2.status === "loading"} phase2={resultPhase2} readStatus={phase2.status} refresh={phase2.refresh} />
           </div>

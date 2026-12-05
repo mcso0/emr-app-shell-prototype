@@ -159,6 +159,10 @@ export type FulfillmentWorkItem = {
   guardianName?: string | null;
   id: string;
   orderId: string;
+  /** Parent set order of a set child, with its chart name and the child's chart position. */
+  orderSetName?: string | null;
+  orderSetOrderId?: string | null;
+  orderSortOrder?: number | null;
   orderType: FulfillmentQueueType;
   patientId?: string | null;
   patientName?: string | null;
@@ -3212,6 +3216,9 @@ function mapWorkItemRow(value: unknown): FulfillmentWorkItem | null {
     } : {}),
     originChartId: typeof row.originChartId === "string" && row.originChartId.trim() ? row.originChartId : null,
     originChartCreatedAt: typeof row.originChartCreatedAt === "string" && Number.isFinite(Date.parse(row.originChartCreatedAt)) ? row.originChartCreatedAt : null,
+    orderSetName: typeof row.orderSetName === "string" && row.orderSetName.trim() ? row.orderSetName : null,
+    orderSetOrderId: typeof row.orderSetOrderId === "string" && row.orderSetOrderId.trim() ? row.orderSetOrderId : null,
+    orderSortOrder: typeof row.orderSortOrder === "number" && Number.isFinite(row.orderSortOrder) ? row.orderSortOrder : null,
     sourceSnapshot: {
       ...sourceSnapshotWithoutLineage,
       ...(dispensingLineage ? { dispensingLineage } : {}),
