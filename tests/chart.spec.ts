@@ -10957,6 +10957,36 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   ).find((row) => row.rowType === "set");
   expect(retrySetRow?.rowType).toBe("set");
   expect(retrySetRow?.orderId).toBe(firstSetRow?.orderId);
+
+  // Draft sets start expanded; collapsing hides child rows behind a summary.
+  const setCollapseToggle = page.getByRole("button", {
+    name: "구토 기본 세트 세트 접기",
+  });
+  await expect(setCollapseToggle).toHaveAttribute("aria-expanded", "true");
+  await setCollapseToggle.click();
+  await expect(
+    page.getByRole("button", { name: /Maropitant.*세트 (제외|포함)/ }),
+  ).toHaveCount(0);
+  const collapsedParent = page
+    .getByRole("row")
+    .filter({ hasText: "구토 기본 세트" })
+    .first();
+  await expect(
+    collapsedParent.getByTestId("chart-order-set-collapsed-summary"),
+  ).toHaveText("2개");
+  await expect(
+    page.getByRole("button", { name: "세트 모두 펼치기" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "세트 모두 펼치기" }).click();
+  await expect(
+    page.getByRole("button", { name: "구토 기본 세트 세트 접기" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("button", { name: /Maropitant.*세트 제외/ }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("chart-order-set-collapsed-summary"),
+  ).toHaveCount(0);
 });
 
 test("chart confirmation retries the same atomic command without rewriting the draft", async ({
