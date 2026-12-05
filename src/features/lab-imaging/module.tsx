@@ -15,6 +15,8 @@ import {
 } from "@/features/fulfillment/order-set-bundle";
 import { useExaminationWorkflow } from "@/features/fulfillment/use-examination-workflow";
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
+import { WorkStatusChangeDialog } from "@/features/fulfillment/components/work-status-change-dialog";
+import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "@/features/fulfillment/work-status-change-notice";
 
 import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components/emr/module-side-panel-context";
 
@@ -404,6 +406,7 @@ const labStatusOrder: LabResult["status"][] = [
   "entered",
   "completed",
   "reviewed",
+  "cancelled",
 ];
 
 const labStatusGroupLabel: Record<LabResult["status"], string> = {
@@ -412,6 +415,7 @@ const labStatusGroupLabel: Record<LabResult["status"], string> = {
   entered: "결과입력",
   completed: "완료",
   reviewed: "확인",
+  cancelled: "취소",
 };
 
 const labStatusGroupColorToken: Record<LabResult["status"], string> = {
@@ -420,6 +424,7 @@ const labStatusGroupColorToken: Record<LabResult["status"], string> = {
   entered: "--emr-status-warning-text",
   completed: "--emr-status-success-text",
   reviewed: "--emr-status-success-text",
+  cancelled: "--emr-status-danger-text",
 };
 
 type ImagingReadingStatus = "requested" | "reading" | "completed";
@@ -435,6 +440,7 @@ type FulfillmentWorkItem = {
   assignedToDisplayName?: string | null;
   canManage?: boolean;
   assignedToUserId?: string | null;
+  cancelledAt?: string | null;
   completedAt?: string | null;
   createdAt?: string;
   destinationModule?: string | null;
@@ -451,6 +457,7 @@ type FulfillmentWorkItem = {
   patientName?: string | null;
   priority?: string;
   queueType: FulfillmentQueueType;
+  reason?: string | null;
   requestedByUserId?: string;
   requesterName?: string | null;
   requestCycle: number;
@@ -712,6 +719,8 @@ function getLiveOrderFromWorkItem(workItem: FulfillmentWorkItem): QueueOrder {
     status:
       workItem.status === "completed"
         ? "completed"
+        : workItem.status === "cancelled"
+          ? "cancelled"
         : workItem.status === "returned" || isPendingFulfillmentRerequest(workItem.status, workItem.taskAttemptNo ?? 1, workItem.assignedToUserId)
           ? "re_requested"
           : "in_progress",
@@ -845,6 +854,7 @@ function useFulfillmentQueue(
         (item) => item.id === workItemId,
       )?.rowRevision;
       if (!expectedRevision) return false;
+      markLocalWorkChange();
 
       for (const transition of transitions) {
         const command =
@@ -1421,7 +1431,7 @@ function mapFulfillmentToLabStatus(
   if (status === "completed") return "completed";
   if (status === "in_progress" || status === "paused") return "entered";
   if (status === "requested" || status === "returned") return "pending";
-  if (status === "cancelled") return fallback;
+  if (status === "cancelled") return "cancelled";
   return fallback;
 }
 
@@ -1432,7 +1442,7 @@ function mapFulfillmentToImagingStatus(
   if (status === "completed") return "reviewed";
   if (status === "in_progress" || status === "paused") return "reading";
   if (status === "requested" || status === "returned") return "requested";
-  if (status === "cancelled") return fallback;
+  if (status === "cancelled") return "cancelled";
   return fallback;
 }
 
@@ -1442,6 +1452,7 @@ const imagingStatusOrder: ImagingStudyStatus[] = [
   "reading",
   "read",
   "reviewed",
+  "cancelled",
 ];
 
 const imagingStatusGroupLabel: Record<ImagingStudyStatus, string> = {
@@ -1450,6 +1461,7 @@ const imagingStatusGroupLabel: Record<ImagingStudyStatus, string> = {
   reading: "판독중",
   read: "판독완료",
   reviewed: "확인",
+  cancelled: "취소",
 };
 
 const imagingStatusGroupColorToken: Record<ImagingStudyStatus, string> = {
@@ -1458,6 +1470,7 @@ const imagingStatusGroupColorToken: Record<ImagingStudyStatus, string> = {
   reading: "--emr-status-warning-text",
   read: "--emr-status-success-text",
   reviewed: "--emr-status-success-text",
+  cancelled: "--emr-status-danger-text",
 };
 
 function getLabDetailFromSearchParams(
@@ -3850,6 +3863,19 @@ export function LabContent({
   const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateLabStatus,
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
+  // A set shows its shared status: cancelled only once every order is cancelled.
+  const workCancelled = !allowDemoContent && detail?.result.status === "cancelled";
+  const statusMembers = setWorkItems.length > 1 ? setWorkItems : fulfillmentWorkItem ? [fulfillmentWorkItem] : [];
+  const statusNotice = useWorkStatusChangeNotice(workspaceId, actor, !allowDemoContent && detail && fulfillmentWorkItem
+    ? buildWorkStatusNoticeTarget({
+        id: detail.orderSet ? `set:${statusMembers.map((member) => member.id).join(",")}` : fulfillmentWorkItem.id,
+        status: detail.orderSet?.status ?? fulfillmentWorkItem.status,
+        orderName: detail.orderSet?.name ?? detail.order?.displayName ?? "검사",
+        members: statusMembers,
+        assignee: actionWorkItem,
+      })
+    : undefined);
+  const cancelReason = statusMembers.find((member) => member.status === "cancelled" && member.reason?.trim())?.reason;
   const entry = useOrderPrework({
     scopeKey: `${workspaceId}:${actionWorkItem?.id ?? ""}:${actionWorkItem?.taskId}:${actionWorkItem?.taskAttemptNo}`,
     requested: !allowDemoContent && actionWorkItem?.status === "requested" && !workflow.assignedRerequest,
@@ -4257,7 +4283,10 @@ export function LabContent({
       <ScrollArea data-slot="lab-result-scroll-area" className="min-h-0 flex-1">
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
           <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
-          {phase2.status === "ready" && (orderSet ? actionWorkItem?.status !== "in_progress" || actionWorkItem.pauseReason : !resultPhase2?.canEdit) ? <div role="status" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
+          <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="임상병리" />
+          {workCancelled ? <div role="status" data-testid="lab-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
+            취소된 검사입니다. 결과를 입력할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
+          </div> : phase2.status === "ready" && (orderSet ? actionWorkItem?.status !== "in_progress" || actionWorkItem.pauseReason : !resultPhase2?.canEdit) ? <div role="status" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
             {actionWorkItem?.pauseReason ? "오더 수정 중입니다." : workflow.assignedRerequest ? "변경 내용을 확인하고 업무를 이어가 주세요." : !actionWorkItem?.assignedToUserId ? "담당하기 후 결과·소견·첨부자료를 입력할 수 있습니다." : "현재 담당자만 결과·소견·첨부자료를 수정할 수 있습니다."}
           </div> : null}
           <div className="contents" inert={completing} aria-busy={completing}>
@@ -4809,6 +4838,20 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateSharedStatus,
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
+  const actor = useLabAutosaveActorScope();
+  // A set shows its shared status: cancelled only once every order is cancelled.
+  const workCancelled = !allowDemoContent && detail?.study.status === "cancelled";
+  const statusMembers = setWorkItems.length > 1 ? setWorkItems : fulfillmentWorkItem ? [fulfillmentWorkItem] : [];
+  const statusNotice = useWorkStatusChangeNotice(workspaceId, actor, !allowDemoContent && detail && fulfillmentWorkItem
+    ? buildWorkStatusNoticeTarget({
+        id: orderSet ? `set:${statusMembers.map((member) => member.id).join(",")}` : fulfillmentWorkItem.id,
+        status: orderSet?.status ?? fulfillmentWorkItem.status,
+        orderName: orderSet?.name ?? detail.order?.displayName ?? "영상 검사",
+        members: statusMembers,
+        assignee: actionWorkItem,
+      })
+    : undefined);
+  const cancelReason = statusMembers.find((member) => member.status === "cancelled" && member.reason?.trim())?.reason;
   const entry = useOrderPrework({
     scopeKey: `${workspaceId}:${actionWorkItem?.id ?? ""}:${actionWorkItem?.taskId}:${actionWorkItem?.taskAttemptNo}`,
     requested: !allowDemoContent && actionWorkItem?.status === "requested" && !workflow.assignedRerequest,
@@ -5181,6 +5224,10 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
       >
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
           <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="영상" />
+          {workCancelled ? <div role="status" data-testid="imaging-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
+            취소된 영상 검사입니다. 판독을 진행할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
+          </div> : null}
           <ImagingOrderDetailTable
             rows={orderRows}
             requesterName={requesterName}

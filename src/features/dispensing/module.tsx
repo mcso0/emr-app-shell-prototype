@@ -65,9 +65,12 @@ import {
 import { FulfillmentExecutionActions } from "@/features/fulfillment/components/execution-result-dialog";
 import { loadFulfillmentEligibleAssigneesRoute } from "@/features/fulfillment/client-eligible-assignees";
 import { InstructionActions, InstructionBody, InstructionDocumentOutputMenu } from "./components/instruction-workspace";
+import { WorkStatusChangeDialog } from "@/features/fulfillment/components/work-status-change-dialog";
+import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "@/features/fulfillment/work-status-change-notice";
 import { useFulfillmentInstruction } from "./use-fulfillment-instruction";
 import {
   getOrderSetActionMember,
+  getOrderSetDisplayStatus,
   getOrderSetFallbackName,
   groupWorkItemsByOrderSet,
 } from "@/features/fulfillment/order-set-bundle";
@@ -489,6 +492,7 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
         (item) => item.id === workItemId,
       )?.rowRevision;
       if (!expectedRevision) return false;
+      markLocalWorkChange();
 
       for (const transition of transitions) {
         if (subscription.current !== active || active.resource.isDisposed()) return false;
@@ -1893,6 +1897,23 @@ function DispensingContentBody({
     !allowLegacyFixtureFallback ? selectedFulfillmentWorkItem?.id : undefined,
     instructionRevisionKey,
   );
+  const { session: actorSession } = useAuthClient();
+  const actor = useSharedReadActorScope(actorSession);
+  // A set card is one unit: cancelled only once every order is cancelled.
+  const setWorkItems = useMemo(
+    () => selectedQueueItem?.orderSet ? getQueueItemWorkItems(selectedQueueItem, fulfillmentQueue.workItems) : [],
+    [fulfillmentQueue.workItems, selectedQueueItem],
+  );
+  const statusMembers = setWorkItems.length > 1 ? setWorkItems : selectedFulfillmentWorkItem ? [selectedFulfillmentWorkItem] : [];
+  const statusNotice = useWorkStatusChangeNotice(workspaceId, actor, !allowLegacyFixtureFallback && selectedFulfillmentWorkItem
+    ? buildWorkStatusNoticeTarget({
+        id: setWorkItems.length > 1 ? `set:${setWorkItems.map((member) => member.id).join(",")}` : selectedFulfillmentWorkItem.id,
+        status: setWorkItems.length > 1 ? getOrderSetDisplayStatus(setWorkItems) : selectedFulfillmentWorkItem.status,
+        orderName: instruction.document?.name ?? (setWorkItems.length > 1 ? selectedQueueItem?.orderName : getFulfillmentDisplayName(selectedFulfillmentWorkItem)) ?? "오더",
+        members: statusMembers,
+        assignee: setWorkItems.length > 1 ? getOrderSetActionMember(setWorkItems) : selectedFulfillmentWorkItem,
+      })
+    : undefined);
   const focusedItemId = selectedFulfillmentWorkItem?.id === focusWorkItemId
     ? focusWorkItemId ?? undefined
     : undefined;
@@ -2396,6 +2417,8 @@ function DispensingContentBody({
 
   return (
     <div data-slot="dispensing-content" className="flex h-full min-h-0 flex-col bg-[var(--emr-surface-workspace)] pb-2">
+      <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close}
+        orderType={selectedFulfillmentWorkItem?.queueType === "treatment" ? "처치" : "조제"} />
       {documentLayout ? <WorkspaceDocumentToolbar>{titleBar}</WorkspaceDocumentToolbar> : null}
       <EmrInstructionHeaderStack
         chartAligned={!documentLayout}

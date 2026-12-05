@@ -1156,3 +1156,153 @@ for (const queueType of ["lab", "imaging"] as const) {
     await expect(page.getByRole("button", { name: "오늘 바이탈 입력" })).toHaveAttribute("aria-disabled", "true");
   });
 }
+
+test("a lab order cancelled from the chart shows in the cancelled group with its reason and a one-time notice", async ({ page }) => {
+  await grantCheongdamWorkspaceAccess(page);
+  const cancelledWorkItem = {
+    assignedToUserId: "user-tech",
+    assignedToDisplayName: "합성 담당자",
+    canManage: true,
+    cancelledAt: "2026-06-14T02:00:00.000Z",
+    createdAt: "2026-06-14T01:20:00.000Z",
+    encounterId: "encounter-cheongdam-live-lab-cancelled",
+    guardianName: "정보호",
+    id: "work-cheongdam-lab-cancelled",
+    orderId: "order-cheongdam-lab-cancelled",
+    patientName: "모카",
+    queueType: "lab",
+    reason: "이 검사 필요없어요",
+    requestCycle: 1,
+    requestedByUserId: "user-vet",
+    requesterName: "김민준",
+    rowRevision: 3,
+    sourceSnapshot: { effectiveDisplayName: "CBC 검사", serviceItemId: "svc-live-cbc" },
+    status: "cancelled",
+    taskAttemptNo: 1,
+    updatedAt: "2026-06-14T02:00:00.000Z",
+    workspaceId: PREPARED_EMPTY_CLINIC_WORKSPACE_ID,
+  };
+  await page.route(`**/api/workspaces/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/fulfillment/work-items**`, async (route) => {
+    const url = new URL(route.request().url());
+    await route.fulfill({ json: { ok: true, workItems: url.searchParams.get("queueType") === "lab" ? [cancelledWorkItem] : [] } });
+  });
+
+  const resultId = `live-lab-${cancelledWorkItem.id}`;
+  await page.goto(`/w/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/lab?modulePanel=open&aside=closed&labResultId=${resultId}`);
+
+  const notice = page.getByRole("dialog", { name: "임상병리 오더 취소 안내" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("CBC 검사");
+  await expect(notice).toContainText("이 검사 필요없어요");
+  await notice.getByRole("button", { name: "확인" }).click();
+  await expect(notice).toBeHidden();
+
+  const sidePanel = page.locator("aside").first();
+  const card = sidePanel.getByTestId(`lab-queue-item-${resultId}`);
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("취소");
+  // The order view keeps it under its own 취소 group instead of 검사대기.
+  await sidePanel.getByRole("button", { name: "오더별 보기" }).click();
+  await expect(sidePanel.getByTestId("lab-queue-status-cancelled")).toContainText("CBC 검사");
+  await expect(sidePanel.getByTestId("lab-queue-status-pending")).toHaveCount(0);
+  await expect(page.getByTestId("lab-result-status-label")).toHaveText("취소");
+  await expect(page.getByTestId("lab-cancelled-notice")).toContainText("취소 사유: 이 검사 필요없어요");
+
+  // Confirmed once, the notice does not come back when the sheet is opened again.
+  await page.reload();
+  await expect(page.getByTestId("lab-cancelled-notice")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "임상병리 오더 취소 안내" })).toHaveCount(0);
+});
+
+test("an imaging order cancelled from the chart shows in the cancelled group and tells its assignee why", async ({ page }) => {
+  await grantCheongdamWorkspaceAccess(page);
+  const cancelledWorkItem = {
+    assignedToUserId: "user-tech",
+    assignedToDisplayName: "합성 담당자",
+    canManage: true,
+    cancelledAt: "2026-06-14T02:05:00.000Z",
+    createdAt: "2026-06-14T01:25:00.000Z",
+    encounterId: "encounter-cheongdam-live-imaging-cancelled",
+    guardianName: "한보호",
+    id: "work-cheongdam-imaging-cancelled",
+    orderId: "order-cheongdam-imaging-cancelled",
+    patientName: "하늘",
+    queueType: "imaging",
+    reason: "보호자 요청으로 촬영 취소",
+    requestCycle: 1,
+    requestedByUserId: "user-vet",
+    requesterName: "김민준",
+    rowRevision: 2,
+    sourceSnapshot: { detail: { bodyPart: "복부", modality: "초음파" }, inHospitalOrderName: "복부 초음파", serviceItemId: "svc-live-us" },
+    status: "cancelled",
+    taskAttemptNo: 1,
+    updatedAt: "2026-06-14T02:05:00.000Z",
+    workspaceId: PREPARED_EMPTY_CLINIC_WORKSPACE_ID,
+  };
+  await page.route(`**/api/workspaces/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/fulfillment/work-items**`, async (route) => {
+    const url = new URL(route.request().url());
+    await route.fulfill({ json: { ok: true, workItems: url.searchParams.get("queueType") === "imaging" ? [cancelledWorkItem] : [] } });
+  });
+
+  const studyId = `live-imaging-${cancelledWorkItem.id}`;
+  await page.goto(`/w/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/imaging?modulePanel=open&aside=closed&imagingStudyId=${studyId}`);
+
+  const notice = page.getByRole("dialog", { name: "영상 오더 취소 안내" });
+  await expect(notice).toContainText("복부 초음파");
+  await expect(notice).toContainText("보호자 요청으로 촬영 취소");
+  await notice.getByRole("button", { name: "확인" }).click();
+  await expect(notice).toBeHidden();
+
+  const sidePanel = page.locator("aside").first();
+  await sidePanel.getByRole("button", { name: "오더별 보기" }).click();
+  await expect(sidePanel.getByTestId("imaging-queue-status-cancelled")).toContainText("복부 초음파");
+  await expect(sidePanel.getByTestId("imaging-queue-status-requested")).toHaveCount(0);
+  await expect(page.getByTestId("imaging-study-status-label")).toHaveText("취소");
+  await expect(page.getByTestId("imaging-cancelled-notice")).toContainText("취소 사유: 보호자 요청으로 촬영 취소");
+});
+
+test("a user with a lab sheet open is told when the chart cancels that work", async ({ page }) => {
+  await grantCheongdamWorkspaceAccess(page);
+  const workItem = {
+    assignedToUserId: "user-other-tech",
+    assignedToDisplayName: "다른 담당자",
+    canManage: false,
+    cancelledAt: null as string | null,
+    createdAt: "2026-06-14T01:20:00.000Z",
+    encounterId: "encounter-cheongdam-live-lab-watched",
+    guardianName: "정보호",
+    id: "work-cheongdam-lab-watched",
+    orderId: "order-cheongdam-lab-watched",
+    patientName: "모카",
+    queueType: "lab",
+    reason: null as string | null,
+    requestCycle: 1,
+    requestedByUserId: "user-vet",
+    requesterName: "김민준",
+    rowRevision: 3,
+    sourceSnapshot: { effectiveDisplayName: "CBC 검사", serviceItemId: "svc-live-cbc" },
+    status: "in_progress",
+    taskAttemptNo: 1,
+    updatedAt: "2026-06-14T01:30:00.000Z",
+    workspaceId: PREPARED_EMPTY_CLINIC_WORKSPACE_ID,
+  };
+  await page.route(`**/api/workspaces/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/fulfillment/work-items**`, async (route) => {
+    const url = new URL(route.request().url());
+    await route.fulfill({ json: { ok: true, workItems: url.searchParams.get("queueType") === "lab" ? [workItem] : [] } });
+  });
+
+  await page.goto(`/w/${PREPARED_EMPTY_CLINIC_WORKSPACE_ID}/lab?modulePanel=open&aside=closed&labResultId=live-lab-${workItem.id}`);
+  await expect(page.getByTestId("lab-result-status-label")).toHaveText("입력");
+  // Work that is not this user's and not changed is no reason for a notice.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // The chart cancels the order; the next queue read carries it, as the realtime refresh does.
+  Object.assign(workItem, { status: "cancelled", cancelledAt: "2026-06-14T02:00:00.000Z", reason: "중복 처방", rowRevision: 4 });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  const notice = page.getByRole("dialog", { name: "임상병리 오더 취소 안내" });
+  await expect(notice).toContainText("중복 처방");
+  await notice.getByRole("button", { name: "확인" }).click();
+  await expect(page.getByTestId("lab-result-status-label")).toHaveText("취소");
+  await expect(page.getByTestId("lab-cancelled-notice")).toContainText("취소 사유: 중복 처방");
+});
