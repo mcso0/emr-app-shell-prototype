@@ -1,7 +1,10 @@
 "use client";
 
-import { useId } from "react";
+import { createContext, useContext, useId, useRef } from "react";
+import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
+import { Button } from "@/components/clinical/button";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
@@ -33,8 +36,39 @@ export function ChartOrderConfirmationBadge({ state, onOpenDetail, disabled = fa
   ) : <span className={className}>{labels[state]}</span>;
 }
 
-export function ChartOrderWorkStatus({ row }: { row: ChartOrderPresentationRow }) {
+export type ChartOrderWorkStatusMenuItem = {
+  key: string;
+  label: string;
+  disabled?: boolean;
+  /** Starts a new group: a separator is drawn above the item. */
+  separatorBefore?: boolean;
+  variant?: "default" | "destructive";
+  /** `trigger` is the status button, so a dialog opened from the item can return focus to it. */
+  onSelect: (trigger: HTMLElement) => void;
+};
+
+export type ChartOrderWorkStatusMenu = {
+  orderName: string;
+  items: ChartOrderWorkStatusMenuItem[];
+};
+
+/**
+ * Lets the order table supply the shortcut menu of each order without rebuilding its columns.
+ * The function returns `undefined` for an order that has no shortcut.
+ */
+export const ChartOrderWorkStatusMenuContext = createContext<((orderId: string) => ChartOrderWorkStatusMenu | undefined) | null>(null);
+
+/**
+ * The work status of a confirmed order. With a shortcut menu (the `menu` prop or the context)
+ * the status is a ghost menu button; without one it is plain text.
+ */
+export function ChartOrderWorkStatus({ row, menu: menuProp }: {
+  row: ChartOrderPresentationRow;
+  menu?: ChartOrderWorkStatusMenu;
+}) {
   const tooltipId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const getMenu = useContext(ChartOrderWorkStatusMenuContext);
   const state = getChartOrderWorkPresentation(row);
   if (state.unconfirmed) {
     return <Tooltip>
@@ -46,6 +80,35 @@ export function ChartOrderWorkStatus({ row }: { row: ChartOrderPresentationRow }
   }
   if (state.label === "-" && state.icon === null) {
     return <span className="inline-flex items-center text-[var(--clair-color-atomic-neutral-400)]" data-emr-order-work-status="empty">-</span>;
+  }
+  const menu = menuProp ?? getMenu?.(row.order.id);
+  if (menu && menu.items.length > 0) {
+    return <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button ref={triggerRef} type="button" variant="ghost" size="xs"
+          className="-mx-1 px-1 emr-text-status font-normal text-[var(--clair-color-atomic-neutral-900)] data-popup-open:bg-state-hover"
+          aria-label={`${menu.orderName} 업무 상태 ${state.label}, 바로가기 메뉴`}
+          data-emr-order-work-status="confirmed" data-instruction-order-id={row.order.id} data-row-interactive="true" />}
+        onClick={event => event.stopPropagation()}
+        onKeyDown={event => event.stopPropagation()}
+      >
+        {state.icon ? <EmrSidePanelStateIcon state={state.icon} aria-hidden="true" /> : null}
+        {state.label}
+        <CdsNavigationChevronDownIcon data-icon="inline-end" aria-hidden="true" className="text-[var(--emr-text-tertiary)]" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-40">
+        {menu.items.map((item, index) => <div key={item.key}>
+          {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem className="h-8 cursor-pointer justify-start px-2.5 py-1.5" disabled={item.disabled} variant={item.variant}
+            onClick={event => {
+              event.stopPropagation();
+              if (triggerRef.current) item.onSelect(triggerRef.current);
+            }}>
+            <span className="w-full truncate emr-text-dense font-medium">{item.label}</span>
+          </DropdownMenuItem>
+        </div>)}
+      </DropdownMenuContent>
+    </DropdownMenu>;
   }
   return <span className="inline-flex items-center gap-1 whitespace-nowrap emr-text-status text-[var(--clair-color-atomic-neutral-900)]" data-emr-order-work-status="confirmed">
     {state.icon ? <EmrSidePanelStateIcon state={state.icon} aria-hidden="true" /> : null}

@@ -8028,24 +8028,28 @@ for (const [queueType, label, waiting] of [
     const row = page.getByTestId(`chart-order-row-${order.orderId}`);
     const nameCell = row.locator('[data-column-id="displayName"]');
     const nameText = nameCell.getByText(name, { exact: true });
-    const shortcut = nameCell.getByRole("button", { name: `${name} 지시서로 이동` });
-    await expect(shortcut).toHaveCSS("opacity", "0", { timeout: 10_000 });
+    const statusCell = row.locator('[data-column-id="status"]');
+    const shortcut = statusCell.getByRole("button", { name: /바로가기 메뉴$/ });
+    const openInstruction = page.getByRole("menuitem", { name: "지시서 보러가기", exact: true });
+    await expect(shortcut).toBeVisible({ timeout: 10_000 });
+    await expect(nameCell.getByRole("button", { name: /이동/ })).toHaveCount(0);
     for (const unavailable of [unlinkedOrder, draftOrder]) {
-      const unavailableCell = page.getByTestId(`chart-order-row-${unavailable.orderId}`).locator('[data-column-id="displayName"]');
-      await expect(unavailableCell).toBeVisible();
-      await unavailableCell.hover();
-      await expect(unavailableCell.getByRole("button", { name: /지시서로 이동/ })).toHaveCount(0);
+      const unavailableRow = page.getByTestId(`chart-order-row-${unavailable.orderId}`);
+      await expect(unavailableRow).toBeVisible();
+      const unavailableShortcut = unavailableRow.locator('[data-column-id="status"]').getByRole("button", { name: /바로가기 메뉴$/ });
+      if (await unavailableShortcut.count()) {
+        await unavailableShortcut.click();
+        await expect(page.getByRole("menu")).toBeVisible();
+        await expect(openInstruction).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("menu")).toBeHidden();
+      }
     }
     await expect(nameText).toHaveCSS("text-overflow", "ellipsis");
-    expect(await nameText.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
-    const originalNamePosition = await nameText.boundingBox();
-    await row.locator('[data-column-id="status"]').hover();
-    await expect(shortcut).toHaveCSS("opacity", "0");
     await nameText.hover();
     await expect(page.locator('[data-slot="tooltip-content"]').filter({ hasText: name })).toBeVisible();
-    await expect(shortcut).toHaveCSS("opacity", "1");
-    expect(await nameText.boundingBox()).toEqual(originalNamePosition);
     await shortcut.click();
+    await openInstruction.click();
     const dialog = page.getByRole("dialog", { name: `${label} 지시서로 이동하시겠습니까?` });
     await expect(dialog).toContainText(name);
     expect(await dialog.getByText(name, { exact: true }).evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -8054,13 +8058,8 @@ for (const [queueType, label, waiting] of [
     await dialog.getByRole("button", { name: "취소", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(shortcut).toBeFocused();
-    await row.locator('[data-column-id="status"]').hover();
-    await expect(shortcut).toHaveCSS("opacity", "0");
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    await expect(shortcut).toBeFocused();
-    await expect(shortcut).toHaveCSS("opacity", "1");
     await page.keyboard.press("Enter");
+    await openInstruction.click();
     const confirm = dialog.getByRole("button", { name: "지시서로 이동", exact: true });
     if (denied) {
       await confirm.click();
@@ -8083,6 +8082,7 @@ for (const [queueType, label, waiting] of [
       await expect(page).toHaveURL(/\/treatment\?/);
       await expect(shortcut).toBeFocused();
       await shortcut.press("Enter");
+      await openInstruction.click();
     }
     await confirm.click();
     await expect(page).toHaveURL(/\/dispensing\?date=2026-05-03/);
@@ -10958,7 +10958,15 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   expect(retrySetRow?.rowType).toBe("set");
   expect(retrySetRow?.orderId).toBe(firstSetRow?.orderId);
 
-  // Draft sets start expanded; collapsing hides child rows behind a summary.
+  // Sets start expanded with a child-count badge; the hover toggle hides child rows.
+  const setNameCellParent = page
+    .getByRole("row")
+    .filter({ hasText: "구토 기본 세트" })
+    .first();
+  await expect(
+    setNameCellParent.getByTestId("chart-order-set-child-count"),
+  ).toHaveText("2");
+  await setNameCellParent.getByText("구토 기본 세트").first().hover();
   const setCollapseToggle = page.getByRole("button", {
     name: "구토 기본 세트 세트 접기",
   });
@@ -10967,26 +10975,16 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   await expect(
     page.getByRole("button", { name: /Maropitant.*세트 (제외|포함)/ }),
   ).toHaveCount(0);
-  const collapsedParent = page
-    .getByRole("row")
-    .filter({ hasText: "구토 기본 세트" })
-    .first();
   await expect(
-    collapsedParent.getByTestId("chart-order-set-collapsed-summary"),
-  ).toHaveText("2개");
-  await expect(
-    page.getByRole("button", { name: "세트 모두 펼치기" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "구토 기본 세트 세트 펼치기" }),
+  ).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("button", { name: "세트 모두 펼치기" }).click();
-  await expect(
-    page.getByRole("button", { name: "구토 기본 세트 세트 접기" }),
-  ).toHaveAttribute("aria-expanded", "true");
   await expect(
     page.getByRole("button", { name: /Maropitant.*세트 제외/ }).first(),
   ).toBeVisible();
   await expect(
-    page.getByTestId("chart-order-set-collapsed-summary"),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: "세트 모두 접기" }),
+  ).toBeVisible();
 });
 
 test("chart confirmation retries the same atomic command without rewriting the draft", async ({

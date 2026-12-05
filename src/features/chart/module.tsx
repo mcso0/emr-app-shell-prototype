@@ -93,6 +93,7 @@ import {
 import {
   CdsNavigationChevronDownIcon,
   CdsNavigationChevronRightIcon,
+  CdsNavigationChevronUpIcon,
   CdsNavigationChevronsDownIcon,
 } from "@/components/cds-icons/navigation";
 import {
@@ -112,8 +113,8 @@ import {
 } from "@/components/emr/content-history-list";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { EmrDataTable } from "@/components/emr/emr-data-table";
-import { ChartOrderConfirmationBadge, ChartOrderWorkStatus } from "./components/chart-order-status";
-import { ChartInstructionNavigationDialog, type ChartInstructionTarget } from "./components/chart-instruction-navigation-dialog";
+import { ChartOrderConfirmationBadge, ChartOrderWorkStatus, ChartOrderWorkStatusMenuContext, type ChartOrderWorkStatusMenu, type ChartOrderWorkStatusMenuItem } from "./components/chart-order-status";
+import { ChartInstructionNavigationDialog, getChartWorkScreenQueueType, type ChartInstructionTarget, type ChartWorkScreenQueueType } from "./components/chart-instruction-navigation-dialog";
 import { chartOrderConfirmationRank, formatPlanOrderTableUnit, getChartOrderConfirmationState, getChartOrderProjectedLineTotal, getChartOrderWorkPresentation, isChartOrderPresentationConfirmed, sortChartOrderGroups } from "./chart-order-table-presentation";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrPopoverShell } from "@/components/emr/popover-shell";
@@ -7975,22 +7976,19 @@ function ChartOrderDisabledAction({
   );
 }
 
-function ChartOrderSetCollapsedSummary({
+function ChartOrderSetChildCount({
   childRows,
 }: {
   childRows: ChartOrderDraftRow[];
 }) {
   const includedCount = childRows.filter(isChartOrderSetChildIncluded).length;
   const excludedCount = childRows.length - includedCount;
-  const label = excludedCount > 0
-    ? `${includedCount}/${childRows.length}개`
-    : `${childRows.length}개`;
 
-  // The set row's confirmation badge already reports missing input, so the
-  // collapsed summary only carries the child count to fit the name column.
+  // The set row's confirmation badge already reports missing input, so this
+  // badge only carries the child count to fit the name column.
   return (
     <Badge
-      data-testid="chart-order-set-collapsed-summary"
+      data-testid="chart-order-set-child-count"
       variant="secondary"
       className="shrink-0 tabular-nums"
       aria-label={
@@ -7998,9 +7996,13 @@ function ChartOrderSetCollapsedSummary({
           ? `구성 ${childRows.length}개 중 포함 ${includedCount}개, 제외 ${excludedCount}개`
           : `구성 ${childRows.length}개`
       }
-      title={excludedCount > 0 ? `포함 ${includedCount} · 제외 ${excludedCount}` : undefined}
+      title={
+        excludedCount > 0
+          ? `포함 ${includedCount} · 제외 ${excludedCount}`
+          : `구성 ${childRows.length}개`
+      }
     >
-      {label}
+      {excludedCount > 0 ? `${includedCount}/${childRows.length}` : childRows.length}
     </Badge>
   );
 }
@@ -8039,7 +8041,7 @@ function ChartOrderTable({
   onOpenMutation,
   onOpenInstruction,
   onOpenInstructionNavigation,
-  instructionQueuesByTaskId,
+  workScreenQueuesByTaskId,
   onEditDraftInstruction,
   instructionOrderIds,
   onLoadIntendedAssignees,
@@ -8086,7 +8088,7 @@ function ChartOrderTable({
   instructionOrderIds: Set<string>;
   onOpenInstruction: (orderId: string) => void;
   onOpenInstructionNavigation?: (target: ChartInstructionTarget, trigger: HTMLElement) => void;
-  instructionQueuesByTaskId: ReadonlyMap<string, ChartOrderQueueProjection>;
+  workScreenQueuesByTaskId: ReadonlyMap<string, ChartOrderQueueProjection>;
   onEditDraftInstruction: (orderId: string) => void;
   hasAnyRows: boolean;
   invalidOrderIds: Set<string>;
@@ -8395,6 +8397,59 @@ function ChartOrderTable({
     }
     return ["completed", "re_requested"].includes(orderRow.order.status);
   };
+  const rowsByOrderId = new Map(rows.map((row) => [row.order.id, row]));
+  // Shortcuts of the work status menu. They reuse the row actions, so the same rules apply.
+  const getWorkStatusMenu = (orderId: string): ChartOrderWorkStatusMenu | undefined => {
+    const orderRow = rowsByOrderId.get(orderId);
+    if (!orderRow || !isChartOrderConfirmedRow(orderRow)) return undefined;
+    if (orderRow.runtimeRow?.rowType === "set") return undefined;
+    const { order } = orderRow;
+    const setChild = orderRow.runtimeRow?.rowType === "set_child";
+    const cancelled = order.status === "cancelled";
+    const task = orderRow.executionTask?.taskRole === "execution" ? orderRow.executionTask : undefined;
+    const taskOpen = Boolean(task) && !["complete", "cancelled"].includes(task?.status ?? "");
+    const queue = task ? workScreenQueuesByTaskId.get(task.taskId) : undefined;
+    const queueType = queue?.orderId === order.id ? getChartWorkScreenQueueType(queue.queueType) : undefined;
+    const items: ChartOrderWorkStatusMenuItem[] = [];
+    if (onOpenInstructionNavigation && queue && queueType) {
+      items.push({
+        key: "open-work-screen",
+        label: queueType === "lab" || queueType === "imaging" ? "결과지 보러가기" : "지시서 보러가기",
+        onSelect: (trigger) => onOpenInstructionNavigation({
+          orderId: order.id,
+          orderName: order.displayName,
+          queueType,
+          taskId: queue.taskId,
+          workItemId: queue.workItemId,
+        }, trigger),
+      });
+    }
+    if (!cancelled && taskOpen && task) {
+      if (instructionOrderIds.has(order.id) && (queueType === "dispensing" || queueType === "treatment")) {
+        // The instruction dialog owns completion of dispensing and treatment work.
+        items.push({ key: "complete", label: "완료 처리", onSelect: () => onOpenInstruction(order.id) });
+      } else if (!queueType && (task.destinationModule
+        ? ["hospitalization", "other"].includes(task.clinicalOrderType)
+        : isChartActualType(task.clinicalOrderType))) {
+        // Work without its own screen is recorded and completed in the order history sheet.
+        items.push({ key: "complete", label: "완료 처리", onSelect: () => onOpenHistory(order.id) });
+      }
+    }
+    if (!setChild && canRepeatRequest(orderRow)) {
+      items.push({
+        key: "re-request", label: "재요청하기", disabled: writeDisabled, separatorBefore: true,
+        onSelect: () => onOpenMutation(order.id, "re_request"),
+      });
+    }
+    if (!setChild && !cancelled && !blockedCancellationOrderIds.has(order.id)) {
+      items.push({
+        key: "cancel", label: "취소하기", disabled: writeDisabled, variant: "destructive",
+        separatorBefore: !items.some((item) => item.key === "re-request"),
+        onSelect: () => onOpenMutation(order.id, "cancel"),
+      });
+    }
+    return items.length > 0 ? { orderName: order.displayName, items } : undefined;
+  };
   const sorting = useMemo<SortingState>(
     () =>
       sortState
@@ -8595,10 +8650,18 @@ function ChartOrderTable({
                 ? CLINICAL_ORDER_FIELD_SCHEMAS[clinicalOrderType].label
                 : CLINICAL_ORDER_FIELD_SCHEMAS[clinicalOrderType].label;
 
-          return (
+          const badge = (
             <Badge variant="outline" className="max-w-full truncate">
               {label}
             </Badge>
+          );
+          if (row.original.runtimeRow?.rowType !== "set_child") return badge;
+
+          // Mirrors the order name indent so set children read as nested.
+          return (
+            <span className="flex min-w-0 items-center gap-1.5 before:h-5 before:w-px before:shrink-0 before:bg-[var(--emr-border-default)]">
+              {badge}
+            </span>
           );
         },
         meta: {
@@ -8656,10 +8719,6 @@ function ChartOrderTable({
           const isSetParent = row.original.runtimeRow?.rowType === "set";
           const included = isChartOrderSetChildIncluded(row.original);
           const confirmed = isChartOrderConfirmedRow(row.original);
-          const task = row.original.executionTask;
-          const queue = confirmed && task?.taskRole === "execution"
-            ? instructionQueuesByTaskId.get(task.taskId) : undefined;
-          const queueType = queue?.queueType;
           const setCollapsed = isSetParent && collapsedSetOrderIds.has(order.id);
 
           return (
@@ -8667,30 +8726,11 @@ function ChartOrderTable({
               className={cn(
                 "flex min-w-0 items-center gap-1.5",
                 orderScrollStyles.instructionCell,
+                isSetParent && "w-full",
                 isSetChild &&
                   "pl-4 before:h-5 before:w-px before:bg-[var(--emr-border-default)]",
               )}
             >
-              {isSetParent ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-expanded={!setCollapsed}
-                  aria-label={`${order.displayName} 세트 ${setCollapsed ? "펼치기" : "접기"}`}
-                  className="-ms-1 shrink-0 text-[var(--emr-text-secondary)]"
-                  data-row-interactive="true"
-                  onClick={() =>
-                    editableCallbacksRef.current.onToggleSetExpanded(order.id)
-                  }
-                >
-                  {setCollapsed ? (
-                    <CdsNavigationChevronRightIcon aria-hidden="true" />
-                  ) : (
-                    <CdsNavigationChevronDownIcon aria-hidden="true" />
-                  )}
-                </Button>
-              ) : null}
               <EmrTableCellText
                 mode="one-line"
                 fullText={order.displayName}
@@ -8705,34 +8745,35 @@ function ChartOrderTable({
               >
                 {order.displayName}
               </EmrTableCellText>
-              {onOpenInstructionNavigation && queue?.orderId === order.id && (queueType === "dispensing" || queueType === "treatment") && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  aria-label={`${order.displayName} 지시서로 이동`}
-                  className={cn("ml-auto shrink-0 px-1.5", orderScrollStyles.instructionAction)}
-                  data-instruction-order-id={order.id}
-                  data-row-interactive="true"
-                  onClick={(event) => onOpenInstructionNavigation({
-                    orderId: order.id,
-                    orderName: order.displayName,
-                    queueType,
-                    taskId: queue.taskId,
-                    workItemId: queue.workItemId,
-                  }, event.currentTarget)}
-                >
-                  지시서<CdsNavigationChevronRightIcon data-icon="inline-end" aria-hidden="true" />
-                </Button>
-              )}
-              {isSetParent && setCollapsed ? (
-                <ChartOrderSetCollapsedSummary
-                  childRows={rows.filter(
-                    (candidate) =>
-                      candidate.runtimeRow?.rowType === "set_child" &&
-                      candidate.runtimeRow.parentOrderId === order.id,
-                  )}
-                />
+              {isSetParent ? (
+                <>
+                  <ChartOrderSetChildCount
+                    childRows={rows.filter(
+                      (candidate) =>
+                        candidate.runtimeRow?.rowType === "set_child" &&
+                        candidate.runtimeRow.parentOrderId === order.id,
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-xs"
+                    aria-expanded={!setCollapsed}
+                    aria-label={`${order.displayName} 세트 ${setCollapsed ? "펼치기" : "접기"}`}
+                    title={setCollapsed ? "펼치기" : "접기"}
+                    className={cn("ml-auto shrink-0", orderScrollStyles.instructionAction)}
+                    data-row-interactive="true"
+                    onClick={() =>
+                      editableCallbacksRef.current.onToggleSetExpanded(order.id)
+                    }
+                  >
+                    {setCollapsed ? (
+                      <CdsNavigationChevronDownIcon aria-hidden="true" />
+                    ) : (
+                      <CdsNavigationChevronUpIcon aria-hidden="true" />
+                    )}
+                  </Button>
+                </>
               ) : null}
               {isSetChild && !confirmed ? (
                 <Button
@@ -9555,8 +9596,6 @@ function ChartOrderTable({
       intendedAssigneeLoadingOrderIds,
       intendedAssigneeOptionsByOrderId,
       intendedAssigneeSavingOrderIds,
-      instructionQueuesByTaskId,
-      onOpenInstructionNavigation,
       prebillingSavingOrderIds,
       orderTableMaxSize,
       writeDisabled,
@@ -9593,6 +9632,7 @@ function ChartOrderTable({
 
 
   return (
+    <ChartOrderWorkStatusMenuContext.Provider value={getWorkStatusMenu}>
     <div
       data-slot="chart-order-table-surface"
       onPointerDownCapture={(event) => {
@@ -10036,6 +10076,7 @@ function ChartOrderTable({
         ) : null}
       </div>
     </div>
+    </ChartOrderWorkStatusMenuContext.Provider>
   );
 }
 
@@ -12081,7 +12122,7 @@ const OrderArea = memo(function OrderArea({
   loading: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   onNavigateToBilling?: (invoiceId?: string, orderIds?: string[]) => void;
-  onNavigateToInstruction?: (workItemId: string, date: string) => void;
+  onNavigateToInstruction?: (workItemId: string, date: string, queueType: ChartWorkScreenQueueType) => void;
   onOrderCountChange?: (count: number) => void;
   onUnconfirmedOrderCountChange?: (count: number) => void;
   orderGroups: ChartOrderGroup[];
@@ -12201,9 +12242,9 @@ const OrderArea = memo(function OrderArea({
   const [historyOrderId, setHistoryOrderId] = useState<string | null>(null);
   const [orderExecution, setOrderExecution] =
     useState<ChartOrderExecutionReadModel>();
-  const instructionQueuesByTaskId = useMemo(() => new Map(
+  const workScreenQueuesByTaskId = useMemo(() => new Map(
     orderExecution?.queues
-      .filter(queue => queue.queueType === "dispensing" || queue.queueType === "treatment")
+      .filter(queue => getChartWorkScreenQueueType(queue.queueType))
       .map(queue => [queue.taskId, queue]),
   ), [orderExecution]);
   const [canCancelDispensingTreatmentOrders, setCanCancelDispensingTreatmentOrders] = useState(false);
@@ -12399,7 +12440,7 @@ const OrderArea = memo(function OrderArea({
       orderDraftSaveState === "conflict" ||
       !pendingRemovalOrderIds.has(row.order.id),
   );
-  // Confirmed sets start collapsed and draft sets start expanded until the user toggles them.
+  // Sets start expanded; only sets the user collapsed in this session are hidden.
   const [setExpansionOverrides, setSetExpansionOverrides] = useState<
     Record<string, boolean>
   >({});
@@ -12408,7 +12449,7 @@ const OrderArea = memo(function OrderArea({
   );
   const collapsedSetOrderIds = new Set(
     visibleSetParentRows
-      .filter((row) => !(setExpansionOverrides[row.order.id] ?? !isChartOrderConfirmedRow(row)))
+      .filter((row) => setExpansionOverrides[row.order.id] === false)
       .map((row) => row.order.id),
   );
   const allVisibleSetsCollapsed =
@@ -15364,7 +15405,7 @@ const OrderArea = memo(function OrderArea({
             }
             density={orderTableDensity}
             executionTasks={orderExecution?.tasks ?? []}
-            instructionQueuesByTaskId={instructionQueuesByTaskId}
+            workScreenQueuesByTaskId={workScreenQueuesByTaskId}
             onOpenInstructionNavigation={onNavigateToInstruction ? openInstructionNavigation : undefined}
             instructionOrderIds={new Set((orderExecution?.queues ?? []).filter((queue) => ["dispensing", "treatment"].includes(queue.queueType)).flatMap((queue) => {
               const row = draftRows.find((row) => row.order.id === queue.orderId);
@@ -17356,14 +17397,31 @@ export function ChartContent({
     },
     [activeEncounterId, onNavigateWorkspaceSurface, searchParams, workspaceId],
   );
-  const navigateToInstruction = useCallback((workItemId: string, date: string) => {
+  const navigateToInstruction = useCallback((workItemId: string, date: string, queueType: ChartWorkScreenQueueType) => {
+    const modulePanel = searchParams.get("modulePanel");
+    if (queueType === "lab" || queueType === "imaging") {
+      // The lab and imaging screens select a live work item by its prefixed result/study id.
+      const href = buildWorkspaceSurfaceRoute({
+        moduleId: queueType,
+        params: {
+          date,
+          ...(queueType === "lab"
+            ? { labResultId: `live-lab-${workItemId}` }
+            : { imagingStudyId: `live-imaging-${workItemId}` }),
+          modulePanel,
+        },
+        workspaceId,
+      });
+      onNavigateWorkspaceSurface?.(href, queueType);
+      return;
+    }
     const href = buildWorkspaceSurfaceRoute({
       moduleId: "dispensing",
       params: {
         date,
         workItemId,
         focusWorkItemId: workItemId,
-        modulePanel: searchParams.get("modulePanel"),
+        modulePanel,
       },
       workspaceId,
     });
