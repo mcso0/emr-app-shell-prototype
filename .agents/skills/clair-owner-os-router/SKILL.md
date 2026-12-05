@@ -32,6 +32,6 @@ Use `docs/_meta/result-review-rules.md` for request-specific completion and repo
 
 ## Delegation
 
-Preserve the user's parent model and reasoning selection, including Plan mode. Do not infer a runtime switch from prose or disk configuration. Specialist configuration belongs in `.codex/agents/`.
+Preserve the user's parent model and reasoning selection, including Plan mode. Do not infer a runtime switch from prose or disk configuration. Codex specialist configuration belongs in `.codex/agents/`.
 
 Use `$subagent-decision` only when a concrete independent subtask can improve the result. Keep the parent as integrator; use the smallest useful read-only delegation, at most four open spawned agents across the tree excluding the parent. Parallel implementation requires an explicit user request and ownership boundaries.

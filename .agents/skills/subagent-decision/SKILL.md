@@ -24,7 +24,7 @@ If the user requests a formal delegation decision, briefly explain the chosen sh
 - Keep one parent responsible for final decisions, implementation/integration, verification, and the user response. Read-only delegates report findings; they do not fix files or mutate remote state.
 - Implementation workers must know they are not alone, preserve others' changes, and own explicit files/modules. Ask before material ownership/scope expansion.
 - Delegation cannot bypass authorization, workspace/data/security boundaries, release gates, or human acceptance. A review recommendation grants no new permission.
-- Preserve the user-selected parent model/effort. Use supported specialist roles from `.codex/agents/`; confirm actual runtime controls before claiming a model or sandbox was used.
+- Preserve the user-selected parent model/effort. Use supported specialist roles (`.codex/agents/` in Codex, native subagents elsewhere); confirm actual runtime controls before claiming a model or sandbox was used.
 - Treat summaries as evidence and resolve material conflicts against source. For prompt-enforced read-only work, compare affected state before/after and distinguish concurrent changes from delegate actions.
 
 Load [prompt templates](references/prompt-templates.md) only when a ready-to-use delegation prompt or complex ownership handoff is needed. Select the relevant role; a template is not a requirement to spawn every example agent.

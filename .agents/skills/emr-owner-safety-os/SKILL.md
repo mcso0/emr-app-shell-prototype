@@ -5,7 +5,7 @@ description: Run explicit Safety OS intake or a requested CLAiR safety review; o
 
 # EMR Owner Safety OS
 
-Use this skill to help 승욱 run a token-efficient safety gate around Codex work without needing to remember skill names or checklists.
+Use this skill to help 승욱 run a token-efficient safety gate around agent work (Codex or Claude) without needing to remember skill names or checklists.
 
 ## Core Rule
 

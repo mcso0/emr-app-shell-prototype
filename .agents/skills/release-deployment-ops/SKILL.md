@@ -15,7 +15,7 @@ Read first:
 
 ## Compact Rules
 
-- Work only on feature or `codex/*` branches and use the automatic Vercel Preview for review.
+- Work only on feature, `codex/*`, or `claude/*` branches and use the automatic Vercel Preview for review.
 - `main` is both the source of truth and the Vercel Production branch.
 - The active release path has no long-lived `staging` branch or fixed staging alias.
 - Never push directly to `main` for routine work. Open a PR and inspect its exact head SHA.
@@ -36,7 +36,7 @@ The active environments are:
 
 | Environment | Source | Use |
 | --- | --- | --- |
-| PR Preview | Feature or `codex/*` branch | Review and scoped smoke before approval |
+| PR Preview | Feature, `codex/*`, or `claude/*` branch | Review and scoped smoke before approval |
 | Production | `main` | User-facing release after explicit approval |
 
 Default interpretation:
