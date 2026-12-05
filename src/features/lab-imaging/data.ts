@@ -49,6 +49,12 @@ export type ImagingWorkItem = {
   primaryGuardian?: Guardian;
   radiologistName?: string;
   study: ImagingStudy;
+  /** Set when the item stands for the orders one order set sent to this queue. */
+  orderSet?: ImagingOrderSetBundle;
+};
+
+export type ImagingOrderSetBundle = Omit<LabOrderSetBundle, "members"> & {
+  members: Array<{ name: string; studyId: string; workItemId: string }>;
 };
 
 export type LabDetail = LabWorkItem & {

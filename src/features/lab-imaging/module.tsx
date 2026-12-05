@@ -126,7 +126,7 @@ import {
   FulfillmentWorkLifecycleAction,
   type FulfillmentTransitionOptions,
 } from "@/features/fulfillment/components/work-lifecycle-action";
-import { FulfillmentExecutionActions } from "@/features/fulfillment/components/execution-result-dialog";
+import { ExecutionResultDialog, FulfillmentExecutionActions } from "@/features/fulfillment/components/execution-result-dialog";
 import {
   getFulfillmentOrderDisplayName,
   getPatientHistoryStatus,
@@ -280,7 +280,8 @@ function getImagingTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    secondLineBadgeLabel: item.study.modality,
+    // One card for a whole order set: the badge says so and counts its orders.
+    secondLineBadgeLabel: item.orderSet ? `세트 ${item.orderSet.members.length}` : item.study.modality,
     secondLineText: orderLabel,
     testId,
   };
@@ -1221,6 +1222,30 @@ function applyFulfillmentToImagingItems(
   ];
 }
 
+/** Sends one shared action to every order of a set that is at the same stage, then reads the queue once. */
+async function updateOrderSetStatus(
+  queue: Pick<ReturnType<typeof useFulfillmentQueue>, "refresh" | "updateStatus">,
+  cohort: readonly FulfillmentWorkItem[],
+  transitions: Parameters<ReturnType<typeof useFulfillmentQueue>["updateStatus"]>[1],
+  onError?: Parameters<ReturnType<typeof useFulfillmentQueue>["updateStatus"]>[2],
+) {
+  const pending = [...cohort];
+  let failedCount = 0;
+  let failureCode: string | undefined;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let target = pending.shift(); target; target = pending.shift()) {
+      const updated = await queue.updateStatus(target.id, transitions, (code) => { failureCode ??= code; }, { refresh: false });
+      if (!updated) failedCount += 1;
+    }
+  }));
+  await queue.refresh();
+  if (failureCode) onError?.(failureCode);
+  // The orders left behind become the next shared action of this sheet.
+  if (failedCount && failedCount < cohort.length)
+    toast.error(`${cohort.length}건 중 ${failedCount}건의 상태를 변경하지 못했습니다. 남은 검사를 확인해 주세요.`);
+  return failedCount === 0;
+}
+
 function createLiveLabItems(workItems: FulfillmentWorkItem[]): LabWorkItem[] {
   return groupWorkItemsByOrderSet(workItems.filter((workItem) => workItem.queueType === "lab"))
     .map(({ anchor: workItem, members, setName }): LabWorkItem => {
@@ -1278,37 +1303,45 @@ function isLabItemResult(item: LabWorkItem, resultId: string | undefined) {
 function createLiveImagingItems(
   workItems: FulfillmentWorkItem[],
 ): ImagingWorkItem[] {
-  return workItems
-    .filter((workItem) => workItem.queueType === "imaging")
-    .map((workItem): ImagingWorkItem => {
+  return groupWorkItemsByOrderSet(workItems.filter((workItem) => workItem.queueType === "imaging"))
+    .map(({ anchor: workItem, members, setName }): ImagingWorkItem => {
       const patient = getLivePatientFromWorkItem(workItem);
       const primaryGuardian = getLiveGuardianFromWorkItem(workItem);
       const encounter = getLiveEncounterFromWorkItem(workItem, patient);
-      const order = getLiveOrderFromWorkItem(workItem);
+      const bundled = members.length > 1;
+      // The anchor keeps the order identity; the least advanced member carries the shared state.
+      const actionMember = getOrderSetActionMember(members);
+      const order = bundled
+        ? { ...getLiveOrderFromWorkItem(actionMember), id: workItem.orderId, instruction: workItem.sourceSnapshot?.instruction }
+        : getLiveOrderFromWorkItem(workItem);
+      const memberNames = members.map((member) => getLiveOrderFromWorkItem(member).displayName);
+      const orderSet = bundled ? {
+        actionWorkItemId: actionMember.id,
+        members: members.map((member, index) => ({ name: memberNames[index], studyId: `live-imaging-${member.id}`, workItemId: member.id })),
+        name: setName ?? getOrderSetFallbackName(memberNames),
+        status: getOrderSetDisplayStatus(members),
+      } : undefined;
+      if (orderSet) order.displayName = orderSet.name;
+      const modalities = [...new Set(members.map((member) => getSnapshotDetailString(member.sourceSnapshot, "modality", "영상")))];
 
       return {
         encounter,
         order,
+        orderSet,
         patient,
         primaryGuardian,
-        radiologistName: workItem.assignedToDisplayName ?? undefined,
+        radiologistName: actionMember.assignedToDisplayName ?? undefined,
         study: {
           id: `live-imaging-${workItem.id}`,
           workspaceId: workItem.workspaceId,
           patientId: patient.id,
           encounterId: workItem.encounterId,
           orderId: workItem.orderId,
-          modality: getSnapshotDetailString(
-            workItem.sourceSnapshot,
-            "modality",
-            "영상",
-          ),
-          bodyPart: getSnapshotDetailString(
-            workItem.sourceSnapshot,
-            "bodyPart",
-            order.displayName,
-          ),
-          status: mapFulfillmentToImagingStatus(workItem.status, "requested"),
+          modality: modalities.join(" · "),
+          bodyPart: orderSet
+            ? `검사 ${members.length}건`
+            : getSnapshotDetailString(workItem.sourceSnapshot, "bodyPart", order.displayName),
+          status: mapFulfillmentToImagingStatus(orderSet?.status ?? workItem.status, "requested"),
           requestedAt: workItem.createdAt ?? "",
           // Queue state is not evidence of image acquisition or interpretation.
         },
@@ -1319,6 +1352,12 @@ function createLiveImagingItems(
       const bTime = b.study.capturedAt ?? b.study.requestedAt;
       return bTime.localeCompare(aTime);
     });
+}
+
+/** A route or link may name any order of a set; it selects the set's one queue item. */
+function isImagingItemStudy(item: ImagingWorkItem, studyId: string | undefined) {
+  return Boolean(studyId) && (item.study.id === studyId
+    || Boolean(item.orderSet?.members.some((member) => member.studyId === studyId)));
 }
 
 function getLabItemsForRuntime(
@@ -1365,7 +1404,7 @@ function getLiveImagingDetail(
   workItems: FulfillmentWorkItem[],
 ): ImagingDetail | null {
   const item = createLiveImagingItems(workItems).find(
-    ({ study }) => study.id === imagingStudyId,
+    (candidate) => isImagingItemStudy(candidate, imagingStudyId),
   );
   if (!item) return null;
 
@@ -1512,6 +1551,7 @@ function getImagingWorkItemSearchText(item: ImagingWorkItem) {
     item.primaryGuardian?.name,
     getReceptionTypeLabel(item.encounter),
     item.order?.displayName,
+    ...(item.orderSet?.members.map((member) => member.name) ?? []),
     item.order?.status,
     item.study.modality,
     item.study.bodyPart,
@@ -1534,7 +1574,7 @@ function getPatientQueueRows(items: Array<LabWorkItem | ImagingWorkItem>, workIt
   return items.map(item => {
     const isLab = "result" in item;
     const id = isLab ? item.result.id : item.study.id;
-    const orderSet = isLab ? item.orderSet : undefined;
+    const orderSet = item.orderSet;
     const work = (orderSet && workItems.find(candidate => candidate.id === orderSet.actionWorkItemId))
       ?? source.get(id) ?? (item.order ? byOrder.get(item.order.id) : undefined);
     const card = isLab
@@ -1974,7 +2014,7 @@ export function ImagingSidePanel({
   useEffect(() => {
     if (passivePanel) return;
     if (queryImagingStudyId) {
-      if (items.some((item) => item.study.id === queryImagingStudyId)) {
+      if (items.some((item) => isImagingItemStudy(item, queryImagingStudyId))) {
         selectImagingStudy(queryImagingStudyId);
       }
       return;
@@ -1986,7 +2026,7 @@ export function ImagingSidePanel({
     }
 
     if (!selectedImagingStudyId) return;
-    if (items.some((item) => item.study.id === selectedImagingStudyId)) return;
+    if (items.some((item) => isImagingItemStudy(item, selectedImagingStudyId))) return;
     selectImagingStudy("");
   }, [passivePanel, items, queryImagingStudyId, selectImagingStudy, selectedImagingStudyId]);
   function handleSelectImagingStudy(studyId: string) {
@@ -2035,11 +2075,9 @@ export function ImagingSidePanel({
     if (panelPresentation) panelPresentation.onDateChange(href);
     else onNavigateWorkspaceSurface?.(href, "imaging");
   }
-  const effectiveSelectedImagingStudyId = items.some(
-    (item) => item.study.id === selectedImagingStudyId,
-  )
-    ? selectedImagingStudyId
-    : undefined;
+  const effectiveSelectedImagingStudyId = items.find(
+    (item) => isImagingItemStudy(item, selectedImagingStudyId),
+  )?.study.id;
   const patientRows = useMemo(() => getPatientQueueRows(items, fulfillmentQueue.workItems), [items, fulfillmentQueue.workItems]);
   const patientRowsById = useMemo(() => new Map(patientRows.map(row => [row.id, row])), [patientRows]);
   const filteredItems = useMemo(
@@ -3779,24 +3817,10 @@ export function LabContent({
   const completing = pendingToken === scopeToken;
   const sharesAction = (id: string) => actionCohort.length > 0 && id === actionWorkItem?.id;
   // One shared action moves every order of the set that is at the same stage.
-  const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) => {
-    if (!sharesAction(id)) return fulfillmentQueue.updateStatus(id, transitions, onError);
-    const pending = [...actionCohort];
-    let failedCount = 0;
-    let failureCode: string | undefined;
-    await Promise.all(Array.from({ length: 4 }, async () => {
-      for (let target = pending.shift(); target; target = pending.shift()) {
-        const updated = await fulfillmentQueue.updateStatus(target.id, transitions, (code) => { failureCode ??= code; }, { refresh: false });
-        if (!updated) failedCount += 1;
-      }
-    }));
-    await fulfillmentQueue.refresh();
-    if (failureCode) onError?.(failureCode);
-    // The orders left behind become the next shared action of this sheet.
-    if (failedCount && failedCount < actionCohort.length)
-      toast.error(`${actionCohort.length}건 중 ${failedCount}건의 상태를 변경하지 못했습니다. 남은 검사를 확인해 주세요.`);
-    return failedCount === 0;
-  };
+  const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) =>
+    sharesAction(id)
+      ? updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError)
+      : fulfillmentQueue.updateStatus(id, transitions, onError);
   // Run after instruction review and immediately before the completion PATCH.
   const updateLabStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) => {
     if (allowDemoContent || !transitions.some(command => (typeof command === "string" ? command : command.action) === "complete"))
@@ -4431,7 +4455,8 @@ export function ImagingContentAside({ onNavigateWorkspaceSurface, workspaceId }:
           assignee: item.assignedToUserId
             ? history.assigneeNames[item.assignedToUserId] ?? getStaffName(item.assignedToUserId) ?? "확인 불가"
             : undefined,
-          selected: `live-imaging-${item.id}` === selectedImagingStudyId,
+          // An open set marks every one of its orders in the patient's history.
+          selected: isImagingItemStudy(detail, `live-imaging-${item.id}`),
           onSelect: () => selectHistoryStudy(`live-imaging-${item.id}`, item.encounterId, item.createdAt),
         };
       });
@@ -4450,21 +4475,35 @@ export function ImagingContentAside({ onNavigateWorkspaceSurface, workspaceId }:
   />;
 }
 
-function ImagingOrderDetailTable({
-  detail,
-  requesterName,
-  assigneeName,
-}: {
-  detail: ImagingDetail;
-  requesterName: string;
+type ImagingOrderDetailRow = {
   assigneeName: string;
+  bodyPart: string;
+  /** Study id of the order. */
+  id: string;
+  modality: string;
+  name: string;
+  /** Set rows open their own execution record. */
+  onOpenRecord?: () => void;
+  requestedAt: string;
+  statusLabel?: string;
+};
+
+/** One row per order: a single order, or every order of a set with its own status and record. */
+function ImagingOrderDetailTable({
+  rows,
+  requesterName,
+  setSize,
+}: {
+  rows: ImagingOrderDetailRow[];
+  requesterName: string;
+  setSize?: number;
 }) {
   const [density, setDensity] = useState<EmrTableDensity>("comfortable");
-  const columns = useMemo<ColumnDef<ImagingDetail, unknown>[]>(
+  const columns = useMemo<ColumnDef<ImagingOrderDetailRow, unknown>[]>(
     () => [
       {
         id: "category",
-        accessorFn: (row) => row.study.modality,
+        accessorFn: (row) => row.modality,
         size: 100,
         minSize: 88,
         enableSorting: false,
@@ -4476,17 +4515,17 @@ function ImagingOrderDetailTable({
             variant="secondary"
             className="h-5 rounded-md px-1.5 emr-text-micro"
           >
-            {row.original.study.modality === "X-ray"
+            {row.original.modality === "X-ray"
               ? "XR"
-              : row.original.study.modality === "Ultrasound"
+              : row.original.modality === "Ultrasound"
                 ? "US"
-                : row.original.study.modality}
+                : row.original.modality}
           </Badge>
         ),
       },
       {
         id: "displayName",
-        accessorFn: (row) => row.order?.displayName ?? row.study.bodyPart,
+        accessorFn: (row) => row.name,
         size: 220,
         minSize: 180,
         enableSorting: false,
@@ -4497,12 +4536,42 @@ function ImagingOrderDetailTable({
           resize: "none",
           textMode: "two-line-if-long",
         },
-        cell: ({ row }) =>
-          row.original.order?.displayName ?? row.original.study.bodyPart,
+        cell: ({ row }) => row.original.name,
       },
+      // Status and record sit next to the name so they stay in view on a narrow sheet.
+      ...(setSize ? [
+        {
+          id: "status",
+          accessorFn: (row) => row.statusLabel,
+          size: 100,
+          minSize: 88,
+          enableSorting: false,
+          enableResizing: false,
+          header: "상태",
+          meta: { label: "상태", resize: "none" },
+          cell: ({ row }) => row.original.statusLabel
+            ? <EmrStatusBadge label={row.original.statusLabel} marker="none" />
+            : null,
+        },
+        {
+          id: "record",
+          accessorFn: (row) => row.name,
+          size: 104,
+          minSize: 96,
+          enableSorting: false,
+          enableResizing: false,
+          header: "수행기록",
+          meta: { label: "수행기록", resize: "none" },
+          cell: ({ row }) => row.original.onOpenRecord ? (
+            <Button size="xs" variant="outline" className="bg-card" aria-label={`${row.original.name} 수행기록·이력`} onClick={row.original.onOpenRecord}>
+              수행기록
+            </Button>
+          ) : null,
+        },
+      ] satisfies ColumnDef<ImagingOrderDetailRow, unknown>[] : []),
       {
         id: "englishName",
-        accessorFn: (row) => row.study.modality + " " + row.study.bodyPart,
+        accessorFn: (row) => row.modality + " " + row.bodyPart,
         size: 180,
         minSize: 140,
         enableSorting: false,
@@ -4513,8 +4582,7 @@ function ImagingOrderDetailTable({
           resize: "none",
           textMode: "two-line-if-long",
         },
-        cell: ({ row }) =>
-          row.original.study.modality + " " + row.original.study.bodyPart,
+        cell: ({ row }) => row.original.modality + " " + row.original.bodyPart,
       },
       {
         id: "requestedBy",
@@ -4529,49 +4597,51 @@ function ImagingOrderDetailTable({
       },
       {
         id: "requestedAt",
-        accessorFn: (row) => row.study.requestedAt,
+        accessorFn: (row) => row.requestedAt,
         size: 150,
         minSize: 130,
         enableSorting: false,
         enableResizing: false,
         header: "요청 일시",
         meta: { label: "요청 일시", resize: "none" },
-        cell: ({ row }) => formatShortDateTime(row.original.study.requestedAt),
+        cell: ({ row }) => formatShortDateTime(row.original.requestedAt),
       },
       {
         id: "radiologist",
-        accessorFn: () => assigneeName,
+        accessorFn: (row) => row.assigneeName,
         size: 120,
         minSize: 100,
         enableSorting: false,
         enableResizing: false,
         header: "검사 담당자",
         meta: { label: "검사 담당자", resize: "none" },
-        cell: () => assigneeName,
+        cell: ({ row }) => row.original.assigneeName,
       },
     ],
-    [requesterName, assigneeName],
+    [requesterName, setSize],
   );
-  const tableData = useMemo(() => [detail], [detail]);
   // TanStack Table owns the imaging detail grid controller.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     columns,
-    data: tableData,
+    data: rows,
     enableColumnResizing: false,
     enableSorting: false,
     getCoreRowModel: getCoreRowModel(),
-    getRowId: (row) => row.study.id,
+    getRowId: (row) => row.id,
   });
 
   return (
     <EmrOrderGroupSection
       title="Order 상세정보"
-      count={1}
+      count={rows.length}
       meta={
-        <span className="emr-text-metadata font-medium text-muted-foreground">
-          같은 차트 기준
-        </span>
+        <>
+          {setSize ? <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="imaging-order-set-badge">세트 {setSize}</Badge> : null}
+          <span className="emr-text-metadata font-medium text-muted-foreground">
+            같은 차트 기준
+          </span>
+        </>
       }
       actions={
         <>
@@ -4591,7 +4661,7 @@ function ImagingOrderDetailTable({
         viewportMode="content"
         getRowProps={(row) => ({
           className: undefined,
-          "data-testid": "imaging-order-detail-row-" + row.original.study.id,
+          "data-testid": "imaging-order-detail-row-" + row.original.id,
         })}
       />
     </EmrOrderGroupSection>
@@ -4721,14 +4791,40 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
       ),
     [detail?.order?.id, fulfillmentQueue.workItems],
   );
-  const workflow = useExaminationWorkflow(workspaceId, fulfillmentWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", fulfillmentQueue.updateStatus);
+  // An order set is worked as one unit: the sheet lists every order, and a shared
+  // action goes to the orders at the least advanced stage. Each order keeps its own
+  // execution record. `fulfillmentWorkItem` stays the first order of the set.
+  const orderSet = detail?.orderSet;
+  const setMemberIds = orderSet?.members.map((member) => member.workItemId).join(",") ?? "";
+  const setWorkItems = useMemo(
+    () => setMemberIds.split(",").flatMap((id) => fulfillmentQueue.workItems.find((item) => item.id === id) ?? []),
+    [fulfillmentQueue.workItems, setMemberIds],
+  );
+  const actionCohort = useMemo(() => setWorkItems.length > 1 ? getOrderSetActionCohort(setWorkItems) : [], [setWorkItems]);
+  const actionWorkItem = setWorkItems.length > 1 ? getOrderSetActionMember(setWorkItems) : fulfillmentWorkItem;
+  const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) =>
+    actionCohort.length > 0 && id === actionWorkItem?.id
+      ? updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError)
+      : fulfillmentQueue.updateStatus(id, transitions, onError);
+  const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateSharedStatus,
+    actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
   const entry = useOrderPrework({
-    scopeKey: `${workspaceId}:${fulfillmentWorkItem?.id ?? ""}:${fulfillmentWorkItem?.taskId}:${fulfillmentWorkItem?.taskAttemptNo}`,
-    requested: !allowDemoContent && fulfillmentWorkItem?.status === "requested" && !workflow.assignedRerequest,
-    ownsWork: Boolean(fulfillmentWorkItem?.canManage && fulfillmentWorkItem.assignedToUserId),
+    scopeKey: `${workspaceId}:${actionWorkItem?.id ?? ""}:${actionWorkItem?.taskId}:${actionWorkItem?.taskAttemptNo}`,
+    requested: !allowDemoContent && actionWorkItem?.status === "requested" && !workflow.assignedRerequest,
+    ownsWork: Boolean(actionWorkItem?.canManage && actionWorkItem.assignedToUserId),
     pending: !allowDemoContent && fulfillmentQueue.status === "loading" && !fulfillmentWorkItem,
   });
+  // The record dialog of a set: opened on one order, it moves on to the next order
+  // still in progress once the record it showed is saved and that order is complete.
+  const [recordDialog, setRecordDialog] = useState<{ id: string; saved: string[] } | null>(null);
+  const recordable = setWorkItems.filter((item) => item.status === "in_progress" && !item.pauseReason);
+  const nextRecordItem = recordable.find((item) => item.canManage) ?? recordable[0];
+  const recordOpened = recordDialog ? setWorkItems.find((item) => item.id === recordDialog.id) : undefined;
+  const recordItem = recordDialog && recordOpened?.status === "completed" && recordDialog.saved.includes(recordOpened.id)
+    ? nextRecordItem ?? setWorkItems.find((item) => item.id === recordDialog.saved.at(-1)) ?? recordOpened
+    : recordOpened;
+  const openRecord = (id: string | undefined) => { if (id) setRecordDialog({ id, saved: [] }); };
   usePageReadiness(fulfillmentQueue.status === "loading", `${workspaceId}:${selectedDate}:${queryImagingStudyId ?? selectedImagingStudyId}:${entry.show ? "entry" : "instruction"}`);
   const initialAssignment = {
     assigneeName: detail?.radiologistName ?? "미지정",
@@ -4762,10 +4858,10 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   };
   const transitionFulfillment = workflow.transition;
   const loadEligibleAssignees = () =>
-    fulfillmentWorkItem
+    actionWorkItem
       ? loadFulfillmentEligibleAssigneesRoute({
-          workItemId: fulfillmentWorkItem.id,
-          workspaceId: fulfillmentWorkItem.workspaceId,
+          workItemId: actionWorkItem.id,
+          workspaceId: actionWorkItem.workspaceId,
         })
       : Promise.resolve([]);
   const completeAssignment = async () => {
@@ -4878,15 +4974,50 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
     params: { imagingStudyId: detail.study.id },
     workspaceId,
   };
-  if (entry.show && fulfillmentWorkItem) return <ExamOrderPrework
-    workItem={fulfillmentWorkItem} review={instructionReview}
+  if (entry.show && actionWorkItem) return <ExamOrderPrework
+    workItem={actionWorkItem} review={instructionReview}
+    orderSet={orderSet ? { name: orderSet.name, orders: orderSet.members.map((member) => ({
+      id: member.workItemId,
+      instruction: setWorkItems.find((item) => item.id === member.workItemId)?.sourceSnapshot?.instruction,
+      name: member.name,
+    })) } : undefined}
     busy={false} onEntered={entry.enter}
     onCopyOrderLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: selectedDate })}
     onConfirm={async () => {
-      if (!fulfillmentWorkItem.canManage) return false;
-      if (!fulfillmentWorkItem.assignedToUserId) return transitionFulfillment("claim");
+      if (!actionWorkItem.canManage) return false;
+      if (!actionWorkItem.assignedToUserId) return transitionFulfillment("claim");
       return transitionFulfillment("start", { detailedPhase: "interpretation_in_progress" });
     }} />;
+
+  const requesterName = allowDemoContent
+    ? getStaffName(detail.order?.requestedByUserId) ?? "이수지"
+    : fulfillmentWorkItem?.requesterName ??
+      getSnapshotString(fulfillmentWorkItem?.sourceSnapshot, "requestingVetName", "정보 없음");
+  const liveAssigneeName = (item: FulfillmentWorkItem | undefined) =>
+    item?.assignedToUserId ? item.assignedToDisplayName ?? "담당자 지정됨" : "미지정";
+  const assigneeName = allowDemoContent ? assignment.assigneeName : liveAssigneeName(actionWorkItem);
+  const orderRows: ImagingOrderDetailRow[] = orderSet
+    ? orderSet.members.flatMap((member) => {
+        const item = setWorkItems.find((candidate) => candidate.id === member.workItemId);
+        return item ? [{
+          assigneeName: liveAssigneeName(item),
+          bodyPart: getSnapshotDetailString(item.sourceSnapshot, "bodyPart", member.name),
+          id: member.studyId,
+          modality: getSnapshotDetailString(item.sourceSnapshot, "modality", "영상"),
+          name: member.name,
+          onOpenRecord: () => openRecord(item.id),
+          requestedAt: item.createdAt ?? detail.study.requestedAt,
+          statusLabel: item.pauseReason ? "일시중지" : getStatusLabel("imagingStudy", mapFulfillmentToImagingStatus(item.status, "requested")),
+        }] : [];
+      })
+    : [{
+        assigneeName,
+        bodyPart: detail.study.bodyPart,
+        id: detail.study.id,
+        modality: detail.study.modality,
+        name: detail.order?.displayName ?? detail.study.bodyPart,
+        requestedAt: detail.study.requestedAt,
+      }];
 
   const summaryAction = (
     <Button variant="outline" size="sm" className="bg-card" disabled={!hasRightPanel}
@@ -4925,8 +5056,30 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
                 <Button variant="outline" size="sm" className="bg-card">
                   PACS
                 </Button>
-                {fulfillmentWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
-                  <Button size="sm" disabled={!fulfillmentWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : fulfillmentWorkItem ? (
+                {actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
+                  <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : orderSet && actionWorkItem ? (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => openRecord((nextRecordItem ?? setWorkItems[0])?.id)}>수행기록·이력</Button>
+                    {summaryAction}
+                    <FulfillmentWorkLifecycleAction
+                      completeRequiresRecord
+                      activityLabel="판독"
+                      assignedToUserId={actionWorkItem.assignedToUserId}
+                      assignedToDisplayName={actionWorkItem.assignedToDisplayName}
+                      canManage={actionWorkItem.canManage}
+                      completeLabel="판독완료"
+                      loadEligibleAssignees={loadEligibleAssignees}
+                      // Completion is recorded per order: the dialog opens on the next order still in progress.
+                      onTransition={async (action, options) => {
+                        if (action !== "complete") return transitionFulfillment(action, options);
+                        openRecord((nextRecordItem ?? actionWorkItem).id);
+                        return true;
+                      }}
+                      startPhase="interpretation_in_progress"
+                      status={actionWorkItem.status}
+                    />
+                  </>
+                ) : fulfillmentWorkItem ? (
                   <FulfillmentExecutionActions
                     workspaceId={fulfillmentWorkItem.workspaceId}
                     workItemId={fulfillmentWorkItem.id}
@@ -4992,30 +5145,18 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
               ],
               [
                 "검사",
-                detail.order?.displayName ??
-                  `${detail.study.modality} ${detail.study.bodyPart}`,
+                orderSet
+                  ? `${orderSet.name} · 세트 ${orderSet.members.length}건`
+                  : detail.order?.displayName ??
+                    `${detail.study.modality} ${detail.study.bodyPart}`,
               ],
               ["Modality", detail.study.modality],
               ["촬영 부위", detail.study.bodyPart],
-              [
-                "요청 수의사",
-                allowDemoContent
-                  ? (getStaffName(detail.order?.requestedByUserId) ?? "이수지")
-                  : fulfillmentWorkItem?.requesterName ??
-                    getSnapshotString(
-                      fulfillmentWorkItem?.sourceSnapshot,
-                      "requestingVetName",
-                      "정보 없음",
-                    ),
-              ],
+              ["요청 수의사", requesterName],
               [
                 "검사 담당",
                 <span key="imaging-assignee" aria-live="polite">
-                  {allowDemoContent
-                    ? assignment.assigneeName
-                    : fulfillmentWorkItem?.assignedToUserId
-                      ? fulfillmentWorkItem.assignedToDisplayName ?? "담당자 지정됨"
-                      : "미지정"}
+                  {assigneeName}
                 </span>,
               ],
             ].map(([label, value]) => (
@@ -5039,16 +5180,11 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
         className="min-h-0 flex-1"
       >
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(fulfillmentWorkItem?.pauseReason)} />
+          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
           <ImagingOrderDetailTable
-            detail={detail}
-            requesterName={allowDemoContent
-              ? getStaffName(detail.order?.requestedByUserId) ?? "이수지"
-              : fulfillmentWorkItem?.requesterName ??
-                getSnapshotString(fulfillmentWorkItem?.sourceSnapshot, "requestingVetName", "정보 없음")}
-            assigneeName={allowDemoContent
-              ? assignment.assigneeName
-              : fulfillmentWorkItem?.assignedToUserId ? fulfillmentWorkItem.assignedToDisplayName ?? "담당자 지정됨" : "미지정"}
+            rows={orderRows}
+            requesterName={requesterName}
+            setSize={orderSet?.members.length}
           />
           <ImagingReadingSections
             study={detail.study}
@@ -5060,6 +5196,21 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
           />
         </div>
       </ScrollArea>
+      {orderSet && recordItem ? <ExecutionResultDialog
+        key={`${recordItem.workspaceId}:${recordItem.id}:${recordItem.taskId}:${recordItem.taskAttemptNo}`}
+        workspaceId={recordItem.workspaceId} workItemId={recordItem.id} taskId={recordItem.taskId ?? undefined}
+        authorityRevision={recordItem.rowRevision} authorityStatus={recordItem.status} open
+        ownershipAllowed={recordItem.canManage}
+        ownershipKey={`${recordItem.assignedToUserId}:${recordItem.canManage}:${recordItem.status}:${recordItem.rowRevision}`}
+        subject={`세트 ${orderSet.members.length}건 중 ${orderSet.members.findIndex((member) => member.workItemId === recordItem.id) + 1}번째 · ${orderSet.members.find((member) => member.workItemId === recordItem.id)?.name ?? ""}`}
+        onOpenChange={(open) => { if (!open) setRecordDialog(null); }}
+        onSaved={async () => {
+          // Saving a first record completes that order; a correction stays on the order it corrects.
+          if (recordItem.status === "in_progress")
+            setRecordDialog((current) => current && { ...current, saved: [...current.saved, recordItem.id] });
+          await fulfillmentQueue.refresh();
+        }}
+      /> : null}
     </div>
   );
 }
