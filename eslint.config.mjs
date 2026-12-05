@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "next-env.d.ts",
     "lottie-ai-chart-writing/**",
+    // Scripts that ship with installed agent skills are vendored, not app code.
+    ".agents/skills/*/scripts/**",
   ]),
   ...storybook.configs["flat/recommended"],
 ]);
