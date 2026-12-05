@@ -671,10 +671,10 @@ new index can be removed without changing business data.
 See [CLINICAL-FULFILLMENT-PR-010](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-010-plan-order-work-lifecycle.md)
 for local equivalence, performance, regressions, and release limits.
 
-## Order Set Work Bundle On The Lab Screen — 2026-12-05 (Local Candidate)
+## Order Set Work Bundle On Work Screens — 2026-12-05
 
-The orders that one order set sends to the clinical lab screen are one unit of
-work there. Storage is unchanged: each child order keeps its own work item,
+The orders that one order set sends to the clinical lab screen, or to the
+dispensing/treatment screen, are one unit of work there. Storage is unchanged: each child order keeps its own work item,
 task, result and billing line, and the set parent still creates no work item.
 
 - Read: `20261205130000_fulfillment_queue_order_set.sql` adds `orderSetOrderId`,
@@ -696,7 +696,15 @@ task, result and billing line, and the set parent still creates no work item.
 - The queue status of a bundle is in progress once any order starts and
   completed only when every open order is.
 
-Dispensing/treatment and imaging follow in later PRs. See
+Dispensing/treatment already had one 지시서 per set: the instruction read
+resolves any child work item to the set's aggregate task. Its queue now shows
+one card per set and queue type as well. The card is completed only when every
+open order is, shows re-requested or held work first, and is otherwise in
+progress once any order has started. Claim, start, hold and completion stay
+with the instruction document's main-assignee rules; the bundle's shared
+transitions above apply to the lab screen only.
+
+Imaging follows in a later PR. See
 [CLINICAL-FULFILLMENT-PR-013](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-013-order-set-work-bundle.md).
 
 ## Patient View Of Execution Queues

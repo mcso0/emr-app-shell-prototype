@@ -1,11 +1,14 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 
 import type { OrderQueueItem, OrderQueueStatusDefinition } from "@/types/emr";
 import { formatKoreanOperatingDateLabel } from "@/lib/emr-domain/demo-date";
+import { LEGACY_SALES_DEMO_WORKSPACE_ID } from "@/lib/emr-domain/demo-workspaces";
 
-import { ActualQueueCaller, prepareInstructionCaller, instructionCallerParameters } from "./instruction-caller.stories.fixture";
+import { ActualQueueCaller, prepareInstructionCaller, prepareInstructionCallerWithQueue, instructionCallerParameters } from "./instruction-caller.stories.fixture";
 import { EmrOrderQueueSidePanel } from "./order-queue-side-panel";
 
 type EmrOrderQueueSidePanelStoryArgs = {
@@ -149,6 +152,54 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /날짜 선택$/ }));
     await waitFor(() => expect(body.getByRole("button", { name: `${formatKoreanOperatingDateLabel("2026-04-30")} 선택됨` })).toHaveAttribute("aria-pressed", "true"));
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+// One order set sent three dispensing orders; the queue read returns one row per order, out of chart order.
+const orderSetWorkItems = [3, 1, 2].map((sortOrder) => ({
+  id: `synthetic-set-order-${sortOrder}`,
+  workspaceId: "synthetic-order-set-queue",
+  encounterId: "synthetic-set-encounter",
+  orderId: `synthetic-set-order-${sortOrder}`,
+  orderSetName: "합성 피부 처방 세트",
+  orderSetOrderId: "synthetic-set",
+  orderSortOrder: sortOrder,
+  queueType: "dispensing",
+  requestCycle: 1,
+  rowRevision: 1,
+  status: sortOrder === 1 ? "in_progress" : "requested",
+  assignedToDisplayName: sortOrder === 1 ? "합성 담당" : null,
+  assignedToUserId: sortOrder === 1 ? "synthetic-assignee" : null,
+  patientName: "합성 세트 환자",
+  guardianName: "합성 보호자",
+  requesterName: "합성 요청자",
+  createdAt: "2026-04-29T01:30:00.000Z",
+  sourceSnapshot: { orderDisplayName: `합성 세트 조제 ${sortOrder}`, rowType: "set_child", parentOrderId: "synthetic-set" },
+}));
+
+function OrderSetQueueExample() {
+  // Next 16.4 expects a render tree the Storybook app-directory decorator does not provide.
+  const [router] = useState(() => ({ bfcacheId: "synthetic-order-set-queue", back: fn(), forward: fn(), refresh: fn(), prefetch: fn(), push: fn(), replace: fn() }));
+  const [params] = useState(() => new URLSearchParams({ date: "2026-04-29" }));
+  return <AppRouterContext.Provider value={router}><PathnameContext.Provider value={`/w/${LEGACY_SALES_DEMO_WORKSPACE_ID}/dispensing`}><SearchParamsContext.Provider value={params}><ActualQueueCaller /></SearchParamsContext.Provider></PathnameContext.Provider></AppRouterContext.Provider>;
+}
+
+export const OrderSetSharesOneCard: Story = {
+  beforeEach: () => prepareInstructionCallerWithQueue(orderSetWorkItems),
+  parameters: { nextjs: { appDirectory: false }, controls: { disable: true }, docs: { description: { story: "Actual exported DispensingSidePanel with one synthetic order set. The three orders of the set share one card named after the set; its badge counts them, and the card reads 진행중 as soon as one order has started while the assignee still shows the order that waits. Any order id of the set selects the same card." } } },
+  render: () => <OrderSetQueueExample />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = await canvas.findByTestId("order-queue-item-live-fulfillment-synthetic-set-order-1");
+    await waitFor(() => expect(card).toBeVisible());
+    await expect(within(card).getByText("조제 세트 3")).toBeVisible();
+    await expect(within(card).getByText("합성 피부 처방 세트")).toBeVisible();
+    await expect(within(card).getByText("미지정")).toBeVisible();
+    await expect(within(card).getByText("진행중")).toBeVisible();
+    for (const sortOrder of [2, 3]) await expect(canvas.queryByTestId(`order-queue-item-live-fulfillment-synthetic-set-order-${sortOrder}`)).not.toBeInTheDocument();
+    card.focus(); await userEvent.keyboard("{Enter}");
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByLabelText("선택 업무")).toHaveTextContent("live-fulfillment-synthetic-set-order-1");
   },
 };
 

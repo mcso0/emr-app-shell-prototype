@@ -119,6 +119,8 @@ export type OrderQueueItem = {
   time: string;
   statusId: string;
   waitMinutes?: number;
+  /** Set when one card stands for every order an order set sent to this queue. */
+  orderSet?: { memberItemIds: string[] };
 };
 
 export type TechnicianUser = {

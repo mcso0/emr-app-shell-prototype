@@ -14,6 +14,10 @@ export const instructionCallerParameters = {
   nextjs: { appDirectory: true, navigation: { pathname: `/w/${LEGACY_SALES_DEMO_WORKSPACE_ID}/dispensing`, query: { date: "2026-04-29", queueItemId: selectedItem.id }, segments: [["workspaceId", LEGACY_SALES_DEMO_WORKSPACE_ID]] } },
 };
 export function prepareInstructionCaller() {
+  return prepareInstructionCallerWithQueue([]);
+}
+/** The same caller with synthetic live dispensing rows next to the legacy demo rows. */
+export function prepareInstructionCallerWithQueue(dispensingWorkItems: readonly object[]) {
   if (getAuthRuntimeMode().authProvider !== "mock") throw new Error("Instruction caller requires the integration Storybook mock auth environment.");
   const previous = useLayoutStore.getState();
   const oldToastIds = new Set(toast.getToasts().map(item => item.id));
@@ -22,7 +26,10 @@ export function prepareInstructionCaller() {
   const fixtureFetch: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, window.location.href);
     if (!url.pathname.startsWith("/api/")) return originalFetch(input, init);
-    if (url.pathname.endsWith("/fulfillment/work-items") && (!init?.method || init.method === "GET")) return Response.json({ ok: true, workItems: [], summary: { totalCount: 0 } });
+    if (url.pathname.endsWith("/fulfillment/work-items") && (!init?.method || init.method === "GET")) {
+      const workItems = url.searchParams.get("queueType") === "dispensing" ? dispensingWorkItems : [];
+      return Response.json({ ok: true, workItems, summary: { totalCount: workItems.length } });
+    }
     // Any unsupported source action reaches a local error; never a real API.
     return Response.json({ ok: false, error: "storybook-unhandled-api" }, { status: 503 });
   };
