@@ -671,7 +671,8 @@ task, result and billing line, and the set parent still creates no work item.
   `orderSetName` and `orderSortOrder` to each row of
   `clair_list_fulfillment_work_items_v2`. The parent is joined only as a `set`
   row of the child's workspace and encounter. Permission checks, filters and
-  `sourceSnapshot` are unchanged. Hosted application is pending separate approval.
+  `sourceSnapshot` are unchanged. Applied to the hosted demo database on
+  2026-12-05 with owner approval.
 - Without the migration the client groups by the frozen snapshot
   (`rowType: "set_child"`, `parentOrderId`) and names the bundle after its first
   order. The application does not depend on the migration to run.

@@ -55,7 +55,7 @@ Delivered in three PRs. This item covers all three; only PR 1 is implemented so 
 - Any change to work items, tasks, results, billing lines or the set save path.
 - A server-side batch transition. The shared action sends one existing transition per order.
 - The patient history aside. It still lists each order.
-- Applying the migration to a hosted database. That needs the owner's approval for each database.
+- Applying the migration to any other hosted database. Each database needs the owner's approval.
 
 ## Done Criteria
 
@@ -69,7 +69,17 @@ Delivered in three PRs. This item covers all three; only PR 1 is implemented so 
 - `npx playwright test tests/fulfillment-order-set-bundle.spec.ts tests/fulfillment-scoped-read.spec.ts`: 15 passed (2026-12-05). Covers grouping, shared-action cohort, bundle status, the queue mapper fields and the migration's join scope.
 - `npx vitest run --project storybook src/features/lab-imaging/lab-workspace.stories.tsx`: 27 passed (2026-12-05), including `OrderSetSharesOneCardAndSheet` and `OrderSetStartsTogether`. Synthetic transport.
 - `npx tsc --noEmit`, `npm run lint`, `npm run docs:check`, `npm run build`.
-- Read-only check on the hosted demo database (2026-12-05): both patch anchors occur exactly once in the live function definition. The migration has not been applied.
+- Read-only check on the hosted demo database (2026-12-05): both patch anchors occur exactly once in the live function definition.
+
+## Hosted Apply (2026-12-05)
+
+The owner approved applying the migration to the hosted demo database (`clair-emr-staging`) before the PR merge.
+
+- Before: the function was unpatched, both anchors occurred once, and history had no row for this version.
+- Applied: the migration file ran as written, then history row `20261205130000` (`fulfillment_queue_order_set`) was inserted with the file as its statement.
+- After: the function definition contains the three new fields and its execute grant is unchanged (`authenticated` only). A read of the reported encounter's lab queue as its requesting member returned 21 rows with `sourceSnapshot` intact: 12 under `간담도 평가 검사 조합`, 8 under `신장 검사`, 1 individual order with no set.
+- The app deployed at that time ignores the new fields. No table, policy, grant or row changed.
+- Rollback: restore the previous function definition (the same body without the three fields and the `order_set` join) and delete the history row.
 
 ## Known Limits
 
