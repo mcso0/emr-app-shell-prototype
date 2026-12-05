@@ -34,8 +34,8 @@
 
 ## Tools And Agents
 
-- Preserve the user-selected parent model and reasoning effort, including Plan mode. Keep existing configuration outside this guidance change; do not claim runtime changes from file edits.
-- Keep specialist role configuration in `.codex/agents/`. Apply `.agents/skills/subagent-decision/SKILL.md` before dispatch: smallest useful read-only delegation, maximum four open spawned agents across the task tree excluding the parent; parallel implementation requires explicit user request and clear ownership.
+- Preserve the user-selected parent model and reasoning effort, including Plan mode. Do not change agent runtime configuration unless asked; editing instruction files does not change the running model or effort.
+- Codex specialist roles live in `.codex/agents/`; other agents use their native subagents under the same limits. Apply `.agents/skills/subagent-decision/SKILL.md` before dispatch: smallest useful read-only delegation, maximum four open spawned agents across the task tree excluding the parent; parallel implementation requires explicit user request and clear ownership.
 - For shared UI work, query component documentation through project-scoped `clair_storybook` when local Storybook is running. Do not invent props or variants. Keep its endpoint local and do not publish or tunnel it without explicit approval.
 - For external API/SDK/library implementation, use `.agents/skills/context-hub-docs-router/SKILL.md`; Context Hub is an optional documentation tool, not an app dependency. Use official OpenAI docs for OpenAI/Codex questions.
 - Prefer targeted `rg` and bounded reads for docs, logs, generated files, and tests. Load a skill only when explicitly invoked or its specific workflow applies. Report high-output sources before changing token-related settings.
