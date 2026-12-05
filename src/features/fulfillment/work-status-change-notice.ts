@@ -38,9 +38,23 @@ function changedRecentlyInThisTab() {
   return Date.now() - lastLocalWorkChangeAt < LOCAL_CHANGE_WINDOW_MS;
 }
 
-// One capped list per browser. Each entry names a user, a work item and one change of it.
-const ACK_STORAGE_KEY = "clair.work-status-notice.v1";
+// One capped list per browser. Each entry stands for a user, a work item and one change
+// of it. Only a one-way digest is stored, so the user and work ids stay out of storage.
+const ACK_STORAGE_KEY = "clair.work-status-notice.v2";
 const ACK_LIMIT = 200;
+
+function fnv1a(text: string, seed: number) {
+  let hash = seed;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function digest(key: string) {
+  return fnv1a(key, 2166136261) + fnv1a(key, 0x9747b28c);
+}
 
 function readAcknowledged(): string[] {
   try {
@@ -52,12 +66,13 @@ function readAcknowledged(): string[] {
 }
 
 function isAcknowledged(key: string) {
-  return readAcknowledged().includes(key);
+  return readAcknowledged().includes(digest(key));
 }
 
 function acknowledge(key: string) {
   try {
-    const next = [...readAcknowledged().filter((entry) => entry !== key), key].slice(-ACK_LIMIT);
+    const entry = digest(key);
+    const next = [...readAcknowledged().filter((stored) => stored !== entry), entry].slice(-ACK_LIMIT);
     window.localStorage.setItem(ACK_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // A notice that cannot be remembered is shown again; that is only a repeat.

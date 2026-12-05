@@ -39,7 +39,7 @@ The owner decided (2026-12-05): cancelled work stays in the queue under a `ì·¨ì†
 - `src/features/fulfillment/work-status-change-notice.ts` and `components/work-status-change-dialog.tsx`: one notice shared by the lab, imaging and dispensing/treatment screens.
   - Cancellation: shown to the assignee when they open the work, and to anyone who has it open when it happens. It names the order, time and reason.
   - Completion: shown when it happens while the work is open and this tab did not send it. The queue read does not say who completed the work, so there is no notice on entry.
-  - A confirmed notice is remembered in the browser (`clair.work-status-notice.v1`, capped list) and not shown again.
+  - A confirmed notice is remembered in the browser (`clair.work-status-notice.v2`, capped list of one-way digests; no user or work id is stored) and not shown again.
 - An order set shown as one bundle (lab, imaging, dispensing/treatment) is cancelled or completed as one unit, following its bundle status.
 - The local-change mark is set where this tab sends a fulfillment change: work item transitions, instruction commands and execution records.
 

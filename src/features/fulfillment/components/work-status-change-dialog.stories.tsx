@@ -6,7 +6,7 @@ import { WorkStatusChangeDialog } from "./work-status-change-dialog";
 import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "../work-status-change-notice";
 
 const workspace = "synthetic-work-status-notice";
-const ackStorageKey = "clair.work-status-notice.v1";
+const ackStorageKey = "clair.work-status-notice.v2";
 const cancelledAt = "2026-12-05T14:05:48Z";
 const completedAt = "2026-12-05T14:30:00Z";
 type Item = { status: string; reason?: string | null; cancelledAt?: string | null; completedAt?: string | null };

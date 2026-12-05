@@ -731,8 +731,8 @@ existing queue read. No server contract changes.
     tab did not send a fulfillment change itself in the last seconds. The
     queue read has no completing user, so entry shows no completion notice.
 - A confirmed notice is kept in browser storage per user, work item and change
-  time. It is not a server read state and does not follow the user to another
-  device.
+  time, as a one-way digest so no user or work id is stored. It is not a server
+  read state and does not follow the user to another device.
 
 Notification events for lab and imaging, the reason in notification text and a
 server read state are not part of this candidate. See
