@@ -21,6 +21,7 @@ import type {
   LabResult,
   Patient,
 } from "@/types/emr-domain";
+import type { FulfillmentWorkItemStatus } from "@/features/fulfillment/server-fulfillment-work-item-core";
 
 export type LabWorkItem = {
   encounter: Encounter;
@@ -29,6 +30,16 @@ export type LabWorkItem = {
   primaryGuardian?: Guardian;
   result: LabResult;
   technicianName?: string;
+  /** Set when the item stands for the orders one order set sent to this queue. */
+  orderSet?: LabOrderSetBundle;
+};
+
+export type LabOrderSetBundle = {
+  /** Member whose stage decides the next shared action. */
+  actionWorkItemId: string;
+  members: Array<{ name: string; resultId: string; workItemId: string }>;
+  name: string;
+  status: FulfillmentWorkItemStatus;
 };
 
 export type ImagingWorkItem = {

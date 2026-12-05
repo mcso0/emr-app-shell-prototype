@@ -21,7 +21,7 @@ related_work:
   - DEN-349
 supersedes: []
 superseded_by: []
-last_updated: 2026-11-21
+last_updated: 2026-12-05
 ---
 
 # Order Fulfillment Handoff Engineering Contract
@@ -660,6 +660,34 @@ new index can be removed without changing business data.
 
 See [CLINICAL-FULFILLMENT-PR-010](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-010-plan-order-work-lifecycle.md)
 for local equivalence, performance, regressions, and release limits.
+
+## Order Set Work Bundle On The Lab Screen — 2026-12-05 (Local Candidate)
+
+The orders that one order set sends to the clinical lab screen are one unit of
+work there. Storage is unchanged: each child order keeps its own work item,
+task, result and billing line, and the set parent still creates no work item.
+
+- Read: `20261205130000_fulfillment_queue_order_set.sql` adds `orderSetOrderId`,
+  `orderSetName` and `orderSortOrder` to each row of
+  `clair_list_fulfillment_work_items_v2`. The parent is joined only as a `set`
+  row of the child's workspace and encounter. Permission checks, filters and
+  `sourceSnapshot` are unchanged. Applied to the hosted demo database on
+  2026-12-05 with owner approval.
+- Without the migration the client groups by the frozen snapshot
+  (`rowType: "set_child"`, `parentOrderId`) and names the bundle after its first
+  order. The application does not depend on the migration to run.
+- A bundle is the work of one set, in one encounter, on one work screen. Its
+  first order in chart order names it in routes; any member id selects it.
+- The bundle offers the next action of its least advanced orders. The action is
+  sent as one existing transition per order that shares that stage and assignee.
+  Server rules, instruction acknowledgement and completion checks apply to each
+  order as before. A partial failure leaves the remaining orders as the next
+  shared action.
+- The queue status of a bundle is in progress once any order starts and
+  completed only when every open order is.
+
+Dispensing/treatment and imaging follow in later PRs. See
+[CLINICAL-FULFILLMENT-PR-013](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-013-order-set-work-bundle.md).
 
 ## Patient View Of Execution Queues
 

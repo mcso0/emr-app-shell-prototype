@@ -392,3 +392,40 @@ export const ExternalLabRequestStarts: Story = {
   ...AssignedFirstRequestStarts,
   args: { scenario: "external-request", view: "content" },
 };
+export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-set" }, play: async ({ canvas, canvasElement }) => {
+  await ready(canvas);
+  const siblingRows = fixture.workItems.slice(1, 3).map((_, index) => `97000000-0000-4000-8001-00000000001${index + 1}`);
+  // The sheet lists every order of the set under one header.
+  const results = within(canvas.getByTestId("lab-order-set-results"));
+  for (const id of [fixture.result.rows[0].id, ...siblingRows]) await waitFor(() => expect(results.getByTestId(`lab-result-row-${id}`)).toBeVisible());
+  await expect(canvas.getByTestId("lab-order-set-badge")).toHaveTextContent("세트 3");
+  await expect(canvas.getByRole("group", { name: "검사 결과 개수" })).toHaveTextContent("검사 3건");
+  await expect(canvas.getByRole("button", { name: "합성 세트 오더 접기" })).toBeVisible();
+  await expect(canvas.getByText("비정상 1")).toBeVisible();
+  // The queue shows the set once, not once per order.
+  await expect(canvas.getAllByTestId(/^lab-queue-item-live-lab-/)).toHaveLength(2);
+  await expect(within(canvas.getByTestId(`lab-queue-item-${fixture.selectedLabResultId}`)).getByText("세트 3", { exact: true })).toBeVisible();
+  // Each order still saves to its own result.
+  const input = canvas.getByRole("textbox", { name: "합성 세트 수치 3 결과값" });
+  await userEvent.click(input); await userEvent.clear(input); await userEvent.type(input, "4"); await userEvent.click(canvas.getByRole("button", { name: "합성 입력 완료" }));
+  await waitFor(() => expect(fixture.writes).toHaveLength(1));
+  await expect(fixture.writes[0]).toMatchObject({ resultId: "97000000-0000-4000-8008-000000000012", workItemId: fixture.workItems[2].id });
+  await waitFor(() => expect(canvas.queryByText("비정상 1")).not.toBeInTheDocument());
+  // One completion finishes every order of the set.
+  await requestCompletion(canvas, canvasElement);
+  await waitFor(() => expect(fixture.lifecycle.filter(command => command.action === "complete")).toHaveLength(3));
+  await waitFor(() => expect(fixture.workItems.slice(0, 3).every(item => item.status === "completed")).toBe(true));
+} };
+export const OrderSetStartsTogether: Story = { args: { scenario: "order-set-request", view: "content" }, play: async ({ canvas, canvasElement }) => {
+  // The entry names the set and lists its orders before anything starts.
+  const start = await canvas.findByRole("button", { name: "업무 시작하기" });
+  await expect(canvas.getByText("합성 세트 오더 · 세트 3건")).toBeVisible();
+  for (const name of ["합성 세트 검사 2", "합성 세트 검사 3"]) await expect(canvas.getByText(name)).toBeVisible();
+  await userEvent.click(start);
+  const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "업무를 시작하시겠습니까?" }));
+  await userEvent.click(dialog.getByRole("button", { name: "업무 시작하기" }));
+  await ready(canvas);
+  await expect(fixture.lifecycle.map(command => command.action)).toEqual(["start", "start", "start"]);
+  await expect(fixture.workItems.slice(0, 3).every(item => item.status === "in_progress")).toBe(true);
+  await waitFor(() => expect(canvas.getByRole("textbox", { name: "합성 세트 수치 3 결과값" })).toBeEnabled());
+} };
