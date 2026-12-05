@@ -109,7 +109,7 @@ The imaging screen showed one queue card and one Order detail per order, and eac
 - `npx vitest run --project storybook src/features/lab-imaging/lab-workspace.stories.tsx`: 27 passed after the shared-status sender moved.
 - `npx playwright test tests/fulfillment-order-set-bundle.spec.ts`: 7 passed.
 - `npx tsc --noEmit`, `npm run lint`, `npm run docs:check`, `npm run ux-copy:check`, `npm run build`.
-- Production after the PR 2 merge (2026-12-05): see the PR 3 description for the deployment that was checked.
+- Production after the PR 2 merge (2026-12-05, `main` `dbbb8d1`): the deployment is Ready on the production alias, `/login` answers 200 and no runtime errors were reported in the following minutes. The signed-in dispensing screen was not opened, and the hosted data has no dispensing set to show.
 - The hosted demo database holds no imaging set orders yet, so PR 3 has no hosted-data check.
 
 Unrelated findings, not changed here:
