@@ -8,7 +8,9 @@ import type { TaskInstructionReviewController } from "../use-task-instruction-re
 import type { FulfillmentWorkItem } from "../server-fulfillment-work-item-core";
 import { getFulfillmentOrderDisplayName } from "../patient-history-aside";
 
-export function ExamOrderPrework({ workItem, review, busy, error, onConfirm, onEntered, onCopyOrderLink }: {
+export function ExamOrderPrework({ workItem, review, busy, error, onConfirm, onEntered, onCopyOrderLink, orderSet }: {
+  /** Set when the entry starts every order one order set sent to this screen. */
+  orderSet?: { name: string; orders: Array<{ id: string; instruction?: unknown; name: string }> };
   workItem: Pick<FulfillmentWorkItem, "id" | "workspaceId" | "encounterId" | "patientId" | "patientName" | "guardianName" | "requesterName" | "queueType" | "rowRevision" | "canManage" | "assignedToUserId" | "assignedToDisplayName" | "taskId" | "taskAttemptNo" | "pauseReason"> & { createdAt?: string; sourceSnapshot?: Record<string, unknown> };
   review: TaskInstructionReviewController;
   busy: boolean;
@@ -19,9 +21,9 @@ export function ExamOrderPrework({ workItem, review, busy, error, onConfirm, onE
 }) {
   const label = workItem.queueType === "lab" ? "임상검사" : "영상검사";
   const owns = Boolean(workItem.canManage && workItem.assignedToUserId);
-  const name = getFulfillmentOrderDisplayName(workItem.sourceSnapshot) ?? "검사 오더";
-  const instruction = workItem.sourceSnapshot?.instruction;
-  return <PatientOrderPrework workItem={workItem} label={label} testId={`${workItem.queueType}-prework`} excludeWorkItemIds={[workItem.id]}
+  const name = orderSet?.name ?? getFulfillmentOrderDisplayName(workItem.sourceSnapshot) ?? "검사 오더";
+  const orders = orderSet?.orders ?? [{ id: workItem.id, instruction: workItem.sourceSnapshot?.instruction, name }];
+  return <PatientOrderPrework workItem={workItem} label={label} testId={`${workItem.queueType}-prework`} excludeWorkItemIds={orders.map(order => order.id)}
     actions={<EmrWorkEntryAction scopeKey={`${workItem.workspaceId}:${workItem.id}:${workItem.taskId}`} authorityKey={`${workItem.rowRevision}:${workItem.canManage}:${workItem.assignedToUserId}:${workItem.pauseReason}`}
       size="default"
       menuAction={{ label: "오더 링크 복사", triggerLabel: "오더 메뉴 열기", onSelect: onCopyOrderLink }}
@@ -32,8 +34,8 @@ export function ExamOrderPrework({ workItem, review, busy, error, onConfirm, onE
     <TaskInstructionReview controller={review} orderType={workItem.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(workItem.pauseReason)} />
     <EmrWorkEntrySection title="요청 정보"><EmrWorkEntrySummary items={[
       ["요청 일시", workItem.createdAt ? new Date(workItem.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "—"],
-      ["요청 수의사", workItem.requesterName ?? "—"], ["요청 항목", name], ["담당자", workItem.assignedToDisplayName ?? "미지정"], ["시작 상태", "미시작"],
+      ["요청 수의사", workItem.requesterName ?? "—"], ["요청 항목", orderSet ? `${name} · 세트 ${orders.length}건` : name], ["담당자", workItem.assignedToDisplayName ?? "미지정"], ["시작 상태", "미시작"],
     ]} /></EmrWorkEntrySection>
-    <EmrWorkEntrySection title={`요청된 ${label} 오더`}><div className="rounded-lg border border-border p-4 text-sm"><p className="font-medium">{name}</p>{typeof instruction === "string" && instruction && <p className="mt-2 whitespace-pre-wrap">{instruction}</p>}</div></EmrWorkEntrySection>
+    <EmrWorkEntrySection title={`요청된 ${label} 오더`}><div className="flex flex-col gap-2">{orders.map(order => <div key={order.id} className="rounded-lg border border-border p-4 text-sm"><p className="font-medium">{order.name}</p>{typeof order.instruction === "string" && order.instruction && <p className="mt-2 whitespace-pre-wrap">{order.instruction}</p>}</div>)}</div></EmrWorkEntrySection>
   </PatientOrderPrework>;
 }
