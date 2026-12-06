@@ -290,26 +290,9 @@ export const ReadOnly: Story = { args: { scenario: "readonly" }, play: async ({ 
   await expect(unavailable).toHaveAttribute("aria-disabled", "true"); await expect(unavailable).toHaveAttribute("tabindex", "-1");
   await userEvent.click(unavailable); await expect(unavailable).toHaveAttribute("aria-checked", "false"); await expect(fixture.writes).toHaveLength(0);
 } };
-export const AtomicRetestReadOnly: Story = { play: async ({ canvas, canvasElement }) => {
+export const AtomicRetestHidden: Story = { play: async ({ canvas }) => {
   await ready(canvas);
-  const trigger = canvas.getByRole("button", { name: "합성 수치만 재검 요청" });
-  await userEvent.click(trigger);
-  const body = within(canvasElement.ownerDocument.body);
-  const dialog = within(await body.findByRole("dialog", { name: "합성 수치 재검 요청" }));
-  await waitFor(() => expect(dialog.getByRole("status")).toHaveTextContent("조회 전용 · 재검 요청 권한 없음"));
-  await userEvent.type(dialog.getByRole("textbox", { name: "재검 사유" }), "합성 재검 사유");
-  await userEvent.selectOptions(dialog.getByRole("combobox", { name: "재검 검체 결정" }), "reuse_specimen");
-  await userEvent.type(dialog.getByRole("textbox", { name: "재검 검체 참조" }), "SYN-SPECIMEN-1");
-  await userEvent.selectOptions(dialog.getByRole("combobox", { name: "재검 청구 정책" }), "no_charge");
-  const create = dialog.getByRole("button", { name: "재검 오더 초안 만들기" });
-  await expect(create).toBeDisabled();
-  dialog.getByRole("combobox", { name: "재검 프로필" }).focus();
-  await userEvent.keyboard("{Tab}"); await expect(create).not.toHaveFocus();
-  await expect(fixture.commands.filter(command => command.path.endsWith("/retests"))).toHaveLength(0);
-  await expect(fixture.writes).toHaveLength(0);
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(body.queryByRole("dialog", { name: "합성 수치 재검 요청" })).not.toBeInTheDocument());
-  await expect(trigger).toHaveFocus();
+  await expect(canvas.queryByRole("button", { name: "합성 수치만 재검 요청" })).not.toBeInTheDocument();
   await expect(canvas.getByRole("textbox", { name: "합성 수치 결과값" })).toHaveValue("2");
 } };
 export const ResultReadErrorAndRetry: Story = { args: { scenario: "entries-error", view: "content" }, play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByTestId("lab-result-catalog-status")).toHaveTextContent("결과지 항목을 불러오지 못했습니다")); const reads = fixture.entryReads; fixture.recoverEntries(); await userEvent.click(canvas.getByTestId("lab-result-catalog-retry-button")); await ready(canvas); await expect(fixture.entryReads).toBeGreaterThan(reads); } };
