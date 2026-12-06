@@ -213,8 +213,9 @@ test("lab workspace renders result input, equipment receipts, and attachments", 
   await expect(page.getByText("요청 일시")).toBeVisible();
   await expect(page.getByTestId("lab-result-status-label")).toHaveText("입력");
   await expect(page.getByText("CBC 검사").first()).toBeVisible();
-  await expect(page.getByRole("group", { name: "검사 결과 개수" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "검사 결과 필터" })).toHaveCount(0);
+  // The result sheet carries the same line tabs as the dispensing 지시서, with the one 전체 tab.
+  await expect(page.getByRole("tablist", { name: "검사 결과 필터" }).getByRole("tab")).toHaveCount(1);
+  await expect(page.getByRole("tablist", { name: "검사 결과 필터" }).getByRole("tab", { name: /^전체/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("textbox", { name: "HCT 결과값" })).toHaveValue("27");
   await expect(page.getByRole("columnheader", { name: "정상범위" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "담당자" })).toBeVisible();

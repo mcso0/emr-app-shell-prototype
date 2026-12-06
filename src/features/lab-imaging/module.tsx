@@ -103,6 +103,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
+import { EmrInstructionFilterTabs } from "@/components/emr/instruction-filter-tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
@@ -4299,13 +4300,13 @@ export function LabContent({
           </div>
         }
         filters={
-          <div
-            role="group"
-            aria-label="검사 결과 개수"
-            className="flex min-h-8 items-center border-b border-[var(--emr-border-default)] pb-2 emr-text-dense font-medium"
-          >
-            {detail?.orderSet ? `검사 ${detail.orderSet.members.length}건` : `전체 ${displayDetail.result.rows.length}`}
-          </div>
+          // Same line tabs as the dispensing 지시서; the result sheet has the one 전체 tab for now.
+          <EmrInstructionFilterTabs
+            aria-label="검사 결과 필터"
+            value="all"
+            items={[{ value: "all", label: "전체", count: detail?.orderSet ? detail.orderSet.members.length : displayDetail.result.rows.length }]}
+            onValueChange={() => undefined}
+          />
         }
       />
 
