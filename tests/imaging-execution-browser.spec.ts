@@ -172,13 +172,13 @@ test("an imaging order set is one queue card, lists every order and records them
   await expect(table.locator("tbody tr")).toHaveCount(3);
   await page.getByTestId("imaging-order-filter").click();
   await page.getByRole("menuitemradio", { name: "전체", exact: true }).click();
-  // Every header control has the same height.
+  // Every header control is 28px high, the size the lab and dispensing headers use.
   const toolHeights = await Promise.all([
     page.getByTestId("imaging-order-filter"), page.getByTestId("imaging-order-sort"),
     page.getByRole("button", { name: /^테이블 보기 밀도/ }), page.getByRole("button", { name: "PACS", exact: true }),
     page.getByTestId("imaging-order-more"),
   ].map(async tool => (await tool.boundingBox())?.height));
-  expect(new Set(toolHeights)).toEqual(new Set([32]));
+  expect(new Set(toolHeights)).toEqual(new Set([28]));
   await page.getByTestId("imaging-order-more").click();
   await expect(page.getByRole("menuitem", { name: "링크 복사", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
