@@ -3016,13 +3016,26 @@ function NormalRangeChart({
           strokeWidth="3"
         />
       </svg>
-      {scale.valuePercent === null ? null : <span
-        className={cn(
-          "absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card shadow-sm transition-[left,background-color,fill] duration-300 ease-out",
-          markerClassName,
-        )}
-        style={{ left: `${scale.valuePercent}%` }}
-      />}
+      {scale.valuePercent === null ? null : (
+        <Tooltip>
+          {/* The hit area is larger than the dot so the 10px marker is easy to hover. */}
+          <TooltipTrigger
+            delay={400}
+            render={<span />}
+            data-testid="lab-range-marker"
+            className="group/marker absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[left] duration-300 ease-out"
+            style={{ left: `${scale.valuePercent}%` }}
+          >
+            <span
+              className={cn(
+                "size-2.5 rounded-full border-2 border-card shadow-sm transition-[scale,background-color,fill] duration-(--motion-fast) ease-(--ease-standard) group-hover/marker:scale-[1.3] motion-reduce:transition-none",
+                markerClassName,
+              )}
+            />
+          </TooltipTrigger>
+          <TooltipContent>{[row.value?.trim(), row.unit?.trim()].filter(Boolean).join(" ")}</TooltipContent>
+        </Tooltip>
+      )}
     </div>
   );
 }

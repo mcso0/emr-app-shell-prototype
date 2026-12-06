@@ -255,6 +255,13 @@ export const CodedReferenceAndJudgment: Story = { play: async ({ canvas }) => {
   await expect(row.queryByText(/미판정/)).not.toBeInTheDocument();
   await expect(fixture.result.rows[0]).toMatchObject({ value: "2", judgment: "normal" });
 } };
+export const RangeMarkerShowsValueOnHover: Story = { play: async ({ canvas, canvasElement }) => {
+  await ready(canvas);
+  const marker = within(canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`)).getByTestId("lab-range-marker");
+  await userEvent.hover(marker);
+  // The tooltip opens after a short hover delay and shows the entered value.
+  await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText(/^2\b/, { selector: "[data-slot=tooltip-content]" })).toBeVisible());
+} };
 export const NumericWithoutReferenceInterval: Story = { args: { scenario: "numeric-no-interval" }, play: async ({ canvas }) => {
   await ready(canvas);
   const row = within(canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`));
