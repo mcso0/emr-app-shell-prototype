@@ -25,7 +25,7 @@ function Switch({ className, ...props }: SwitchProps) {
         data-slot="switch-thumb"
         // The thumb position tells on from off, so the state does not rely on color.
         // It is drawn with a border, not a background, so it stays visible in forced-colors mode.
-        className="size-3.5 rounded-full border-7 border-fg-placeholder transition-[translate,border-color] duration-(--motion-fast) ease-(--ease-standard) data-checked:translate-x-4 data-checked:border-command-fg"
+        className="size-3.5 rounded-full border-7 border-fg-placeholder transition-[translate,border-color] duration-(--motion-fast) ease-(--ease-standard) motion-reduce:transition-[border-color] data-checked:translate-x-4 data-checked:border-command-fg"
       />
     </SwitchPrimitive.Root>
   );

@@ -193,10 +193,13 @@
     --head-comfortable: 2.75rem;
     --context-bar: 3.5rem;
     --panel-header: 3.5rem;
-    --motion-fast: 120ms;
-    --motion-panel-enter: 160ms;
-    --motion-panel-exit: 120ms;
-    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    /* Short names for the generated --clair-motion-* tokens. They hold no values of their own. */
+    --motion-fast: var(--clair-motion-duration-fast);
+    --motion-panel-enter: var(--clair-motion-duration-panel-enter);
+    --motion-panel-exit: var(--clair-motion-duration-panel-exit);
+    --motion-drawer-enter: var(--clair-motion-duration-drawer-enter);
+    --motion-drawer-exit: var(--clair-motion-duration-drawer-exit);
+    --ease-standard: var(--clair-motion-easing-standard);
     --table-row: var(--row-standard);
     --table-head: var(--head-standard);
     --table-cell-x: 0.5rem;
@@ -222,11 +225,14 @@
     --table-cell-y: 0.625rem;
   }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0ms;
-    --motion-panel-enter: 0ms;
-    --motion-panel-exit: 0ms;
+  /*
+   * Reduced motion keeps short fades and removes movement. Durations are capped in
+   * emr-foundation.css; this drops the scale that overlays use while they open and close.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    [data-starting-style],
+    [data-ending-style] {
+      scale: 1 !important;
     }
   }
 }
@@ -1077,7 +1083,11 @@
     > [data-emr-column-pinned],
   .emr-table-surface[data-emr-pinning="columns"]
     tbody
-    tr:has([aria-expanded="true"])
+    /* Menu/select/popover triggers keep the row lit while open; disclosure
+       toggles such as the set-order collapse button must not. */
+    tr:has(
+      :is([aria-haspopup], [data-emr-data-table-row-overlay-touch-trigger])[aria-expanded="true"]
+    )
     > [data-emr-column-pinned] {
     background:
       linear-gradient(var(--emr-state-hover), var(--emr-state-hover)),

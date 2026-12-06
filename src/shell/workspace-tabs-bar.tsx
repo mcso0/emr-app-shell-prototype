@@ -354,7 +354,7 @@ export function WorkspaceTabsBar({
           {notificationBadgeCount > 0 ? (
             <span
               data-testid="global-notification-badge"
-              className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--emr-status-danger-text)] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-[var(--emr-surface-app)]"
+              className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--emr-status-danger-text)] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-[var(--emr-surface-app)] transition-[scale] duration-(--motion-fast) ease-(--ease-standard) motion-safe:starting:scale-80"
             >
               {notificationBadgeCount > 99 ? "99+" : notificationBadgeCount}
             </span>

@@ -25,6 +25,6 @@ function AutocompleteContent({ className, ...props }: ComponentProps<typeof SdkA
   return <SdkAutocompleteContent align="start" sideOffset={4} data-module-side-panel-owner={panel?.ownerId} className={cn("z-[80] grid w-[var(--anchor-width)] max-h-[min(14rem,var(--available-height))] overflow-y-auto overscroll-none rounded-(--radius-control) border border-line bg-surface-panel p-1 text-fg shadow-md outline-none", className)} {...props} {...visibility} />;
 }
 function AutocompleteItem({ className, ...props }: ComponentProps<typeof SdkAutocompleteItem>) {
-  return <SdkAutocompleteItem className={cn("type-dense cursor-default rounded-(--radius-chip) px-2 py-1.5 text-left font-medium text-fg-secondary outline-none transition-colors hover:bg-state-hover data-highlighted:bg-state-hover data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
+  return <SdkAutocompleteItem className={cn("type-dense cursor-default rounded-(--radius-chip) px-2 py-1.5 text-left font-medium text-fg-secondary outline-none hover:bg-state-hover data-highlighted:bg-state-hover data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
 }
 export { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList };
