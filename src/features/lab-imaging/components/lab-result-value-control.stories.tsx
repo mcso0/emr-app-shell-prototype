@@ -56,8 +56,8 @@ export const ExplicitQualifier: Story = {
     await expect(sign).toHaveTextContent("=");
     await userEvent.click(sign);
     const menu = within(await within(canvasElement.ownerDocument.body).findByRole("menu"));
-    await expect(menu.queryByRole("menuitemradio", { name: "<" })).toBeNull();
-    await userEvent.click(menu.getByRole("menuitemradio", { name: ">" }));
+    await expect(menu.queryByRole("menuitem", { name: "<" })).toBeNull();
+    await userEvent.click(menu.getByRole("menuitem", { name: ">" }));
     await expect(args.onMetadataChange).toHaveBeenLastCalledWith(row.id, { qualifier: "greater_than" });
     await waitFor(() => expect(sign).toHaveTextContent(">"));
   },

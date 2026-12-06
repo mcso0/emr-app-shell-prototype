@@ -4,7 +4,7 @@ import { useId, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/clinical/input";
 import { Textarea } from "@/components/clinical/textarea";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { LabResultRow } from "@/types/emr-domain";
 import { evaluateLabProfileValue, getLabResultWarning, type LabResultQualifier } from "../result-profile-contract";
 
@@ -52,12 +52,11 @@ export function LabResultValueControl({ row, disabled = false, onValueChange, on
           aria-label={`${row.analyteName} 부등호`} disabled={disabled || noResult || !row.value?.trim()} />}>
           {qualifierSigns[qualifier]}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-16">
-          <DropdownMenuRadioGroup value={qualifier} onValueChange={value => onMetadataChange(row.id, { qualifier: value as LabResultQualifier })}>
-            {qualifiers.map(q => <DropdownMenuRadioItem key={q} value={q} disabled={q !== "exact" && !allowed.includes(q)}>
-              {qualifierSigns[q]}
-            </DropdownMenuRadioItem>)}
-          </DropdownMenuRadioGroup>
+        <DropdownMenuContent align="start" className="w-auto min-w-0">
+          {qualifiers.map(q => <DropdownMenuItem key={q} className="h-7 w-7 cursor-pointer justify-center px-0 text-xs font-medium"
+            disabled={q !== "exact" && !allowed.includes(q)} onClick={() => onMetadataChange(row.id, { qualifier: q })}>
+            {qualifierSigns[q]}
+          </DropdownMenuItem>)}
         </DropdownMenuContent>
       </DropdownMenu> : <span aria-label={`${row.analyteName} 부등호`} className="flex size-7 shrink-0 items-center justify-center text-xs font-medium">=</span> : null}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
