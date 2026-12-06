@@ -4,7 +4,7 @@ import { useAuthClient } from "@/features/auth/auth-client";
 import { useSharedReadActorScope } from "@/features/auth/shared-read-actor-scope";
 import { EmrPageLoadingProvider, EmrPageLoadingSurface } from "@/components/emr/page-loading-boundary";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useState, type CSSProperties } from "react";
+import { startTransition, useEffect, useState, type CSSProperties } from "react";
 import { CloseIcon } from "@/components/icons";
 import {
   GuardianProfileDrawer,
@@ -36,6 +36,26 @@ function DefaultSlotAvailabilityProvider({
   return children({});
 }
 
+/**
+ * Paint the loading frame first, then mount the module content.
+ * Mounting a large module in the same commit would block the first paint.
+ */
+function useContentMountAfterPaint(scope: string, enabled: boolean) {
+  const [mountedScope, setMountedScope] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let timer = 0;
+    const frame = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(() => startTransition(() => setMountedScope(scope)), 0);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [enabled, scope]);
+  return !enabled || mountedScope === scope;
+}
+
 export function WorkspaceFrame({
   moduleDefinition,
   onNavigateWorkspaceSurface,
@@ -54,6 +74,7 @@ export function WorkspaceFrame({
   const Header = moduleDefinition.contentHeader;
   const ContentAside = moduleDefinition.contentAside;
   const Content = moduleDefinition.content;
+  const LoadingSkeleton = moduleDefinition.loadingSkeleton;
   const RightPanel = moduleDefinition.rightPanel;
   const ModuleDrawer = moduleDefinition.drawer;
   const SlotAvailabilityProvider =
@@ -152,8 +173,11 @@ export function WorkspaceFrame({
     onNavigateWorkspaceSurface,
   };
 
+  const pageScope = `${actorScope}:${workspaceId}:${moduleDefinition.id}`;
+  const contentMounted = useContentMountAfterPaint(pageScope, Boolean(LoadingSkeleton));
+
   return (
-    <EmrPageLoadingProvider key={`${actorScope}:${workspaceId}:${moduleDefinition.id}`}><SlotAvailabilityProvider {...baseSlotProps}>
+    <EmrPageLoadingProvider key={pageScope} loading={!contentMounted}><SlotAvailabilityProvider {...baseSlotProps}>
       {(availability) => {
         const hasContentAside =
           Boolean(ContentAside) && (availability.hasContentAside ?? true);
@@ -219,7 +243,8 @@ export function WorkspaceFrame({
                   "overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-strong)] shadow-xs"
               )}
             >
-              <EmrPageLoadingSurface contentClassName="flex flex-col">
+              <EmrPageLoadingSurface contentClassName="flex flex-col" skeleton={LoadingSkeleton ? <LoadingSkeleton /> : undefined}>
+              {!contentMounted ? null : <>
               {Header && !availability.orderPrework ? <Header {...slotProps} /> : null}
               {moduleDefinition.documentLayout ? (
                 <WorkspaceDocumentLayout
@@ -261,7 +286,7 @@ export function WorkspaceFrame({
                   <Content {...slotProps} />
                 </div>
               </div>}
-
+              </>}
               </EmrPageLoadingSurface>
             </section>
 

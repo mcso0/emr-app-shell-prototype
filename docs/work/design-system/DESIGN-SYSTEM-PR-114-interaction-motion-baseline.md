@@ -90,3 +90,16 @@ changes, generated token values, the CLAiR DS site.
   `chart-soap-live-block-editor` "Placeholder After Clearing", failed once in the full run and
   passed in three reruns of its file.
 - Human review: feel-check the lively controls in the Preview, with and without reduced motion.
+
+## 2026-12-06 Chart page loading frame
+
+- Request (승욱): the centered "화면을 불러오는 중입니다" spinner appears too late on navigation; draw
+  the screen's skeleton first, and compare plain `Skeleton` blocks with measured loading (Skullet).
+- Change: `EmrPageLoadingSurface` accepts a `skeleton`; `ModuleDefinition.loadingSkeleton` supplies it;
+  `WorkspaceFrame` paints it before mounting the main content. Chart registers `ChartPageLoading`.
+  No read, permission or data contract changed.
+- Measurement, production build with mock auth in the cloud container, home → 진료/차트 click to first
+  paint, median of 7 runs (5 with 4x CPU throttle): before, spinner 214ms (970ms throttled); with
+  frame-first mounting, plain blocks 175ms (842ms) and Skullet 254ms (1,168ms). Plain blocks chosen.
+  Hosted data-read time is not covered by these numbers.
+- Not done: other modules, the side panel's share of the click cost, and a frame-to-content fade.

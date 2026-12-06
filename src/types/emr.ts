@@ -56,6 +56,8 @@ export type ModuleDefinition = {
   contentHeader?: ComponentType<ShellComponentProps>;
   contentAside?: ComponentType<ShellComponentProps>;
   content: ComponentType<ShellComponentProps>;
+  /** Synthetic frame for the page loading boundary. Must not read data or mount editors. */
+  loadingSkeleton?: ComponentType;
   rightPanel?: ComponentType<ShellComponentProps>;
   slotAvailabilityProvider?: WorkspaceSlotAvailabilityProvider;
   rightPanelGap?: boolean;
