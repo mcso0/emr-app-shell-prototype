@@ -525,20 +525,23 @@ test("CBC V2 actual persisted results load, preserve blank, submit typed states 
   await expect(page.getByTestId("lab-result-row-frozen-wbc-row")).toContainText("미판정");
   const wbcRow = page.getByTestId("lab-result-row-frozen-wbc-row");
   await expect(wbcRow.locator('[data-column-id="analyteName"]').getByRole("button", { name: "WBC 추가 결과 정보" })).toHaveCount(0);
-  await expect(wbcRow.locator('[data-column-id="value"]').getByRole("button")).toHaveCount(0);
+  // The only button beside the value is its sign.
+  await expect(wbcRow.locator('[data-column-id="value"]').getByRole("button")).toHaveCount(1);
+  await expect(wbcRow.locator('[data-column-id="value"]').getByRole("button")).toHaveAccessibleName("WBC 부등호");
   await expect(page.getByLabel("WBC 결과값", { exact: true })).toBeVisible();
   await expect.poll(async () => (await page.getByLabel("WBC 결과값", { exact: true }).boundingBox())?.width).toBeGreaterThan(120);
   await page.getByLabel("WBC 결과값", { exact: true }).fill(String(rule.referenceInterval.low));
   await expect(page.getByTestId("lab-result-row-frozen-wbc-row").getByText("정상", { exact: true })).toBeVisible();
   await expect(page.getByTestId("lab-result-row-frozen-wbc-row").getByRole("textbox")).toHaveCount(1);
-  await page.getByLabel("WBC 부등호").selectOption("less_than");
+  await page.getByLabel("WBC 부등호").click();
+  await page.getByRole("menuitem", { name: "< 미만", exact: true }).click();
   await expect(page.getByTestId("lab-result-row-frozen-wbc-row")).toContainText("미판정");
   await expect(page.getByTestId("lab-result-save-status")).toContainText("저장됨");
   expect(posted).toMatchObject({ resultId: result.resultId, expectedEntryWriteRevision: result.entryWriteRevision - 1,
     rows: expect.arrayContaining([{ rowId: "frozen-wbc-row", qualifier: "less_than", deviceFlag: null, resultState: "value", note: null, value: String(rule.referenceInterval.low) }]) });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByLabel("WBC 결과값", { exact: true })).toHaveValue(String(rule.referenceInterval.low));
-  await expect(page.getByLabel("WBC 부등호")).toHaveValue("less_than");
+  await expect(page.getByLabel("WBC 부등호")).toHaveText("<");
   await expect(page.getByRole("button", { name: "WBC 추가 결과 정보" })).toHaveCount(0);
   await expect(page.getByLabel("WBC 장비 경고")).toHaveCount(0);
   result.rows[0].deviceFlag = "historical flag";
@@ -553,10 +556,11 @@ test("CBC V2 actual persisted results load, preserve blank, submit typed states 
   });
   await page.getByLabel("WBC 측정 불가", { exact: true }).uncheck();
   await expect(page.getByLabel("WBC 결과값", { exact: true })).toHaveValue(String(rule.referenceInterval.low));
-  await expect(page.getByLabel("WBC 부등호")).toHaveValue("less_than");
+  await expect(page.getByLabel("WBC 부등호")).toHaveText("<");
   await expect.poll(() => result.rows[0].deviceFlag).toBe("historical flag");
   await expect(page.getByText("기존 입력은 체크 해제 시 복원됩니다.")).toHaveCount(0);
-  await page.getByLabel("WBC 부등호").selectOption("exact");
+  await page.getByLabel("WBC 부등호").click();
+  await page.getByRole("menuitem", { name: "= 같음", exact: true }).click();
   await page.getByLabel("WBC 결과값", { exact: true }).fill(" 4 mg ");
   await expect(wbcRow).toContainText("입력한 값은 저장됩니다");
   // A warning in WBC must not block the independent coded row's save.
@@ -724,7 +728,7 @@ for (const kind of ["lab", "imaging"] as const) {
     const selectedId = await selected.first().getAttribute("data-testid");
     const initialUrl = page.url();
     await aside.getByRole("button", { name: "정렬: 최신순" }).click();
-    await page.getByRole("menuitemradio", { name: "오래된순" }).click();
+    await page.getByRole("menuitem", { name: "오래된순" }).click();
     await expect(cards).toHaveCount(total);
     const ascendingIds = await cards.evaluateAll((items) => items.map((item) => item.getAttribute("data-testid")));
     expect(ascendingIds).toEqual([...initialIds].reverse());

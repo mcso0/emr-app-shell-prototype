@@ -398,13 +398,23 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   // The sheet lists every order of the set under one header.
   const results = within(canvas.getByTestId("lab-order-set-results"));
   for (const id of [fixture.result.rows[0].id, ...siblingRows]) await waitFor(() => expect(results.getByTestId(`lab-result-row-${id}`)).toBeVisible());
-  await expect(canvas.getByTestId("lab-order-set-badge")).toHaveTextContent("세트 3");
+  await expect(canvas.getByTestId("lab-order-set-badge")).toHaveTextContent(/^세트$/);
   await expect(canvas.getByRole("group", { name: "검사 결과 개수" })).toHaveTextContent("검사 3건");
   await expect(canvas.getByRole("button", { name: "합성 세트 오더 접기" })).toBeVisible();
   await expect(canvas.getByText("비정상 1")).toBeVisible();
   // The queue shows the set once, not once per order.
   await expect(canvas.getAllByTestId(/^lab-queue-item-live-lab-/)).toHaveLength(2);
-  await expect(within(canvas.getByTestId(`lab-queue-item-${fixture.selectedLabResultId}`)).getByText("세트 3", { exact: true })).toBeVisible();
+  // The card names the first order, counts the rest and lists every order on hover.
+  const setCard = within(canvas.getByTestId(`lab-queue-item-${fixture.selectedLabResultId}`));
+  await expect(setCard.getByText("세트", { exact: true })).toBeVisible();
+  const setTitle = setCard.getByTestId("task-queue-card-title");
+  await expect(setTitle).toHaveTextContent(/ 외 2건$/);
+  await userEvent.hover(setTitle);
+  for (const name of ["합성 세트 검사 2", "합성 세트 검사 3"]) {
+    const line = await within(canvasElement.ownerDocument.body).findByText(name, { selector: "[data-slot=tooltip-content] span" });
+    await waitFor(() => expect(line).toBeVisible());
+  }
+  await userEvent.unhover(setTitle);
   // Each order still saves to its own result.
   const input = canvas.getByRole("textbox", { name: "합성 세트 수치 3 결과값" });
   await userEvent.click(input); await userEvent.clear(input); await userEvent.type(input, "4"); await userEvent.click(canvas.getByRole("button", { name: "합성 입력 완료" }));

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { LabResultRow } from "@/types/emr-domain";
 import type { LabProfileRule } from "../result-profile-contract";
 import { LabResultValueControl } from "./lab-result-value-control";
@@ -36,9 +36,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Numeric: Story = {
-  parameters: { docs: { description: { story: "숫자 형식과 맞지 않는 값을 입력해도 원문을 유지하고 경고하는지 확인합니다." } } },
+  parameters: { docs: { description: { story: "\"=\"만 허용된 검사는 부등호를 글자로만 보이고, 숫자 형식과 맞지 않는 값을 입력해도 원문을 유지하고 경고하는지 확인합니다." } } },
   play: async ({ canvas, args }) => {
+    // A test that allows "=" alone shows the sign as plain text, not as a control.
     await expect(canvas.getByLabelText("합성 검사 부등호")).toHaveTextContent("=");
+    await expect(canvas.queryByRole("button", { name: "합성 검사 부등호" })).toBeNull();
     await userEvent.clear(canvas.getByRole("textbox"));
     await userEvent.type(canvas.getByRole("textbox"), "4 mg");
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("입력한 값은 저장됩니다"));
@@ -47,13 +49,17 @@ export const Numeric: Story = {
   },
 };
 export const ExplicitQualifier: Story = {
-  parameters: { docs: { description: { story: "합성 규칙이 허용한 부등호만 선택할 수 있는지 확인합니다." } } },
+  parameters: { docs: { description: { story: "합성 규칙이 허용한 부등호만 선택할 수 있는지 확인합니다. 바꿀 수 있는 부등호는 테두리 없는 고스트 버튼처럼 보이고, 누르면 허용된 부등호 메뉴가 열립니다." } } },
   args: { initialRow: { ...row, interpretationRule: { ...numeric, allowedQualifiers: ["exact", "greater_than"] } } },
-  play: async ({ canvas, args }) => {
-    await userEvent.selectOptions(canvas.getByLabelText("합성 검사 부등호"), "greater_than");
+  play: async ({ canvas, canvasElement, args }) => {
+    const sign = canvas.getByRole("button", { name: "합성 검사 부등호" });
+    await expect(sign).toHaveTextContent("=");
+    await userEvent.click(sign);
+    const menu = within(await within(canvasElement.ownerDocument.body).findByRole("menu"));
+    await expect(menu.queryByRole("menuitem", { name: "< 미만" })).toBeNull();
+    await userEvent.click(menu.getByRole("menuitem", { name: "> 초과" }));
     await expect(args.onMetadataChange).toHaveBeenLastCalledWith(row.id, { qualifier: "greater_than" });
-    await expect(canvas.getByLabelText("합성 검사 부등호")).toHaveValue("greater_than");
-    await expect(canvas.queryByRole("option", { name: "<" })).toBeNull();
+    await waitFor(() => expect(sign).toHaveTextContent(">"));
   },
 };
 export const Coded: Story = {
