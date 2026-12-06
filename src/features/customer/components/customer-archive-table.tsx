@@ -288,7 +288,7 @@ export function CustomerArchiveTable({ workspaceId }: { workspaceId: string }) {
         meta: { align: "right", label: "작업", role: "actions" },
         size: 100,
         cell: ({ row }) => (
-          <Button
+          <Button pending={pendingRestoreId === row.original.id}
             aria-label={`${row.original.displayName} 복원`}
             disabled={pendingRestoreId === row.original.id}
             size="sm"

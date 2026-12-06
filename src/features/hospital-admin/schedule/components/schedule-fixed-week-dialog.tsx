@@ -212,7 +212,7 @@ export function ScheduleFixedWeekDialog({
           >
             취소
           </Button>
-          <Button
+          <Button pending={applying}
             type="button"
             disabled={!valid || applying}
             onClick={() => {

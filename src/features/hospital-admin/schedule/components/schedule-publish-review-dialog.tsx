@@ -39,6 +39,7 @@ export function SchedulePublishReviewDialog({
         }
         cancelLabel="취소"
         confirmLabel={publishing ? "게시 중" : "게시하기"}
+        confirmPending={publishing}
         confirmDisabled={publishing || blockers.length > 0}
         onCancel={() => onOpenChange(false)}
         onConfirm={() => void onPublish()}

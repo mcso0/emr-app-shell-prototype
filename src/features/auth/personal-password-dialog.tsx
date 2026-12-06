@@ -139,7 +139,7 @@ export function PersonalPasswordDialog({ disabled }: { disabled: boolean }) {
               >
                 취소
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button pending={saving} type="submit" disabled={saving}>
                 {saving ? "변경 중" : "비밀번호 변경"}
               </Button>
             </DialogFooter>

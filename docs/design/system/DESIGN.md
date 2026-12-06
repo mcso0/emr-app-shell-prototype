@@ -482,7 +482,8 @@ its enter; it does not start slowly. Do not use an ease-in curve on UI, which in
 | Pattern | What moves | Timing |
 | --- | --- | --- |
 | Button, toggle | colors; scale 0.97 while pressed, except inside a table cell | `fast` |
-| Pending button | disabled, label such as "저장 중" without an ellipsis, spinner after the label (`pending` on `Button`) | spinner `linear` |
+| Pending button | disabled, label such as "저장 중" without an ellipsis, spinner after the label (`pending` on `Button`, `confirmPending` on the confirm dialog, `nextPending` on the registration footer) | spinner `linear` |
+| Field error | the message fades in and never moves; no exit motion | `--motion-fast` |
 | Checkbox | box color; the check mark draws itself as a line; unchecking is immediate | color `fast`, mark `panel-enter` |
 | Radio | circle color; the dot grows in | `fast` |
 | Switch | thumb slides, track color | `fast` |

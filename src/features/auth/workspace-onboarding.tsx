@@ -250,7 +250,7 @@ export function WorkspaceOnboarding() {
               저장합니다. 실제 결제 제공자 연동은 후속 범위입니다.
             </div>
 
-            <Button type="submit" size="lg" className="w-full" disabled={!canCreateWorkspace || isSubmitting}>
+            <Button pending={isSubmitting} type="submit" size="lg" className="w-full" disabled={!canCreateWorkspace || isSubmitting}>
               {isSubmitting ? "생성 중" : "워크스페이스 만들기"}
             </Button>
           </FieldGroup>

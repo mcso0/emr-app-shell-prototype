@@ -1303,7 +1303,7 @@ export function ProfileSidePanel({
       {activeTab === "info" && editing ? (
         <div className={styles.editFooter}>
           <Button type="button" variant="outline" onClick={onCancelEdit} disabled={saving}>취소</Button>
-          <Button type="button" onClick={onSaveEdit} disabled={saving}>{saving ? "저장 중" : "저장"}</Button>
+          <Button pending={saving} type="button" onClick={onSaveEdit} disabled={saving}>{saving ? "저장 중" : "저장"}</Button>
         </div>
       ) : null}
     </EmrProfilePanel>

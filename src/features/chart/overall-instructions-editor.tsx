@@ -217,7 +217,7 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
       closeAriaLabel="총괄 지시사항 닫기" showCloseButton={!saving && !uncertain}
       footer={showFooter ? <><Button variant="ghost" size="sm" disabled={!document?.history.length || loading || saving} onClick={() => setHistory(true)}><ClockIcon />변경 이력</Button>
         <div className="ml-auto flex gap-2"><Button variant="outline" size="sm" disabled={saving || uncertain} onClick={close}>{editable ? "취소" : "닫기"}</Button>
-          {editable && <Button size="sm" disabled={loading || loadFailed || saving || emptyError || !!conflicts.length || (!changes.length && !uncertain)} onClick={() => void save()}>{saving ? "적용 중…" : uncertain ? "결과 확인" : "적용"}</Button>}</div></> : null}>
+          {editable && <Button pending={saving} size="sm" disabled={loading || loadFailed || saving || emptyError || !!conflicts.length || (!changes.length && !uncertain)} onClick={() => void save()}>{saving ? "적용 중" : uncertain ? "결과 확인" : "적용"}</Button>}</div></> : null}>
       {loading && !document && <div className={styles.loading} role="status" aria-label="지시사항을 불러오는 중입니다."><CdsAlertsLoaderIcon aria-hidden="true" className="size-6 motion-safe:animate-spin motion-reduce:animate-none" /></div>}
       {error && <div className="mb-3 text-sm" role="alert"><p>{error}</p>{loadFailed && <Button variant="outline" size="sm" disabled={loading} onClick={() => { setLoading(true); setLoadFailed(false); setError(null); setRetry(n => n + 1); }}>다시 조회</Button>}</div>}
       {document && !editable && <p className="mb-4 text-sm text-[var(--emr-text-secondary)]">{reasons[document.readOnlyReason ?? "permission_missing"]}</p>}

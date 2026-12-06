@@ -216,7 +216,11 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
+      className={cn(
+        // Fades in when the message appears. It never moves, so the field below does not shift twice.
+        "text-sm font-normal text-destructive transition-opacity duration-(--motion-fast) ease-(--ease-standard) starting:opacity-0 motion-reduce:transition-none",
+        className
+      )}
       {...props}
     >
       {content}

@@ -122,6 +122,7 @@ export function EmrRegistrationDialogShell({
 export function EmrRegistrationFooter({
   cancelLabel = "취소",
   nextDisabled,
+  nextPending,
   nextLabel,
   previousLabel = "이전",
   showPrevious,
@@ -131,6 +132,8 @@ export function EmrRegistrationFooter({
 }: {
   cancelLabel?: string;
   nextDisabled?: boolean;
+  /** The next action is running: the button is disabled and shows a spinner after its label. */
+  nextPending?: boolean;
   nextLabel: string;
   previousLabel?: string;
   showPrevious?: boolean;
@@ -149,7 +152,7 @@ export function EmrRegistrationFooter({
             {previousLabel}
           </Button>
         ) : null}
-        <Button className="px-4 font-semibold" disabled={nextDisabled} onClick={onNext}>
+        <Button className="px-4 font-semibold" disabled={nextDisabled} pending={nextPending} onClick={onNext}>
           {nextLabel}
         </Button>
       </div>
@@ -276,7 +279,7 @@ export function EmrRegistrationAddressControls({
     <div className="grid gap-3">
       <div className="grid grid-cols-[minmax(0,175px)_81px] gap-3">
         {postalCode}
-        <Button
+        <Button pending={searchLoading}
           type="button"
           variant="outline"
           className="w-[81px]"

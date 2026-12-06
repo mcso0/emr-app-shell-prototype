@@ -1371,7 +1371,7 @@ export function RolePermissionManagementScreen({
                                     >
                                       취소
                                     </Button>
-                                    <Button
+                                    <Button pending={savingCatalog}
                                       size="sm"
                                       disabled={savingCatalog}
                                       onClick={() => void saveInlineRolePermissions()}
@@ -1624,7 +1624,7 @@ export function RolePermissionManagementScreen({
             <Button variant="outline" disabled={savingCatalog} onClick={() => setRoleDialogState(null)}>
               취소
             </Button>
-            <Button
+            <Button pending={savingCatalog}
               disabled={
                 savingCatalog ||
                 roleDialogState?.mode === "edit" &&
@@ -1688,7 +1688,7 @@ export function RolePermissionManagementScreen({
             <Button variant="outline" disabled={savingCatalog} onClick={() => setJobDialogState(null)}>
               취소
             </Button>
-            <Button disabled={savingCatalog} onClick={() => void saveJobPosition()}>
+            <Button pending={savingCatalog} disabled={savingCatalog} onClick={() => void saveJobPosition()}>
               {savingCatalog ? "저장 중" : "직무 저장"}
             </Button>
           </DialogFooter>
