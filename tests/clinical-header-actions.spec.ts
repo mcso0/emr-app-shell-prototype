@@ -68,7 +68,8 @@ for (const item of cases) {
 
     for (const mode of ["wide", "narrow"] as const) {
       await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", mode);
-      const geometry = await measureActions(actions);
+      // The assignee chip leads the actions like the chart header; order checks start after it.
+      const geometry = (await measureActions(actions)).filter((button) => !button.label.startsWith("담당자 "));
       expect(geometry[0].label).toBe(mode === "wide" ? "좁게 보기" : "넓게 보기");
       const statusIndex = geometry.findIndex((button) => item.status.test(button.label));
       expect(statusIndex).toBeGreaterThan(0);
@@ -100,7 +101,11 @@ for (const item of cases) {
         expect(geometry.some((button) => button.label === "수행기록·이력")).toBe(true);
       }
       if (item.name === "billing") expect(geometry[1].label).toBe("수납 요약");
-      if (item.output) expect(geometry.at(-1)?.label).toBe("문서 추가 작업");
+      // The document menu sits next to the title, as in the 조제/처치 지시서.
+      if (item.output) {
+        expect(geometry.some((button) => button.label === "문서 추가 작업")).toBe(false);
+        await expect(toolbar.locator('[data-slot="emr-page-header"] > div:first-child').getByRole("button", { name: "문서 추가 작업", exact: true })).toBeVisible();
+      }
       await toolbar.screenshot({ path: test.info().outputPath(item.name + "-" + mode + ".png") });
       if (mode === "wide") await actions.getByRole("button", { name: "좁게 보기", exact: true }).click();
     }
@@ -114,7 +119,7 @@ for (const item of cases) {
       await expect(statusMenu).toBeFocused();
     }
     if (item.output) {
-      const output = actions.getByRole("button", { name: "문서 추가 작업", exact: true });
+      const output = toolbar.getByRole("button", { name: "문서 추가 작업", exact: true });
       await output.focus();
       await page.keyboard.press("Enter");
       await expect(page.getByRole("menuitem", { name: "PDF 다운로드" })).toBeDisabled();

@@ -11,6 +11,10 @@ export type OrderChangeReviewState = { status: "loading" | "ready" | "error"; pe
 
 type BillingStore = {
   orderChangeReviews: Record<string, OrderChangeReviewState>;
+  /** 수납 완료 requested from the document header; the summary panel opens its confirmation. */
+  markPaidRequest: { invoiceId: EmrId; requestedAt: number } | null;
+  requestMarkPaid: (invoiceId: EmrId) => void;
+  clearMarkPaidRequest: () => void;
   setOrderChangeReview: (key: string, review: OrderChangeReviewState) => void;
   combinedInvoiceIds: EmrId[];
   invoiceAssignees: Record<EmrId, string | undefined>;
@@ -54,6 +58,9 @@ const recalculateInvoice = (invoice: Invoice, invoiceLines: InvoiceLine[]) => {
 
 export const useBillingStore = create<BillingStore>()((set, get) => ({
   orderChangeReviews: {},
+  markPaidRequest: null,
+  requestMarkPaid: (invoiceId) => set({ markPaidRequest: { invoiceId, requestedAt: Date.now() } }),
+  clearMarkPaidRequest: () => set({ markPaidRequest: null }),
   setOrderChangeReview: (key, review) => set(state => {
     const previous = state.orderChangeReviews[key];
     if (previous?.status === review.status && previous.pending === review.pending && previous.signature === review.signature) return state;

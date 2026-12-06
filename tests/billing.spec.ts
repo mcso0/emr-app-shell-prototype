@@ -395,7 +395,7 @@ test("billing workspace renders waiting invoice, checkout selection, editable li
   ).toBeDisabled();
   await page.getByRole("button", { name: "담당하기" }).click();
   await expect(cocoQueueItem).not.toContainText("미지정");
-  await expect(page.getByRole("button", { name: "담당 취소" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "수납 상태 액션 열기" })).toBeVisible();
   await page.getByRole("spinbutton", { name: "CBC 검사 수량" }).fill("2");
   await expect(page.getByRole("spinbutton", { name: "CBC 검사 수량" })).toHaveValue("2");
 
@@ -407,7 +407,8 @@ test("billing workspace renders waiting invoice, checkout selection, editable li
   await expect(
     page.getByRole("button", { name: "수납 진행", exact: true }),
   ).toBeEnabled();
-  await page.getByRole("button", { name: "담당 취소" }).click();
+  await page.getByRole("button", { name: "수납 상태 액션 열기" }).click();
+  await page.getByRole("menuitem", { name: "담당 취소" }).click();
   await expect(cocoQueueItem).toContainText("미지정");
   await expect(page.getByRole("spinbutton", { name: "CBC 검사 수량" })).toHaveValue("2");
   await expect(page.getByRole("spinbutton", { name: "CBC 검사 수량" })).toBeDisabled();
@@ -742,7 +743,7 @@ test("billing financial confirmation failure shows persistent recovery action", 
     `/w/clair-demo/billing?invoiceId=${invoiceId}&modulePanel=open&right=open&aside=closed`,
   );
 
-  await expect(page.getByRole("button", { name: "담당 취소" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "수납 상태 액션 열기" })).toBeVisible();
   await page.getByRole("button", { name: "수납 진행" }).click();
   const issueDialog = page.getByRole("dialog", { name: "수납 진행 전 확인" });
   await expect(issueDialog).toBeVisible();

@@ -49,10 +49,13 @@ import {
 } from "@/components/cds-icons/utilities-and-misc";
 import { ChevronDownIcon } from "@/components/icons";
 import {
+  EmrDocumentAssigneeChip,
+  EmrDocumentHeaderActions,
   EmrInstructionHeaderStack,
   EmrInstructionHistoryToggle,
   EmrInstructionOutputMenu,
   EmrInstructionTitleBar,
+  getEmrDocumentHeaderMeta,
 } from "@/components/emr/instruction-header-stack";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import {
@@ -97,7 +100,7 @@ import {
   type EmrTaskQueueCardItem,
 } from "@/components/emr/task-queue-card";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
-import { EmrCopyLinkButton, copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
+import { copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -443,6 +446,7 @@ type FulfillmentWorkItem = {
   cancelledAt?: string | null;
   completedAt?: string | null;
   createdAt?: string;
+  startedAt?: string | null;
   destinationModule?: string | null;
   encounterId: string;
   orderSetName?: string | null;
@@ -4110,6 +4114,44 @@ export function LabContent({
     />
   );
 
+  const labLinkDate = getOperatingDateFromIso(
+    detail?.result.enteredAt ?? detail?.result.receivedAt ??
+    displayDetail.result.enteredAt ?? displayDetail.result.receivedAt,
+  ) ?? selectedDate;
+  const labHeaderMeta = getEmrDocumentHeaderMeta(
+    "검사 시작 일시",
+    actionWorkItem?.startedAt,
+    displayDetail.order?.requestedAt ?? actionWorkItem?.createdAt,
+  );
+  const labSupportingActions = (
+    <>
+      <WorkspaceDocumentWidthToggle />
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="relative bg-card data-[state=on]:border-[var(--emr-border-default)] data-[state=on]:bg-[var(--emr-state-selected)] data-[state=on]:text-[var(--emr-text-primary)]"
+        aria-controls={documentLayout?.rightControlsId ?? "lab-receipt-panel"}
+        aria-expanded={documentLayout?.rightVisible ?? rightPanelOpen}
+        aria-pressed={documentLayout?.rightVisible ?? rightPanelOpen}
+        data-state={(documentLayout?.rightVisible ?? rightPanelOpen) ? "on" : "off"}
+        disabled={!hasRightPanel}
+        onClick={documentLayout?.toggleRight ?? (() => setRightPanelOpen(!rightPanelOpen))}
+      >
+        <CdsUtilitiesHistoryIcon data-icon="inline-start" />
+        장비 검사 수신함
+        {equipmentReceiptCount ? (
+          <span
+            className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[var(--emr-status-info-text)] px-1 text-[10px] font-semibold leading-none text-[var(--emr-text-inverse)]"
+            aria-label={`새 장비결과 ${equipmentReceiptCount}건`}
+          >
+            {equipmentReceiptCount}
+          </span>
+        ) : null}
+      </Button>
+    </>
+  );
+
   const titleBar = (
     <EmrInstructionTitleBar
             className={documentLayout ? "min-h-9 flex-wrap gap-2" : "px-4"}
@@ -4124,71 +4166,52 @@ export function LabContent({
               />
             }
             badge={
-              <EmrCopyLinkButton
-                ariaLabel="임상병리검사 결과지 링크 복사"
-                date={getOperatingDateFromIso(
-                  detail?.result.enteredAt ?? detail?.result.receivedAt ??
-                  displayDetail.result.enteredAt ?? displayDetail.result.receivedAt,
-                ) ?? selectedDate}
-                {...orderLink}
+              <EmrInstructionOutputMenu
+                copyLinkLabel="결과지 링크 복사"
+                onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: labLinkDate })}
               />
             }
             actions={
-              <>
-                <WorkspaceDocumentWidthToggle />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="relative bg-card data-[state=on]:border-[var(--emr-border-default)] data-[state=on]:bg-[var(--emr-state-selected)] data-[state=on]:text-[var(--emr-text-primary)]"
-                  aria-controls={documentLayout?.rightControlsId ?? "lab-receipt-panel"}
-                  aria-expanded={documentLayout?.rightVisible ?? rightPanelOpen}
-                  aria-pressed={documentLayout?.rightVisible ?? rightPanelOpen}
-                  data-state={(documentLayout?.rightVisible ?? rightPanelOpen) ? "on" : "off"}
-                  disabled={!hasRightPanel}
-                  onClick={documentLayout?.toggleRight ?? (() => setRightPanelOpen(!rightPanelOpen))}
+              actionWorkItem && !actionWorkItem.pauseReason && !workflow.assignedRerequest ? (
+                <FulfillmentWorkLifecycleAction
+                  key={JSON.stringify([actor, actionWorkItem.id, actionWorkItem.taskId, actionWorkItem.taskAttemptNo])}
+                  layout="document"
+                  meta={labHeaderMeta}
+                  activityLabel="검사"
+                  assignedToUserId={actionWorkItem.assignedToUserId}
+                  assignedToDisplayName={actionWorkItem.assignedToDisplayName}
+                  canManage={actionWorkItem.canManage}
+                  completeLabel="검사 완료"
+                  loadEligibleAssignees={loadEligibleAssignees}
+                  onTransition={transitionFulfillment}
+                  startPhase="inputting"
+                  status={actionWorkItem.status}
                 >
-                  <CdsUtilitiesHistoryIcon data-icon="inline-start" />
-                  장비 검사 수신함
-                  {equipmentReceiptCount ? (
-                    <span
-                      className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[var(--emr-status-info-text)] px-1 text-[10px] font-semibold leading-none text-[var(--emr-text-inverse)]"
-                      aria-label={`새 장비결과 ${equipmentReceiptCount}건`}
-                    >
-                      {equipmentReceiptCount}
-                    </span>
-                  ) : null}
-                </Button>
-                {actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
-                  <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : actionWorkItem ? (
-                  <FulfillmentWorkLifecycleAction
-                    key={JSON.stringify([actor, actionWorkItem.id, actionWorkItem.taskId, actionWorkItem.taskAttemptNo])}
-                    activityLabel="검사"
-                    assignedToUserId={actionWorkItem.assignedToUserId}
-                    assignedToDisplayName={actionWorkItem.assignedToDisplayName}
-                    canManage={actionWorkItem.canManage}
-                    completeLabel="검사완료"
-                    loadEligibleAssignees={loadEligibleAssignees}
-                    onTransition={transitionFulfillment}
-                    startPhase="inputting"
-                    status={actionWorkItem.status}
-                  />
-                ) : (
-                  <LabImagingStatusAction
-                    activeLabel="검사중"
-                    activeStatus="in_progress"
-                    completeLabel="검사완료"
-                    completedStatus="completed"
-                    menuAriaLabel="검사 상태 액션"
-                    requestedStatus="requested"
-                    status={assignment.status}
-                    onStart={startAssignment}
-                    onComplete={completeAssignment}
-                    onCancelAssignment={cancelAssignment}
-                  />
-                )}
-                <EmrInstructionOutputMenu />
-              </>
+                  {labSupportingActions}
+                </FulfillmentWorkLifecycleAction>
+              ) : (
+                <EmrDocumentHeaderActions
+                  meta={labHeaderMeta}
+                  assignee={<EmrDocumentAssigneeChip name={actionWorkItem ? actionWorkItem.assignedToDisplayName ?? "미지정" : assignment.assigneeName} />}
+                  primary={actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
+                    <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : (
+                    <LabImagingStatusAction
+                      activeLabel="검사중"
+                      activeStatus="in_progress"
+                      completeLabel="검사완료"
+                      completedStatus="completed"
+                      menuAriaLabel="검사 상태 액션"
+                      requestedStatus="requested"
+                      status={assignment.status}
+                      onStart={startAssignment}
+                      onComplete={completeAssignment}
+                      onCancelAssignment={cancelAssignment}
+                    />
+                  )}
+                >
+                  {labSupportingActions}
+                </EmrDocumentHeaderActions>
+              )
             }
           />
   );
@@ -5073,6 +5096,20 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
     </Button>
   );
 
+  const imagingHeaderMeta = getEmrDocumentHeaderMeta(
+    "판독 시작 일시",
+    actionWorkItem?.startedAt,
+    detail.study.requestedAt ?? actionWorkItem?.createdAt,
+  );
+  const imagingLeadingActions = (
+    <>
+      <WorkspaceDocumentWidthToggle showWhenUnavailable />
+      <Button variant="outline" size="sm" className="bg-card">
+        PACS
+      </Button>
+    </>
+  );
+
   const titleBar = (
     <EmrInstructionTitleBar
             className={documentLayout ? "min-h-9 flex-wrap gap-2" : "px-4"}
@@ -5087,62 +5124,18 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
               />
             }
             badge={
-              <EmrCopyLinkButton
-                ariaLabel="영상검사 Order 상세 링크 복사"
-                date={getOperatingDateFromIso(detail.study.requestedAt) ?? selectedDate}
-                {...orderLink}
+              <EmrInstructionOutputMenu
+                copyLinkLabel="Order 상세 링크 복사"
+                onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: getOperatingDateFromIso(detail.study.requestedAt) ?? selectedDate })}
               />
             }
             actions={
-              <>
-                <WorkspaceDocumentWidthToggle showWhenUnavailable />
-                <Button variant="outline" size="sm" className="bg-card">
-                  PACS
-                </Button>
-                {actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
-                  <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : orderSet && actionWorkItem ? (
-                  <>
-                    <Button variant="outline" size="sm" onClick={() => openRecord((nextRecordItem ?? setWorkItems[0])?.id)}>수행기록·이력</Button>
-                    {summaryAction}
-                    <FulfillmentWorkLifecycleAction
-                      completeRequiresRecord
-                      activityLabel="판독"
-                      assignedToUserId={actionWorkItem.assignedToUserId}
-                      assignedToDisplayName={actionWorkItem.assignedToDisplayName}
-                      canManage={actionWorkItem.canManage}
-                      completeLabel="판독완료"
-                      loadEligibleAssignees={loadEligibleAssignees}
-                      // Completion is recorded per order: the dialog opens on the next order still in progress.
-                      onTransition={async (action, options) => {
-                        if (action !== "complete") return transitionFulfillment(action, options);
-                        openRecord((nextRecordItem ?? actionWorkItem).id);
-                        return true;
-                      }}
-                      startPhase="interpretation_in_progress"
-                      status={actionWorkItem.status}
-                    />
-                  </>
-                ) : fulfillmentWorkItem ? (
-                  <FulfillmentExecutionActions
-                    workspaceId={fulfillmentWorkItem.workspaceId}
-                    workItemId={fulfillmentWorkItem.id}
-                    taskId={fulfillmentWorkItem.taskId ?? undefined} taskAttemptNo={fulfillmentWorkItem.taskAttemptNo ?? undefined} workItemRevision={fulfillmentWorkItem.rowRevision}
-                    onSaved={fulfillmentQueue.refresh}
-                    activityLabel="판독"
-                    assignedToUserId={fulfillmentWorkItem.assignedToUserId}
-                    assignedToDisplayName={fulfillmentWorkItem.assignedToDisplayName}
-                    canManage={fulfillmentWorkItem.canManage}
-                    completeLabel="판독완료"
-                    loadEligibleAssignees={loadEligibleAssignees}
-                    onTransition={transitionFulfillment}
-                    startPhase="interpretation_in_progress"
-                    status={fulfillmentWorkItem.status}
-                  >
-                    {summaryAction}
-                  </FulfillmentExecutionActions>
-                ) : (
-                  <>
-                    {summaryAction}
+              actionWorkItem?.pauseReason || workflow.assignedRerequest || !(orderSet && actionWorkItem) && !fulfillmentWorkItem ? (
+                <EmrDocumentHeaderActions
+                  meta={imagingHeaderMeta}
+                  assignee={<EmrDocumentAssigneeChip name={actionWorkItem ? actionWorkItem.assignedToDisplayName ?? "미지정" : assignment.assigneeName} />}
+                  primary={actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
+                    <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : (
                     <LabImagingStatusAction
                       activeLabel="판독중"
                       activeStatus="reading"
@@ -5155,10 +5148,57 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
                       onComplete={completeAssignment}
                       onCancelAssignment={cancelAssignment}
                     />
-                  </>
-                )}
-                <EmrInstructionOutputMenu />
-              </>
+                  )}
+                >
+                  {imagingLeadingActions}
+                  {summaryAction}
+                </EmrDocumentHeaderActions>
+              ) : orderSet && actionWorkItem ? (
+                <FulfillmentWorkLifecycleAction
+                  layout="document"
+                  meta={imagingHeaderMeta}
+                  completeRequiresRecord
+                  activityLabel="판독"
+                  assignedToUserId={actionWorkItem.assignedToUserId}
+                  assignedToDisplayName={actionWorkItem.assignedToDisplayName}
+                  canManage={actionWorkItem.canManage}
+                  completeLabel="판독 완료"
+                  loadEligibleAssignees={loadEligibleAssignees}
+                  // Completion is recorded per order: the dialog opens on the next order still in progress.
+                  onTransition={async (action, options) => {
+                    if (action !== "complete") return transitionFulfillment(action, options);
+                    openRecord((nextRecordItem ?? actionWorkItem).id);
+                    return true;
+                  }}
+                  startPhase="interpretation_in_progress"
+                  status={actionWorkItem.status}
+                >
+                  {imagingLeadingActions}
+                  <Button variant="outline" size="sm" onClick={() => openRecord((nextRecordItem ?? setWorkItems[0])?.id)}>수행기록·이력</Button>
+                  {summaryAction}
+                </FulfillmentWorkLifecycleAction>
+              ) : fulfillmentWorkItem ? (
+                <FulfillmentExecutionActions
+                  layout="document"
+                  meta={imagingHeaderMeta}
+                  leading={imagingLeadingActions}
+                  workspaceId={fulfillmentWorkItem.workspaceId}
+                  workItemId={fulfillmentWorkItem.id}
+                  taskId={fulfillmentWorkItem.taskId ?? undefined} taskAttemptNo={fulfillmentWorkItem.taskAttemptNo ?? undefined} workItemRevision={fulfillmentWorkItem.rowRevision}
+                  onSaved={fulfillmentQueue.refresh}
+                  activityLabel="판독"
+                  assignedToUserId={fulfillmentWorkItem.assignedToUserId}
+                  assignedToDisplayName={fulfillmentWorkItem.assignedToDisplayName}
+                  canManage={fulfillmentWorkItem.canManage}
+                  completeLabel="판독 완료"
+                  loadEligibleAssignees={loadEligibleAssignees}
+                  onTransition={transitionFulfillment}
+                  startPhase="interpretation_in_progress"
+                  status={fulfillmentWorkItem.status}
+                >
+                  {summaryAction}
+                </FulfillmentExecutionActions>
+              ) : null
             }
           />
   );
