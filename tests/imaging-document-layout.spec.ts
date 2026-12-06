@@ -41,7 +41,7 @@ test("report width and document toolbar preserve reading inputs and order table"
   }).toEqual([0, 0]);
   const content = await page.locator('[data-slot="imaging-content"]').elementHandle();
   await expect.poll(async () => (await toolbar.boundingBox())!.width - (await document.boundingBox())!.width).toBe(0);
-  await expect(toolbar.getByRole("button", { name: "PACS", exact: true })).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "PACS", exact: true })).toHaveCount(0);
   await expect(summaryTrigger(page)).toBeVisible();
   const findings = page.getByRole("textbox", { name: "영상 판독 내용", exact: true });
   const impression = page.getByRole("textbox", { name: "영상 종합소견", exact: true });

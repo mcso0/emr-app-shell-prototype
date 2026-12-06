@@ -90,11 +90,11 @@ for (const item of cases) {
       }
       if (item.name === "lab") expect(geometry[1].label).toMatch(/장비 검사 수신함/);
       if (item.name === "imaging") {
-        expect(geometry[1].label).toBe("PACS");
-        const recordIndex = geometry.findIndex((button) => button.label === "수행기록·이력");
+        // PACS and 수행기록·이력 live in the Order detail table, not the header; 종합소견 has no count badge.
+        expect(geometry.some((button) => button.label === "PACS" || button.label === "수행기록·이력")).toBe(false);
         const summaryIndex = geometry.findIndex((button) => button.label.startsWith("종합소견"));
-        expect(recordIndex).toBe(2);
-        expect(summaryIndex).toBe(3);
+        expect(geometry[summaryIndex].label).toBe("종합소견");
+        expect(summaryIndex).toBe(1);
         expect(summaryIndex).toBeLessThan(statusIndex);
       }
       if (item.name === "dispensing" || item.name === "procedure") {
