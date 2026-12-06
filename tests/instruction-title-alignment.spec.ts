@@ -98,7 +98,8 @@ for (const item of cases) {
     expect(layout.bottomPadding).toBe("8px");
 
     if (item.name === "영상검사") {
-      await expect(titleBar.getByRole("button", { name: "PACS" })).toBeVisible();
+      // PACS opens from the Order detail table, so the title bar no longer repeats it.
+      await expect(titleBar.getByRole("button", { name: "PACS" })).toHaveCount(0);
     }
 
     // The document menu sits next to the title, so an open compact history drawer can cover it:

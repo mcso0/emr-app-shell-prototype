@@ -55,7 +55,9 @@ test("imaging CT review starts with blank actuals and explicitly records existin
   await expect(page).toHaveTitle(/CLAiR/i);
   // A single returned work item is selected by the module's normal entry effect.
   await expect(page.getByTestId(`imaging-queue-item-live-imaging-${id}`)).toBeVisible();
-  await page.getByRole("button", { name: "수행기록·이력" }).click();
+  // The header keeps only the lifecycle action; the Order detail row opens the record.
+  await expect(page.getByRole("button", { name: "수행기록·이력", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /수행기록·이력$/ }).click();
   const dialog = page.getByRole("dialog", { name: "실제 수행기록" });
   for (const name of ["실제 획득·검토한 영상 뷰", "실제 촬영·판독 프로토콜", "영상 소견", "판독 결과", "실제 수행 시각"]) {
     await expect(dialog.getByLabel(name, { exact: false })).toHaveValue("");
@@ -77,7 +79,7 @@ test("imaging CT review starts with blank actuals and explicitly records existin
     acquiredViews: ["합성 제공 흉부 CT 시리즈"], quality: "limited", interpretation: "합성 제한적 판독 · 신규 촬영 없음" } });
   await expect(dialog.getByText("버전 1", { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "닫기", exact: true }).click();
-  await page.getByRole("button", { name: "수행기록·이력" }).click();
+  await page.getByRole("button", { name: /수행기록·이력$/ }).click();
   await dialog.getByRole("button", { name: "기록 정정", exact: true }).click();
   await dialog.getByLabel("판독 결과", { exact: false }).fill("합성 정정 판독 · 신규 촬영 없음");
   await expect(dialog.getByRole("button", { name: "정정 저장", exact: true })).toBeDisabled();
@@ -140,10 +142,12 @@ test("an imaging order set is one queue card, lists every order and records them
   // A link that names the last order of the set opens the set's one card.
   await page.goto(`/w/${workspaceId}/imaging?date=2026-12-05&imagingStudyId=live-imaging-${ids[2]}&modulePanel=open`);
   const card = page.getByTestId(`imaging-queue-item-live-imaging-${ids[0]}`);
-  await expect(card).toContainText("세트 3");
-  await expect(card).toContainText("합성 영상 검사 세트");
+  await expect(card).toContainText("세트");
+  await expect(card).toContainText(`${names[0]} 외 2건`);
+  await card.getByTestId("task-queue-card-title").hover();
+  for (const name of names) await expect(page.locator("[data-slot=tooltip-content]")).toContainText(name);
   await expect(page.getByTestId(/^imaging-queue-item-live-imaging-/)).toHaveCount(1);
-  await expect(page.getByTestId("imaging-order-set-badge")).toHaveText("세트 3");
+  await expect(page.getByTestId("imaging-order-set-badge")).toHaveText("세트");
   const table = page.getByRole("table", { name: "영상검사 Order 상세정보", exact: true });
   for (const [index, name] of names.entries()) await expect(table.getByTestId(`imaging-order-detail-row-live-imaging-${ids[index]}`)).toContainText(name);
 
@@ -160,7 +164,8 @@ test("an imaging order set is one queue card, lists every order and records them
     await dialog.getByLabel("판독 결과", { exact: false }).fill(interpretation);
     await dialog.getByRole("button", { name: "수행기록 저장 및 완료" }).click();
   };
-  await page.getByRole("button", { name: "수행기록·이력", exact: true }).click();
+  await expect(page.getByRole("button", { name: "수행기록·이력", exact: true })).toHaveCount(0);
+  await table.getByRole("button", { name: `${names[0]} 수행기록·이력` }).click();
   await expect(dialog.getByTestId("execution-result-subject")).toHaveText(`세트 3건 중 1번째 · ${names[0]}`);
   await record("합성 판독 1");
   // Saving completes that order and the dialog moves on to the next one still in progress.
