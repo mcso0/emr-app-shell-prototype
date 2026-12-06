@@ -2,6 +2,8 @@ import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { toast } from "sonner";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { EmrDocumentHeaderMeta } from "@/components/emr/instruction-header-stack";
+import { Button } from "@/components/clinical/button";
 import { FulfillmentWorkLifecycleAction } from "./work-lifecycle-action";
 
 type LifecycleProps = ComponentProps<typeof FulfillmentWorkLifecycleAction>;
@@ -120,3 +122,42 @@ export const FailedReturn: Story = {
     };
   },
   args: { assignedToUserId: "synthetic-assignee", status: "in_progress", onTransition: async () => false }, parameters: { docs: { description: { story: "반려 전환 콜백이 실패하면 대화상자와 입력 사유를 유지하며 다시 제출할 수 있습니다. 실패 토스트의 시각적 표현은 별도 검증 범위입니다." } } }, play: async ({ canvasElement }) => { await chooseMenu(canvasElement, "반려"); const body = canvasElement.ownerDocument.body; await until(() => Boolean(body.querySelector('[role="dialog"] textarea')), "반려 입력이 없습니다."); await setReason(body, "반려 사유", "합성 실패 사유"); await until(() => !dialogButton(body, "반려").disabled, "반려 사유가 반영되지 않았습니다."); await userEvent.click(dialogButton(body, "반려")); await until(() => canvasElement.querySelector('[aria-label="합성 전환 결과"]')?.textContent === "false" && !dialogButton(body, "반려").disabled, "실패 후 재시도 상태가 없습니다."); if (body.querySelector<HTMLTextAreaElement>('textarea[aria-label="반려 사유"]')?.value !== "합성 실패 사유") throw new Error("실패 후 사유가 보존되지 않았습니다."); await userEvent.click(dialogButton(body, "취소")); await until(() => !body.querySelector('[role="dialog"]'), "실패 대화상자 취소가 반영되지 않았습니다."); } };
+function findButton(canvasElement: HTMLElement, label: string) {
+  const button = Array.from(canvasElement.querySelectorAll<HTMLButtonElement>("button")).find((node) => node.textContent?.trim() === label);
+  if (!button) throw new Error(`${label} 버튼이 없습니다.`);
+  return button;
+}
+export const DocumentLayoutInProgress: Story = {
+  args: { layout: "document", meta: <EmrDocumentHeaderMeta label="검사 시작 일시" time="11:41" />, children: <Button type="button" variant="outline" size="sm">장비 검사 수신함</Button>, assignedToUserId: "synthetic-assignee", assignedToDisplayName: "합성 담당자", status: "in_progress", completeLabel: "검사 완료" },
+  parameters: { docs: { description: { story: "결과지·지시서 헤더 배치입니다. 시작 일시, 담당자 칩, 보조 버튼 뒤에 완료를 주 액션으로 두고 일시중지·인계·반려는 메뉴에 둡니다. 차트·조제 헤더와 같은 구성입니다." } } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-slot="document-header-meta"]')).toHaveTextContent("검사 시작 일시 11:41");
+    await expect(canvasElement.querySelector('button[aria-label="담당자 합성 담당자 변경"]')).toBeEnabled();
+    await userEvent.click(findButton(canvasElement, "검사 완료"));
+    await until(() => canvasElement.querySelector("output")?.textContent?.includes('"action":"complete"') === true, "완료 콜백이 없습니다.");
+  },
+};
+export const DocumentLayoutPaused: Story = {
+  args: { layout: "document", assignedToUserId: "synthetic-assignee", assignedToDisplayName: "합성 담당자", status: "paused", completeLabel: "검사 완료" },
+  parameters: { docs: { description: { story: "일시중지 상태에서는 재개가 주 액션입니다." } } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(findButton(canvasElement, "재개"));
+    await until(() => canvasElement.querySelector("output")?.textContent?.includes('"action":"resume"') === true, "재개 콜백이 없습니다.");
+  },
+};
+export const DocumentLayoutAssignmentOnly: Story = {
+  args: { layout: "document", assignmentOnly: true, activityLabel: "수납", completeLabel: "수납 완료", assignedToUserId: "synthetic-assignee", assignedToDisplayName: "합성 담당자", onAssignmentComplete: () => toast.info("합성 수납 완료 요청") },
+  parameters: { docs: { description: { story: "수납처럼 담당만 관리하는 문서입니다. 완료는 호출 기능의 확인 흐름을 열고, 담당 변경·취소는 메뉴에 둡니다." } } },
+  play: async ({ canvasElement }) => {
+    await expect(findButton(canvasElement, "수납 완료")).toBeEnabled();
+    await chooseMenuBy(canvasElement, "수납 상태 액션 열기", "담당 취소");
+    await until(() => canvasElement.querySelector("output")?.textContent?.includes('"action":"unassign"') === true, "담당 취소 콜백이 없습니다.");
+  },
+};
+async function chooseMenuBy(canvasElement: HTMLElement, triggerLabel: string, label: string) {
+  const trigger = canvasElement.querySelector<HTMLButtonElement>(`button[aria-label="${triggerLabel}"]`);
+  if (!trigger) throw new Error(`${triggerLabel} 메뉴가 없습니다.`);
+  trigger.focus(); await userEvent.keyboard("{ArrowDown}");
+  const item = () => Array.from(canvasElement.ownerDocument.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((node) => node.textContent?.trim() === label);
+  await until(() => Boolean(item()), `${label} 메뉴가 없습니다.`); await userEvent.click(item()!);
+}

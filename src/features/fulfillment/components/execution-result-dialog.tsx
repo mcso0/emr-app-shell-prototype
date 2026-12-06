@@ -230,18 +230,24 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
   </Dialog>;
 }
 
-export function FulfillmentExecutionActions({ workspaceId, workItemId, taskId, taskAttemptNo, workItemRevision, onSaved, children, ...lifecycle }: {
+export function FulfillmentExecutionActions({ workspaceId, workItemId, taskId, taskAttemptNo, workItemRevision, onSaved, children, leading, ...lifecycle }: {
   workspaceId: string; workItemId: string; taskId?: string; taskAttemptNo?: number; workItemRevision?: number; onSaved: () => Promise<void>;
   children?: ReactNode;
+  /** Document layout: supporting actions placed before 수행기록·이력. */
+  leading?: ReactNode;
 } & Parameters<typeof FulfillmentWorkLifecycleAction>[0]) {
   const [open, setOpen] = useState(false);
+  const recordAction = <Button variant="outline" size={lifecycle.size ?? "sm"} onClick={() => setOpen(true)}>수행기록·이력</Button>;
+  // The document layout places supporting actions between the assignee and the primary action.
+  const documentLayout = lifecycle.layout === "document";
   return <>
-    <Button variant="outline" size={lifecycle.size ?? "sm"} onClick={() => setOpen(true)}>수행기록·이력</Button>
-    {children}
+    {documentLayout ? null : <>{recordAction}{children}</>}
     <FulfillmentWorkLifecycleAction {...lifecycle} completeRequiresRecord onTransition={async (action, options) => {
       if (action === "complete") { setOpen(true); return true; }
       return lifecycle.onTransition(action, options);
-    }} />
+    }}>
+      {documentLayout ? <>{leading}{recordAction}{children}</> : null}
+    </FulfillmentWorkLifecycleAction>
     <ExecutionResultDialog key={`${workspaceId}:${workItemId}:${taskId}:${taskAttemptNo}`} workspaceId={workspaceId} workItemId={workItemId} taskId={taskId} authorityRevision={workItemRevision} open={open} ownershipAllowed={lifecycle.canManage} ownershipKey={`${lifecycle.assignedToUserId}:${lifecycle.canManage}:${lifecycle.status}:${workItemRevision}`} authorityStatus={lifecycle.status} onOpenChange={setOpen} onSaved={onSaved} />
   </>;
 }

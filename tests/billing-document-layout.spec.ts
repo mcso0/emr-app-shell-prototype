@@ -66,7 +66,8 @@ test("invoice width preserves quantity, calculated total, table and assignment",
   expect(await content!.evaluate((element) => element.isConnected)).toBe(true);
   await expect(quantity).toHaveValue("2");
   expect(await table.getByRole("columnheader").allTextContents()).toEqual(columns);
-  await expect(toolbar.getByRole("button", { name: "담당 취소" })).toBeVisible();
+  // 담당 취소 now sits in the 수납 완료 split menu, as in the other work documents.
+  await expect(toolbar.getByRole("button", { name: "수납 상태 액션 열기" })).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: test.info().outputPath("1920-wide.png") });
   await page.getByRole("button", { name: "좁게 보기" }).click();

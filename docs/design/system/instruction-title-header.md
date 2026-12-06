@@ -22,18 +22,29 @@ history side panel.
   When space is narrow, the
   action group may move to a second row and stays right aligned without
   horizontal overflow.
-- Across 진료/차트, 영상검사, 조제, 처치, 임상병리검사, and 수납, order title-right
-  actions as: 넓게/좁게 보기, other outline actions, the current primary/status
-  action, its attached icon menu, then the existing ellipsis menu.
-  영상검사 keeps PACS, 수행기록·이력, and 종합소견 before the lifecycle action.
-  수납 keeps 수납 요약 before 담당하기/담당 취소. Chart call and completion
-  actions use SM, including both completion-button segments.
+- Across 진료/차트, 영상검사, 조제, 처치, 임상병리검사, and 수납, the title-right
+  group follows the chart action bar (decided 2026-12-05):
+  `○○ 시작 일시 HH:MM | assignee chip · 넓게/좁게 보기 · supporting actions | primary split action`.
+  Before work starts, the time shows `요청 일시 HH:MM`; it is hidden when no time
+  is known. The assignee chip has a person icon and the full name; it opens the
+  assignee menu where the workflow allows a change, otherwise it is read-only.
+  `EmrDocumentHeaderActions`, `EmrDocumentHeaderMeta` and
+  `EmrDocumentAssigneeChip` own this layout, and
+  `FulfillmentWorkLifecycleAction layout="document"` renders it for fulfillment work.
+- In progress, completion (`✓ 검사 완료`, `✓ 판독 완료`) is the primary button and
+  its menu holds 일시중지, 담당 인계 and 반려. Paused work shows 재개 as the
+  primary button. Before start the primary stays 담당하기 or `○○ 시작 ▾`.
+  Completed, cancelled and returned work show a disabled outline label.
+- 영상검사 keeps PACS, 수행기록·이력, and 종합소견 before the primary action.
+  임상병리검사 keeps 장비 검사 수신함 there. 수납 keeps 수납 요약 there; its
+  primary is `✓ 수납 완료`, which opens the 수납 요약 panel's existing 수납 완료
+  confirmation with the same checks, and its menu holds 담당 변경 and 담당 취소.
   Keep metadata badges separate from this button-sizing contract.
-  Preserve state-dependent variants, disabled states, and visibility. Do not
-  add a primary action or ellipsis menu where the workflow has none.
-- Keep 수행기록·이력 and the current assignment or status action visible. Keep
-  영상검사 PACS visible in the title. Put PDF 다운로드 and 출력하기 in the ghost
-  ellipsis menu immediately after the last status action.
+  Preserve disabled states and visibility. Do not add a primary action or
+  ellipsis menu where the workflow has none.
+- The ghost ellipsis menu sits right after the title, as in 조제/처치. In
+  임상병리검사 and 영상검사 it starts with the document link copy item, followed
+  by PDF 다운로드 and 출력하기.
 - PDF 다운로드 and 출력하기 remain visible but disabled in that menu until the
   document output workflows are implemented. The menu must not expose a
   working download or print action while those workflows are unavailable.
@@ -52,6 +63,8 @@ history side panel.
   boundaries.
 
 Implementation owners: `src/components/emr/instruction-header-stack.tsx` for
-shared title and content inset geometry and output menu; the dispensing and
+shared title and content inset geometry, output menu and document header actions;
+`src/features/fulfillment/components/work-lifecycle-action.tsx` for the
+document-layout status action; the dispensing and
 lab/imaging feature modules for their existing workflow actions and result
 content spacing.

@@ -27,6 +27,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 import {
   getCoreRowModel,
   useReactTable,
@@ -51,6 +52,7 @@ import {
   EmrInstructionHeaderStack,
   EmrInstructionHistoryToggle,
   EmrInstructionTitleBar,
+  getEmrDocumentHeaderMeta,
 } from "@/components/emr/instruction-header-stack";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrHistoryFilterPopover, EmrHistorySearch, EmrHistorySortButton, useHistorySearch } from "@/components/emr/history-controls";
@@ -2402,6 +2404,16 @@ function BillingTitleCard({
   } = useLayoutStore();
   const ownership = useBillingAssignment(detail.invoice.workspaceId, detail.invoice.id);
   const assigneeName = ownership.data?.assignedToDisplayName;
+  const invoiceStatus = detail.invoice.status;
+  const requestMarkPaidInPanel = useBillingStore((state) => state.requestMarkPaid);
+  // 수납 완료 runs in the summary panel, which owns the payable invoice checks and the confirmation.
+  const requestMarkPaid = () => {
+    if (!(documentLayout?.rightVisible ?? rightPanelOpen)) {
+      if (documentLayout) documentLayout.toggleRight();
+      else setRightPanelOpen(true);
+    }
+    requestMarkPaidInPanel(detail.invoice.id);
+  };
 
   const titleBar = (
     <EmrInstructionTitleBar
@@ -2425,15 +2437,20 @@ function BillingTitleCard({
         </Badge>
       }
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          {assigneeName ? (
-            <Badge
-              variant="secondary"
-              className="h-[var(--emr-page-title-height)] rounded-[var(--emr-context-bar-button-radius)] px-[var(--clair-spacing-8)] emr-text-status"
-            >
-              담당 {assigneeName}
-            </Badge>
-          ) : null}
+        <FulfillmentWorkLifecycleAction
+          layout="document"
+          meta={getEmrDocumentHeaderMeta("수납 시작 일시", detail.invoice.issuedAt, detail.invoice.createdAt)}
+          activityLabel="수납"
+          completeLabel="수납 완료"
+          status={invoiceStatus === "paid" || invoiceStatus === "refund_requested" || invoiceStatus === "refunded" ? "completed" : invoiceStatus === "voided" ? "cancelled" : "requested"}
+          assignedToUserId={ownership.data?.assignedToUserId} assignedToDisplayName={assigneeName}
+          canManage={ownership.data?.canManage ?? false}
+          loadEligibleAssignees={() => Promise.resolve(ownership.data?.assignees ?? [])}
+          onTransition={(action, options) => ["claim", "assign", "unassign"].includes(action)
+            ? ownership.transition(action as "claim" | "assign" | "unassign", options?.assignedToUserId) : Promise.resolve(false)}
+          onAssignmentComplete={hasRightPanel ? requestMarkPaid : undefined}
+          assignmentOnly
+        >
           <WorkspaceDocumentWidthToggle />
           <Button
             type="button"
@@ -2452,14 +2469,7 @@ function BillingTitleCard({
           >
             수납 요약
           </Button>
-          <FulfillmentWorkLifecycleAction activityLabel="수납" completeLabel="수납 완료" status="requested"
-            assignedToUserId={ownership.data?.assignedToUserId} assignedToDisplayName={assigneeName}
-            canManage={ownership.data?.canManage ?? false}
-            loadEligibleAssignees={() => Promise.resolve(ownership.data?.assignees ?? [])}
-            onTransition={(action, options) => ["claim", "assign", "unassign"].includes(action)
-              ? ownership.transition(action as "claim" | "assign" | "unassign", options?.assignedToUserId) : Promise.resolve(false)}
-            assignmentOnly />
-        </div>
+        </FulfillmentWorkLifecycleAction>
       }
     />
   );
@@ -4477,6 +4487,12 @@ export function BillingRightPanel() {
             </div>
           </ScrollArea>
         </EmrRightPanelBody>
+        <BillingHeaderMarkPaidRequest
+          invoiceId={effectiveDetail.invoice.id}
+          ready={!ownership.loading}
+          disabled={financialActionDisabled || paymentState === "saving"}
+          onOpen={() => { paymentVersionRef.current = actionDetail?.invoice.updatedAt; setPendingFinancialAction("mark_paid"); }}
+        />
         <BillingPaymentActionFooter
           confirmationState={confirmationState}
           disabled={financialActionDisabled}
@@ -4502,6 +4518,36 @@ export function BillingRightPanel() {
       />
     </>
   );
+}
+
+/**
+ * Opens the 수납 완료 confirmation when the document header asks for it, with the footer's checks.
+ * A request for another invoice or one the panel cannot run is dropped.
+ */
+function BillingHeaderMarkPaidRequest({
+  disabled,
+  invoiceId,
+  onOpen,
+  ready,
+}: {
+  disabled: boolean;
+  invoiceId: string;
+  onOpen: () => void;
+  ready: boolean;
+}) {
+  const request = useBillingStore((state) => state.markPaidRequest);
+  const clearRequest = useBillingStore((state) => state.clearMarkPaidRequest);
+  useEffect(() => {
+    if (!request || !ready) return;
+    clearRequest();
+    if (request.invoiceId !== invoiceId) return;
+    if (disabled) {
+      toast.info("수납 요약에서 수납 대상과 담당자를 확인해 주세요.");
+      return;
+    }
+    onOpen();
+  }, [request, ready, clearRequest, invoiceId, disabled, onOpen]);
+  return null;
 }
 
 function BillingPaymentErrorMessage({

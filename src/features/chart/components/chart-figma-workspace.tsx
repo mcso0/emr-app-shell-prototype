@@ -4,7 +4,7 @@ import { type ReactNode } from "react";
 
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationMaximize2Icon } from "@/components/cds-icons/navigation";
-import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
+import { EmrDocumentAssigneeChip, EmrDocumentHeaderMeta } from "@/components/emr/instruction-header-stack";
 import {
   EmrPatientContextBar,
   type ContextBarProfileInteraction,
@@ -181,14 +181,9 @@ export function ChartActionBar({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {pendingIndicator}
-        <span className="whitespace-nowrap text-[13px] font-medium leading-[18px] text-[var(--emr-text-secondary)]">
-          {timeLabel} {startTime}
-        </span>
+        <EmrDocumentHeaderMeta label={timeLabel} time={startTime} />
         <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-input bg-card px-2 text-xs font-medium">
-          <CdsPeopleUserIcon className="size-3.5" aria-hidden="true" />
-          {doctorName}
-        </span>
+        <EmrDocumentAssigneeChip name={doctorName} />
         {doctorAction}
         {widthAction}
         {completionAction ? (
