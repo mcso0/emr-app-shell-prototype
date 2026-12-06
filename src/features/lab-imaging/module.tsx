@@ -146,7 +146,6 @@ import { useLabImagingStore } from "@/features/lab-imaging/store";
 import { evaluateLabProfileValue } from "./result-profile-contract";
 import { PriorLabResults } from "./components/prior-lab-results";
 import { usePersistedLabResult } from "./use-persisted-lab-result";
-import { AtomicLabRetestAction } from "./components/atomic-retest-dialog";
 import { useQueueRealtimeRefresh } from "@/features/work-queue/queue-realtime-refresh";
 import { usePatientLatestVitalItems } from "@/features/patient-vitals/use-patient-latest-vitals";
 import { useContextVitalEditor } from "@/features/patient-vitals/use-context-vital-editor";
@@ -2699,19 +2698,12 @@ function LabResultDataTable({
           resize: "none",
           textMode: "two-line-if-long",
         },
-        cell: ({ row, table }) => {
-          const { persistedResult, canRequestRetest } = table.options.meta as LabResultTableContext;
-          const savedRow = persistedResult.rows.find((saved) => saved.id === row.original.id);
-          return (
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="min-w-0 truncate font-medium">{row.original.analyteName}</span>
-              {persistedResult.resultDefinitionOrigin === "canonical" && savedRow &&
-              (savedRow.value?.trim() || savedRow.resultPresence === "instrument_no_result") ? (
-                <AtomicLabRetestAction result={persistedResult} row={savedRow} disabled={!canRequestRetest} />
-              ) : null}
-            </div>
-          );
-        },
+        // The per-row "이 항목 재검" action (atomic-retest-dialog.tsx) is hidden by product decision (2026-12-06).
+        cell: ({ row }) => (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate font-medium">{row.original.analyteName}</span>
+          </div>
+        ),
       },
       {
         id: "value",

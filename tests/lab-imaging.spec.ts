@@ -586,18 +586,9 @@ test("CBC V2 actual persisted results load, preserve blank, submit typed states 
   await page.getByLabel("WBC 결과값", { exact: true }).fill(String(rule.referenceInterval.low));
   await expect.poll(() => result.rows[0].value).toBe(String(rule.referenceInterval.low));
   expect(catalogRequests).toBe(0);
-  await page.getByRole("button", { name: "WBC만 재검 요청" }).click();
-  const retest = page.getByTestId("lab-atomic-retest-dialog");
-  await expect(page.getByRole("button", { name: "재검 오더 초안 만들기" })).toBeDisabled();
-  await retest.getByLabel("재검 사유").fill("합성 WBC 단독 확인");
-  await retest.getByLabel("재검 검체 결정").selectOption("new_specimen");
-  await retest.getByLabel("재검 검체 참조").fill("synthetic-new-edta-002");
-  await expect(retest.getByLabel("재검 청구 정책")).toHaveValue("no_charge");
-  await retest.getByLabel("재검 프로필").selectOption(`${profile.id}:${deviceId}`);
-  await page.getByRole("button", { name: "재검 오더 초안 만들기" }).click();
-  await expect(retest.getByRole("link", { name: "차트에서 확인·확정" })).toBeVisible();
-  expect(retestPosted).toMatchObject({ resultId: result.resultId, rowId: "frozen-wbc-row", expectedEntryWriteRevision: result.entryWriteRevision,
-    specimenDecision: "new_specimen", specimenReference: "synthetic-new-edta-002", billingPolicy: "no_charge", profileVersionId: profile.id, deviceId });
+  // The per-row retest action is hidden from the result table.
+  await expect(page.getByRole("button", { name: /만 재검 요청$/ })).toHaveCount(0);
+  expect(retestPosted).toBeNull();
   expect(result.rows[0].value).toBe(String(rule.referenceInterval.low));
 });
 
