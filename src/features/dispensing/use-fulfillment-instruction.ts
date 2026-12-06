@@ -1,5 +1,6 @@
 "use client";
 
+import { markLocalWorkChange } from "@/features/fulfillment/work-status-change-notice";
 import { useTaskInstructionReview, type TaskInstructionReviewController } from "@/features/fulfillment/use-task-instruction-review";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -168,6 +169,7 @@ export function useFulfillmentInstruction(
       };
     }
     setError(null);
+    markLocalWorkChange();
     try {
       const response = await fetch(endpoint, {
         method: "PATCH",

@@ -14,6 +14,7 @@ import {
 import { useTaskInstructionReview } from "../use-task-instruction-review";
 import { TaskInstructionReview } from "./task-instruction-review";
 import { FulfillmentWorkLifecycleAction } from "./work-lifecycle-action";
+import { markLocalWorkChange } from "../work-status-change-notice";
 
 const localTimeInput = (iso: string) => {
   const date = new Date(iso);
@@ -110,6 +111,8 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
     if (command.current?.fingerprint !== fingerprint) command.current = { fingerprint, id: crypto.randomUUID() };
     pendingSave.current = true;
     setSaving(true); setError(null); setNotice(null);
+    // Saving the record completes the work; that is this tab's own change.
+    markLocalWorkChange();
     try {
       const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...body, commandId: command.current.id }) });

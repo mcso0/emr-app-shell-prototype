@@ -710,6 +710,34 @@ Completion is not shared: each order is completed by saving its own execution
 record, and the record dialog moves to the next order still in progress. See
 [CLINICAL-FULFILLMENT-PR-013](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-013-order-set-work-bundle.md).
 
+## Chart Status Changes On Work Screens — 2026-12-05 (Local Candidate)
+
+A cancellation or completion made outside a work screen is shown on it from the
+existing queue read. No server contract changes.
+
+- Lab and imaging map a `cancelled` work item to their own `cancelled` status
+  (`취소`). It stays in the queue under a `취소` group. The sheet shows the
+  status, a read-only notice and `reason`. Result entry keeps its existing rule:
+  only `in_progress` work of the current assignee is editable.
+- An order set shown as one bundle (lab, imaging, dispensing/treatment) is
+  cancelled or completed as a bundle, following its bundle status: cancelled
+  only when every order is cancelled.
+- The lab, imaging and dispensing/treatment screens raise one notice dialog for
+  the work that is open:
+  - cancellation, to the assignee on entry and to any user who has the work
+    open when the queue read changes; it names the order, `cancelledAt` and
+    `reason`;
+  - completion, only when the status changes while the work is open and the
+    tab did not send a fulfillment change itself in the last seconds. The
+    queue read has no completing user, so entry shows no completion notice.
+- A confirmed notice is kept in browser storage per user, work item and change
+  time, as a one-way digest so no user or work id is stored. It is not a server
+  read state and does not follow the user to another device.
+
+Notification events for lab and imaging, the reason in notification text and a
+server read state are not part of this candidate. See
+[CLINICAL-FULFILLMENT-PR-014](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-014-work-status-change-visibility.md).
+
 ## Patient View Of Execution Queues
 
 Lab, imaging, and combined dispensing/treatment sidebars have an
