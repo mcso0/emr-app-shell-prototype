@@ -148,7 +148,7 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
   return <Dialog open={open} onOpenChange={(next) => { if (!pendingSave.current) onOpenChange(next); }}>
     <EmrDialogShell variant="wide-form" title="실제 수행기록" description="확정된 계획과 실제 수행값을 구분해서 기록해 주세요. 정정은 이전 기록을 남기고 새 버전으로 저장됩니다."
       secondaryAction={<Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>닫기</Button>}
-      primaryAction={canWrite ? <Button disabled={!valid || saving} onClick={() => void save()}>{saving ? "저장 중" : amending ? "정정 저장" : "수행기록 저장 및 완료"}</Button> : null}>
+      primaryAction={canWrite ? <Button pending={saving} disabled={!valid || saving} onClick={() => void save()}>{saving ? "저장 중" : amending ? "정정 저장" : "수행기록 저장 및 완료"}</Button> : null}>
       <div className="space-y-4" data-testid="execution-result-dialog">
         {subject ? <p className="text-sm font-medium" data-testid="execution-result-subject">{subject}</p> : null}
         <TaskInstructionReview controller={instructionReview} readOnly={ownershipAllowed === false || !context?.isCurrentAttempt} />
@@ -230,18 +230,24 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
   </Dialog>;
 }
 
-export function FulfillmentExecutionActions({ workspaceId, workItemId, taskId, taskAttemptNo, workItemRevision, onSaved, children, ...lifecycle }: {
+export function FulfillmentExecutionActions({ workspaceId, workItemId, taskId, taskAttemptNo, workItemRevision, onSaved, children, leading, ...lifecycle }: {
   workspaceId: string; workItemId: string; taskId?: string; taskAttemptNo?: number; workItemRevision?: number; onSaved: () => Promise<void>;
   children?: ReactNode;
+  /** Document layout: supporting actions placed before 수행기록·이력. */
+  leading?: ReactNode;
 } & Parameters<typeof FulfillmentWorkLifecycleAction>[0]) {
   const [open, setOpen] = useState(false);
+  const recordAction = <Button variant="outline" size={lifecycle.size ?? "sm"} onClick={() => setOpen(true)}>수행기록·이력</Button>;
+  // The document layout places supporting actions between the assignee and the primary action.
+  const documentLayout = lifecycle.layout === "document";
   return <>
-    <Button variant="outline" size={lifecycle.size ?? "sm"} onClick={() => setOpen(true)}>수행기록·이력</Button>
-    {children}
+    {documentLayout ? null : <>{recordAction}{children}</>}
     <FulfillmentWorkLifecycleAction {...lifecycle} completeRequiresRecord onTransition={async (action, options) => {
       if (action === "complete") { setOpen(true); return true; }
       return lifecycle.onTransition(action, options);
-    }} />
+    }}>
+      {documentLayout ? <>{leading}{recordAction}{children}</> : null}
+    </FulfillmentWorkLifecycleAction>
     <ExecutionResultDialog key={`${workspaceId}:${workItemId}:${taskId}:${taskAttemptNo}`} workspaceId={workspaceId} workItemId={workItemId} taskId={taskId} authorityRevision={workItemRevision} open={open} ownershipAllowed={lifecycle.canManage} ownershipKey={`${lifecycle.assignedToUserId}:${lifecycle.canManage}:${lifecycle.status}:${workItemRevision}`} authorityStatus={lifecycle.status} onOpenChange={setOpen} onSaved={onSaved} />
   </>;
 }

@@ -497,9 +497,10 @@ test("CBC V2 actual persisted results load, preserve blank, submit typed states 
   const url = `/w/${workspaceId}/lab?date=2026-09-06&modulePanel=open&aside=closed&labResultId=live-lab-${wi.id}`;
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("lab-frozen-profile")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "임상병리검사 결과지 링크 복사" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "문서 추가 작업", exact: true })).toBeVisible();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
-  await page.getByRole("button", { name: "임상병리검사 결과지 링크 복사" }).click();
+  await page.getByRole("button", { name: "문서 추가 작업", exact: true }).click();
+  await page.getByRole("menuitem", { name: "결과지 링크 복사", exact: true }).click();
   const resultLink = new URL(await page.evaluate(() => navigator.clipboard.readText()));
   expect(resultLink.pathname).toBe(`/w/${workspaceId}/lab`);
   expect(resultLink.searchParams.get("labResultId")).toBe(`live-lab-${wi.id}`);
@@ -696,14 +697,10 @@ test("imaging workspace renders reading, impression, and attachment flow", async
   await expect(page.getByRole("textbox", { name: "영상 판독 내용" })).toContainText("복부 가스 음영 증가");
   await expect(page.getByRole("textbox", { name: "영상 종합소견" })).toContainText("위장관염 가능성");
   await expect(page.getByRole("textbox", { name: "Imaging Dx" })).toBeVisible();
-  const completedStatusButton = page.getByRole("button", { name: "판독완료", exact: true });
-  if ((await completedStatusButton.count()) === 0) {
-    await expect(page.getByRole("button", { name: "판독 중", exact: true })).toBeVisible();
-    await page
-      .getByRole("button", { name: "판독 상태 액션 열기" })
-      .click();
-    await page.getByRole("menuitem", { name: "판독완료" }).click();
-  }
+  // In progress, completion is the header's primary action; once completed it stays as a disabled label.
+  const completionButton = page.getByRole("button", { name: "판독 완료", exact: true });
+  await expect(completionButton).toBeVisible();
+  if (await completionButton.isEnabled()) await completionButton.click();
   // Completion opens the existing required actual-execution form before any status write.
   const executionDialog = page.getByRole("dialog", { name: "실제 수행기록", exact: true });
   await expect(executionDialog).toBeVisible();

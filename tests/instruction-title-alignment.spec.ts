@@ -101,13 +101,17 @@ for (const item of cases) {
       await expect(titleBar.getByRole("button", { name: "PACS" })).toBeVisible();
     }
 
-    await titleBar.getByRole("button", { name: "문서 추가 작업" }).click();
+    // The document menu sits next to the title, so an open compact history drawer can cover it:
+    // open it with the keyboard, as the drawer covers pointer access only.
+    await titleBar.getByRole("button", { name: "문서 추가 작업" }).focus();
+    await page.keyboard.press("Enter");
     const firstMenuItem = item.name === "조제/처치" ? "오더 차트로 이동" : "PDF 다운로드";
     await expect(page.getByRole("menuitem", { name: firstMenuItem })).toBeDisabled();
     if (item.name === "조제/처치") {
       await expect(page.getByRole("menuitem", { name: "지시서 링크 복사" })).toBeEnabled();
       await expect(page.getByRole("menuitem")).toHaveCount(2);
     } else {
+      await expect(page.getByRole("menuitem", { name: item.name === "영상검사" ? "Order 상세 링크 복사" : "결과지 링크 복사" })).toBeEnabled();
       await expect(page.getByRole("menuitem", { name: "출력하기" })).toBeDisabled();
     }
     await page.keyboard.press("Escape");

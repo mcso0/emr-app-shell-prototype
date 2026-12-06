@@ -389,7 +389,7 @@ function ProfileImageUploadDialogContent({
       </span>
 
       <DialogFooter className="mt-4 min-h-[var(--emr-profile-upload-footer-height)] items-center">
-        <Button type="button" disabled={!file || uploading} onClick={() => void upload()}>
+        <Button pending={uploadPhase === "preparing"} type="button" disabled={!file || uploading} onClick={() => void upload()}>
           {uploadPhase === "preparing"
             ? "업로드 준비 중"
             : uploadPhase === "uploading"

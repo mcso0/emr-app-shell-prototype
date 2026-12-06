@@ -215,7 +215,7 @@ function OpenChartVitalDialog({ actorHeaders, encounterId, mode, onOpenChange, o
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) discardThen(() => onOpenChange(false)); }}>
       <EmrDialogShell variant="form" title="바이탈 이력" showCloseButton={false} initialFocus={false}
         overlayClassName="supports-backdrop-filter:backdrop-blur-none" className={styles.dialog} headerClassName={styles.header} bodyClassName={styles.body} footerClassName={styles.footer}
-        footer={<><Button variant="outline" disabled={status !== "ready" || !canWrite || saving} onClick={startMeasurement}><CdsActionsPlusIcon className="size-4" />바이탈</Button><div className={styles.footerActions}><Button variant="ghost" disabled={saving} onClick={() => discardThen(() => onOpenChange(false))}>취소</Button><Button disabled={status !== "ready" || !canWrite || saving || !active || !dirty || !valid} onClick={requestSave}>{saving ? "저장 중" : hasWarnings ? "확인하고 저장" : "저장"}</Button></div></>}
+        footer={<><Button variant="outline" disabled={status !== "ready" || !canWrite || saving} onClick={startMeasurement}><CdsActionsPlusIcon className="size-4" />바이탈</Button><div className={styles.footerActions}><Button variant="ghost" disabled={saving} onClick={() => discardThen(() => onOpenChange(false))}>취소</Button><Button pending={saving} disabled={status !== "ready" || !canWrite || saving || !active || !dirty || !valid} onClick={requestSave}>{saving ? "저장 중" : hasWarnings ? "확인하고 저장" : "저장"}</Button></div></>}
         data-testid="chart-vital-dialog" data-mode={mode}>
         <DialogClose render={<Button variant="ghost" size="icon-sm" className={styles.close} disabled={saving} aria-label="바이탈 이력 닫기" />}><CdsActionsXIcon className="size-4" /></DialogClose>
         {showBodyState ? <div className={styles.bodyState}>
@@ -306,7 +306,7 @@ function VitalHistoryList({ groups, expanded, activeId, newId, saving, status, n
         </motion.div>
       </section>)}
       {moreFailed ? <EmrInlineAlert severity="error" title="이전 이력을 불러오지 못했습니다." className={styles.historyFeedback} action={<Button variant="ghost" size="sm" onClick={onLoadMore}>다시 시도</Button>} /> : null}
-      {nextCursor && !moreFailed ? <div data-vital-history-sentinel className={styles.historyMessage}><Button variant="ghost" size="sm" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? "불러오는 중" : "이전 이력 불러오기"}</Button></div> : null}
+      {nextCursor && !moreFailed ? <div data-vital-history-sentinel className={styles.historyMessage}><Button pending={loadingMore} variant="ghost" size="sm" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? "불러오는 중" : "이전 이력 불러오기"}</Button></div> : null}
     </nav>
   </ScrollArea>;
 }

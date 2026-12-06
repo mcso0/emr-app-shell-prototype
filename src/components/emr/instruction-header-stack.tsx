@@ -1,18 +1,23 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
+import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { DownloadIcon, PrinterIcon } from "@/components/icons";
 import { EmrPageHeader } from "@/components/emr/page-header";
 import { Button } from "@/components/clinical/button";
+import { Separator } from "@/components/clinical/separator";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatOperatingShortTime } from "@/lib/emr-domain/demo-date";
 import { cn } from "@/lib/utils";
 
 type EmrInstructionHeaderStackProps = {
@@ -107,8 +112,19 @@ export function EmrInstructionHistoryToggle({
   );
 }
 
-/** The document menu uses the supplied actions or the default output placeholders. */
-export function EmrInstructionOutputMenu({ children }: { children?: ReactNode }) {
+/**
+ * The document menu uses the supplied actions or the default output placeholders.
+ * With `onCopyLink`, the document link item comes first, as in the 조제/처치 지시서 menu.
+ */
+export function EmrInstructionOutputMenu({
+  children,
+  copyLinkLabel = "링크 복사",
+  onCopyLink,
+}: {
+  children?: ReactNode;
+  copyLinkLabel?: string;
+  onCopyLink?: () => void;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -126,6 +142,15 @@ export function EmrInstructionOutputMenu({ children }: { children?: ReactNode })
         <CdsFilesMoreHorizontalIcon aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
+        {onCopyLink ? (
+          <>
+            <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onCopyLink}>
+              <CdsContentLink2Icon aria-hidden="true" />
+              {copyLinkLabel}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         {children ?? (
           <>
             <DropdownMenuItem className="h-8 gap-2 text-xs" disabled>
@@ -140,6 +165,96 @@ export function EmrInstructionOutputMenu({ children }: { children?: ReactNode })
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/**
+ * Header time for a work document: the start time once work started, otherwise the request time.
+ * Returns null when neither time is known.
+ */
+export function getEmrDocumentHeaderMeta(
+  startLabel: string,
+  startedAt?: string | null,
+  requestedAt?: string | null,
+) {
+  const started = startedAt ? formatOperatingShortTime(startedAt) : "-";
+  if (started !== "-") return <EmrDocumentHeaderMeta label={startLabel} time={started} />;
+  const requested = requestedAt ? formatOperatingShortTime(requestedAt) : "-";
+  return requested !== "-" ? <EmrDocumentHeaderMeta label="요청 일시" time={requested} /> : null;
+}
+
+const documentHeaderSeparator = (
+  <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
+);
+
+/** "○○ 시작 일시 HH:MM" text shown before the assignee in a document header. */
+export function EmrDocumentHeaderMeta({ label, time }: { label: string; time: string }) {
+  return (
+    <span
+      data-slot="document-header-meta"
+      className="shrink-0 whitespace-nowrap text-[13px] font-medium leading-[18px] text-[var(--emr-text-secondary)]"
+    >
+      {label} {time}
+    </span>
+  );
+}
+
+/** Icon and name of a document header assignee, for a chip or a menu trigger. */
+export function EmrDocumentAssigneeLabel({ name }: { name: ReactNode }) {
+  return (
+    <>
+      <CdsPeopleUserIcon className="size-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{name}</span>
+    </>
+  );
+}
+
+/** Classes for an outline SM Button used as the assignee menu trigger. */
+export const emrDocumentAssigneeTriggerClassName = "min-w-0 gap-1.5 bg-card px-2";
+
+/** Read-only assignee chip of a document header. */
+export function EmrDocumentAssigneeChip({ name, className }: { name: ReactNode; className?: string }) {
+  return (
+    <span
+      data-slot="document-assignee-chip"
+      className={cn(
+        "inline-flex h-7 min-w-0 items-center gap-1.5 rounded-lg border border-input bg-card px-2 text-xs font-medium text-foreground",
+        className,
+      )}
+    >
+      <EmrDocumentAssigneeLabel name={name} />
+    </span>
+  );
+}
+
+/**
+ * Right side of a document header, shared by 차트, 조제/처치, 임상병리, 영상, 수납:
+ * `meta | assignee · supporting actions | primary action`.
+ */
+export function EmrDocumentHeaderActions({
+  assignee,
+  children,
+  meta,
+  primary,
+}: {
+  assignee?: ReactNode;
+  children?: ReactNode;
+  meta?: ReactNode;
+  primary?: ReactNode;
+}) {
+  return (
+    <div data-slot="document-header-actions" className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+      {meta}
+      {meta && assignee ? documentHeaderSeparator : null}
+      {assignee}
+      {children}
+      {primary ? (
+        <>
+          {documentHeaderSeparator}
+          {primary}
+        </>
+      ) : null}
+    </div>
   );
 }
 

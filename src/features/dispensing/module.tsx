@@ -25,7 +25,6 @@ import {
 import {
   CdsActionsRefreshCcwIcon,
 } from "@/components/cds-icons/actions-and-controls";
-import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
 import { EmrEmptyState, EmrContentLoadingState } from "@/components/emr/empty-state";
 import { copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
@@ -34,6 +33,8 @@ import { EmrOrderQueueSidePanel } from "@/components/emr/order-queue-side-panel"
 import { EmrPatientContextBar } from "@/components/emr/patient-context-bar";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import {
+  EmrDocumentAssigneeChip,
+  EmrDocumentHeaderMeta,
   EmrInstructionHeaderStack,
   EmrInstructionHistoryToggle,
   EmrInstructionTitleBar,
@@ -2336,15 +2337,10 @@ function DispensingContentBody({
               <>
                 {usesInstructionWorkspace ? (
                   <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                    <span className="shrink-0 whitespace-nowrap text-[13px] font-medium leading-[18px] text-[var(--emr-text-secondary)]">
-                      {`${instructionType} 시작 일시 ${instructionStartedAt}`}
-                    </span>
+                    <EmrDocumentHeaderMeta label={`${instructionType} 시작 일시`} time={instructionStartedAt} />
                     <span className="inline-flex min-w-0 items-center gap-2">
                       <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
-                      <span className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-lg border border-input bg-card px-2 text-xs font-medium">
-                        <CdsPeopleUserIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{instructionAssignee}</span>
-                      </span>
+                      <EmrDocumentAssigneeChip name={instructionAssignee} />
                     </span>
                   </div>
                 ) : null}

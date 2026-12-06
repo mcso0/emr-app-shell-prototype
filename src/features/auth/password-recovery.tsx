@@ -94,7 +94,7 @@ export function PasswordRecovery({ update = false, invalidLink = false }: { upda
           <Button type="button" size="xl" variant="outline" className={styles.secondary} onClick={() => { setState("checking"); setCheckVersion((value) => value + 1); }}>다시 확인</Button>
         </> : state === "success" ? <div className={styles.result} role="status"><span className={styles.seal} aria-hidden="true">✓</span><p>비밀번호를 변경했습니다.<br />새 비밀번호로 다시 로그인해 주세요.</p></div> : state === "sent" ? <>
           <div className={styles.result} role="status"><span className={styles.seal} aria-hidden="true">✓</span><p><strong>{email.trim()}</strong><br />가입된 이메일이라면 재설정 안내가 도착합니다. 메일함과 스팸 메일함을 확인해 주세요.</p></div>
-          <Button type="submit" size="xl" variant="outline" className={styles.secondary} disabled={!canSubmit}>{busy ? "요청 중" : remaining > 0 ? `다시 요청 (${remaining}초)` : "재설정 메일 다시 요청"}</Button>
+          <Button pending={busy} type="submit" size="xl" variant="outline" className={styles.secondary} disabled={!canSubmit}>{busy ? "요청 중" : remaining > 0 ? `다시 요청 (${remaining}초)` : "재설정 메일 다시 요청"}</Button>
           <button type="button" className={styles.textButton} disabled={busy} onClick={() => { setState("request"); setError(""); }}>다른 이메일로 요청</button>
         </> : update ? <>
           <div className={styles.field}>
@@ -107,7 +107,7 @@ export function PasswordRecovery({ update = false, invalidLink = false }: { upda
             <Input id="recovery-confirmation" type="password" autoComplete="new-password" placeholder="새 비밀번호를 다시 입력해주세요" value={confirmation} maxLength={1024} disabled={busy} onBlur={() => setConfirmationTouched(true)} onChange={(event) => { setConfirmation(event.target.value); setError(""); }} aria-invalid={confirmationTouched && password !== confirmation} aria-describedby={confirmationTouched && password !== confirmation ? "recovery-confirmation-error" : undefined} />
             {confirmationTouched && password !== confirmation ? <p id="recovery-confirmation-error" className={styles.error}>비밀번호 확인이 일치하지 않습니다.</p> : null}
           </div>
-          <Button type="submit" size="xl" className={styles.primary} disabled={!canSubmit}>{busy ? "변경 중" : "새 비밀번호 저장"}</Button>
+          <Button pending={busy} type="submit" size="xl" className={styles.primary} disabled={!canSubmit}>{busy ? "변경 중" : "새 비밀번호 저장"}</Button>
         </> : <>
           {invalidLink ? <AuthEntryNotice error>재설정 링크를 확인할 수 없습니다. 메일을 다시 요청해 주세요.</AuthEntryNotice> : null}
           <div className={styles.field}>
@@ -115,7 +115,7 @@ export function PasswordRecovery({ update = false, invalidLink = false }: { upda
             <Input id="recovery-email" type="email" autoComplete="email" placeholder="이메일을 입력해주세요" value={email} disabled={busy} autoFocus onBlur={() => setEmailTouched(true)} onChange={(event) => { setEmail(event.target.value); setError(""); }} aria-invalid={emailTouched && !emailValid} aria-describedby={emailTouched && !emailValid ? "recovery-email-error" : undefined} />
             {emailTouched && !emailValid ? <p id="recovery-email-error" className={styles.error}>올바른 이메일 주소를 입력해 주세요.</p> : null}
           </div>
-          <Button type="submit" size="xl" className={styles.primary} disabled={!canSubmit}>{busy ? "요청 중" : "재설정 메일 요청"}</Button>
+          <Button pending={busy} type="submit" size="xl" className={styles.primary} disabled={!canSubmit}>{busy ? "요청 중" : "재설정 메일 요청"}</Button>
           {remaining > 0 ? <p className={styles.hint}>다시 요청하려면 {remaining}초만 기다려 주세요.</p> : null}
         </>}
         {error ? <AuthEntryNotice error>{error}</AuthEntryNotice> : null}

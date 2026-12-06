@@ -270,7 +270,7 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
       onScrollCapture={event => releaseBillingScrollSpace(event.target)}
       footerClassName="flex-row"
       secondaryAction={<Button variant="outline" disabled={busy || closing || loading} onClick={() => void close()}>취소</Button>}
-      primaryAction={<Button disabled={saveDisabled} onClick={() => void save()}>{busy ? "저장 중…" : saveLabel}</Button>}>
+      primaryAction={<Button pending={busy} disabled={saveDisabled} onClick={() => void save()}>{busy ? "저장 중" : saveLabel}</Button>}>
       {!context && !error && <p role="status">최신 오더를 불러오는 중…</p>}
       {context && <div style={{ minHeight: billingViewport?.minimumContentHeight }}>
         <div ref={formContentRef} className="space-y-6">

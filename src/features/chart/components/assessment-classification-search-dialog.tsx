@@ -465,7 +465,7 @@ export function AssessmentClassificationSearchDialog({
             onToggle={toggleDiagnosis}
           />
           {visibleNextCursor && onSearchCatalog ? (
-            <Button
+            <Button pending={remoteSearchStatus === "loading"}
               type="button"
               variant="ghost"
               size="sm"

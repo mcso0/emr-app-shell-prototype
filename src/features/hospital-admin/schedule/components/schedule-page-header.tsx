@@ -58,7 +58,7 @@ export function SchedulePageHeader({
                 + 근무
               </Button>
             ) : (
-              <Button
+              <Button pending={busy}
                 size="sm"
                 onClick={onCreateDraft}
                 disabled={

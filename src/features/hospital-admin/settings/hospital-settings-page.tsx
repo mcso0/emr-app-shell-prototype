@@ -118,13 +118,13 @@ export function HospitalSettingsPage({
             >
               변경 전으로 되돌리기
             </Button>
-            <Button
+            <Button pending={isSaving}
               type="button"
               size="sm"
               disabled={isSaving}
               onClick={() => void onSave()}
             >
-              {isSaving ? "저장 중..." : "변경사항 저장"}
+              {isSaving ? "저장 중" : "변경사항 저장"}
             </Button>
           </div>
         </div>

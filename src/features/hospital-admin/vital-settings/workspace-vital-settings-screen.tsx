@@ -481,8 +481,8 @@ export function WorkspaceVitalSettingsScreen({
             >
               취소
             </Button>
-            <Button disabled={saving} onClick={() => void handleSave()}>
-              {saving ? "저장 중…" : "저장"}
+            <Button pending={saving} disabled={saving} onClick={() => void handleSave()}>
+              {saving ? "저장 중" : "저장"}
             </Button>
           </DialogFooter>
         </DialogContent>

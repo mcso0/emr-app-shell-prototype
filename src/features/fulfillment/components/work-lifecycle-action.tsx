@@ -2,9 +2,16 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { useAuthClient } from "@/features/auth/auth-client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  EmrDocumentAssigneeChip,
+  EmrDocumentAssigneeLabel,
+  EmrDocumentHeaderActions,
+  emrDocumentAssigneeTriggerClassName,
+} from "@/components/emr/instruction-header-stack";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import {
@@ -43,10 +50,19 @@ export type FulfillmentTransitionOptions = {
   reason?: string | null;
 };
 
+/**
+ * Work status action of a fulfillment document.
+ * `layout="document"` renders the whole header action row used by 차트 and 조제/처치:
+ * `meta | assignee chip · children | primary split action`, with completion as the primary action.
+ */
 export function FulfillmentWorkLifecycleAction({
   completeRequiresRecord = false,
   assignmentOnly = false,
   activityLabel,
+  children,
+  layout = "inline",
+  meta,
+  onAssignmentComplete,
   assignedToUserId,
   assignedToDisplayName,
   canManage,
@@ -61,6 +77,13 @@ export function FulfillmentWorkLifecycleAction({
   completeRequiresRecord?: boolean;
   assignmentOnly?: boolean;
   activityLabel: string;
+  /** Supporting actions between the assignee and the primary action (document layout). */
+  children?: ReactNode;
+  layout?: "inline" | "document";
+  /** Start or request time text before the assignee (document layout). */
+  meta?: ReactNode;
+  /** Primary action of an assignment-only document, such as 수납 완료 (document layout). */
+  onAssignmentComplete?: () => void;
   assignedToUserId?: string | null;
   assignedToDisplayName?: string | null;
   canManage?: boolean;
@@ -143,6 +166,8 @@ export function FulfillmentWorkLifecycleAction({
     if (succeeded) closeDialog();
   };
 
+  const isDocument = layout === "document";
+  const assignmentOnlyBlocked = assignmentOnly && !onAssignmentComplete;
   const menu = (items: ReactNode) => (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -151,7 +176,7 @@ export function FulfillmentWorkLifecycleAction({
             aria-label={`${activityLabel} 상태 액션 열기`}
             disabled={disabled}
             size={size === "xs" ? "icon-xs" : size === "sm" ? "icon-sm" : "icon"}
-            variant={status === "requested" ? "default" : "outline"}
+            variant={status === "requested" || (isDocument && status !== "paused" && !assignmentOnlyBlocked) ? "default" : "outline"}
           />
         }
       >
@@ -194,6 +219,32 @@ export function FulfillmentWorkLifecycleAction({
         담당하기
       </Button>
     );
+  } else if (assignmentOnly && isDocument) {
+    trigger = (
+      <ButtonGroup aria-label={`${activityLabel} 상태 액션`}>
+        <Button
+          disabled={disabled || !onAssignmentComplete}
+          onClick={onAssignmentComplete}
+          size={size}
+          type="button"
+          variant={onAssignmentComplete ? "default" : "outline"}
+        >
+          <CdsActionsCheckCircleIcon data-icon="inline-start" aria-hidden="true" />
+          {completeLabel}
+        </Button>
+        <ButtonGroupSeparator />
+        {menu(
+          <>
+            <DropdownMenuItem onClick={() => void openAssigneeDialog("assign")}>
+              담당 변경
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runTransition("unassign")}>
+              담당 취소
+            </DropdownMenuItem>
+          </>,
+        )}
+      </ButtonGroup>
+    );
   } else if (assignmentOnly) {
     trigger = <Button type="button" variant="outline" size={size} disabled={disabled} onClick={() => void runTransition("unassign")}>담당 취소</Button>;
   } else if (status === "requested") {
@@ -221,6 +272,52 @@ export function FulfillmentWorkLifecycleAction({
               담당 취소
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setDialogMode("return")}>
+              반려
+            </DropdownMenuItem>
+          </>,
+        )}
+      </ButtonGroup>
+    );
+  } else if (isDocument) {
+    const paused = status === "paused";
+    trigger = (
+      <ButtonGroup aria-label={`${activityLabel} 상태 액션`}>
+        {paused ? (
+          <Button
+            disabled={disabled}
+            onClick={() => void runTransition("resume")}
+            size={size}
+            type="button"
+            variant="outline"
+          >
+            재개
+          </Button>
+        ) : (
+          <Button
+            disabled={disabled}
+            onClick={() => void runTransition("complete")}
+            size={size}
+            type="button"
+          >
+            <CdsActionsCheckCircleIcon data-icon="inline-start" aria-hidden="true" />
+            {completeLabel}
+          </Button>
+        )}
+        <ButtonGroupSeparator />
+        {menu(
+          <>
+            {paused ? null : (
+              <>
+                <DropdownMenuItem onClick={() => void runTransition("pause")}>
+                  일시중지
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            <DropdownMenuItem onClick={() => void openAssigneeDialog("handoff")}>
+              담당 인계
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setDialogMode("return")}>
               반려
             </DropdownMenuItem>
@@ -274,25 +371,53 @@ export function FulfillmentWorkLifecycleAction({
     (assigneeMode && !selectedAssigneeId) ||
     (reasonRequired && !reason.trim());
 
-  return (
-    <>
-      {assignedToUserId ? <DropdownMenu>
-        <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={`담당자 ${assignedToDisplayName ?? "지정됨"} 변경`} />} onClick={() => {
-          setAssignees([]);
-          setAssigneesLoading(true);
-          void loadEligibleAssignees().then(setAssignees).catch(() => toast.error("담당자 목록을 불러오지 못했습니다.")).finally(() => setAssigneesLoading(false));
-        }}>
-          <Avatar size="sm" title={assignedToDisplayName ?? "담당자"}><AvatarFallback>{(assignedToDisplayName ?? "담당").slice(0, 2)}</AvatarFallback></Avatar>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+  const loadAssigneeMenu = () => {
+    setAssignees([]);
+    setAssigneesLoading(true);
+    void loadEligibleAssignees().then(setAssignees).catch(() => toast.error("담당자 목록을 불러오지 못했습니다.")).finally(() => setAssigneesLoading(false));
+  };
+  const assigneeMenuContent = (
+    <DropdownMenuContent align="end">
           {assigneesLoading ? <DropdownMenuItem disabled>담당자 불러오는 중</DropdownMenuItem> : assignees.map(person => <DropdownMenuItem key={person.userId} disabled={person.userId === assignedToUserId} onClick={() => {
             if (status === "requested") void runTransition("assign", { assignedToUserId: person.userId });
             else { setSelectedAssigneeId(person.userId); setReason(""); setDialogMode("handoff"); }
           }}>{person.displayName}{person.userId === assignedToUserId ? " · 현재 담당" : ""}</DropdownMenuItem>)}
           {!assigneesLoading && !assignees.length ? <DropdownMenuItem disabled>변경 가능한 담당자가 없습니다.</DropdownMenuItem> : null}
-        </DropdownMenuContent>
-      </DropdownMenu> : null}
-      {trigger}
+    </DropdownMenuContent>
+  );
+  const assigneeLabel = `담당자 ${assignedToDisplayName ?? "지정됨"} 변경`;
+  const assignee = assignedToUserId ? (
+    isDocument && disabled ? (
+      <EmrDocumentAssigneeChip name={assignedToDisplayName ?? "담당자 지정됨"} />
+    ) : (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={isDocument
+            ? <Button type="button" variant="outline" size="sm" className={emrDocumentAssigneeTriggerClassName} disabled={disabled} aria-label={assigneeLabel} />
+            : <Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={assigneeLabel} />}
+          onClick={loadAssigneeMenu}
+        >
+          {isDocument
+            ? <EmrDocumentAssigneeLabel name={assignedToDisplayName ?? "담당자 지정됨"} />
+            : <Avatar size="sm" title={assignedToDisplayName ?? "담당자"}><AvatarFallback>{(assignedToDisplayName ?? "담당").slice(0, 2)}</AvatarFallback></Avatar>}
+        </DropdownMenuTrigger>
+        {assigneeMenuContent}
+      </DropdownMenu>
+    )
+  ) : isDocument ? <EmrDocumentAssigneeChip name="미지정" className="text-[var(--emr-text-secondary)]" /> : null;
+
+  return (
+    <>
+      {isDocument ? (
+        <EmrDocumentHeaderActions meta={meta} assignee={assignee} primary={trigger}>
+          {children}
+        </EmrDocumentHeaderActions>
+      ) : (
+        <>
+          {assignee}
+          {trigger}
+        </>
+      )}
       <Dialog open={dialogMode !== null} onOpenChange={(open) => !open && closeDialog()}>
         <DialogContent>
           <DialogHeader>

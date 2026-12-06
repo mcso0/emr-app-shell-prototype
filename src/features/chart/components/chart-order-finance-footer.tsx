@@ -139,7 +139,7 @@ export function ChartOrderFinanceFooter({
           >
             금액 상세
           </Button>
-          <Button
+          <Button pending={requesting}
             type="button"
             size="sm"
             className="!shadow-none"
@@ -331,7 +331,7 @@ export function ChartOrderBillingDetailAside({
         <Button type="button" size="sm" variant="outline" onClick={onClose}>
           닫기
         </Button>
-        <Button
+        <Button pending={requesting}
           type="button"
           size="sm"
           disabled={!canRequestBilling || requesting}
