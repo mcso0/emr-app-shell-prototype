@@ -190,7 +190,6 @@ export function WorkspaceDocumentLayout({
   const [receiptMotion, setReceiptMotion] = useState(false);
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
   const [areaWidth, setAreaWidth] = useState(0);
-  const [toolbarHeight, setToolbarHeight] = useState(0);
   const [position, setPosition] = useState<PanelPosition>({ left: 0, top: 0, right: 0, height: 0 });
   const [animateWidth, setAnimateWidth] = useState(false);
   const [wasDrawer, setWasDrawer] = useState(false);
@@ -281,7 +280,6 @@ export function WorkspaceDocumentLayout({
         setAreaWidth(area.clientWidth);
         previousAreaWidth = area.clientWidth;
       }
-      setToolbarHeight(toolbarHost?.getBoundingClientRect().height ?? 0);
       setPosition((previous) => previous.left === rect.left && previous.top === rect.top && previous.right === rect.right && previous.height === rect.height
         ? previous : { left: rect.left, top: rect.top, right: rect.right, height: rect.height });
     };
@@ -382,7 +380,6 @@ export function WorkspaceDocumentLayout({
     }
   };
   const panelPosition = { ...position, height: Math.max(0, position.height - switcherHeight) };
-  const rightPosition = receiptSliding ? panelPosition : { ...panelPosition, top: position.top + toolbarHeight, height: Math.max(0, panelPosition.height - toolbarHeight) };
   const togglePanel = (side: "left" | "right") => {
     const visible = side === "left" ? historyVisible : rightVisible;
     if (!visible) {
@@ -414,7 +411,7 @@ export function WorkspaceDocumentLayout({
           </div>
           </DocumentLoadingBoundary>
         </div>
-        {RightPanel && config.rightLabel ? <WorkspacePanel key={rightControlsId} open={rightOpen} visible={rightVisible} drawer={overlay} side="right" controlsId={rightControlsId} label={config.rightLabel} width={panelWidth} position={rightPosition} sliding={receiptSliding} instant={!receiptMotion || Boolean(reduceMotion)} presentationInstant={shadowPresentation.instant} reduceMotion={reduceMotion} onClose={(pointer) => { preparePanelMotion("right", pointer); closeRight(false); }}>
+        {RightPanel && config.rightLabel ? <WorkspacePanel key={rightControlsId} open={rightOpen} visible={rightVisible} drawer={overlay} side="right" controlsId={rightControlsId} label={config.rightLabel} width={panelWidth} position={panelPosition} sliding={receiptSliding} instant={!receiptMotion || Boolean(reduceMotion)} presentationInstant={shadowPresentation.instant} reduceMotion={reduceMotion} onClose={(pointer) => { preparePanelMotion("right", pointer); closeRight(false); }}>
           {RightPanel && !orderPrework ? <RightPanel {...slotProps} /> : null}
         </WorkspacePanel> : null}
         {compact ? <div data-testid="workspace-panel-switcher" role="group" aria-label="작업 영역 선택" className="absolute inset-x-0 bottom-0 z-20 flex min-h-16 items-center gap-1 border-t bg-card p-2">
