@@ -11,8 +11,8 @@ async function grant(page: Page) {
     memberships: [{ id: "synthetic-loading-membership", workspaceId, userSessionId: "playwright-default-session", roles: ["hospital_admin"], status: "active" }], invitations: [],
   })), [SESSION_WORKSPACES_STORAGE_KEY, workspaceId]);
 }
-for (const { name, route, read } of [
-  { name: "chart", route: "treatment", read: "/chart/live-queue" },
+for (const { name, route, read, indicator = "page-loading-state" } of [
+  { name: "chart", route: "treatment", read: "/chart/live-queue", indicator: "page-loading-skeleton" },
   { name: "lab", route: "lab", read: "/fulfillment/work-items" },
   { name: "imaging", route: "imaging", read: "/fulfillment/work-items" },
   { name: "dispensing", route: "dispensing", read: "/fulfillment/work-items" },
@@ -42,7 +42,7 @@ for (const { name, route, read } of [
     });
     await page.goto(`/w/${workspaceId}/${route}${route.includes("?") ? "&" : "?"}modulePanel=open`);
     await expect.poll(() => requested).toBe(true);
-    await expect(page.getByTestId("page-loading-state")).toBeVisible();
+    await expect(page.getByTestId(indicator)).toBeVisible();
     const frame = page.locator("main.emr-workspace-frame-responsive");
     await expect(frame).toBeVisible();
     await expect(frame).toHaveCSS("border-top-width", "1px");
@@ -61,7 +61,7 @@ for (const { name, route, read } of [
     await expect(content).not.toBeVisible();
     await page.screenshot({ path: test.info().outputPath(`${name.replaceAll(" ", "-")}-loading.png`) });
     release();
-    await expect(page.getByTestId("page-loading-state")).not.toBeVisible();
+    await expect(page.getByTestId(indicator)).not.toBeVisible();
     await expect(page.locator("[data-page-content]").first()).toBeVisible();
     await expect(frame).toHaveCSS("border-top-width", "1px");
     await expect(frame).toHaveCSS("border-top-left-radius", radius);

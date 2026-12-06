@@ -8,14 +8,11 @@ import { Skeleton as MeasuredSkeleton, SkulletProvider } from "skullet/react";
  * Unmount on completion: real content never enters Skullet's shape/data memory.
  */
 export function EmrMeasuredLoading({
-  baseColor = "var(--muted)",
   children,
   className,
   label,
   testId,
 }: {
-  /** Bar color. Page-sized frames use `var(--state-active)` to match the shared `Skeleton`. */
-  baseColor?: string;
   children: ReactNode;
   className?: string;
   label: string;
@@ -31,7 +28,7 @@ export function EmrMeasuredLoading({
           loading
           label={label}
           style={{
-            "--skullet-base": baseColor,
+            "--skullet-base": "var(--muted)",
             "--skullet-highlight": "var(--emr-surface-workspace)",
           } as CSSProperties}
         >

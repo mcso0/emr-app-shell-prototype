@@ -36,21 +36,6 @@ function DefaultSlotAvailabilityProvider({
   return children({});
 }
 
-/** Measurement aid: `?skeletonHold=<ms>` keeps the loading frame up. Loopback hosts only; no effect when deployed. */
-function useLoopbackLoadingHold(scope: string) {
-  const [held, setHeld] = useState<string | null>(null);
-  useEffect(() => {
-    if (!["127.0.0.1", "localhost"].includes(window.location.hostname)) return;
-    const ms = Number(new URLSearchParams(window.location.search).get("skeletonHold") ?? window.localStorage.getItem("clair.debug.skeletonHold"));
-    if (!Number.isFinite(ms) || ms <= 0) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- measurement aid, removed before merge
-    setHeld(scope);
-    const timer = window.setTimeout(() => setHeld(null), ms);
-    return () => window.clearTimeout(timer);
-  }, [scope]);
-  return held === scope;
-}
-
 /**
  * Paint the loading frame first, then mount the module content.
  * Mounting a large module in the same commit would block the first paint.
@@ -90,7 +75,6 @@ export function WorkspaceFrame({
   const ContentAside = moduleDefinition.contentAside;
   const Content = moduleDefinition.content;
   const LoadingSkeleton = moduleDefinition.loadingSkeleton;
-  const loadingHold = useLoopbackLoadingHold(moduleDefinition.id);
   const RightPanel = moduleDefinition.rightPanel;
   const ModuleDrawer = moduleDefinition.drawer;
   const SlotAvailabilityProvider =
@@ -193,7 +177,7 @@ export function WorkspaceFrame({
   const contentMounted = useContentMountAfterPaint(pageScope, Boolean(LoadingSkeleton));
 
   return (
-    <EmrPageLoadingProvider key={pageScope} loading={loadingHold || !contentMounted}><SlotAvailabilityProvider {...baseSlotProps}>
+    <EmrPageLoadingProvider key={pageScope} loading={!contentMounted}><SlotAvailabilityProvider {...baseSlotProps}>
       {(availability) => {
         const hasContentAside =
           Boolean(ContentAside) && (availability.hasContentAside ?? true);
