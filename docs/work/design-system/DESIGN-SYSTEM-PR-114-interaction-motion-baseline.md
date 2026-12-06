@@ -40,7 +40,9 @@ Later PRs:
 
 - PR 2: the other pending labels (about 80 "…중" label swaps in 13 areas), Tailwind default
   durations and one-off curves in feature screens, and the remaining `transition-all`.
-- PR 3: a motion page on the CLAiR DS site, and a look for places that should move and do not.
+- Done after PR 1 (#1241): a Motion section in the CLAiR DS site foundations page
+  (`/design-system/docs/foundations#motion`), with the real controls as a live preview.
+- Later: a look for places that should move and do not.
 
 ## Evidence and Decisions
 
