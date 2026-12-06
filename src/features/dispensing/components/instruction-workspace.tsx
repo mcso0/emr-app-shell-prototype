@@ -64,7 +64,7 @@ function CompletionFlow({ controller, itemId, onClose, onChanged }: Props & { it
         title={confirmation.title}
         description={confirmation.description}
         secondaryAction={<Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>}
-        primaryAction={<Button disabled={busy || !canComplete} onClick={async () => {
+        primaryAction={<Button pending={controller.busy} disabled={busy || !canComplete} onClick={async () => {
           if (await controller.mutate(itemId ? { action: "complete", itemId } : { action: "complete_all" })) {
             onClose(); onChanged();
           }
@@ -92,7 +92,7 @@ function ReopenConfirmation({ controller, onChanged, onClose }: Props & { onClos
       description={document.isSet ? "선택한 항목만 다시 진행합니다. 기존 수행기록은 유지됩니다." : "기존 수행기록은 유지됩니다."}
       showCloseButton={canClose}
       secondaryAction={<Button variant="outline" disabled={!canClose} onClick={onClose}>취소</Button>}
-      primaryAction={<Button disabled={!canSubmit} onClick={async () => {
+      primaryAction={<Button pending={controller.busy} disabled={!canSubmit} onClick={async () => {
         if (await controller.mutate({ action: "reopen", itemId }, onClose)) {
           onClose();
           onChanged();
@@ -271,7 +271,7 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
         <EmrDialogShell title="담당자를 변경하시겠습니까?"
           description={`해당 업무는 ${document.mainAssigneeName ?? "다른 담당자"}님이 담당자로 지정된 업무입니다. 담당을 변경하고 ${continuingRerequest ? "업무를 이어갑니다." : "바로 업무를 시작합니다."} 요청 수의사에게 사유가 전달됩니다.`}
           secondaryAction={<Button variant="outline" disabled={busy} onClick={() => setTakeover(false)}>취소</Button>}
-          primaryAction={<Button disabled={busy || !reason.trim() || !document.canTakeover} onClick={async () => {
+          primaryAction={<Button pending={controller.busy} disabled={busy || !reason.trim() || !document.canTakeover} onClick={async () => {
             if (await controller.mutate({ action: "takeover", startWork: true, reason: reason.trim() }, () => setTakeover(false))) {
               setTakeover(false); setReason(""); onChanged(); onEntered?.();
             }
@@ -517,7 +517,7 @@ function InstructionEdit({ controller, onChanged, onClose, completed = false }: 
       title={document.isSet ? "세트 공통 지시 수정" : "오더 지시 수정"}
       description="완료 상태는 유지됩니다."
       secondaryAction={<Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>}
-      primaryAction={<Button disabled={busy || stale || !document.canEditInstruction || draft === document.instruction} onClick={async () => {
+      primaryAction={<Button pending={controller.busy} disabled={busy || stale || !document.canEditInstruction || draft === document.instruction} onClick={async () => {
         if (await controller.mutate({ action: "edit_instruction", instruction: draft })) {
           onClose();
           onChanged();

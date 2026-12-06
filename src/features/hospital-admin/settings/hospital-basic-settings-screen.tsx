@@ -493,12 +493,12 @@ export function HospitalBasicSettingsScreen({
             <Button type="button" variant="outline" onClick={() => setRequestDialogOpen(false)}>
               취소
             </Button>
-            <Button
+            <Button pending={isRequesting}
               type="button"
               disabled={isRequesting}
               onClick={() => void submitChangeRequest()}
             >
-              {isRequesting ? "요청 중..." : "변경 요청 제출"}
+              {isRequesting ? "요청 중" : "변경 요청 제출"}
             </Button>
           </DialogFooter>
         </DialogContent>

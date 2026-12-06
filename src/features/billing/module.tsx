@@ -4738,7 +4738,7 @@ function BillingStatusTransitionDialog({
         initialFocus={reasonInputRef}
         finalFocus={finalFocus}
         primaryAction={
-          <Button
+          <Button pending={isSaving}
             type="button"
             size="sm"
             disabled={isSaving || !hasReason}
@@ -4857,7 +4857,7 @@ function BillingPaymentActionFooter({
 }) {
   return (
     <EmrRightPanelFooter size="stacked" className="grid gap-2 p-4">
-      <Button
+      <Button pending={confirmationState === "saving"}
         size="default"
         className="w-full"
         disabled={disabled || confirmationState === "saving"}
@@ -4870,7 +4870,7 @@ function BillingPaymentActionFooter({
             : "수납 진행"}
       </Button>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <Button
+        <Button pending={paymentState === "saving"}
           size="default"
           variant="secondary"
           disabled={disabled || paymentState === "saving"}

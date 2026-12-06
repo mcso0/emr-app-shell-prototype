@@ -5179,7 +5179,7 @@ export function HospitalAdminDrawer({ workspaceId }: ShellComponentProps) {
             취소
           </Button>
           <Dialog open={confirmSaveOpen} onOpenChange={setConfirmSaveOpen}>
-            <Button
+            <Button pending={mutationStatus === "saving"}
               disabled={saveDisabled}
               title={saveValidationMessage ?? undefined}
               onClick={() => setConfirmSaveOpen(true)}

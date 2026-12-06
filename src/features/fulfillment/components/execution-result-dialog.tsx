@@ -148,7 +148,7 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
   return <Dialog open={open} onOpenChange={(next) => { if (!pendingSave.current) onOpenChange(next); }}>
     <EmrDialogShell variant="wide-form" title="실제 수행기록" description="확정된 계획과 실제 수행값을 구분해서 기록해 주세요. 정정은 이전 기록을 남기고 새 버전으로 저장됩니다."
       secondaryAction={<Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>닫기</Button>}
-      primaryAction={canWrite ? <Button disabled={!valid || saving} onClick={() => void save()}>{saving ? "저장 중" : amending ? "정정 저장" : "수행기록 저장 및 완료"}</Button> : null}>
+      primaryAction={canWrite ? <Button pending={saving} disabled={!valid || saving} onClick={() => void save()}>{saving ? "저장 중" : amending ? "정정 저장" : "수행기록 저장 및 완료"}</Button> : null}>
       <div className="space-y-4" data-testid="execution-result-dialog">
         {subject ? <p className="text-sm font-medium" data-testid="execution-result-subject">{subject}</p> : null}
         <TaskInstructionReview controller={instructionReview} readOnly={ownershipAllowed === false || !context?.isCurrentAttempt} />

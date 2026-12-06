@@ -1705,7 +1705,7 @@ function ReceptionCreateButton({
   const disabled = inputBlocked || scheduleBlocked || submitting;
   const showInputTooltip = inputBlocked && !scheduleBlocked && !submitting;
   const button = (
-    <Button
+    <Button pending={submitting}
       type="button"
       size="default"
       aria-disabled={disabled || undefined}
@@ -8067,7 +8067,7 @@ function ReceptionReservationFormDrawer({
             >
               취소
             </Button>
-            <Button
+            <Button pending={submitting}
               type="button"
               size="default"
               onClick={requestCreate}
@@ -8284,7 +8284,7 @@ function ReceptionReservationFormDrawer({
         <Button size="default" variant="ghost" onClick={close} disabled={submitting}>
           취소
         </Button>
-        <Button size="default" onClick={requestCreate} disabled={!canCreate || submitting}>
+        <Button pending={submitting} size="default" onClick={requestCreate} disabled={!canCreate || submitting}>
           {submitting ? "생성 중" : "생성"}
         </Button>
       </div>
@@ -8584,7 +8584,7 @@ function ReceptionAppointmentCheckInFormDrawer({
       >
         취소
       </Button>
-      <Button size="default" onClick={create} disabled={!canCreate}>
+      <Button pending={submitting} size="default" onClick={create} disabled={!canCreate}>
         {submitting ? "저장 중" : "생성"}
       </Button>
     </>
@@ -10089,7 +10089,7 @@ function ReceptionSidePanelDetail({
             {editMode ? "취소" : "닫기"}
           </Button>
           {editMode ? (
-            <Button
+            <Button pending={editSubmitting}
               type="button"
               size="default"
               onClick={onSave}
@@ -11119,7 +11119,7 @@ export function ReceptionDrawer({
               >
                 닫기
               </Button>
-              <Button
+              <Button pending={cancelSubmitting}
                 variant="outline"
                 className="border-[var(--emr-status-danger-border)] text-[var(--emr-status-danger-text)] hover:bg-[var(--emr-status-danger-bg)]"
                 disabled={cancelSubmitting}
@@ -11171,6 +11171,7 @@ export function ReceptionDrawer({
             description="접수하면 예약이 진료 대기 접수로 전환됩니다."
             cancelLabel="취소"
             confirmLabel={appointmentCheckInSubmitting ? "접수 중" : "접수"}
+            confirmPending={appointmentCheckInSubmitting}
             confirmDisabled={
               appointmentCheckInSubmitting ||
               selectedAppointment?.status !== "confirmed"
@@ -11511,7 +11512,7 @@ export function ReceptionDrawer({
               닫기
             </Button>
             {editMode ? (
-              <Button
+              <Button pending={editSubmitting}
                 size="default"
                 onClick={() => {
                   void handleSaveSelectedEncounter();
@@ -11576,7 +11577,7 @@ export function ReceptionDrawer({
             >
               닫기
             </Button>
-            <Button
+            <Button pending={cancelSubmitting}
               variant="outline"
               className="border-[var(--emr-status-danger-border)] text-[var(--emr-status-danger-text)] hover:bg-[var(--emr-status-danger-bg)]"
               disabled={cancelSubmitting}

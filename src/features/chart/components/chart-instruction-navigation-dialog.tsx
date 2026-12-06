@@ -127,6 +127,7 @@ export function ChartInstructionNavigationDialog({
         }
         cancelLabel="취소"
         confirmLabel={pending ? "확인 중" : copy.confirm}
+        confirmPending={pending}
         confirmDisabled={pending}
         onCancel={close}
         onConfirm={() => void confirm()}

@@ -117,7 +117,7 @@ export function NotificationToastCard({
             닫기
           </Button>
           {canArchiveNotificationFromToast(notification) ? (
-            <Button
+            <Button pending={archivePending}
               type="button"
               size="xs"
               variant="ghost"

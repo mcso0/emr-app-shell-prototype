@@ -377,7 +377,7 @@ export function Transfer({
                 {newVisit ? "접수하기" : "변경 내용 확인"}
               </Button>
             ) : (
-              <Button disabled={busy || !count} onClick={() => void submit()}>
+              <Button pending={busy} disabled={busy || !count} onClick={() => void submit()}>
                 {busy
                   ? "저장 중"
                   : waiting

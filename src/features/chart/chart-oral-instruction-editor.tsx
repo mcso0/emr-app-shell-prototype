@@ -52,7 +52,7 @@ function Editor({ workspaceId, chartId, disabled, close }: { workspaceId: string
   }
   return <EmrDialogShell title="경구제 전체 지시사항" description="현재 차트의 경구제 오더 전체에 적용됩니다."
     secondaryAction={<Button variant="outline" disabled={saving} onClick={close}>취소</Button>}
-    primaryAction={<Button disabled={loading || saving || disabled || !document?.canEdit || draft === document.instruction} onClick={() => void save()}>{saving ? "저장 중" : "저장"}</Button>}>
+    primaryAction={<Button pending={saving} disabled={loading || saving || disabled || !document?.canEdit || draft === document.instruction} onClick={() => void save()}>{saving ? "저장 중" : "저장"}</Button>}>
     {loading ? <p role="status">지시사항을 불러오는 중입니다.</p> : <Textarea aria-label="경구제 전체 지시사항" maxLength={5000} value={draft} disabled={saving || disabled || !document?.canEdit} onChange={e => setDraft(e.target.value)} />}
     {error && <div role="alert"><p>{error}</p><Button variant="outline" disabled={saving} onClick={() => { setLoading(true); setRetry(n => n + 1); }}>다시 조회</Button></div>}
     {!!document?.history.length && <details className="mt-3 text-sm"><summary>변경 이력</summary>{document.history.map(item => <div className="mt-2 whitespace-pre-wrap" key={item.revision}><time>{item.createdAt}</time>{item.actorName && <span> · {item.actorName}</span>}<p>{item.instruction || "지시사항 삭제"}</p></div>)}</details>}

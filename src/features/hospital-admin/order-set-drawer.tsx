@@ -416,7 +416,7 @@ export function OrderSetDrawer({
           </span>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>닫기</Button>
-            <Button disabled={saving || readStatus !== "ready"} onClick={() => void save()}>
+            <Button pending={saving} disabled={saving || readStatus !== "ready"} onClick={() => void save()}>
               {saving ? "저장 중" : target?.kind === "edit" ? "새 revision 저장" : "Order 세트 저장"}
             </Button>
           </div>

@@ -42,6 +42,11 @@ Later PRs:
   durations and one-off curves in feature screens, and the remaining `transition-all`.
 - Done after PR 1 (#1241): a Motion section in the CLAiR DS site foundations page
   (`/design-system/docs/foundations#motion`), with the real controls as a live preview.
+- PR 2: every button whose label swaps to "… 중" while its action runs now uses `pending`
+  (about 77 places), including the confirm dialog (`confirmPending`) and the registration footer
+  (`nextPending`). Trailing ellipses on those labels are removed. Field error messages fade in.
+- Not done: a skeleton to content fade. Content replaces skeletons at each call site with no shared
+  wrapper, so it needs its own design before any change.
 - Later: a look for places that should move and do not.
 
 ## Evidence and Decisions

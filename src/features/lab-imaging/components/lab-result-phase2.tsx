@@ -278,7 +278,7 @@ export function LabResultAttachmentArea({ result, row, attachments: sourceAttach
       <DialogTitle>첨부 파일 삭제</DialogTitle>
       <p className="emr-text-dense">{currentDelete?.name}을(를) 삭제하시겠습니까? 목록에서 바로 사라지고 복구할 수 없습니다.</p>
       {deleteError ? <p role="alert" className="text-destructive">{deleteError}</p> : null}
-      <div className="flex justify-end gap-2"><Button ref={cancelDelete} variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setDeleteError(null); }}>취소</Button><Button variant="destructive" disabled={deleting} onClick={() => void deleteAttachment()}>{deleting ? "삭제 중" : "삭제"}</Button></div>
+      <div className="flex justify-end gap-2"><Button ref={cancelDelete} variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setDeleteError(null); }}>취소</Button><Button pending={deleting} variant="destructive" disabled={deleting} onClick={() => void deleteAttachment()}>{deleting ? "삭제 중" : "삭제"}</Button></div>
     </DialogContent>
   </Dialog>;
   const visibleTasks = tasks.filter(task => task.loading || task.status !== "queued");

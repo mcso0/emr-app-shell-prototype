@@ -2608,7 +2608,7 @@ function ChartHistoryAside({ workspaceId, bundle }: { workspaceId: string; bundl
         className="flex shrink-0 justify-end gap-2 border-t border-[var(--emr-border-default)] bg-[var(--emr-surface-workspace)] py-3"
         data-testid="chart-history-footer-actions"
       >
-        <Button
+        <Button pending={creatingChart}
           size="xs"
           variant="outline"
           className="bg-card"
@@ -2631,7 +2631,7 @@ function ChartHistoryAside({ workspaceId, bundle }: { workspaceId: string; bundl
           title="새 차트를 어느 진료에 추가하시겠습니까?"
           description="방문 목적과 진료 일시를 확인한 뒤 차트를 추가할 진료를 선택해 주세요."
           primaryAction={
-            <Button
+            <Button pending={creatingChart}
               size="sm"
               disabled={
                 !historyReadyForSelection ||
@@ -10959,7 +10959,7 @@ function ChartOrderMutationDialog({
           >
             취소
           </Button>
-          <Button
+          <Button pending={draft.saving}
             disabled={!canSubmit}
             variant={draft.action === "cancel" ? "destructive" : "default"}
             onClick={onConfirm}
@@ -12101,7 +12101,7 @@ function ChartOrderSetConfigurationDialog({
               취소
             </Button>
             {!preview ? (
-              <Button
+              <Button pending={loading}
                 disabled={loading || (isRangePrice && !hasRangeInput)}
                 onClick={() =>
                   onPreview(
@@ -15779,7 +15779,7 @@ const OrderArea = memo(function OrderArea({
           {selectedBillingOrderIds.length > 0 ? (
             <EmrDialogShell variant="confirm" title="선택 오더 수납 청구" description="선택한 확정 오더만 수납 청구합니다." showCloseButton={!billingRequesting}
               secondaryAction={<Button variant="outline" disabled={billingRequesting} onClick={() => setSelectedBillingOrderIds([])}>취소</Button>}
-              primaryAction={<Button disabled={orderRequestDisabled || billingRequesting || (selectedUnfinishedOrders.length > 0 && !billingUnfinishedAcknowledged)} onClick={() => void commitSelectedBilling()}>{billingRequesting ? "요청 중…" : "수납 청구"}</Button>}>
+              primaryAction={<Button pending={billingRequesting} disabled={orderRequestDisabled || billingRequesting || (selectedUnfinishedOrders.length > 0 && !billingUnfinishedAcknowledged)} onClick={() => void commitSelectedBilling()}>{billingRequesting ? "요청 중" : "수납 청구"}</Button>}>
               <p className="rounded-md border bg-muted p-3 text-sm">
                 {selectedBillingOrderIds.length}개 확정 오더 · {draftRows.filter(row => selectedBillingOrderIds.includes(row.order.id)).reduce((sum, row) => sum + getChartOrderScopedChargeAmount(row), 0).toLocaleString()}원
               </p>
@@ -17931,7 +17931,8 @@ export function ChartContent({
           title={callDialogTitle}
           description="진료실을 선택해 환자를 호출하면 즉시 진료가 시작됩니다."
           primaryAction={
-            <Button
+            <Button pending={consultationFlowState.status === "saving" &&
+              consultationFlowState.action === "call"}
               size="sm"
               disabled={
                 consultationFlowState.status === "saving" ||
@@ -18101,7 +18102,8 @@ export function ChartContent({
           title="대기로 변경하시겠습니까?"
           description="작성된 차트, 진단명, 오더가 있습니다. 대기로 변경하면 진료 시작 전 상태로 돌아갑니다."
           primaryAction={
-            <Button
+            <Button pending={consultationFlowState.status === "saving" &&
+              consultationFlowState.action === "return_to_waiting"}
               size="sm"
               disabled={
                 consultationFlowState.status === "saving" ||
@@ -18193,7 +18195,7 @@ export function ChartContent({
           title="진료 취소"
           description="진료 업무를 종료합니다. 복구하면 다시 대기 상태로 돌아갑니다."
           primaryAction={
-            <Button
+            <Button pending={encounterCancelState.status === "saving"}
               size="sm"
               variant="destructive"
               disabled={
