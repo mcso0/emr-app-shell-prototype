@@ -130,9 +130,8 @@ async function setNumeric(canvas: Canvas, value: string) {
   await ready(canvas); const input = canvas.getByRole("textbox", { name: "합성 수치 결과값" });
   await userEvent.click(input); await userEvent.clear(input); await userEvent.type(input, value); await userEvent.click(canvas.getByRole("button", { name: "합성 입력 완료" }));
 }
-async function requestCompletion(canvas: Canvas, canvasElement: HTMLElement) {
-  await userEvent.click(canvas.getByRole("button", { name: "검사 상태 액션 열기" }));
-  await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "검사완료" }));
+async function requestCompletion(canvas: Canvas, _canvasElement: HTMLElement) {
+  await userEvent.click(await canvas.findByRole("button", { name: "검사 완료" }));
 }
 export const CompletionWaitsForBothEditors: Story = { play: async ({ canvas, canvasElement }) => {
   const releaseRows = fixture.delaySave("rows"), releaseOverall = fixture.delaySave("overall");
