@@ -3,6 +3,7 @@
 import { ClockIcon } from "@/components/icons";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
 import { getEmrSidePanelStatusIconState } from "@/components/emr/side-panel-status-title";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
   EmrSidePanelCard,
@@ -34,6 +35,8 @@ export type EmrTaskQueueCardItem = {
   receptionType: string;
   secondLineBadgeLabel?: string;
   secondLineText: string;
+  /** Every order an order-set card stands for, shown on hover over its title. */
+  secondLineTooltipLines?: string[];
   testId?: string;
 };
 
@@ -53,6 +56,20 @@ const eventKindLabels: Record<EmrTaskQueueEventKind, string> = {
 
 function getEventLabel(kind: EmrTaskQueueEventKind | undefined) {
   return eventKindLabels[kind ?? "request"];
+}
+
+function EmrTaskQueueCardTitle({ className, text, tooltipLines }: { className?: string; text: string; tooltipLines?: string[] }) {
+  if (!tooltipLines?.length) return <span className={cn("min-w-0 truncate", className)} title={text}>{text}</span>;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className={cn("min-w-0 truncate", className)} data-testid="task-queue-card-title" />}>
+        {text}
+      </TooltipTrigger>
+      <TooltipContent side="bottom" align="start" className="flex-col items-start gap-0.5">
+        {tooltipLines.map((line, index) => <span key={`${index}:${line}`} className="block">{line}</span>)}
+      </TooltipContent>
+    </Tooltip>
+  );
 }
 
 export function EmrTaskQueueCard({
@@ -80,7 +97,7 @@ export function EmrTaskQueueCard({
           <div className="flex min-w-0 items-center gap-1 text-[13px] leading-[18px] font-medium">
             {showTypeBadge ? <span className="max-w-[110px] shrink-0 truncate rounded border px-1 text-[10px] leading-[14px]">{item.secondLineBadgeLabel}</span> : null}
             {patientView.urgent ? <span className="shrink-0 text-[10px] text-[var(--emr-status-danger-text)]">긴급</span> : null}
-            <span className="min-w-0 truncate" title={item.secondLineText}>{item.secondLineText}</span>
+            <EmrTaskQueueCardTitle text={item.secondLineText} tooltipLines={item.secondLineTooltipLines} />
           </div>
         </div>
         <div className="absolute top-[var(--clair-spacing-4)] right-[var(--clair-spacing-4)]">
@@ -127,7 +144,7 @@ export function EmrTaskQueueCard({
             {item.secondLineBadgeLabel}
           </span>
         ) : null}
-        <span className="min-w-0 flex-1 truncate">{item.secondLineText}</span>
+        <EmrTaskQueueCardTitle className="flex-1" text={item.secondLineText} tooltipLines={item.secondLineTooltipLines} />
       </div>
       <div data-slot="task-queue-card-footer" className="flex h-6 min-w-0 items-center gap-[var(--clair-spacing-6)] overflow-hidden [&>span]:gap-[var(--clair-spacing-4)]">
         <EmrSidePanelStatusBadge

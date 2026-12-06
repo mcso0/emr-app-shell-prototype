@@ -1,10 +1,16 @@
 "use client";
 
 import { useId, useState, type ChangeEvent } from "react";
+import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/clinical/input";
 import { Textarea } from "@/components/clinical/textarea";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { LabResultRow } from "@/types/emr-domain";
 import { evaluateLabProfileValue, getLabResultWarning, type LabResultQualifier } from "../result-profile-contract";
+
+const qualifierSigns: Record<LabResultQualifier, string> = { exact: "=", less_than: "<", greater_than: ">" };
+// The label says what each sign means for a result, since "=" alone reads as decoration.
+const qualifierLabels: Record<LabResultQualifier, string> = { exact: "같음", less_than: "미만", greater_than: "초과" };
 
 export function LabResultValueControl({ row, disabled = false, onValueChange, onMetadataChange }: {
   row: LabResultRow;
@@ -41,15 +47,20 @@ export function LabResultValueControl({ row, disabled = false, onValueChange, on
   };
   return <div className="flex w-full min-w-0 flex-col gap-1">
     <div className="flex min-w-0 items-start gap-1">
-      {kind === "numeric" ? qualifiers.length > 1 ? <select
-        aria-label={`${row.analyteName} 부등호`}
-        className="h-7 w-12 shrink-0 rounded-md border border-input bg-card px-1 text-xs"
-        disabled={disabled || noResult || !row.value?.trim()}
-        value={qualifier}
-        onChange={event => onMetadataChange(row.id, { qualifier: event.target.value as LabResultQualifier })}
-      >{qualifiers.map(q => <option key={q} value={q} disabled={q !== "exact" && !allowed.includes(q)}>
-        {q === "exact" ? "=" : q === "less_than" ? "<" : ">"}
-      </option>)}</select> : <span aria-label={`${row.analyteName} 부등호`} className="flex h-7 w-6 shrink-0 items-center justify-center text-xs">=</span> : null}
+      {/* The sign reads as a ghost icon button: the sign alone, no chevron. Only a test that
+          allows another sign can be changed, so only that one has a hover state and a menu. */}
+      {kind === "numeric" ? qualifiers.length > 1 ? <DropdownMenu>
+        <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="size-7 text-xs font-medium"
+          aria-label={`${row.analyteName} 부등호`} disabled={disabled || noResult || !row.value?.trim()} />}>
+          {qualifierSigns[qualifier]}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-auto min-w-0">
+          {qualifiers.map(q => <DropdownMenuItem key={q} className="h-7 cursor-pointer gap-2 px-2 text-xs"
+            disabled={q !== "exact" && !allowed.includes(q)} onClick={() => onMetadataChange(row.id, { qualifier: q })}>
+            <span className="w-3 text-center font-medium">{qualifierSigns[q]}</span>{qualifierLabels[q]}
+          </DropdownMenuItem>)}
+        </DropdownMenuContent>
+      </DropdownMenu> : <span aria-label={`${row.analyteName} 부등호`} className="flex size-7 shrink-0 items-center justify-center text-xs font-medium">=</span> : null}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {kind === "coded" && rule ? <>
           <select aria-label={custom ? `${row.analyteName} 입력 방식` : label}
