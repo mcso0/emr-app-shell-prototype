@@ -4522,7 +4522,7 @@ type ImagingOrderDetailRow = {
   id: string;
   modality: string;
   name: string;
-  /** Set rows open their own execution record. */
+  /** Opens this order's execution record (set members and single live orders). */
   onOpenRecord?: () => void;
   requestedAt: string;
   statusLabel?: string;
@@ -4539,6 +4539,7 @@ function ImagingOrderDetailTable({
   setSize?: number;
 }) {
   const [density, setDensity] = useState<EmrTableDensity>("comfortable");
+  const hasRecord = rows.some((row) => row.onOpenRecord);
   const columns = useMemo<ColumnDef<ImagingOrderDetailRow, unknown>[]>(
     () => [
       {
@@ -4593,6 +4594,8 @@ function ImagingOrderDetailTable({
             ? <EmrStatusBadge label={row.original.statusLabel} marker="none" />
             : null,
         },
+      ] satisfies ColumnDef<ImagingOrderDetailRow, unknown>[] : []),
+      ...(hasRecord ? [
         {
           id: "record",
           accessorFn: (row) => row.name,
@@ -4658,7 +4661,7 @@ function ImagingOrderDetailTable({
         cell: ({ row }) => row.original.assigneeName,
       },
     ],
-    [requesterName, setSize],
+    [hasRecord, requesterName, setSize],
   );
   // TanStack Table owns the imaging detail grid controller.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -4872,6 +4875,8 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   // The record dialog of a set: opened on one order, it moves on to the next order
   // still in progress once the record it showed is saved and that order is complete.
   const [recordDialog, setRecordDialog] = useState<{ id: string; saved: string[] } | null>(null);
+  // A single order opens its record from the Order detail row; the header keeps only the lifecycle action.
+  const [singleRecordOpen, setSingleRecordOpen] = useState(false);
   const recordable = setWorkItems.filter((item) => item.status === "in_progress" && !item.pauseReason);
   const nextRecordItem = recordable.find((item) => item.canManage) ?? recordable[0];
   const recordOpened = recordDialog ? setWorkItems.find((item) => item.id === recordDialog.id) : undefined;
@@ -5070,6 +5075,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
         id: detail.study.id,
         modality: detail.study.modality,
         name: detail.order?.displayName ?? detail.study.bodyPart,
+        onOpenRecord: fulfillmentWorkItem ? () => setSingleRecordOpen(true) : undefined,
         requestedAt: detail.study.requestedAt,
       }];
 
@@ -5080,7 +5086,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
       aria-expanded={documentLayout?.rightVisible ?? rightPanelOpen} aria-pressed={documentLayout?.rightVisible ?? rightPanelOpen}
       data-state={(documentLayout?.rightVisible ?? rightPanelOpen) ? "on" : "off"}
       onClick={documentLayout?.toggleRight ?? (() => setRightPanelOpen(!rightPanelOpen))}>
-      종합소견 <Badge variant="secondary" className="ml-1">{detail.attachments.length}</Badge>
+      종합소견
     </Button>
   );
 
@@ -5092,9 +5098,6 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   const imagingLeadingActions = (
     <>
       <WorkspaceDocumentWidthToggle showWhenUnavailable />
-      <Button variant="outline" size="sm" className="bg-card">
-        PACS
-      </Button>
     </>
   );
 
@@ -5162,7 +5165,6 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
                   status={actionWorkItem.status}
                 >
                   {imagingLeadingActions}
-                  <Button variant="outline" size="sm" onClick={() => openRecord((nextRecordItem ?? setWorkItems[0])?.id)}>수행기록·이력</Button>
                   {summaryAction}
                 </FulfillmentWorkLifecycleAction>
               ) : fulfillmentWorkItem ? (
@@ -5172,6 +5174,9 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
                   leading={imagingLeadingActions}
                   workspaceId={fulfillmentWorkItem.workspaceId}
                   workItemId={fulfillmentWorkItem.id}
+                  showRecordAction={false}
+                  recordOpen={singleRecordOpen}
+                  onRecordOpenChange={setSingleRecordOpen}
                   taskId={fulfillmentWorkItem.taskId ?? undefined} taskAttemptNo={fulfillmentWorkItem.taskAttemptNo ?? undefined} workItemRevision={fulfillmentWorkItem.rowRevision}
                   onSaved={fulfillmentQueue.refresh}
                   activityLabel="판독"

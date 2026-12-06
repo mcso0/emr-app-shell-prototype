@@ -55,7 +55,9 @@ test("imaging CT review starts with blank actuals and explicitly records existin
   await expect(page).toHaveTitle(/CLAiR/i);
   // A single returned work item is selected by the module's normal entry effect.
   await expect(page.getByTestId(`imaging-queue-item-live-imaging-${id}`)).toBeVisible();
-  await page.getByRole("button", { name: "수행기록·이력" }).click();
+  // The header keeps only the lifecycle action; the Order detail row opens the record.
+  await expect(page.getByRole("button", { name: "수행기록·이력", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /수행기록·이력$/ }).click();
   const dialog = page.getByRole("dialog", { name: "실제 수행기록" });
   for (const name of ["실제 획득·검토한 영상 뷰", "실제 촬영·판독 프로토콜", "영상 소견", "판독 결과", "실제 수행 시각"]) {
     await expect(dialog.getByLabel(name, { exact: false })).toHaveValue("");
@@ -77,7 +79,7 @@ test("imaging CT review starts with blank actuals and explicitly records existin
     acquiredViews: ["합성 제공 흉부 CT 시리즈"], quality: "limited", interpretation: "합성 제한적 판독 · 신규 촬영 없음" } });
   await expect(dialog.getByText("버전 1", { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "닫기", exact: true }).click();
-  await page.getByRole("button", { name: "수행기록·이력" }).click();
+  await page.getByRole("button", { name: /수행기록·이력$/ }).click();
   await dialog.getByRole("button", { name: "기록 정정", exact: true }).click();
   await dialog.getByLabel("판독 결과", { exact: false }).fill("합성 정정 판독 · 신규 촬영 없음");
   await expect(dialog.getByRole("button", { name: "정정 저장", exact: true })).toBeDisabled();
@@ -160,7 +162,8 @@ test("an imaging order set is one queue card, lists every order and records them
     await dialog.getByLabel("판독 결과", { exact: false }).fill(interpretation);
     await dialog.getByRole("button", { name: "수행기록 저장 및 완료" }).click();
   };
-  await page.getByRole("button", { name: "수행기록·이력", exact: true }).click();
+  await expect(page.getByRole("button", { name: "수행기록·이력", exact: true })).toHaveCount(0);
+  await table.getByRole("button", { name: `${names[0]} 수행기록·이력` }).click();
   await expect(dialog.getByTestId("execution-result-subject")).toHaveText(`세트 3건 중 1번째 · ${names[0]}`);
   await record("합성 판독 1");
   // Saving completes that order and the dialog moves on to the next one still in progress.
