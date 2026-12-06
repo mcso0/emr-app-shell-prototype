@@ -2944,7 +2944,7 @@ function NormalRangeCell({ row }: { row: LabResultRow }) {
         : `${row.analyteName} 정상범위 ${row.referenceRange ?? "-"} 미판정`}
     >
       {range ? (
-        <div className="relative mb-1 h-4 emr-text-metadata font-medium text-foreground">
+        <div className="relative h-4 emr-text-metadata font-medium text-foreground">
           <span
             className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
             style={{ left: `${scale.normalStart}%` }}
@@ -2959,7 +2959,7 @@ function NormalRangeCell({ row }: { row: LabResultRow }) {
           </span>
         </div>
       ) : (
-        <div className="mb-1 h-4 emr-text-metadata font-medium text-foreground">
+        <div className="h-4 emr-text-metadata font-medium text-foreground">
           -
         </div>
       )}
