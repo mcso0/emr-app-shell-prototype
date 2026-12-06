@@ -2705,9 +2705,10 @@ function LabResultDataTable({
     () => [
       {
         id: "disclosure",
-        size: 24,
-        minSize: 24,
-        maxSize: 24,
+        // 28px with a 4px lead keeps the hover surface off the row's left edge, as in the dispensing instruction table.
+        size: 28,
+        minSize: 28,
+        maxSize: 28,
         enableSorting: false,
         enableResizing: false,
         header: () => <span className="sr-only">검사 소견</span>,
@@ -2715,7 +2716,7 @@ function LabResultDataTable({
         cell: ({ row, table }) => {
           const { expandedRowId, onExpandedRowChange } = table.options.meta as LabResultTableContext;
           const expanded = expandedRowId === row.original.id;
-          return <Button type="button" variant="ghost" size="icon-xs" className="mx-auto bg-transparent aria-expanded:bg-transparent" aria-expanded={expanded}
+          return <Button type="button" variant="ghost" size="icon-xs" className="ml-1 bg-transparent text-[var(--emr-text-tertiary)] hover:text-[var(--emr-text-primary)] aria-expanded:bg-transparent" aria-expanded={expanded}
             aria-controls={`lab-result-detail-${row.original.id}`} aria-label={`${row.original.analyteName} 검사 소견 ${expanded ? "접기" : "펼치기"}`}
             onClick={() => onExpandedRowChange(expanded ? null : row.original.id)}>
             <CdsNavigationArrowDownIcon className={cn("!size-3.5", expanded && "rotate-180")} aria-hidden="true" />
@@ -2757,24 +2758,6 @@ function LabResultDataTable({
         },
       },
       {
-        id: "measurementUnavailable",
-        size: 88,
-        minSize: 80,
-        enableSorting: false,
-        enableResizing: false,
-        header: "측정 불가",
-        meta: { align: "center", label: "측정 불가", resize: "none" },
-        cell: ({ row, table }) => {
-          const { canEdit, onMetadataChange } = table.options.meta as LabResultTableContext;
-          return row.original.interpretationRule ? <EmrTableCheckbox
-            aria-label={`${row.original.analyteName} 측정 불가`}
-            disabled={!canEdit}
-            checked={row.original.resultPresence === "instrument_no_result"}
-            onCheckedChange={checked => onMetadataChange(row.original.id, { resultPresence: checked ? "instrument_no_result" : "value" })}
-          /> : null;
-        },
-      },
-      {
         id: "unit",
         accessorKey: "unit",
         size: 120,
@@ -2783,7 +2766,8 @@ function LabResultDataTable({
         enableResizing: false,
         header: "단위",
         meta: { label: "단위", resize: "none" },
-        cell: ({ row }) => row.original.unit ?? "-",
+        // A test without a unit leaves the cell empty rather than repeating a dash on every row.
+        cell: ({ row }) => row.original.unit ?? null,
       },
       {
         id: "referenceRange",
@@ -2821,6 +2805,24 @@ function LabResultDataTable({
             </Badge>
           </div>
         ),
+      },
+      {
+        id: "measurementUnavailable",
+        size: 88,
+        minSize: 80,
+        enableSorting: false,
+        enableResizing: false,
+        header: "측정 불가",
+        meta: { align: "center", label: "측정 불가", resize: "none" },
+        cell: ({ row, table }) => {
+          const { canEdit, onMetadataChange } = table.options.meta as LabResultTableContext;
+          return row.original.interpretationRule ? <EmrTableCheckbox
+            aria-label={`${row.original.analyteName} 측정 불가`}
+            disabled={!canEdit}
+            checked={row.original.resultPresence === "instrument_no_result"}
+            onCheckedChange={checked => onMetadataChange(row.original.id, { resultPresence: checked ? "instrument_no_result" : "value" })}
+          /> : null;
+        },
       },
       {
         id: "assignee",
@@ -2868,6 +2870,8 @@ function LabResultDataTable({
     <div ref={tableAnchorRef} id={continued ? undefined : "lab-result-table"} data-testid="lab-result-table-anchor" tabIndex={-1} className={cn(
       "lab-result-sheet-table-anchor scroll-mt-2 outline-none [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
       continued ? "[&_[data-slot=table-header]]:sr-only" : "mt-3",
+      // A set stacks one table per order, so each table's last row keeps the row divider until the set ends.
+      stack && stack.position !== "last" && "[&_tbody>tr:last-child>[data-slot=table-cell]]:!border-b [&_tbody>tr:last-child>[data-slot=table-cell]]:!border-[var(--emr-table-data-border)]",
     )}>
     <EmrDataTable
       aria-label={stack ? `${stack.name} 검사 결과 입력` : "임상병리 검사 결과 입력"}

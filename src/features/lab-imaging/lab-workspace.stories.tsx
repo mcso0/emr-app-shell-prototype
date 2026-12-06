@@ -211,7 +211,9 @@ export const AttemptChangeCancelsPendingCompletion: Story = { play: ({ canvas, c
 export const ActorChangeCancelsPendingCompletion: Story = { play: ({ canvas, canvasElement }) => leaveBeforeSaveSettles("actor", canvas, canvasElement) };
 export const ResultRowsAndDensity: Story = { play: async ({ canvas, canvasElement }) => {
   await ready(canvas); const table = canvas.getByRole("table", { name: "임상병리 검사 결과 입력" });
-  for (const label of ["항목", "결과값", "측정 불가", "단위", "정상범위", "판정", "담당자"]) await expect(within(table).getByRole("columnheader", { name: label })).toBeVisible();
+  for (const label of ["항목", "결과값", "단위", "정상범위", "판정", "측정 불가", "담당자"]) await expect(within(table).getByRole("columnheader", { name: label })).toBeVisible();
+  // Reading order: value, unit, range and judgment stay together; the rare "측정 불가" input follows them.
+  await expect(within(table).getAllByRole("columnheader").map(header => header.textContent?.trim()).slice(1)).toEqual(["항목", "결과값", "단위", "정상범위", "판정", "측정 불가", "담당자"]);
   const row = () => canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`);
   const standard = row().getBoundingClientRect().height;
   const density = canvas.getByRole("button", { name: "테이블 보기 밀도: 기본 간격" });
