@@ -10998,6 +10998,47 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   ).toBeVisible();
 });
 
+test("chart expanded set parent row does not look hovered while idle", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await routeQuickAddCatalog(page);
+  await page.goto(kongScenarioUrl);
+  await restoreKongOrderDraftDefaults(page);
+
+  await page
+    .getByRole("heading", { name: "Plan/Order", exact: true })
+    .locator("..")
+    .getByRole("button", { name: "Order 추가", exact: true })
+    .click();
+  const catalogDialog = page.getByRole("dialog", { name: "오더 추가" });
+  await searchChartOrderCatalog(catalogDialog, "구토 기본 세트");
+  await page.getByTestId("chart-order-catalog-candidate-set-vomit-basic").click();
+  await confirmChartOrderCatalogSelection(catalogDialog, 1);
+  const setDialog = page.getByRole("dialog", { name: "구토 기본 세트 구성 선택" });
+  await setDialog.getByRole("button", { name: "구성 적용" }).click();
+  await expect(setDialog).toBeHidden();
+
+  const setParentRow = page
+    .getByRole("row")
+    .filter({ hasText: "구토 기본 세트" })
+    .first();
+  await expect(
+    setParentRow.getByRole("button", { name: "구토 기본 세트 세트 접기" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.move(0, 0);
+  const pinnedCell = setParentRow.locator('[data-emr-column-pinned="left"]').nth(1);
+  const idleBackground = "linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0))";
+  await expect
+    .poll(() => pinnedCell.evaluate((cell) => getComputedStyle(cell).backgroundImage))
+    .toContain(idleBackground);
+
+  await pinnedCell.hover();
+  await expect
+    .poll(() => pinnedCell.evaluate((cell) => getComputedStyle(cell).backgroundImage))
+    .not.toContain(idleBackground);
+});
+
 test("chart confirmation retries the same atomic command without rewriting the draft", async ({
   page,
 }) => {
