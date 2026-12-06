@@ -1240,6 +1240,25 @@ function applyFulfillmentToImagingItems(
 }
 
 /** Sends one shared action to every order of a set that is at the same stage, then reads the queue once. */
+/**
+ * Holds an order set's members as they were when a shared action began. Each order of
+ * the set is updated by its own request, and queue reads that land in between would
+ * otherwise move the set's next action to an order not yet updated, which remounts the
+ * entry screen and its confirmation dialog for every remaining order.
+ */
+function useOrderSetActionSnapshot<T>(live: T[]) {
+  const [held, setHeld] = useState<T[] | null>(null);
+  const hold = async <R,>(run: () => Promise<R>) => {
+    setHeld(live);
+    try {
+      return await run();
+    } finally {
+      setHeld(null);
+    }
+  };
+  return [held ?? live, hold] as const;
+}
+
 async function updateOrderSetStatus(
   queue: Pick<ReturnType<typeof useFulfillmentQueue>, "refresh" | "updateStatus">,
   cohort: readonly FulfillmentWorkItem[],
@@ -3810,10 +3829,11 @@ export function LabContent({
   // action goes to the orders at the least advanced stage. `fulfillmentWorkItem`
   // stays the first order, which owns the sheet's overall finding.
   const setMemberIds = detail?.orderSet?.members.map((member) => member.workItemId).join(",") ?? "";
-  const setWorkItems = useMemo(
+  const liveSetWorkItems = useMemo(
     () => setMemberIds.split(",").flatMap((id) => fulfillmentQueue.workItems.find((item) => item.id === id) ?? []),
     [fulfillmentQueue.workItems, setMemberIds],
   );
+  const [setWorkItems, holdSetWorkItems] = useOrderSetActionSnapshot(liveSetWorkItems);
   const actionCohort = useMemo(() => setWorkItems.length > 1 ? getOrderSetActionCohort(setWorkItems) : [], [setWorkItems]);
   const actionWorkItem = setWorkItems.length > 1 ? getOrderSetActionMember(setWorkItems) : fulfillmentWorkItem;
   const siblingSheets = useRef(new Map<string, LabOrderSetSheetState>());
@@ -3842,7 +3862,7 @@ export function LabContent({
   // One shared action moves every order of the set that is at the same stage.
   const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) =>
     sharesAction(id)
-      ? updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError)
+      ? holdSetWorkItems(() => updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError))
       : fulfillmentQueue.updateStatus(id, transitions, onError);
   // Run after instruction review and immediately before the completion PATCH.
   const updateLabStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) => {
@@ -4857,15 +4877,16 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   // execution record. `fulfillmentWorkItem` stays the first order of the set.
   const orderSet = detail?.orderSet;
   const setMemberIds = orderSet?.members.map((member) => member.workItemId).join(",") ?? "";
-  const setWorkItems = useMemo(
+  const liveSetWorkItems = useMemo(
     () => setMemberIds.split(",").flatMap((id) => fulfillmentQueue.workItems.find((item) => item.id === id) ?? []),
     [fulfillmentQueue.workItems, setMemberIds],
   );
+  const [setWorkItems, holdSetWorkItems] = useOrderSetActionSnapshot(liveSetWorkItems);
   const actionCohort = useMemo(() => setWorkItems.length > 1 ? getOrderSetActionCohort(setWorkItems) : [], [setWorkItems]);
   const actionWorkItem = setWorkItems.length > 1 ? getOrderSetActionMember(setWorkItems) : fulfillmentWorkItem;
   const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) =>
     actionCohort.length > 0 && id === actionWorkItem?.id
-      ? updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError)
+      ? holdSetWorkItems(() => updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError))
       : fulfillmentQueue.updateStatus(id, transitions, onError);
   const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateSharedStatus,
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
