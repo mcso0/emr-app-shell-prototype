@@ -51,7 +51,7 @@ function ComboboxContent({ className, ...props }: ComponentProps<typeof SdkCombo
 }
 
 function ComboboxItem({ className, ...props }: ComponentProps<typeof SdkComboboxItem<string>>) {
-  return <SdkComboboxItem className={cn("type-dense grid cursor-default gap-0.5 rounded-(--radius-chip) px-2 py-1.5 text-left text-fg outline-none transition-colors hover:bg-state-hover data-highlighted:bg-state-hover data-selected:bg-state-selected data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
+  return <SdkComboboxItem className={cn("type-dense grid cursor-default gap-0.5 rounded-(--radius-chip) px-2 py-1.5 text-left text-fg outline-none hover:bg-state-hover data-highlighted:bg-state-hover data-selected:bg-state-selected data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props} />;
 }
 
 export { Combobox, ComboboxClear, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxStatus };

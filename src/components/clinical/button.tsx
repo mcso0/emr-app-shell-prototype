@@ -1,10 +1,11 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center rounded-(--radius-control) border border-transparent font-medium whitespace-nowrap outline-none select-none transition-[background-color,border-color,box-shadow,color] duration-(--motion-fast) ease-(--ease-standard) focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 data-disabled:opacity-50 disabled:shadow-none data-disabled:shadow-none aria-invalid:border-fg-danger [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center rounded-(--radius-control) border border-transparent font-medium whitespace-nowrap outline-none select-none transition-[background-color,border-color,box-shadow,color,scale] duration-(--motion-fast) ease-(--ease-standard) motion-safe:active:scale-[0.97] focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 data-disabled:opacity-50 disabled:shadow-none data-disabled:shadow-none aria-invalid:border-fg-danger [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -36,19 +37,33 @@ const buttonVariants = cva(
   },
 );
 
-export type ButtonProps = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
+export type ButtonProps = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /**
+     * The action was sent and its result has not come back. The button is disabled and a spinner turns after the label.
+     * Change the label to say what is happening, such as "저장 중", without an ellipsis.
+     */
+    pending?: boolean;
+  };
 
 /**
  * Command button. Use it for save, retry, cancel and other explicit actions, not for navigation.
  * An icon-only button needs an `aria-label`.
  */
-function Button({ className, variant, size, ...props }: ButtonProps) {
+function Button({ className, variant, size, pending = false, disabled, children, ...props }: ButtonProps) {
   return (
     <ButtonPrimitive
       data-slot="button"
+      data-pending={pending ? "" : undefined}
+      aria-busy={pending || undefined}
+      disabled={pending || disabled}
       className={cn(buttonVariants({ variant, size }), className)}
       {...props}
-    />
+    >
+      {children}
+      {/* The spinner keeps turning with reduced motion: it is the only sign that work is going on. */}
+      {pending ? <LoaderCircle aria-hidden="true" data-slot="button-spinner" className="animate-spin" /> : null}
+    </ButtonPrimitive>
   );
 }
 

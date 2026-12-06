@@ -35,6 +35,7 @@ For actual next work, start from the active Linear project and issue, then use t
 
 | ID                          | Status       | Area                 | Priority | Target PR            | Work Item                                                                                              |
 | --------------------------- | ------------ | -------------------- | -------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| DESIGN-SYSTEM-PR-114 | human_review | design-system | P1 | Motion baseline, tokens and shared components (PR 1 of 3); decided with 승욱 on 2026-12-05 | [Work item](design-system/DESIGN-SYSTEM-PR-114-interaction-motion-baseline.md) |
 | DESIGN-SYSTEM-PR-113 | done | design-system | P1 | Merged to main; release decisions recorded 2026-12-04; accepted by 승욱 | [Work item](design-system/DESIGN-SYSTEM-PR-113-open-source-design-system-merge.md) |
 | DESIGN-SYSTEM-PR-112 | implemented | design-system | P1 | PR from feat/design-system-home to main; 승욱 approved merge and Production on 2026-12-01 once the release gates pass | [Work item](design-system/DESIGN-SYSTEM-PR-112-design-system-home-page.md) |
 | DESIGN-SYSTEM-PR-111 | done | design-system | P1 | PRs #1096–#1098 merged and deployed; accepted by 승욱 on 2026-12-04 | [Work item](design-system/DESIGN-SYSTEM-PR-111-ui-sdk-rollout.md) |

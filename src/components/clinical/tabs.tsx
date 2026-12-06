@@ -17,28 +17,38 @@ function Tabs({ className, ...props }: TabsProps) {
 
 export type TabsListProps = TabsPrimitive.List.Props;
 
-/** The row of tabs on one baseline. Give it an `aria-label` that names what the tabs divide. */
-function TabsList({ className, ...props }: TabsListProps) {
+/**
+ * The row of tabs on one baseline. Give it an `aria-label` that names what the tabs divide.
+ * It draws the 2px ink underline of the active tab, which slides to the next tab on a change.
+ */
+function TabsList({ className, children, ...props }: TabsListProps) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn("flex items-center gap-4 border-b border-line", className)}
+      className={cn("relative flex items-center gap-4 border-b border-line", className)}
       {...props}
-    />
+    >
+      {children}
+      <TabsPrimitive.Indicator
+        data-slot="tabs-indicator"
+        // Rendered before hydration, so a server-rendered page does not show the tabs without their underline.
+        renderBeforeHydration
+        // It is a border, not a background, so it stays visible in forced-colors mode.
+        className="pointer-events-none absolute -bottom-px left-0 w-(--active-tab-width) translate-x-(--active-tab-left) border-b-2 border-fg transition-[translate,width] duration-(--motion-panel-enter) ease-(--ease-standard) motion-reduce:transition-none"
+      />
+    </TabsPrimitive.List>
   );
 }
 
 export type TabsTabProps = TabsPrimitive.Tab.Props;
 
-/** One tab. The active tab keeps a 2px ink underline, so it shows without hover. */
+/** One tab. The active tab is in ink and sits on the underline that `TabsList` draws. */
 function TabsTab({ className, ...props }: TabsTabProps) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-tab"
       className={cn(
-        // The underline is a pseudo-element on the baseline of the list, so the focus ring keeps its rounded corners.
-        // It is a border, not a background, so it stays visible in forced-colors mode.
-        "type-body relative inline-flex h-(--control-lg) shrink-0 items-center gap-1.5 rounded-(--radius-chip) px-0.5 font-medium whitespace-nowrap text-fg-tertiary outline-none transition-colors duration-(--motion-fast) after:absolute after:inset-x-0 after:-bottom-px not-data-disabled:hover:text-fg focus-visible:focus-ring data-active:text-fg data-active:after:border-b-2 data-active:after:border-fg data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "type-body relative inline-flex h-(--control-lg) shrink-0 items-center gap-1.5 rounded-(--radius-chip) px-0.5 font-medium whitespace-nowrap text-fg-tertiary outline-none transition-colors duration-(--motion-fast) not-data-disabled:hover:text-fg focus-visible:focus-ring data-active:text-fg data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className,
       )}
       {...props}
