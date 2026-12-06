@@ -1083,7 +1083,11 @@
     > [data-emr-column-pinned],
   .emr-table-surface[data-emr-pinning="columns"]
     tbody
-    tr:has([aria-expanded="true"])
+    /* Menu/select/popover triggers keep the row lit while open; disclosure
+       toggles such as the set-order collapse button must not. */
+    tr:has(
+      :is([aria-haspopup], [data-emr-data-table-row-overlay-touch-trigger])[aria-expanded="true"]
+    )
     > [data-emr-column-pinned] {
     background:
       linear-gradient(var(--emr-state-hover), var(--emr-state-hover)),
