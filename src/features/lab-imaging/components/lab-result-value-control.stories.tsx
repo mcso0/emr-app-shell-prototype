@@ -36,9 +36,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Numeric: Story = {
-  parameters: { docs: { description: { story: "숫자 형식과 맞지 않는 값을 입력해도 원문을 유지하고 경고하는지 확인합니다." } } },
+  parameters: { docs: { description: { story: "\"=\"만 허용된 검사는 부등호를 보이지 않고, 숫자 형식과 맞지 않는 값을 입력해도 원문을 유지하고 경고하는지 확인합니다." } } },
   play: async ({ canvas, args }) => {
-    await expect(canvas.getByLabelText("합성 검사 부등호")).toHaveTextContent("=");
+    // A test that allows "=" alone shows no sign beside its value.
+    await expect(canvas.queryByLabelText("합성 검사 부등호")).toBeNull();
     await userEvent.clear(canvas.getByRole("textbox"));
     await userEvent.type(canvas.getByRole("textbox"), "4 mg");
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("입력한 값은 저장됩니다"));

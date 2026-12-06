@@ -41,7 +41,8 @@ export function LabResultValueControl({ row, disabled = false, onValueChange, on
   };
   return <div className="flex w-full min-w-0 flex-col gap-1">
     <div className="flex min-w-0 items-start gap-1">
-      {kind === "numeric" ? qualifiers.length > 1 ? <select
+      {/* Only a choice is shown; a test that allows "=" alone needs no sign beside its value. */}
+      {kind === "numeric" && qualifiers.length > 1 ? <select
         aria-label={`${row.analyteName} 부등호`}
         className="h-7 w-12 shrink-0 rounded-md border border-input bg-card px-1 text-xs"
         disabled={disabled || noResult || !row.value?.trim()}
@@ -49,7 +50,7 @@ export function LabResultValueControl({ row, disabled = false, onValueChange, on
         onChange={event => onMetadataChange(row.id, { qualifier: event.target.value as LabResultQualifier })}
       >{qualifiers.map(q => <option key={q} value={q} disabled={q !== "exact" && !allowed.includes(q)}>
         {q === "exact" ? "=" : q === "less_than" ? "<" : ">"}
-      </option>)}</select> : <span aria-label={`${row.analyteName} 부등호`} className="flex h-7 w-6 shrink-0 items-center justify-center text-xs">=</span> : null}
+      </option>)}</select> : null}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {kind === "coded" && rule ? <>
           <select aria-label={custom ? `${row.analyteName} 입력 방식` : label}

@@ -665,7 +665,11 @@ test("layout follow-up: toolbar has three aligned actions without manual save or
   const group = page.getByTestId("lab-result-table-anchor").locator("xpath=ancestor::section[1]");
   const actions = group.locator(":scope > div").first().locator(":scope > div").last();
   await expect(actions.getByRole("button")).toHaveCount(3);
-  await expect(actions.getByRole("button")).toHaveText(["기본 간격", "수정이력", "링크 복사"]);
+  await expect(actions.getByRole("button").nth(0)).toHaveText("기본 간격");
+  await expect(actions.getByRole("button").nth(1)).toHaveText("수정이력");
+  // Link copy is an icon button: its name comes from the label, its word from the tooltip.
+  await expect(actions.getByRole("button").nth(2)).toHaveAccessibleName("검사 결과표 링크 복사");
+  await expect(actions.getByRole("button").nth(2)).toHaveText("");
   const buttons = await actions.getByRole("button").all();
   for (const button of buttons) expect((await button.boundingBox())!.height).toBe(28);
   const boxes = await Promise.all(buttons.map(button => button.boundingBox()));

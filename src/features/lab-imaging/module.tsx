@@ -100,6 +100,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
 import { LabResultValueControl } from "./components/lab-result-value-control";
@@ -249,9 +250,10 @@ function getLabTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: the badge says so and counts its orders.
-    secondLineBadgeLabel: item.orderSet ? `세트 ${item.orderSet.members.length}` : item.result.resultName,
-    secondLineText: orderLabel,
+    // One card for a whole order set: it names the first order and lists every order on hover.
+    secondLineBadgeLabel: item.orderSet ? "세트" : item.result.resultName,
+    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };
 }
@@ -281,9 +283,10 @@ function getImagingTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: the badge says so and counts its orders.
-    secondLineBadgeLabel: item.orderSet ? `세트 ${item.orderSet.members.length}` : item.study.modality,
-    secondLineText: orderLabel,
+    // One card for a whole order set: it names the first order and lists every order on hover.
+    secondLineBadgeLabel: item.orderSet ? "세트" : item.study.modality,
+    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };
 }
@@ -316,13 +319,13 @@ const getRangeScale = (row: LabResultRow) => {
   const range = parseReferenceRange(row.referenceRange);
   const value = Number(row.value);
 
-  if (!range || !Number.isFinite(value)) {
+  if (!range) {
     return {
       lowerStart: 0,
       normalStart: 28,
       normalEnd: 72,
       upperEnd: 100,
-      valuePercent: 50,
+      valuePercent: null,
     };
   }
 
@@ -338,7 +341,8 @@ const getRangeScale = (row: LabResultRow) => {
     normalStart: toPercent(range.min),
     normalEnd: toPercent(range.max),
     upperEnd: 96,
-    valuePercent: toPercent(value),
+    // The range draws before a result exists; only the marker waits for a value.
+    valuePercent: Boolean(row.value?.trim()) && Number.isFinite(value) ? toPercent(value) : null,
   };
 };
 
@@ -2522,7 +2526,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
       titleClassName="emr-text-body font-medium leading-5"
       count={total.count}
       meta={<>
-        <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="lab-order-set-badge">세트 {members.length}</Badge>
+        <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="lab-order-set-badge">세트</Badge>
         <LabResultSummaryMeta summary={total} />
       </>}
       actions={
@@ -2546,7 +2550,10 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
       collapsed={collapsed}
       onToggle={() => setCollapsed((current) => !current)}
     >
-      <div data-testid="lab-order-set-results">
+      {/* The set's tables share one horizontal scroll so every order's columns stay aligned. */}
+      <div data-testid="lab-order-set-results" className="lab-order-set-results overflow-x-auto overflow-y-hidden overscroll-x-none">
+        {/* Shrink-to-fit: as wide as the panel, or as wide as the tables' minimum when the panel is narrower. */}
+        <div className="inline-block min-w-full align-top">
         {members.map((member, index) => (
           <Fragment key={member.workItemId}>
             {renderMember(member, {
@@ -2561,6 +2568,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
             })}
           </Fragment>
         ))}
+        </div>
       </div>
     </EmrOrderGroupSection>
     <div ref={setStatusHost} className="flex flex-col empty:hidden" />
@@ -2595,10 +2603,14 @@ function LabResultTableLinkButton({ date, resultId, search, workspaceId }: {
     }
   };
 
-  return <Button type="button" variant="outline" size="sm" className="h-7 w-[82px] gap-1 rounded-[8px] px-2"
-    aria-label="검사 결과표 링크 복사" onClick={() => void copyLink()}>
-    <CdsContentLink2Icon className="!size-3" aria-hidden="true" />링크 복사
-  </Button>;
+  // Icon only, so the header keeps room for the title; the tooltip and label still name it.
+  return <Tooltip>
+    <TooltipTrigger render={<Button type="button" variant="outline" size="icon-sm" className="size-7 rounded-[8px]"
+      aria-label="검사 결과표 링크 복사" onClick={() => void copyLink()} />}>
+      <CdsContentLink2Icon className="!size-3.5" aria-hidden="true" />
+    </TooltipTrigger>
+    <TooltipContent side="bottom">링크 복사</TooltipContent>
+  </Tooltip>;
 }
 
 type LabResultTableContext = {
@@ -2653,11 +2665,15 @@ function LabResultDataTable({
   useEffect(() => {
     const viewport = tableAnchorRef.current?.querySelector<HTMLDivElement>('[data-slot="table-container"]');
     if (!viewport) return;
+    // A set's tables share their section's scroll, so they fit to that width rather than their own.
+    const scroller = tableAnchorRef.current?.closest<HTMLElement>(".lab-order-set-results");
     // Observe the viewport content box, excluding its existing padding.
     const observer = new ResizeObserver(([entry]) => {
-      setAvailableWidth(entry.contentRect.width);
+      if (!scroller) return setAvailableWidth(entry.contentRect.width);
+      const style = getComputedStyle(viewport);
+      setAvailableWidth(entry.contentRect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
     });
-    observer.observe(viewport);
+    observer.observe(scroller ?? viewport);
     return () => observer.disconnect();
   }, []);
 
@@ -2840,6 +2856,8 @@ function LabResultDataTable({
       aria-label={stack ? `${stack.name} 검사 결과 입력` : "임상병리 검사 결과 입력"}
       className="table-fixed"
       containerClassName={cn("overflow-x-auto overflow-y-hidden rounded-lg bg-[var(--emr-surface-muted)] px-2 pb-2 pt-1",
+        // A set's section scrolls all of its tables together.
+        stack && "overflow-visible",
         continued && "rounded-t-none pt-0", stack && stack.position !== "last" && "rounded-b-none pb-0")}
       density={density}
       initialLoading={initialLoading}
@@ -2895,14 +2913,14 @@ function NormalRangeCell({ row }: { row: LabResultRow }) {
     return <span className="text-muted-foreground">{row.referenceRange ?? "참고범위 없음"}</span>;
   }
 
-  if (!row.value?.trim() || row.judgment === "not_judged") {
-    return <span className="text-muted-foreground">{row.referenceRange ?? "참고범위 없음"} · 미판정</span>;
-  }
+  const judged = Boolean(row.value?.trim()) && row.judgment !== "not_judged";
 
   return (
     <div
       className="w-full max-w-[300px]"
-      aria-label={`${row.analyteName} 정상범위 ${row.referenceRange ?? "-"} 결과 ${row.value} ${rangeState.label}`}
+      aria-label={judged
+        ? `${row.analyteName} 정상범위 ${row.referenceRange ?? "-"} 결과 ${row.value} ${rangeState.label}`
+        : `${row.analyteName} 정상범위 ${row.referenceRange ?? "-"} 미판정`}
     >
       {range ? (
         <div className="relative mb-1 h-4 emr-text-metadata font-medium text-foreground">
@@ -2926,7 +2944,7 @@ function NormalRangeCell({ row }: { row: LabResultRow }) {
       )}
       <NormalRangeChart
         row={row}
-        scale={scale}
+        scale={judged ? scale : { ...scale, valuePercent: null }}
         markerClassName={rangeState.markerClassName}
       />
     </div>
@@ -2945,7 +2963,7 @@ function NormalRangeChart({
   return (
     <div
       role="img"
-      aria-label={`${row.analyteName} 결과 위치 ${row.value}`}
+      aria-label={scale.valuePercent === null ? `${row.analyteName} 정상범위` : `${row.analyteName} 결과 위치 ${row.value}`}
       className="relative h-3 w-full"
     >
       <svg
@@ -2981,13 +2999,13 @@ function NormalRangeChart({
           strokeWidth="3"
         />
       </svg>
-      <span
+      {scale.valuePercent === null ? null : <span
         className={cn(
           "absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card shadow-sm transition-[left,background-color,fill] duration-300 ease-out",
           markerClassName,
         )}
         style={{ left: `${scale.valuePercent}%` }}
-      />
+      />}
     </div>
   );
 }
@@ -4654,7 +4672,7 @@ function ImagingOrderDetailTable({
       count={rows.length}
       meta={
         <>
-          {setSize ? <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="imaging-order-set-badge">세트 {setSize}</Badge> : null}
+          {setSize ? <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="imaging-order-set-badge">세트</Badge> : null}
           <span className="emr-text-metadata font-medium text-muted-foreground">
             같은 차트 기준
           </span>

@@ -717,13 +717,14 @@ function createLiveQueueItems(workItems: FulfillmentWorkItem[]): OrderQueueItem[
     if (members.length < 2) return item;
     // The first order names the card; the least advanced order carries the state still to act on.
     const actionMember = getOrderSetActionMember(members);
+    const memberNames = members.map((member) => getFulfillmentDisplayName(member) ?? "오더명 없음");
     const statusId = getOrderSetQueueStatusId(members);
     const startedAt = members.map((member) => member.startedAt).filter(Boolean).sort()[0];
     return {
       ...item,
       assigneeName: getFulfillmentAssigneeName(actionMember),
-      orderName: setName ?? getOrderSetFallbackName(members.map((member) => getFulfillmentDisplayName(member) ?? "오더명 없음")),
-      orderSet: { memberItemIds: members.map((member) => `${liveItemPrefix}${member.id}`) },
+      orderName: setName ?? getOrderSetFallbackName(memberNames),
+      orderSet: { memberItemIds: members.map((member) => `${liveItemPrefix}${member.id}`), memberNames },
       patientQueue: {
         ...item.patientQueue,
         assignedToUserId: actionMember.assignedToUserId,
@@ -1106,11 +1107,12 @@ function getDispensingTaskCardItem(item: OrderQueueItem): EmrTaskQueueCardItem {
     guardianName: item.guardianName,
     patientName: item.patientName,
     receptionType: item.receptionType,
-    // One card for a whole order set: the badge says so and counts its orders.
+    // One card for a whole order set: it names the first order and lists every order on hover.
     secondLineBadgeLabel: item.orderSet
-      ? `${getDispensingTaskCardTypeLabel(item)} 세트 ${item.orderSet.memberItemIds.length}`
+      ? `${getDispensingTaskCardTypeLabel(item)} 세트`
       : getDispensingTaskCardTypeLabel(item),
-    secondLineText: item.orderName,
+    secondLineText: item.orderSet?.memberNames?.length ? getOrderSetFallbackName(item.orderSet.memberNames) : item.orderName,
+    secondLineTooltipLines: item.orderSet?.memberNames,
     testId: `order-queue-item-${item.id}`,
   };
 }
