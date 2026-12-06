@@ -4324,7 +4324,7 @@ export function LabContent({
             aria-label="검사 결과 개수"
             className="flex min-h-8 items-center border-b border-[var(--emr-border-default)] pb-2 emr-text-dense font-medium"
           >
-            {detail?.orderSet ? `검사 ${detail.orderSet.members.length}건` : `전체 ${displayDetail.result.rows.length}`}
+            전체 {detail?.orderSet ? detail.orderSet.members.length : displayDetail.result.rows.length}
           </div>
         }
       />

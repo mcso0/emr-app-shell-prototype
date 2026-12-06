@@ -398,7 +398,7 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   const results = within(canvas.getByTestId("lab-order-set-results"));
   for (const id of [fixture.result.rows[0].id, ...siblingRows]) await waitFor(() => expect(results.getByTestId(`lab-result-row-${id}`)).toBeVisible());
   await expect(canvas.getByTestId("lab-order-set-badge")).toHaveTextContent(/^세트$/);
-  await expect(canvas.getByRole("group", { name: "검사 결과 개수" })).toHaveTextContent("검사 3건");
+  await expect(canvas.getByRole("group", { name: "검사 결과 개수" })).toHaveTextContent("전체 3");
   await expect(canvas.getByRole("button", { name: "합성 세트 오더 접기" })).toBeVisible();
   await expect(canvas.getByText("비정상 1")).toBeVisible();
   // The queue shows the set once, not once per order.
