@@ -4,7 +4,7 @@ import { useAuthClient } from "@/features/auth/auth-client";
 import { useSharedReadActorScope } from "@/features/auth/shared-read-actor-scope";
 import { EmrPageLoadingProvider, EmrPageLoadingSurface } from "@/components/emr/page-loading-boundary";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState, type CSSProperties } from "react";
+import { startTransition, useEffect, useState, type CSSProperties } from "react";
 import { CloseIcon } from "@/components/icons";
 import {
   GuardianProfileDrawer,
@@ -49,6 +49,26 @@ function useLoopbackLoadingHold(scope: string) {
     return () => window.clearTimeout(timer);
   }, [scope]);
   return held === scope;
+}
+
+/**
+ * Paint the loading frame first, then mount the module content.
+ * Mounting a large module in the same commit would block the first paint.
+ */
+function useContentMountAfterPaint(scope: string, enabled: boolean) {
+  const [mountedScope, setMountedScope] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let timer = 0;
+    const frame = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(() => startTransition(() => setMountedScope(scope)), 0);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [enabled, scope]);
+  return !enabled || mountedScope === scope;
 }
 
 export function WorkspaceFrame({
@@ -169,8 +189,11 @@ export function WorkspaceFrame({
     onNavigateWorkspaceSurface,
   };
 
+  const pageScope = `${actorScope}:${workspaceId}:${moduleDefinition.id}`;
+  const contentMounted = useContentMountAfterPaint(pageScope, Boolean(LoadingSkeleton));
+
   return (
-    <EmrPageLoadingProvider key={`${actorScope}:${workspaceId}:${moduleDefinition.id}`} loading={loadingHold}><SlotAvailabilityProvider {...baseSlotProps}>
+    <EmrPageLoadingProvider key={pageScope} loading={loadingHold || !contentMounted}><SlotAvailabilityProvider {...baseSlotProps}>
       {(availability) => {
         const hasContentAside =
           Boolean(ContentAside) && (availability.hasContentAside ?? true);
@@ -237,6 +260,7 @@ export function WorkspaceFrame({
               )}
             >
               <EmrPageLoadingSurface contentClassName="flex flex-col" skeleton={LoadingSkeleton ? <LoadingSkeleton /> : undefined}>
+              {!contentMounted ? null : <>
               {Header && !availability.orderPrework ? <Header {...slotProps} /> : null}
               {moduleDefinition.documentLayout ? (
                 <WorkspaceDocumentLayout
@@ -278,7 +302,7 @@ export function WorkspaceFrame({
                   <Content {...slotProps} />
                 </div>
               </div>}
-
+              </>}
               </EmrPageLoadingSurface>
             </section>
 
