@@ -24,11 +24,12 @@ import {
   TokenContrast,
   TokenValue,
 } from "./token-readouts";
+import { MotionPreview } from "./motion-preview";
 
 export const metadata: Metadata = {
   title: "디자인 시스템 기초",
   description:
-    "CLAiR EMR 디자인 시스템의 색, 글자, 간격과 밀도, 모양과 깊이, 글쓰기 규칙입니다.",
+    "CLAiR EMR 디자인 시스템의 색, 글자, 간격과 밀도, 모양과 깊이, 모션, 글쓰기 규칙입니다.",
 };
 
 const surfaceTokens = [
@@ -160,7 +161,27 @@ const toc: DocsTocItem[] = [
   { id: "shape-radius", label: "모서리", depth: 3 },
   { id: "shape-elevation", label: "깊이 네 단계", depth: 3 },
   { id: "shape-focus", label: "포커스", depth: 3 },
+  { id: "motion", label: "모션" },
+  { id: "motion-frequency", label: "빈도 기준", depth: 3 },
+  { id: "motion-tokens", label: "시간과 이징", depth: 3 },
+  { id: "motion-controls", label: "컨트롤", depth: 3 },
+  { id: "motion-reduced", label: "모션 줄이기", depth: 3 },
   { id: "writing", label: "글쓰기" },
+];
+
+const motionFrequency = [
+  { frequency: "하루 100회 이상", examples: "단축키, 표 행 호버와 선택, 메뉴 항목 강조, 탭 내용 전환", rule: "움직임 없음" },
+  { frequency: "하루 수십 회", examples: "버튼, 체크박스, 라디오, 세그먼트, 탭 표시, 툴팁", rule: "120~160ms의 짧은 반응" },
+  { frequency: "가끔", examples: "다이얼로그, 시트, 접기와 펼치기", rule: "160~180ms로 열고 더 짧게 닫음" },
+];
+
+const motionTokens = [
+  { token: "--clair-motion-duration-fast", usage: "호버, 누름, 색 변화, 라디오 점" },
+  { token: "--clair-motion-duration-panel-enter", usage: "다이얼로그, 팝오버, 접힌 영역 열기, 체크 그리기, 선택 표시 이동" },
+  { token: "--clair-motion-duration-panel-exit", usage: "위 요소가 닫힐 때" },
+  { token: "--clair-motion-duration-drawer-enter", usage: "시트와 드로어 열기" },
+  { token: "--clair-motion-duration-drawer-exit", usage: "시트와 드로어 닫기" },
+  { token: "--clair-motion-easing-standard", usage: "모든 전환의 기본 커브. 닫을 때도 같은 커브에 시간만 줄입니다" },
 ];
 const tableFrameClassName =
   "overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]";
@@ -522,6 +543,73 @@ export default function DesignSystemFoundationsPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </DocSection>
+
+        <DocSection
+          id="motion"
+          title="모션"
+          lead="자주 쓰는 동작일수록 덜 움직입니다. 움직임은 무엇이 바뀌었는지 알려 줄 때만 쓰고, 시간과 커브는 토큰 한 벌에서 가져옵니다."
+        >
+          <div className={blockClassName}>
+            <h3 id="motion-frequency" className={subsectionTitleClassName}>빈도 기준</h3>
+            <div className={tableFrameClassName}>
+              <table className="w-full text-left">
+                <tbody>
+                  {motionFrequency.map((row) => (
+                    <tr key={row.frequency} className="border-t border-[var(--emr-border-default)] first:border-t-0">
+                      <th scope="row" className="emr-text-body px-4 py-2 font-semibold whitespace-nowrap text-foreground">
+                        {row.frequency}
+                      </th>
+                      <td className="emr-text-body px-4 py-2 text-[var(--emr-text-secondary)]">{row.examples}</td>
+                      <td className="emr-text-metadata px-4 py-2 text-[var(--emr-text-tertiary)]">{row.rule}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className={blockClassName}>
+            <h3 id="motion-tokens" className={subsectionTitleClassName}>시간과 이징</h3>
+            <div className={tableFrameClassName}>
+              <table className="w-full text-left">
+                <tbody>
+                  {motionTokens.map((row) => (
+                    <tr key={row.token} className="border-t border-[var(--emr-border-default)] first:border-t-0">
+                      <th scope="row" className="px-4 py-2 font-normal">
+                        <TokenName token={row.token} />
+                      </th>
+                      <td className="px-4 py-2">
+                        <TokenValue name={row.token} />
+                      </td>
+                      <td className="emr-text-metadata px-4 py-2 text-[var(--emr-text-tertiary)]">{row.usage}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className={bodyClassName}>
+              위치는 transform으로, 나타남과 사라짐은 opacity로만 움직입니다. 크기 0에서 시작하는 등장과 점점
+              빨라지는 커브는 쓰지 않습니다.
+            </p>
+          </div>
+
+          <div className={blockClassName}>
+            <h3 id="motion-controls" className={subsectionTitleClassName}>컨트롤</h3>
+            <p className={bodyClassName}>
+              아래는 실제 부품입니다. 직접 눌러 보실 수 있습니다. 표 셀 안의 버튼은 누름 축소를 쓰지 않고, 체크
+              해제는 바로 사라집니다.
+            </p>
+            <MotionPreview />
+          </div>
+
+          <div className={blockClassName}>
+            <h3 id="motion-reduced" className={subsectionTitleClassName}>모션 줄이기</h3>
+            <p className={bodyClassName}>
+              운영체제에서 모션 줄이기를 켜면 이동과 크기 변화는 없애고, 무엇이 나타났는지 알 수 있도록 120ms
+              페이드만 남깁니다.
+            </p>
           </div>
         </DocSection>
 
