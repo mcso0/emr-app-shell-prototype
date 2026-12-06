@@ -1780,3 +1780,49 @@ async function installExecutionInstruction(page: Page, workspaceId: string, id: 
     return route.fulfill({ json: { ok: true, document } });
   });
 }
+
+test("the assignee opening dispensing work cancelled from the chart is told once, with the reason", async ({ page }) => {
+  await grantCheongdamWorkspaceAccess(page);
+  const workspaceId = PREPARED_EMPTY_CLINIC_WORKSPACE_ID;
+  const id = "97140000-0000-4000-8000-000000000011";
+  const workItem = {
+    workspaceId,
+    id,
+    orderId: id,
+    encounterId: "97140000-0000-4000-8000-000000000001",
+    requestCycle: 1,
+    rowRevision: 4,
+    status: "cancelled",
+    cancelledAt: "2026-09-12T00:30:00.000Z",
+    reason: "처방 변경으로 조제 취소",
+    queueType: "dispensing",
+    assignedToUserId: "97140000-0000-4000-8000-000000000003",
+    assignedToDisplayName: "합성 담당자",
+    canManage: true,
+    requestedByUserId: "97140000-0000-4000-8000-000000000002",
+    patientName: "합성 취소 환자",
+    guardianName: "합성 보호자",
+    requesterName: "합성 요청 수의사",
+    createdAt: "2026-09-12T00:01:00.000Z",
+    updatedAt: "2026-09-12T00:30:00.000Z",
+    sourceSnapshot: { orderDisplayName: "합성 취소 조제", instruction: "합성 취소 조제 수행" },
+  };
+  await page.route(`**/api/workspaces/${workspaceId}/fulfillment/work-items?*`, async (route) => {
+    const queueType = new URL(route.request().url()).searchParams.get("queueType");
+    await route.fulfill({ json: { ok: true, workItems: queueType === "dispensing" ? [workItem] : [] } });
+  });
+
+  await page.goto(`/w/${workspaceId}/dispensing?modulePanel=open`);
+  await page.getByTestId(`order-queue-item-live-fulfillment-${id}`).click();
+
+  const notice = page.getByRole("dialog", { name: "조제 오더 취소 안내" });
+  await expect(notice).toContainText("합성 취소 조제");
+  await expect(notice).toContainText("처방 변경으로 조제 취소");
+  await notice.getByRole("button", { name: "확인" }).click();
+  await expect(notice).toBeHidden();
+
+  await page.reload();
+  await page.getByTestId(`order-queue-item-live-fulfillment-${id}`).click();
+  await expect(page.getByText("합성 취소 조제", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "조제 오더 취소 안내" })).toHaveCount(0);
+});

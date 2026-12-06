@@ -168,10 +168,10 @@ export type CsHistoryDirection = "inbound" | "outbound";
 
 export type LatestWorkType = "chart" | "lab" | "imaging" | "dispensing" | "billing";
 
-export type LabResultStatus = "pending" | "received" | "entered" | "completed" | "reviewed";
+export type LabResultStatus = "pending" | "received" | "entered" | "completed" | "reviewed" | "cancelled";
 export type LabResultJudgment = "low" | "normal" | "high" | "critical" | "abnormal" | "not_judged";
 export type EquipmentReceiptStatus = "received" | "matched" | "unmatched" | "ignored";
-export type ImagingStudyStatus = "requested" | "captured" | "reading" | "read" | "reviewed";
+export type ImagingStudyStatus = "requested" | "captured" | "reading" | "read" | "reviewed" | "cancelled";
 
 export type AttachmentOwnerType =
   | "patient"
