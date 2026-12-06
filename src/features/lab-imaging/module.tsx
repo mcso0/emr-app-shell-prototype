@@ -20,7 +20,7 @@ import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNo
 
 import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components/emr/module-side-panel-context";
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import {
   getCoreRowModel,
   useReactTable,
@@ -41,6 +41,7 @@ import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import {
   CdsFilesFileIcon,
   CdsFilesImageIcon,
+  CdsFilesMoreHorizontalIcon,
 } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationArrowDownIcon, CdsNavigationChevronsRightIcon } from "@/components/cds-icons/navigation";
 import {
@@ -100,7 +101,8 @@ import {
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -4566,17 +4568,80 @@ type ImagingOrderDetailRow = {
   statusLabel?: string;
 };
 
+const imagingOrderSortLabels = {
+  default: "기본순",
+  ascending: "검사명 오름차순",
+  descending: "검사명 내림차순",
+};
+type ImagingOrderSort = keyof typeof imagingOrderSortLabels;
+const imagingOrderAllStatuses = "all";
+const imagingOrderNameCollator = new Intl.Collator("ko", { numeric: true });
+
+/** Radio menu for the table view controls, shaped like the 조제/처치 지시서 filter and sort menus. */
+function ImagingOrderChoiceMenu({
+  label,
+  onChange,
+  options,
+  trigger,
+  value,
+}: {
+  label: string;
+  onChange: (value: string) => void;
+  options: Array<{ label: string; value: string }>;
+  trigger: ReactElement;
+  value: string;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={trigger} />
+      <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-40">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2">{label}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(String(next))}>
+            {options.map((option) => (
+              <DropdownMenuRadioItem key={option.value} value={option.value} closeOnClick className="min-h-8 gap-3 pl-2">
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /** One row per order: a single order, or every order of a set with its own status and record. */
 function ImagingOrderDetailTable({
-  rows,
+  onCopyLink,
+  rows: allRows,
   requesterName,
   setSize,
 }: {
+  onCopyLink?: () => void;
   rows: ImagingOrderDetailRow[];
   requesterName: string;
   setSize?: number;
 }) {
   const [density, setDensity] = useState<EmrTableDensity>("comfortable");
+  const [statusFilter, setStatusFilter] = useState(imagingOrderAllStatuses);
+  const [sort, setSort] = useState<ImagingOrderSort>("default");
+  // A single order has nothing to narrow or reorder, so only a set shows the filter and sort.
+  const showViewControls = Boolean(setSize) && allRows.length > 1;
+  const statusOptions = useMemo(
+    () => [...new Set(allRows.flatMap((row) => row.statusLabel ? [row.statusLabel] : []))],
+    [allRows],
+  );
+  // A status that no order has any more (work moved on) falls back to every order.
+  const activeStatus = showViewControls && statusOptions.includes(statusFilter) ? statusFilter : imagingOrderAllStatuses;
+  const activeSort = showViewControls ? sort : "default";
+  const rows = useMemo(() => {
+    const filtered = activeStatus === imagingOrderAllStatuses
+      ? allRows
+      : allRows.filter((row) => row.statusLabel === activeStatus);
+    if (activeSort === "default") return filtered;
+    const direction = activeSort === "ascending" ? 1 : -1;
+    return [...filtered].sort((a, b) => direction * imagingOrderNameCollator.compare(a.name, b.name));
+  }, [activeSort, activeStatus, allRows]);
   const hasRecord = rows.some((row) => row.onOpenRecord);
   const columns = useMemo<ColumnDef<ImagingOrderDetailRow, unknown>[]>(
     () => [
@@ -4715,7 +4780,7 @@ function ImagingOrderDetailTable({
   return (
     <EmrOrderGroupSection
       title="Order 상세정보"
-      count={rows.length}
+      count={allRows.length}
       meta={
         <>
           {setSize ? <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="imaging-order-set-badge">세트</Badge> : null}
@@ -4726,10 +4791,73 @@ function ImagingOrderDetailTable({
       }
       actions={
         <>
+          {showViewControls ? (
+            <>
+              <ImagingOrderChoiceMenu
+                label="상태 필터"
+                options={[
+                  { label: "전체", value: imagingOrderAllStatuses },
+                  ...statusOptions.map((status) => ({ label: status, value: status })),
+                ]}
+                value={activeStatus}
+                onChange={setStatusFilter}
+                trigger={
+                  <EmrTableFilterTrigger
+                    activeCount={activeStatus === imagingOrderAllStatuses ? 0 : 1}
+                    aria-label={activeStatus === imagingOrderAllStatuses ? "필터" : `필터, ${activeStatus}, 조건 1개 적용 중`}
+                    data-testid="imaging-order-filter"
+                  />
+                }
+              />
+              <ImagingOrderChoiceMenu
+                label="오더 정렬"
+                options={(Object.keys(imagingOrderSortLabels) as ImagingOrderSort[]).map((value) => ({ label: imagingOrderSortLabels[value], value }))}
+                value={activeSort}
+                onChange={(next) => setSort(next as ImagingOrderSort)}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 min-h-8 gap-1 rounded-lg bg-card px-3 py-1.5 font-medium shadow-[var(--clair-shadow-xs)]"
+                    aria-label={`정렬, ${imagingOrderSortLabels[activeSort]}`}
+                    data-testid="imaging-order-sort"
+                  >
+                    <CdsUtilitiesSortIcon aria-hidden="true" />
+                    {activeSort === "default" ? "정렬" : imagingOrderSortLabels[activeSort]}
+                  </Button>
+                }
+              />
+            </>
+          ) : null}
           <EmrTableDensitySelector value={density} onValueChange={setDensity} />
           <Button size="xs" variant="outline" className="bg-card">
             PACS
           </Button>
+          {onCopyLink ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-[var(--emr-text-secondary)]"
+                    aria-label="Order 상세정보 더 보기"
+                    data-testid="imaging-order-more"
+                  />
+                }
+              >
+                <CdsFilesMoreHorizontalIcon aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onCopyLink}>
+                  <CdsContentLink2Icon aria-hidden="true" />
+                  링크 복사
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </>
       }
     >
@@ -5301,6 +5429,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
             취소된 영상 검사입니다. 판독을 진행할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
           </div> : null}
           <ImagingOrderDetailTable
+            onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: getOperatingDateFromIso(detail.study.requestedAt) ?? selectedDate })}
             rows={orderRows}
             requesterName={requesterName}
             setSize={orderSet?.members.length}
