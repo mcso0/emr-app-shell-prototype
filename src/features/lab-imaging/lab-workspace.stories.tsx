@@ -391,7 +391,7 @@ export const ExternalLabRequestStarts: Story = {
   ...AssignedFirstRequestStarts,
   args: { scenario: "external-request", view: "content" },
 };
-export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-set" }, play: async ({ canvas }) => {
+export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-set" }, play: async ({ canvas, canvasElement }) => {
   await ready(canvas);
   const siblingRows = fixture.workItems.slice(1, 3).map((_, index) => `97000000-0000-4000-8001-00000000001${index + 1}`);
   // The sheet lists every order of the set under one header.
