@@ -130,9 +130,8 @@ async function setNumeric(canvas: Canvas, value: string) {
   await ready(canvas); const input = canvas.getByRole("textbox", { name: "합성 수치 결과값" });
   await userEvent.click(input); await userEvent.clear(input); await userEvent.type(input, value); await userEvent.click(canvas.getByRole("button", { name: "합성 입력 완료" }));
 }
-async function requestCompletion(canvas: Canvas, canvasElement: HTMLElement) {
-  await userEvent.click(canvas.getByRole("button", { name: "검사 상태 액션 열기" }));
-  await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "검사완료" }));
+async function requestCompletion(canvas: Canvas) {
+  await userEvent.click(await canvas.findByRole("button", { name: "검사 완료" }));
 }
 export const CompletionWaitsForBothEditors: Story = { play: async ({ canvas, canvasElement }) => {
   const releaseRows = fixture.delaySave("rows"), releaseOverall = fixture.delaySave("overall");
@@ -140,7 +139,7 @@ export const CompletionWaitsForBothEditors: Story = { play: async ({ canvas, can
     await setNumeric(canvas, "4");
     const finding = canvas.getByRole("textbox", { name: "검사결과 종합소견" });
     await userEvent.clear(finding); await userEvent.type(finding, "Synthetic correction");
-    await requestCompletion(canvas, canvasElement);
+    await requestCompletion(canvas);
     await waitFor(() => expect(canvasElement.querySelector("[inert][aria-busy='true']")).not.toBeNull());
     await expect(fixture.lifecycle).toHaveLength(0);
     releaseRows();
@@ -154,7 +153,7 @@ export const CompletionWaitsForBothEditors: Story = { play: async ({ canvas, can
 export const FailedCorrectionBlocksCompletion: Story = { args: { scenario: "row-save-error" }, play: async ({ canvas, canvasElement }) => {
   const release = fixture.delaySave("rows");
   try {
-    await setNumeric(canvas, "4"); await requestCompletion(canvas, canvasElement);
+    await setNumeric(canvas, "4"); await requestCompletion(canvas);
     await waitFor(() => expect(canvasElement.querySelector("[inert][aria-busy='true']")).not.toBeNull());
     release();
     await waitFor(() => expect(canvas.getByTestId("lab-result-save-status")).toHaveTextContent("저장하지 못했습니다"));
@@ -163,7 +162,7 @@ export const FailedCorrectionBlocksCompletion: Story = { args: { scenario: "row-
     await expect(fixture.result.rows[0].value).toBe("2");
     await userEvent.click(canvas.getByTestId("lab-result-save-retry-button"));
     await waitFor(() => expect(fixture.result.rows[0].value).toBe("4"));
-    await requestCompletion(canvas, canvasElement);
+    await requestCompletion(canvas);
     await waitFor(() => expect(fixture.lifecycle.map(event => event.action)).toEqual(["complete"]));
   } finally { release(); }
 } };
@@ -173,7 +172,7 @@ export const FailedFindingBlocksCompletion: Story = { args: { scenario: "overall
   try {
     const finding = canvas.getByRole("textbox", { name: "검사결과 종합소견" });
     await userEvent.clear(finding); await userEvent.type(finding, "Keep my finding");
-    await requestCompletion(canvas, canvasElement);
+    await requestCompletion(canvas);
     await waitFor(() => expect(canvasElement.querySelector("[inert][aria-busy='true']")).not.toBeNull());
     release();
     await waitFor(() => expect(canvas.getByTestId("lab-overall-save-status")).toHaveTextContent("저장하지 못했습니다"));
@@ -190,7 +189,7 @@ async function leaveBeforeSaveSettles(kind: "patient" | "attempt" | "actor", can
   const refresh = () => window.dispatchEvent(new Event("focus"));
   const busy = () => canvasElement.querySelector("[inert][aria-busy='true']");
   try {
-    await setNumeric(canvas, "4"); await requestCompletion(canvas, canvasElement);
+    await setNumeric(canvas, "4"); await requestCompletion(canvas);
     await waitFor(() => expect(busy()).not.toBeNull());
     if (kind === "actor") useMockAuthStore.setState({ session: { ...session, id: "different-synthetic-actor" } });
     else if (kind === "patient") useLabImagingStore.getState().selectLabResult(`live-lab-${fixture.workItems[1].id}`);
@@ -422,7 +421,7 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   await expect(fixture.writes[0]).toMatchObject({ resultId: "97000000-0000-4000-8008-000000000012", workItemId: fixture.workItems[2].id });
   await waitFor(() => expect(canvas.queryByText("비정상 1")).not.toBeInTheDocument());
   // One completion finishes every order of the set.
-  await requestCompletion(canvas, canvasElement);
+  await requestCompletion(canvas);
   await waitFor(() => expect(fixture.lifecycle.filter(command => command.action === "complete")).toHaveLength(3));
   await waitFor(() => expect(fixture.workItems.slice(0, 3).every(item => item.status === "completed")).toBe(true));
 } };

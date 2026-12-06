@@ -230,14 +230,21 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
   </Dialog>;
 }
 
-export function FulfillmentExecutionActions({ workspaceId, workItemId, taskId, taskAttemptNo, workItemRevision, onSaved, children, leading, ...lifecycle }: {
+export function FulfillmentExecutionActions({ workspaceId, workItemId, taskId, taskAttemptNo, workItemRevision, onSaved, children, leading, showRecordAction = true, recordOpen, onRecordOpenChange, ...lifecycle }: {
   workspaceId: string; workItemId: string; taskId?: string; taskAttemptNo?: number; workItemRevision?: number; onSaved: () => Promise<void>;
   children?: ReactNode;
   /** Document layout: supporting actions placed before 수행기록·이력. */
   leading?: ReactNode;
+  /** Hide the 수행기록·이력 button when the screen opens the record from elsewhere (e.g. an order table row). */
+  showRecordAction?: boolean;
+  /** Controlled record dialog state, for screens that open it from elsewhere. */
+  recordOpen?: boolean;
+  onRecordOpenChange?: (open: boolean) => void;
 } & Parameters<typeof FulfillmentWorkLifecycleAction>[0]) {
-  const [open, setOpen] = useState(false);
-  const recordAction = <Button variant="outline" size={lifecycle.size ?? "sm"} onClick={() => setOpen(true)}>수행기록·이력</Button>;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = recordOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => { if (recordOpen === undefined) setUncontrolledOpen(next); onRecordOpenChange?.(next); };
+  const recordAction = showRecordAction ? <Button variant="outline" size={lifecycle.size ?? "sm"} onClick={() => setOpen(true)}>수행기록·이력</Button> : null;
   // The document layout places supporting actions between the assignee and the primary action.
   const documentLayout = lifecycle.layout === "document";
   return <>
