@@ -1,10 +1,14 @@
 "use client";
 
 import { useId, useState, type ChangeEvent } from "react";
+import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/clinical/input";
 import { Textarea } from "@/components/clinical/textarea";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { LabResultRow } from "@/types/emr-domain";
 import { evaluateLabProfileValue, getLabResultWarning, type LabResultQualifier } from "../result-profile-contract";
+
+const qualifierSigns: Record<LabResultQualifier, string> = { exact: "=", less_than: "<", greater_than: ">" };
 
 export function LabResultValueControl({ row, disabled = false, onValueChange, onMetadataChange }: {
   row: LabResultRow;
@@ -41,16 +45,21 @@ export function LabResultValueControl({ row, disabled = false, onValueChange, on
   };
   return <div className="flex w-full min-w-0 flex-col gap-1">
     <div className="flex min-w-0 items-start gap-1">
-      {/* Only a choice is shown; a test that allows "=" alone needs no sign beside its value. */}
-      {kind === "numeric" && qualifiers.length > 1 ? <select
-        aria-label={`${row.analyteName} 부등호`}
-        className="h-7 w-12 shrink-0 rounded-md border border-input bg-card px-1 text-xs"
-        disabled={disabled || noResult || !row.value?.trim()}
-        value={qualifier}
-        onChange={event => onMetadataChange(row.id, { qualifier: event.target.value as LabResultQualifier })}
-      >{qualifiers.map(q => <option key={q} value={q} disabled={q !== "exact" && !allowed.includes(q)}>
-        {q === "exact" ? "=" : q === "less_than" ? "<" : ">"}
-      </option>)}</select> : null}
+      {/* The sign reads as a ghost icon button: the sign alone, no chevron. Only a test that
+          allows another sign can be changed, so only that one has a hover state and a menu. */}
+      {kind === "numeric" ? qualifiers.length > 1 ? <DropdownMenu>
+        <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="size-7 text-xs font-medium"
+          aria-label={`${row.analyteName} 부등호`} disabled={disabled || noResult || !row.value?.trim()} />}>
+          {qualifierSigns[qualifier]}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="min-w-16">
+          <DropdownMenuRadioGroup value={qualifier} onValueChange={value => onMetadataChange(row.id, { qualifier: value as LabResultQualifier })}>
+            {qualifiers.map(q => <DropdownMenuRadioItem key={q} value={q} disabled={q !== "exact" && !allowed.includes(q)}>
+              {qualifierSigns[q]}
+            </DropdownMenuRadioItem>)}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu> : <span aria-label={`${row.analyteName} 부등호`} className="flex size-7 shrink-0 items-center justify-center text-xs font-medium">=</span> : null}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {kind === "coded" && rule ? <>
           <select aria-label={custom ? `${row.analyteName} 입력 방식` : label}
