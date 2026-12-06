@@ -4567,6 +4567,8 @@ const imagingOrderSortLabels = {
 };
 type ImagingOrderSort = keyof typeof imagingOrderSortLabels;
 const imagingOrderAllStatuses = "all";
+// Every control in the Order detail header is 28px high, like the 임상 결과지 and 조제/처치 지시서 headers.
+const imagingOrderToolClassName = "h-7 min-h-7 gap-1 rounded-[8px] bg-card px-2 py-1 text-xs font-medium leading-4 tracking-[0.3px] shadow-[var(--clair-shadow-xs)] [&_svg]:!size-3";
 const imagingOrderNameCollator = new Intl.Collator("ko", { numeric: true });
 
 /** Radio menu for the table view controls, shaped like the 조제/처치 지시서 filter and sort menus. */
@@ -4797,6 +4799,7 @@ function ImagingOrderDetailTable({
                   <EmrTableFilterTrigger
                     activeCount={activeStatus === imagingOrderAllStatuses ? 0 : 1}
                     aria-label={activeStatus === imagingOrderAllStatuses ? "필터" : `필터, ${activeStatus}, 조건 1개 적용 중`}
+                    className={imagingOrderToolClassName}
                     data-testid="imaging-order-filter"
                   />
                 }
@@ -4811,7 +4814,7 @@ function ImagingOrderDetailTable({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 min-h-8 gap-1 rounded-lg bg-card px-3 py-1.5 font-medium shadow-[var(--clair-shadow-xs)]"
+                    className={imagingOrderToolClassName}
                     aria-label={`정렬, ${imagingOrderSortLabels[activeSort]}`}
                     data-testid="imaging-order-sort"
                   >
@@ -4822,8 +4825,8 @@ function ImagingOrderDetailTable({
               />
             </>
           ) : null}
-          <EmrTableDensitySelector value={density} onValueChange={setDensity} />
-          <Button size="xs" variant="outline" className="bg-card">
+          <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
+          <Button type="button" size="sm" variant="outline" className={imagingOrderToolClassName}>
             PACS
           </Button>
           {onCopyLink ? (
@@ -4834,7 +4837,7 @@ function ImagingOrderDetailTable({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className="text-[var(--emr-text-secondary)]"
+                    className="size-7 rounded-[8px] text-[var(--emr-text-secondary)]"
                     aria-label="Order 상세정보 더 보기"
                     data-testid="imaging-order-more"
                   />
