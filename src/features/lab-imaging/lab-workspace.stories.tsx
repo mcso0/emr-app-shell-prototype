@@ -130,9 +130,8 @@ async function setNumeric(canvas: Canvas, value: string) {
   await ready(canvas); const input = canvas.getByRole("textbox", { name: "합성 수치 결과값" });
   await userEvent.click(input); await userEvent.clear(input); await userEvent.type(input, value); await userEvent.click(canvas.getByRole("button", { name: "합성 입력 완료" }));
 }
-async function requestCompletion(canvas: Canvas, canvasElement: HTMLElement) {
-  await userEvent.click(canvas.getByRole("button", { name: "검사 상태 액션 열기" }));
-  await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "검사완료" }));
+async function requestCompletion(canvas: Canvas) {
+  await userEvent.click(await canvas.findByRole("button", { name: "검사 완료" }));
 }
 export const CompletionWaitsForBothEditors: Story = { play: async ({ canvas, canvasElement }) => {
   const releaseRows = fixture.delaySave("rows"), releaseOverall = fixture.delaySave("overall");
@@ -140,7 +139,7 @@ export const CompletionWaitsForBothEditors: Story = { play: async ({ canvas, can
     await setNumeric(canvas, "4");
     const finding = canvas.getByRole("textbox", { name: "검사결과 종합소견" });
     await userEvent.clear(finding); await userEvent.type(finding, "Synthetic correction");
-    await requestCompletion(canvas, canvasElement);
+    await requestCompletion(canvas);
     await waitFor(() => expect(canvasElement.querySelector("[inert][aria-busy='true']")).not.toBeNull());
     await expect(fixture.lifecycle).toHaveLength(0);
     releaseRows();
@@ -154,7 +153,7 @@ export const CompletionWaitsForBothEditors: Story = { play: async ({ canvas, can
 export const FailedCorrectionBlocksCompletion: Story = { args: { scenario: "row-save-error" }, play: async ({ canvas, canvasElement }) => {
   const release = fixture.delaySave("rows");
   try {
-    await setNumeric(canvas, "4"); await requestCompletion(canvas, canvasElement);
+    await setNumeric(canvas, "4"); await requestCompletion(canvas);
     await waitFor(() => expect(canvasElement.querySelector("[inert][aria-busy='true']")).not.toBeNull());
     release();
     await waitFor(() => expect(canvas.getByTestId("lab-result-save-status")).toHaveTextContent("저장하지 못했습니다"));
@@ -163,7 +162,7 @@ export const FailedCorrectionBlocksCompletion: Story = { args: { scenario: "row-
     await expect(fixture.result.rows[0].value).toBe("2");
     await userEvent.click(canvas.getByTestId("lab-result-save-retry-button"));
     await waitFor(() => expect(fixture.result.rows[0].value).toBe("4"));
-    await requestCompletion(canvas, canvasElement);
+    await requestCompletion(canvas);
     await waitFor(() => expect(fixture.lifecycle.map(event => event.action)).toEqual(["complete"]));
   } finally { release(); }
 } };
@@ -173,7 +172,7 @@ export const FailedFindingBlocksCompletion: Story = { args: { scenario: "overall
   try {
     const finding = canvas.getByRole("textbox", { name: "검사결과 종합소견" });
     await userEvent.clear(finding); await userEvent.type(finding, "Keep my finding");
-    await requestCompletion(canvas, canvasElement);
+    await requestCompletion(canvas);
     await waitFor(() => expect(canvasElement.querySelector("[inert][aria-busy='true']")).not.toBeNull());
     release();
     await waitFor(() => expect(canvas.getByTestId("lab-overall-save-status")).toHaveTextContent("저장하지 못했습니다"));
@@ -190,7 +189,7 @@ async function leaveBeforeSaveSettles(kind: "patient" | "attempt" | "actor", can
   const refresh = () => window.dispatchEvent(new Event("focus"));
   const busy = () => canvasElement.querySelector("[inert][aria-busy='true']");
   try {
-    await setNumeric(canvas, "4"); await requestCompletion(canvas, canvasElement);
+    await setNumeric(canvas, "4"); await requestCompletion(canvas);
     await waitFor(() => expect(busy()).not.toBeNull());
     if (kind === "actor") useMockAuthStore.setState({ session: { ...session, id: "different-synthetic-actor" } });
     else if (kind === "patient") useLabImagingStore.getState().selectLabResult(`live-lab-${fixture.workItems[1].id}`);
@@ -212,7 +211,9 @@ export const AttemptChangeCancelsPendingCompletion: Story = { play: ({ canvas, c
 export const ActorChangeCancelsPendingCompletion: Story = { play: ({ canvas, canvasElement }) => leaveBeforeSaveSettles("actor", canvas, canvasElement) };
 export const ResultRowsAndDensity: Story = { play: async ({ canvas, canvasElement }) => {
   await ready(canvas); const table = canvas.getByRole("table", { name: "임상병리 검사 결과 입력" });
-  for (const label of ["항목", "결과값", "측정 불가", "단위", "정상범위", "판정", "담당자"]) await expect(within(table).getByRole("columnheader", { name: label })).toBeVisible();
+  for (const label of ["항목", "결과값", "단위", "정상범위", "판정", "측정 불가", "담당자"]) await expect(within(table).getByRole("columnheader", { name: label })).toBeVisible();
+  // Reading order: value, unit, range and judgment stay together; the rare "측정 불가" input follows them.
+  await expect(within(table).getAllByRole("columnheader").map(header => header.textContent?.trim()).slice(1)).toEqual(["항목", "결과값", "단위", "정상범위", "판정", "측정 불가", "담당자"]);
   const row = () => canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`);
   const standard = row().getBoundingClientRect().height;
   const density = canvas.getByRole("button", { name: "테이블 보기 밀도: 기본 간격" });
@@ -256,6 +257,13 @@ export const CodedReferenceAndJudgment: Story = { play: async ({ canvas }) => {
   await expect(row.queryByText(/미판정/)).not.toBeInTheDocument();
   await expect(fixture.result.rows[0]).toMatchObject({ value: "2", judgment: "normal" });
 } };
+export const RangeMarkerShowsValueOnHover: Story = { play: async ({ canvas, canvasElement }) => {
+  await ready(canvas);
+  const marker = within(canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`)).getByTestId("lab-range-marker");
+  await userEvent.hover(marker);
+  // The tooltip opens after a short hover delay and shows the entered value.
+  await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText(/^2\b/, { selector: "[data-slot=tooltip-content]" })).toBeVisible());
+} };
 export const NumericWithoutReferenceInterval: Story = { args: { scenario: "numeric-no-interval" }, play: async ({ canvas }) => {
   await ready(canvas);
   const row = within(canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`));
@@ -284,26 +292,9 @@ export const ReadOnly: Story = { args: { scenario: "readonly" }, play: async ({ 
   await expect(unavailable).toHaveAttribute("aria-disabled", "true"); await expect(unavailable).toHaveAttribute("tabindex", "-1");
   await userEvent.click(unavailable); await expect(unavailable).toHaveAttribute("aria-checked", "false"); await expect(fixture.writes).toHaveLength(0);
 } };
-export const AtomicRetestReadOnly: Story = { play: async ({ canvas, canvasElement }) => {
+export const AtomicRetestHidden: Story = { play: async ({ canvas }) => {
   await ready(canvas);
-  const trigger = canvas.getByRole("button", { name: "합성 수치만 재검 요청" });
-  await userEvent.click(trigger);
-  const body = within(canvasElement.ownerDocument.body);
-  const dialog = within(await body.findByRole("dialog", { name: "합성 수치 재검 요청" }));
-  await waitFor(() => expect(dialog.getByRole("status")).toHaveTextContent("조회 전용 · 재검 요청 권한 없음"));
-  await userEvent.type(dialog.getByRole("textbox", { name: "재검 사유" }), "합성 재검 사유");
-  await userEvent.selectOptions(dialog.getByRole("combobox", { name: "재검 검체 결정" }), "reuse_specimen");
-  await userEvent.type(dialog.getByRole("textbox", { name: "재검 검체 참조" }), "SYN-SPECIMEN-1");
-  await userEvent.selectOptions(dialog.getByRole("combobox", { name: "재검 청구 정책" }), "no_charge");
-  const create = dialog.getByRole("button", { name: "재검 오더 초안 만들기" });
-  await expect(create).toBeDisabled();
-  dialog.getByRole("combobox", { name: "재검 프로필" }).focus();
-  await userEvent.keyboard("{Tab}"); await expect(create).not.toHaveFocus();
-  await expect(fixture.commands.filter(command => command.path.endsWith("/retests"))).toHaveLength(0);
-  await expect(fixture.writes).toHaveLength(0);
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(body.queryByRole("dialog", { name: "합성 수치 재검 요청" })).not.toBeInTheDocument());
-  await expect(trigger).toHaveFocus();
+  await expect(canvas.queryByRole("button", { name: "합성 수치만 재검 요청" })).not.toBeInTheDocument();
   await expect(canvas.getByRole("textbox", { name: "합성 수치 결과값" })).toHaveValue("2");
 } };
 export const ResultReadErrorAndRetry: Story = { args: { scenario: "entries-error", view: "content" }, play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByTestId("lab-result-catalog-status")).toHaveTextContent("결과지 항목을 불러오지 못했습니다")); const reads = fixture.entryReads; fixture.recoverEntries(); await userEvent.click(canvas.getByTestId("lab-result-catalog-retry-button")); await ready(canvas); await expect(fixture.entryReads).toBeGreaterThan(reads); } };
@@ -398,13 +389,23 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   // The sheet lists every order of the set under one header.
   const results = within(canvas.getByTestId("lab-order-set-results"));
   for (const id of [fixture.result.rows[0].id, ...siblingRows]) await waitFor(() => expect(results.getByTestId(`lab-result-row-${id}`)).toBeVisible());
-  await expect(canvas.getByTestId("lab-order-set-badge")).toHaveTextContent("세트 3");
-  await expect(canvas.getByRole("group", { name: "검사 결과 개수" })).toHaveTextContent("검사 3건");
+  await expect(canvas.getByTestId("lab-order-set-badge")).toHaveTextContent(/^세트$/);
+  await expect(canvas.getByRole("group", { name: "검사 결과 개수" })).toHaveTextContent("전체 3");
   await expect(canvas.getByRole("button", { name: "합성 세트 오더 접기" })).toBeVisible();
   await expect(canvas.getByText("비정상 1")).toBeVisible();
   // The queue shows the set once, not once per order.
   await expect(canvas.getAllByTestId(/^lab-queue-item-live-lab-/)).toHaveLength(2);
-  await expect(within(canvas.getByTestId(`lab-queue-item-${fixture.selectedLabResultId}`)).getByText("세트 3", { exact: true })).toBeVisible();
+  // The card names the first order, counts the rest and lists every order on hover.
+  const setCard = within(canvas.getByTestId(`lab-queue-item-${fixture.selectedLabResultId}`));
+  await expect(setCard.getByText("세트", { exact: true })).toBeVisible();
+  const setTitle = setCard.getByTestId("task-queue-card-title");
+  await expect(setTitle).toHaveTextContent(/ 외 2건$/);
+  await userEvent.hover(setTitle);
+  for (const name of ["합성 세트 검사 2", "합성 세트 검사 3"]) {
+    const line = await within(canvasElement.ownerDocument.body).findByText(name, { selector: "[data-slot=tooltip-content] span" });
+    await waitFor(() => expect(line).toBeVisible());
+  }
+  await userEvent.unhover(setTitle);
   // Each order still saves to its own result.
   const input = canvas.getByRole("textbox", { name: "합성 세트 수치 3 결과값" });
   await userEvent.click(input); await userEvent.clear(input); await userEvent.type(input, "4"); await userEvent.click(canvas.getByRole("button", { name: "합성 입력 완료" }));
@@ -412,7 +413,7 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   await expect(fixture.writes[0]).toMatchObject({ resultId: "97000000-0000-4000-8008-000000000012", workItemId: fixture.workItems[2].id });
   await waitFor(() => expect(canvas.queryByText("비정상 1")).not.toBeInTheDocument());
   // One completion finishes every order of the set.
-  await requestCompletion(canvas, canvasElement);
+  await requestCompletion(canvas);
   await waitFor(() => expect(fixture.lifecycle.filter(command => command.action === "complete")).toHaveLength(3));
   await waitFor(() => expect(fixture.workItems.slice(0, 3).every(item => item.status === "completed")).toBe(true));
 } };

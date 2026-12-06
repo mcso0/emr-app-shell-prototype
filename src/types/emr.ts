@@ -122,7 +122,8 @@ export type OrderQueueItem = {
   statusId: string;
   waitMinutes?: number;
   /** Set when one card stands for every order an order set sent to this queue. */
-  orderSet?: { memberItemIds: string[] };
+  /** Member names follow chart order, matching memberItemIds. */
+  orderSet?: { memberItemIds: string[]; memberNames?: string[] };
 };
 
 export type TechnicianUser = {

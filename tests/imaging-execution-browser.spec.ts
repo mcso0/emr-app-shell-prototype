@@ -55,7 +55,13 @@ test("imaging CT review starts with blank actuals and explicitly records existin
   await expect(page).toHaveTitle(/CLAiR/i);
   // A single returned work item is selected by the module's normal entry effect.
   await expect(page.getByTestId(`imaging-queue-item-live-imaging-${id}`)).toBeVisible();
-  await page.getByRole("button", { name: "수행기록·이력" }).click();
+  // The header keeps only the lifecycle action; the Order detail row opens the record.
+  await expect(page.getByRole("button", { name: "수행기록·이력", exact: true })).toHaveCount(0);
+  // A single order has nothing to filter or sort; the more menu still offers the link.
+  await expect(page.getByTestId("imaging-order-more")).toBeVisible();
+  await expect(page.getByTestId("imaging-order-filter")).toHaveCount(0);
+  await expect(page.getByTestId("imaging-order-sort")).toHaveCount(0);
+  await page.getByRole("button", { name: /수행기록·이력$/ }).click();
   const dialog = page.getByRole("dialog", { name: "실제 수행기록" });
   for (const name of ["실제 획득·검토한 영상 뷰", "실제 촬영·판독 프로토콜", "영상 소견", "판독 결과", "실제 수행 시각"]) {
     await expect(dialog.getByLabel(name, { exact: false })).toHaveValue("");
@@ -77,7 +83,7 @@ test("imaging CT review starts with blank actuals and explicitly records existin
     acquiredViews: ["합성 제공 흉부 CT 시리즈"], quality: "limited", interpretation: "합성 제한적 판독 · 신규 촬영 없음" } });
   await expect(dialog.getByText("버전 1", { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "닫기", exact: true }).click();
-  await page.getByRole("button", { name: "수행기록·이력" }).click();
+  await page.getByRole("button", { name: /수행기록·이력$/ }).click();
   await dialog.getByRole("button", { name: "기록 정정", exact: true }).click();
   await dialog.getByLabel("판독 결과", { exact: false }).fill("합성 정정 판독 · 신규 촬영 없음");
   await expect(dialog.getByRole("button", { name: "정정 저장", exact: true })).toBeDisabled();
@@ -138,14 +144,44 @@ test("an imaging order set is one queue card, lists every order and records them
   });
 
   // A link that names the last order of the set opens the set's one card.
-  await page.goto(`/w/${workspaceId}/imaging?date=2026-12-05&imagingStudyId=live-imaging-${ids[2]}&modulePanel=open`);
+  await page.goto(`/w/${workspaceId}/imaging?date=2026-12-05&imagingStudyId=live-imaging-${ids[2]}&modulePanel=open&right=closed`);
   const card = page.getByTestId(`imaging-queue-item-live-imaging-${ids[0]}`);
-  await expect(card).toContainText("세트 3");
-  await expect(card).toContainText("합성 영상 검사 세트");
+  await expect(card).toContainText("세트");
+  await expect(card).toContainText(`${names[0]} 외 2건`);
+  await card.getByTestId("task-queue-card-title").hover();
+  for (const name of names) await expect(page.locator("[data-slot=tooltip-content]")).toContainText(name);
   await expect(page.getByTestId(/^imaging-queue-item-live-imaging-/)).toHaveCount(1);
-  await expect(page.getByTestId("imaging-order-set-badge")).toHaveText("세트 3");
+  await expect(page.getByTestId("imaging-order-set-badge")).toHaveText("세트");
   const table = page.getByRole("table", { name: "영상검사 Order 상세정보", exact: true });
   for (const [index, name] of names.entries()) await expect(table.getByTestId(`imaging-order-detail-row-live-imaging-${ids[index]}`)).toContainText(name);
+
+  // A set shows filter, sort, density, then the more menu with the link.
+  const firstRow = table.locator("tbody tr").first();
+  await expect(firstRow).toContainText(names[0]);
+  await page.getByTestId("imaging-order-sort").click();
+  await page.getByRole("menuitemradio", { name: "검사명 오름차순", exact: true }).click();
+  await expect(firstRow).toContainText(names[1]);
+  await page.getByTestId("imaging-order-sort").click();
+  await page.getByRole("menuitemradio", { name: "기본순", exact: true }).click();
+  await expect(firstRow).toContainText(names[0]);
+  await page.getByTestId("imaging-order-filter").click();
+  const statusOptions = page.getByRole("menuitemradio");
+  await expect(statusOptions.first()).toHaveText("전체");
+  await statusOptions.nth(1).click();
+  await expect(page.getByTestId("imaging-order-filter")).toHaveAccessibleName(/조건 1개 적용 중$/);
+  await expect(table.locator("tbody tr")).toHaveCount(3);
+  await page.getByTestId("imaging-order-filter").click();
+  await page.getByRole("menuitemradio", { name: "전체", exact: true }).click();
+  // Every header control is 28px high, the size the lab and dispensing headers use.
+  const toolHeights = await Promise.all([
+    page.getByTestId("imaging-order-filter"), page.getByTestId("imaging-order-sort"),
+    page.getByRole("button", { name: /^테이블 보기 밀도/ }), page.getByRole("button", { name: "PACS", exact: true }),
+    page.getByTestId("imaging-order-more"),
+  ].map(async tool => (await tool.boundingBox())?.height));
+  expect(new Set(toolHeights)).toEqual(new Set([28]));
+  await page.getByTestId("imaging-order-more").click();
+  await expect(page.getByRole("menuitem", { name: "링크 복사", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   const dialog = page.getByRole("dialog", { name: "실제 수행기록" });
   const record = async (interpretation: string) => {
@@ -160,7 +196,8 @@ test("an imaging order set is one queue card, lists every order and records them
     await dialog.getByLabel("판독 결과", { exact: false }).fill(interpretation);
     await dialog.getByRole("button", { name: "수행기록 저장 및 완료" }).click();
   };
-  await page.getByRole("button", { name: "수행기록·이력", exact: true }).click();
+  await expect(page.getByRole("button", { name: "수행기록·이력", exact: true })).toHaveCount(0);
+  await table.getByRole("button", { name: `${names[0]} 수행기록·이력` }).click();
   await expect(dialog.getByTestId("execution-result-subject")).toHaveText(`세트 3건 중 1번째 · ${names[0]}`);
   await record("합성 판독 1");
   // Saving completes that order and the dialog moves on to the next one still in progress.

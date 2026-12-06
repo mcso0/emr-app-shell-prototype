@@ -20,7 +20,7 @@ import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNo
 
 import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components/emr/module-side-panel-context";
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import {
   getCoreRowModel,
   useReactTable,
@@ -41,6 +41,7 @@ import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import {
   CdsFilesFileIcon,
   CdsFilesImageIcon,
+  CdsFilesMoreHorizontalIcon,
 } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationArrowDownIcon, CdsNavigationChevronsRightIcon } from "@/components/cds-icons/navigation";
 import {
@@ -100,9 +101,11 @@ import {
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
 import { LabResultValueControl } from "./components/lab-result-value-control";
@@ -146,7 +149,6 @@ import { useLabImagingStore } from "@/features/lab-imaging/store";
 import { evaluateLabProfileValue } from "./result-profile-contract";
 import { PriorLabResults } from "./components/prior-lab-results";
 import { usePersistedLabResult } from "./use-persisted-lab-result";
-import { AtomicLabRetestAction } from "./components/atomic-retest-dialog";
 import { useQueueRealtimeRefresh } from "@/features/work-queue/queue-realtime-refresh";
 import { usePatientLatestVitalItems } from "@/features/patient-vitals/use-patient-latest-vitals";
 import { useContextVitalEditor } from "@/features/patient-vitals/use-context-vital-editor";
@@ -252,9 +254,10 @@ function getLabTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: the badge says so and counts its orders.
-    secondLineBadgeLabel: item.orderSet ? `세트 ${item.orderSet.members.length}` : item.result.resultName,
-    secondLineText: orderLabel,
+    // One card for a whole order set: it names the first order and lists every order on hover.
+    secondLineBadgeLabel: item.orderSet ? "세트" : item.result.resultName,
+    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };
 }
@@ -284,9 +287,10 @@ function getImagingTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: the badge says so and counts its orders.
-    secondLineBadgeLabel: item.orderSet ? `세트 ${item.orderSet.members.length}` : item.study.modality,
-    secondLineText: orderLabel,
+    // One card for a whole order set: it names the first order and lists every order on hover.
+    secondLineBadgeLabel: item.orderSet ? "세트" : item.study.modality,
+    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };
 }
@@ -319,13 +323,13 @@ const getRangeScale = (row: LabResultRow) => {
   const range = parseReferenceRange(row.referenceRange);
   const value = Number(row.value);
 
-  if (!range || !Number.isFinite(value)) {
+  if (!range) {
     return {
       lowerStart: 0,
       normalStart: 28,
       normalEnd: 72,
       upperEnd: 100,
-      valuePercent: 50,
+      valuePercent: null,
     };
   }
 
@@ -341,7 +345,8 @@ const getRangeScale = (row: LabResultRow) => {
     normalStart: toPercent(range.min),
     normalEnd: toPercent(range.max),
     upperEnd: 96,
-    valuePercent: toPercent(value),
+    // The range draws before a result exists; only the marker waits for a value.
+    valuePercent: Boolean(row.value?.trim()) && Number.isFinite(value) ? toPercent(value) : null,
   };
 };
 
@@ -1236,6 +1241,25 @@ function applyFulfillmentToImagingItems(
 }
 
 /** Sends one shared action to every order of a set that is at the same stage, then reads the queue once. */
+/**
+ * Holds an order set's members as they were when a shared action began. Each order of
+ * the set is updated by its own request, and queue reads that land in between would
+ * otherwise move the set's next action to an order not yet updated, which remounts the
+ * entry screen and its confirmation dialog for every remaining order.
+ */
+function useOrderSetActionSnapshot<T>(live: T[]) {
+  const [held, setHeld] = useState<T[] | null>(null);
+  const hold = async <R,>(run: () => Promise<R>) => {
+    setHeld(live);
+    try {
+      return await run();
+    } finally {
+      setHeld(null);
+    }
+  };
+  return [held ?? live, hold] as const;
+}
+
 async function updateOrderSetStatus(
   queue: Pick<ReturnType<typeof useFulfillmentQueue>, "refresh" | "updateStatus">,
   cohort: readonly FulfillmentWorkItem[],
@@ -2526,7 +2550,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
       titleClassName="emr-text-body font-medium leading-5"
       count={total.count}
       meta={<>
-        <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="lab-order-set-badge">세트 {members.length}</Badge>
+        <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="lab-order-set-badge">세트</Badge>
         <LabResultSummaryMeta summary={total} />
       </>}
       actions={
@@ -2550,7 +2574,10 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
       collapsed={collapsed}
       onToggle={() => setCollapsed((current) => !current)}
     >
-      <div data-testid="lab-order-set-results">
+      {/* The set's tables share one horizontal scroll so every order's columns stay aligned. */}
+      <div data-testid="lab-order-set-results" className="lab-order-set-results overflow-x-auto overflow-y-hidden overscroll-x-none">
+        {/* Shrink-to-fit: as wide as the panel, or as wide as the tables' minimum when the panel is narrower. */}
+        <div className="inline-block min-w-full align-top">
         {members.map((member, index) => (
           <Fragment key={member.workItemId}>
             {renderMember(member, {
@@ -2565,6 +2592,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
             })}
           </Fragment>
         ))}
+        </div>
       </div>
     </EmrOrderGroupSection>
     <div ref={setStatusHost} className="flex flex-col empty:hidden" />
@@ -2599,10 +2627,14 @@ function LabResultTableLinkButton({ date, resultId, search, workspaceId }: {
     }
   };
 
-  return <Button type="button" variant="outline" size="sm" className="h-7 w-[82px] gap-1 rounded-[8px] px-2"
-    aria-label="검사 결과표 링크 복사" onClick={() => void copyLink()}>
-    <CdsContentLink2Icon className="!size-3" aria-hidden="true" />링크 복사
-  </Button>;
+  // Icon only, so the header keeps room for the title; the tooltip and label still name it.
+  return <Tooltip>
+    <TooltipTrigger render={<Button type="button" variant="outline" size="icon-sm" className="size-7 rounded-[8px]"
+      aria-label="검사 결과표 링크 복사" onClick={() => void copyLink()} />}>
+      <CdsContentLink2Icon className="!size-3.5" aria-hidden="true" />
+    </TooltipTrigger>
+    <TooltipContent side="bottom">링크 복사</TooltipContent>
+  </Tooltip>;
 }
 
 type LabResultTableContext = {
@@ -2657,11 +2689,15 @@ function LabResultDataTable({
   useEffect(() => {
     const viewport = tableAnchorRef.current?.querySelector<HTMLDivElement>('[data-slot="table-container"]');
     if (!viewport) return;
+    // A set's tables share their section's scroll, so they fit to that width rather than their own.
+    const scroller = tableAnchorRef.current?.closest<HTMLElement>(".lab-order-set-results");
     // Observe the viewport content box, excluding its existing padding.
     const observer = new ResizeObserver(([entry]) => {
-      setAvailableWidth(entry.contentRect.width);
+      if (!scroller) return setAvailableWidth(entry.contentRect.width);
+      const style = getComputedStyle(viewport);
+      setAvailableWidth(entry.contentRect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
     });
-    observer.observe(viewport);
+    observer.observe(scroller ?? viewport);
     return () => observer.disconnect();
   }, []);
 
@@ -2669,9 +2705,10 @@ function LabResultDataTable({
     () => [
       {
         id: "disclosure",
-        size: 24,
-        minSize: 24,
-        maxSize: 24,
+        // 28px with a 4px lead keeps the hover surface off the row's left edge, as in the dispensing instruction table.
+        size: 28,
+        minSize: 28,
+        maxSize: 28,
         enableSorting: false,
         enableResizing: false,
         header: () => <span className="sr-only">검사 소견</span>,
@@ -2679,7 +2716,7 @@ function LabResultDataTable({
         cell: ({ row, table }) => {
           const { expandedRowId, onExpandedRowChange } = table.options.meta as LabResultTableContext;
           const expanded = expandedRowId === row.original.id;
-          return <Button type="button" variant="ghost" size="icon-xs" className="mx-auto bg-transparent aria-expanded:bg-transparent" aria-expanded={expanded}
+          return <Button type="button" variant="ghost" size="icon-xs" className="ml-1 bg-transparent text-[var(--emr-text-tertiary)] hover:text-[var(--emr-text-primary)] aria-expanded:bg-transparent" aria-expanded={expanded}
             aria-controls={`lab-result-detail-${row.original.id}`} aria-label={`${row.original.analyteName} 검사 소견 ${expanded ? "접기" : "펼치기"}`}
             onClick={() => onExpandedRowChange(expanded ? null : row.original.id)}>
             <CdsNavigationArrowDownIcon className={cn("!size-3.5", expanded && "rotate-180")} aria-hidden="true" />
@@ -2699,19 +2736,12 @@ function LabResultDataTable({
           resize: "none",
           textMode: "two-line-if-long",
         },
-        cell: ({ row, table }) => {
-          const { persistedResult, canRequestRetest } = table.options.meta as LabResultTableContext;
-          const savedRow = persistedResult.rows.find((saved) => saved.id === row.original.id);
-          return (
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="min-w-0 truncate font-medium">{row.original.analyteName}</span>
-              {persistedResult.resultDefinitionOrigin === "canonical" && savedRow &&
-              (savedRow.value?.trim() || savedRow.resultPresence === "instrument_no_result") ? (
-                <AtomicLabRetestAction result={persistedResult} row={savedRow} disabled={!canRequestRetest} />
-              ) : null}
-            </div>
-          );
-        },
+        // The per-row "이 항목 재검" action (atomic-retest-dialog.tsx) is hidden by product decision (2026-12-06).
+        cell: ({ row }) => (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate font-medium">{row.original.analyteName}</span>
+          </div>
+        ),
       },
       {
         id: "value",
@@ -2728,24 +2758,6 @@ function LabResultDataTable({
         },
       },
       {
-        id: "measurementUnavailable",
-        size: 88,
-        minSize: 80,
-        enableSorting: false,
-        enableResizing: false,
-        header: "측정 불가",
-        meta: { align: "center", label: "측정 불가", resize: "none" },
-        cell: ({ row, table }) => {
-          const { canEdit, onMetadataChange } = table.options.meta as LabResultTableContext;
-          return row.original.interpretationRule ? <EmrTableCheckbox
-            aria-label={`${row.original.analyteName} 측정 불가`}
-            disabled={!canEdit}
-            checked={row.original.resultPresence === "instrument_no_result"}
-            onCheckedChange={checked => onMetadataChange(row.original.id, { resultPresence: checked ? "instrument_no_result" : "value" })}
-          /> : null;
-        },
-      },
-      {
         id: "unit",
         accessorKey: "unit",
         size: 120,
@@ -2754,7 +2766,8 @@ function LabResultDataTable({
         enableResizing: false,
         header: "단위",
         meta: { label: "단위", resize: "none" },
-        cell: ({ row }) => row.original.unit ?? "-",
+        // A test without a unit leaves the cell empty rather than repeating a dash on every row.
+        cell: ({ row }) => row.original.unit ?? null,
       },
       {
         id: "referenceRange",
@@ -2792,6 +2805,24 @@ function LabResultDataTable({
             </Badge>
           </div>
         ),
+      },
+      {
+        id: "measurementUnavailable",
+        size: 88,
+        minSize: 80,
+        enableSorting: false,
+        enableResizing: false,
+        header: "측정 불가",
+        meta: { align: "center", label: "측정 불가", resize: "none" },
+        cell: ({ row, table }) => {
+          const { canEdit, onMetadataChange } = table.options.meta as LabResultTableContext;
+          return row.original.interpretationRule ? <EmrTableCheckbox
+            aria-label={`${row.original.analyteName} 측정 불가`}
+            disabled={!canEdit}
+            checked={row.original.resultPresence === "instrument_no_result"}
+            onCheckedChange={checked => onMetadataChange(row.original.id, { resultPresence: checked ? "instrument_no_result" : "value" })}
+          /> : null;
+        },
       },
       {
         id: "assignee",
@@ -2839,11 +2870,15 @@ function LabResultDataTable({
     <div ref={tableAnchorRef} id={continued ? undefined : "lab-result-table"} data-testid="lab-result-table-anchor" tabIndex={-1} className={cn(
       "lab-result-sheet-table-anchor scroll-mt-2 outline-none [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
       continued ? "[&_[data-slot=table-header]]:sr-only" : "mt-3",
+      // A set stacks one table per order, so each table's last row keeps the row divider until the set ends.
+      stack && stack.position !== "last" && "[&_tbody>tr:last-child>[data-slot=table-cell]]:!border-b [&_tbody>tr:last-child>[data-slot=table-cell]]:!border-[var(--emr-table-data-border)]",
     )}>
     <EmrDataTable
       aria-label={stack ? `${stack.name} 검사 결과 입력` : "임상병리 검사 결과 입력"}
       className="table-fixed"
       containerClassName={cn("overflow-x-auto overflow-y-hidden rounded-lg bg-[var(--emr-surface-muted)] px-2 pb-2 pt-1",
+        // A set's section scrolls all of its tables together.
+        stack && "overflow-visible",
         continued && "rounded-t-none pt-0", stack && stack.position !== "last" && "rounded-b-none pb-0")}
       density={density}
       initialLoading={initialLoading}
@@ -2899,14 +2934,14 @@ function NormalRangeCell({ row }: { row: LabResultRow }) {
     return <span className="text-muted-foreground">{row.referenceRange ?? "참고범위 없음"}</span>;
   }
 
-  if (!row.value?.trim() || row.judgment === "not_judged") {
-    return <span className="text-muted-foreground">{row.referenceRange ?? "참고범위 없음"} · 미판정</span>;
-  }
+  const judged = Boolean(row.value?.trim()) && row.judgment !== "not_judged";
 
   return (
     <div
       className="w-full max-w-[300px]"
-      aria-label={`${row.analyteName} 정상범위 ${row.referenceRange ?? "-"} 결과 ${row.value} ${rangeState.label}`}
+      aria-label={judged
+        ? `${row.analyteName} 정상범위 ${row.referenceRange ?? "-"} 결과 ${row.value} ${rangeState.label}`
+        : `${row.analyteName} 정상범위 ${row.referenceRange ?? "-"} 미판정`}
     >
       {range ? (
         <div className="relative mb-1 h-4 emr-text-metadata font-medium text-foreground">
@@ -2930,7 +2965,7 @@ function NormalRangeCell({ row }: { row: LabResultRow }) {
       )}
       <NormalRangeChart
         row={row}
-        scale={scale}
+        scale={judged ? scale : { ...scale, valuePercent: null }}
         markerClassName={rangeState.markerClassName}
       />
     </div>
@@ -2949,7 +2984,7 @@ function NormalRangeChart({
   return (
     <div
       role="img"
-      aria-label={`${row.analyteName} 결과 위치 ${row.value}`}
+      aria-label={scale.valuePercent === null ? `${row.analyteName} 정상범위` : `${row.analyteName} 결과 위치 ${row.value}`}
       className="relative h-3 w-full"
     >
       <svg
@@ -2985,13 +3020,26 @@ function NormalRangeChart({
           strokeWidth="3"
         />
       </svg>
-      <span
-        className={cn(
-          "absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card shadow-sm transition-[left,background-color,fill] duration-300 ease-out",
-          markerClassName,
-        )}
-        style={{ left: `${scale.valuePercent}%` }}
-      />
+      {scale.valuePercent === null ? null : (
+        <Tooltip>
+          {/* The hit area is larger than the dot so the 10px marker is easy to hover. */}
+          <TooltipTrigger
+            delay={400}
+            render={<span />}
+            data-testid="lab-range-marker"
+            className="group/marker absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[left] duration-300 ease-out"
+            style={{ left: `${scale.valuePercent}%` }}
+          >
+            <span
+              className={cn(
+                "size-2.5 rounded-full border-2 border-card shadow-sm transition-[scale,background-color,fill] duration-(--motion-fast) ease-(--ease-standard) group-hover/marker:scale-[1.3] motion-reduce:transition-none",
+                markerClassName,
+              )}
+            />
+          </TooltipTrigger>
+          <TooltipContent>{[row.value?.trim(), row.unit?.trim()].filter(Boolean).join(" ")}</TooltipContent>
+        </Tooltip>
+      )}
     </div>
   );
 }
@@ -3792,10 +3840,11 @@ export function LabContent({
   // action goes to the orders at the least advanced stage. `fulfillmentWorkItem`
   // stays the first order, which owns the sheet's overall finding.
   const setMemberIds = detail?.orderSet?.members.map((member) => member.workItemId).join(",") ?? "";
-  const setWorkItems = useMemo(
+  const liveSetWorkItems = useMemo(
     () => setMemberIds.split(",").flatMap((id) => fulfillmentQueue.workItems.find((item) => item.id === id) ?? []),
     [fulfillmentQueue.workItems, setMemberIds],
   );
+  const [setWorkItems, holdSetWorkItems] = useOrderSetActionSnapshot(liveSetWorkItems);
   const actionCohort = useMemo(() => setWorkItems.length > 1 ? getOrderSetActionCohort(setWorkItems) : [], [setWorkItems]);
   const actionWorkItem = setWorkItems.length > 1 ? getOrderSetActionMember(setWorkItems) : fulfillmentWorkItem;
   const siblingSheets = useRef(new Map<string, LabOrderSetSheetState>());
@@ -3824,7 +3873,7 @@ export function LabContent({
   // One shared action moves every order of the set that is at the same stage.
   const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) =>
     sharesAction(id)
-      ? updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError)
+      ? holdSetWorkItems(() => updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError))
       : fulfillmentQueue.updateStatus(id, transitions, onError);
   // Run after instruction review and immediately before the completion PATCH.
   const updateLabStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) => {
@@ -4286,7 +4335,7 @@ export function LabContent({
             aria-label="검사 결과 개수"
             className="flex min-h-8 items-center border-b border-[var(--emr-border-default)] pb-2 emr-text-dense font-medium"
           >
-            {detail?.orderSet ? `검사 ${detail.orderSet.members.length}건` : `전체 ${displayDetail.result.rows.length}`}
+            전체 {detail?.orderSet ? detail.orderSet.members.length : displayDetail.result.rows.length}
           </div>
         }
       />
@@ -4522,23 +4571,89 @@ type ImagingOrderDetailRow = {
   id: string;
   modality: string;
   name: string;
-  /** Set rows open their own execution record. */
+  /** Opens this order's execution record (set members and single live orders). */
   onOpenRecord?: () => void;
   requestedAt: string;
   statusLabel?: string;
 };
 
+const imagingOrderSortLabels = {
+  default: "기본순",
+  ascending: "검사명 오름차순",
+  descending: "검사명 내림차순",
+};
+type ImagingOrderSort = keyof typeof imagingOrderSortLabels;
+const imagingOrderAllStatuses = "all";
+// Every control in the Order detail header is 28px high, like the 임상 결과지 and 조제/처치 지시서 headers.
+const imagingOrderToolClassName = "h-7 min-h-7 gap-1 rounded-[8px] bg-card px-2 py-1 text-xs font-medium leading-4 tracking-[0.3px] shadow-[var(--clair-shadow-xs)] [&_svg]:!size-3";
+const imagingOrderNameCollator = new Intl.Collator("ko", { numeric: true });
+
+/** Radio menu for the table view controls, shaped like the 조제/처치 지시서 filter and sort menus. */
+function ImagingOrderChoiceMenu({
+  label,
+  onChange,
+  options,
+  trigger,
+  value,
+}: {
+  label: string;
+  onChange: (value: string) => void;
+  options: Array<{ label: string; value: string }>;
+  trigger: ReactElement;
+  value: string;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={trigger} />
+      <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-40">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2">{label}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(String(next))}>
+            {options.map((option) => (
+              <DropdownMenuRadioItem key={option.value} value={option.value} closeOnClick className="min-h-8 gap-3 pl-2">
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /** One row per order: a single order, or every order of a set with its own status and record. */
 function ImagingOrderDetailTable({
-  rows,
+  onCopyLink,
+  rows: allRows,
   requesterName,
   setSize,
 }: {
+  onCopyLink?: () => void;
   rows: ImagingOrderDetailRow[];
   requesterName: string;
   setSize?: number;
 }) {
   const [density, setDensity] = useState<EmrTableDensity>("comfortable");
+  const [statusFilter, setStatusFilter] = useState(imagingOrderAllStatuses);
+  const [sort, setSort] = useState<ImagingOrderSort>("default");
+  // A single order has nothing to narrow or reorder, so only a set shows the filter and sort.
+  const showViewControls = Boolean(setSize) && allRows.length > 1;
+  const statusOptions = useMemo(
+    () => [...new Set(allRows.flatMap((row) => row.statusLabel ? [row.statusLabel] : []))],
+    [allRows],
+  );
+  // A status that no order has any more (work moved on) falls back to every order.
+  const activeStatus = showViewControls && statusOptions.includes(statusFilter) ? statusFilter : imagingOrderAllStatuses;
+  const activeSort = showViewControls ? sort : "default";
+  const rows = useMemo(() => {
+    const filtered = activeStatus === imagingOrderAllStatuses
+      ? allRows
+      : allRows.filter((row) => row.statusLabel === activeStatus);
+    if (activeSort === "default") return filtered;
+    const direction = activeSort === "ascending" ? 1 : -1;
+    return [...filtered].sort((a, b) => direction * imagingOrderNameCollator.compare(a.name, b.name));
+  }, [activeSort, activeStatus, allRows]);
+  const hasRecord = rows.some((row) => row.onOpenRecord);
   const columns = useMemo<ColumnDef<ImagingOrderDetailRow, unknown>[]>(
     () => [
       {
@@ -4593,6 +4708,8 @@ function ImagingOrderDetailTable({
             ? <EmrStatusBadge label={row.original.statusLabel} marker="none" />
             : null,
         },
+      ] satisfies ColumnDef<ImagingOrderDetailRow, unknown>[] : []),
+      ...(hasRecord ? [
         {
           id: "record",
           accessorFn: (row) => row.name,
@@ -4658,7 +4775,7 @@ function ImagingOrderDetailTable({
         cell: ({ row }) => row.original.assigneeName,
       },
     ],
-    [requesterName, setSize],
+    [hasRecord, requesterName, setSize],
   );
   // TanStack Table owns the imaging detail grid controller.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -4674,10 +4791,10 @@ function ImagingOrderDetailTable({
   return (
     <EmrOrderGroupSection
       title="Order 상세정보"
-      count={rows.length}
+      count={allRows.length}
       meta={
         <>
-          {setSize ? <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="imaging-order-set-badge">세트 {setSize}</Badge> : null}
+          {setSize ? <Badge variant="outline" size="md" className="rounded-[6px]" data-testid="imaging-order-set-badge">세트</Badge> : null}
           <span className="emr-text-metadata font-medium text-muted-foreground">
             같은 차트 기준
           </span>
@@ -4685,10 +4802,74 @@ function ImagingOrderDetailTable({
       }
       actions={
         <>
-          <EmrTableDensitySelector value={density} onValueChange={setDensity} />
-          <Button size="xs" variant="outline" className="bg-card">
+          {showViewControls ? (
+            <>
+              <ImagingOrderChoiceMenu
+                label="상태 필터"
+                options={[
+                  { label: "전체", value: imagingOrderAllStatuses },
+                  ...statusOptions.map((status) => ({ label: status, value: status })),
+                ]}
+                value={activeStatus}
+                onChange={setStatusFilter}
+                trigger={
+                  <EmrTableFilterTrigger
+                    activeCount={activeStatus === imagingOrderAllStatuses ? 0 : 1}
+                    aria-label={activeStatus === imagingOrderAllStatuses ? "필터" : `필터, ${activeStatus}, 조건 1개 적용 중`}
+                    className={imagingOrderToolClassName}
+                    data-testid="imaging-order-filter"
+                  />
+                }
+              />
+              <ImagingOrderChoiceMenu
+                label="오더 정렬"
+                options={(Object.keys(imagingOrderSortLabels) as ImagingOrderSort[]).map((value) => ({ label: imagingOrderSortLabels[value], value }))}
+                value={activeSort}
+                onChange={(next) => setSort(next as ImagingOrderSort)}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className={imagingOrderToolClassName}
+                    aria-label={`정렬, ${imagingOrderSortLabels[activeSort]}`}
+                    data-testid="imaging-order-sort"
+                  >
+                    <CdsUtilitiesSortIcon aria-hidden="true" />
+                    {activeSort === "default" ? "정렬" : imagingOrderSortLabels[activeSort]}
+                  </Button>
+                }
+              />
+            </>
+          ) : null}
+          <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
+          <Button type="button" size="sm" variant="outline" className={imagingOrderToolClassName}>
             PACS
           </Button>
+          {onCopyLink ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="size-7 rounded-[8px] text-[var(--emr-text-secondary)]"
+                    aria-label="Order 상세정보 더 보기"
+                    data-testid="imaging-order-more"
+                  />
+                }
+              >
+                <CdsFilesMoreHorizontalIcon aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onCopyLink}>
+                  <CdsContentLink2Icon aria-hidden="true" />
+                  링크 복사
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </>
       }
     >
@@ -4836,15 +5017,16 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   // execution record. `fulfillmentWorkItem` stays the first order of the set.
   const orderSet = detail?.orderSet;
   const setMemberIds = orderSet?.members.map((member) => member.workItemId).join(",") ?? "";
-  const setWorkItems = useMemo(
+  const liveSetWorkItems = useMemo(
     () => setMemberIds.split(",").flatMap((id) => fulfillmentQueue.workItems.find((item) => item.id === id) ?? []),
     [fulfillmentQueue.workItems, setMemberIds],
   );
+  const [setWorkItems, holdSetWorkItems] = useOrderSetActionSnapshot(liveSetWorkItems);
   const actionCohort = useMemo(() => setWorkItems.length > 1 ? getOrderSetActionCohort(setWorkItems) : [], [setWorkItems]);
   const actionWorkItem = setWorkItems.length > 1 ? getOrderSetActionMember(setWorkItems) : fulfillmentWorkItem;
   const updateSharedStatus: typeof fulfillmentQueue.updateStatus = async (id, transitions, onError) =>
     actionCohort.length > 0 && id === actionWorkItem?.id
-      ? updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError)
+      ? holdSetWorkItems(() => updateOrderSetStatus(fulfillmentQueue, actionCohort, transitions, onError))
       : fulfillmentQueue.updateStatus(id, transitions, onError);
   const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateSharedStatus,
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
@@ -4872,6 +5054,8 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   // The record dialog of a set: opened on one order, it moves on to the next order
   // still in progress once the record it showed is saved and that order is complete.
   const [recordDialog, setRecordDialog] = useState<{ id: string; saved: string[] } | null>(null);
+  // A single order opens its record from the Order detail row; the header keeps only the lifecycle action.
+  const [singleRecordOpen, setSingleRecordOpen] = useState(false);
   const recordable = setWorkItems.filter((item) => item.status === "in_progress" && !item.pauseReason);
   const nextRecordItem = recordable.find((item) => item.canManage) ?? recordable[0];
   const recordOpened = recordDialog ? setWorkItems.find((item) => item.id === recordDialog.id) : undefined;
@@ -5070,6 +5254,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
         id: detail.study.id,
         modality: detail.study.modality,
         name: detail.order?.displayName ?? detail.study.bodyPart,
+        onOpenRecord: fulfillmentWorkItem ? () => setSingleRecordOpen(true) : undefined,
         requestedAt: detail.study.requestedAt,
       }];
 
@@ -5080,7 +5265,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
       aria-expanded={documentLayout?.rightVisible ?? rightPanelOpen} aria-pressed={documentLayout?.rightVisible ?? rightPanelOpen}
       data-state={(documentLayout?.rightVisible ?? rightPanelOpen) ? "on" : "off"}
       onClick={documentLayout?.toggleRight ?? (() => setRightPanelOpen(!rightPanelOpen))}>
-      종합소견 <Badge variant="secondary" className="ml-1">{detail.attachments.length}</Badge>
+      종합소견
     </Button>
   );
 
@@ -5092,9 +5277,6 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
   const imagingLeadingActions = (
     <>
       <WorkspaceDocumentWidthToggle showWhenUnavailable />
-      <Button variant="outline" size="sm" className="bg-card">
-        PACS
-      </Button>
     </>
   );
 
@@ -5162,7 +5344,6 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
                   status={actionWorkItem.status}
                 >
                   {imagingLeadingActions}
-                  <Button variant="outline" size="sm" onClick={() => openRecord((nextRecordItem ?? setWorkItems[0])?.id)}>수행기록·이력</Button>
                   {summaryAction}
                 </FulfillmentWorkLifecycleAction>
               ) : fulfillmentWorkItem ? (
@@ -5172,6 +5353,9 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
                   leading={imagingLeadingActions}
                   workspaceId={fulfillmentWorkItem.workspaceId}
                   workItemId={fulfillmentWorkItem.id}
+                  showRecordAction={false}
+                  recordOpen={singleRecordOpen}
+                  onRecordOpenChange={setSingleRecordOpen}
                   taskId={fulfillmentWorkItem.taskId ?? undefined} taskAttemptNo={fulfillmentWorkItem.taskAttemptNo ?? undefined} workItemRevision={fulfillmentWorkItem.rowRevision}
                   onSaved={fulfillmentQueue.refresh}
                   activityLabel="판독"
@@ -5257,6 +5441,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
             취소된 영상 검사입니다. 판독을 진행할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
           </div> : null}
           <ImagingOrderDetailTable
+            onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: getOperatingDateFromIso(detail.study.requestedAt) ?? selectedDate })}
             rows={orderRows}
             requesterName={requesterName}
             setSize={orderSet?.members.length}
