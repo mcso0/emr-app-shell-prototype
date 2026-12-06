@@ -2230,7 +2230,7 @@ export function WorkspaceMembershipManagement({
               >
                 닫기
               </Button>
-              <Button
+              <Button pending={submittingInvitation}
                 type="submit"
                 disabled={!canManageMembers || submittingInvitation}
               >
@@ -2353,6 +2353,7 @@ export function WorkspaceMembershipManagement({
           confirmLabel={
             submittingRoleChange ? "서버 확인 중" : "권한 역할 변경"
           }
+          confirmPending={submittingRoleChange}
           onCancel={() => setConfirmRoleChangeOpen(false)}
           onConfirm={handleRoleChangeConfirm}
         />
@@ -2426,7 +2427,7 @@ export function WorkspaceMembershipManagement({
             >
               취소
             </Button>
-            <Button
+            <Button pending={submittingArchive}
               type="button"
               variant="destructive"
               disabled={submittingArchive}

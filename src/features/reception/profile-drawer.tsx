@@ -968,7 +968,7 @@ function KoreanAddressFields({
           value={postalCode}
           onChange={({ target: { value } }) => onPostalCodeChange(value.replace(/\D/g, "").slice(0, 5))}
         />
-        <Button
+        <Button pending={searchLoading}
           type="button"
           variant="secondary"
           size="sm"
@@ -3531,6 +3531,7 @@ function PatientGuardianRegistrationButton({
             <EmrRegistrationFooter
               nextDisabled={submitting}
               nextLabel={step === "confirm" ? (submitting ? "등록 중" : "등록") : "다음"}
+              nextPending={step === "confirm" && submitting}
               showPrevious={showPrevious}
               onCancel={requestClose}
               onNext={continueRegistration}

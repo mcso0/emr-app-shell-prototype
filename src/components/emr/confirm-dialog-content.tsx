@@ -25,6 +25,8 @@ type EmrConfirmDialogContentProps = {
   className?: string;
   closeAriaLabel?: string;
   confirmDisabled?: boolean;
+  /** The confirm action is running: the button is disabled and shows a spinner after its label. */
+  confirmPending?: boolean;
   confirmButtonVariant?: ComponentProps<typeof Button>["variant"];
   onCancel: () => void;
   onConfirm: () => void;
@@ -35,6 +37,7 @@ export function EmrConfirmDialogContent({
   className,
   closeAriaLabel = "확인 다이얼로그 닫기",
   confirmDisabled = false,
+  confirmPending = false,
   confirmButtonVariant,
   confirmLabel,
   description,
@@ -80,6 +83,7 @@ export function EmrConfirmDialogContent({
         <Button
           variant={confirmButtonVariant}
           disabled={confirmDisabled}
+          pending={confirmPending}
           onClick={onConfirm}
         >
           {confirmLabel}

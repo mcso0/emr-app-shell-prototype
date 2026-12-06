@@ -621,7 +621,7 @@ function InvitePasswordSetupCard({
             비밀번호 입력값을 확인한 뒤 다시 시도해 주세요.
           </EmrInlineAlert>
         ) : null}
-        <Button
+        <Button pending={submitting}
           type="submit"
           size="lg"
           className="w-full"
@@ -682,7 +682,7 @@ function InviteExistingAccountCard({
             계정 정보와 초대 상태를 확인해 주세요.
           </EmrInlineAlert>
         ) : null}
-        <Button
+        <Button pending={submitting}
           type="submit"
           size="lg"
           className="w-full"
@@ -836,7 +836,7 @@ function InviteBlockedCard({
             워크스페이스로 이동
           </Button>
         ) : canRequestReinvite ? (
-          <Button
+          <Button pending={submitting}
             type="button"
             size="lg"
             disabled={submitting}

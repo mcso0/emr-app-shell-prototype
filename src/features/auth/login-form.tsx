@@ -776,6 +776,7 @@ export function LoginForm() {
                   type="submit"
                   size="xl"
                   className={styles.primary}
+                  pending={isSubmitting}
                   disabled={isSubmitting || (!isInviteOtpLogin && !canSubmitPasswordLogin(emailValue, passwordValue))}
                   onClick={handleLoginButtonClick}
                 >

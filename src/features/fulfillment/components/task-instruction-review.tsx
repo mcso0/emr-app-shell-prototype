@@ -77,9 +77,9 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
         variant="wide-form" showCloseButton={!controller.busy}
         secondaryAction={<Button variant="outline" disabled={controller.busy} onClick={controller.close}>{controller.restartOrder ? "취소" : "닫기"}</Button>}
         primaryAction={!readOnly && (controller.restartOrder || selected.some(item => item.requiresAcknowledgement)) && (
-          <Button disabled={controller.busy || controller.loadingRestart || !selected.length}
+          <Button pending={controller.busy} disabled={controller.busy || controller.loadingRestart || !selected.length}
             onClick={() => void controller.acknowledge()}>
-            {controller.busy ? "확인 중…" : controller.continuationLabel ?? confirmLabel}
+            {controller.busy ? "확인 중" : controller.continuationLabel ?? confirmLabel}
           </Button>
         )}>
         {controller.loadingRestart && <p className="text-sm text-muted-foreground" role="status">변경 내용을 불러오는 중입니다.</p>}

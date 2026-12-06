@@ -132,8 +132,8 @@ export function SaveRecoveryPreview({ framed = true }: { framed?: boolean }) {
           severity="error"
           title="메모를 저장하지 못했습니다."
           action={
-            <Button type="submit" size="sm" disabled={pending || !memo.trim()}>
-              {pending ? "저장 중…" : "다시 시도"}
+            <Button pending={pending} type="submit" size="sm" disabled={pending || !memo.trim()}>
+              {pending ? "저장 중" : "다시 시도"}
             </Button>
           }
         >
@@ -141,12 +141,12 @@ export function SaveRecoveryPreview({ framed = true }: { framed?: boolean }) {
         </EmrInlineAlert>
       ) : (
         <>
-          <Button
+          <Button pending={pending}
             type="submit"
             className="justify-self-start"
             disabled={pending || !memo.trim() || phase === "saved"}
           >
-            {pending ? "저장 중…" : "저장"}
+            {pending ? "저장 중" : "저장"}
           </Button>
           {phase === "saved" ? (
             <EmrInlineAlert severity="success" title="메모를 저장했습니다.">

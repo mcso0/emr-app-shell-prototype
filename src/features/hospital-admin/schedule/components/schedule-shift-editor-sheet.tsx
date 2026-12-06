@@ -191,14 +191,14 @@ export function ScheduleShiftEditorSheet({
           </div>
           <SheetFooter>
             {target.mode !== "create" && onDelete ? (
-              <Button type="button" variant="destructive" onClick={() => void onDelete()} disabled={saving || deleting}>
+              <Button pending={deleting} type="button" variant="destructive" onClick={() => void onDelete()} disabled={saving || deleting}>
                 {deleting ? "삭제 중" : "삭제"}
               </Button>
             ) : null}
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
               취소
             </Button>
-            <Button type="button" onClick={() => void save()} disabled={busy || !isValidDraft(draft)}>
+            <Button pending={saving} type="button" onClick={() => void save()} disabled={busy || !isValidDraft(draft)}>
               {saving ? "저장 중" : "저장"}
             </Button>
           </SheetFooter>

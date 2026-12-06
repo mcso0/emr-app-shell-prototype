@@ -819,7 +819,7 @@ export function PersonalSettingsForm({
               >
                 되돌리기
               </Button>
-              <Button size="sm" disabled={saving} onClick={() => void save()}>
+              <Button pending={saving} size="sm" disabled={saving} onClick={() => void save()}>
                 {saving ? "저장 중" : "저장"}
               </Button>
             </div>

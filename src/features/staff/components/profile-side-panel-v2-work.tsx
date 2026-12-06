@@ -241,7 +241,7 @@ export function ProfileWorkStatusTab({
         </EmrInlineAlert>
       ) : null}
       {hasNextPage ? (
-        <Button
+        <Button pending={loadingNextPage}
           type="button"
           variant="outline"
           disabled={loadingNextPage}

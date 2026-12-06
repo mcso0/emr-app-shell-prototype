@@ -97,7 +97,7 @@ export function EmailOtpLogin({ initialEmail = "", next, invalidLink = false, on
         </div>}
         {!sentEmail && remaining > 0 ? <p className={styles.hint}>다시 요청하려면 {remaining}초만 기다려 주세요.</p> : null}
         {error ? <AuthEntryNotice error>{error}</AuthEntryNotice> : null}
-        <Button type="submit" size="xl" className={styles.primary} disabled={Boolean(busy) || (sentEmail ? !isCompleteToken(token) : !isLoginEmailValid(email) || remaining > 0)}>{busy === "verify" ? "확인 중" : busy === "send" ? "인증번호 요청 중" : sentEmail ? "확인하고 로그인" : "인증번호 받기"}</Button>
+        <Button pending={busy === "verify"} type="submit" size="xl" className={styles.primary} disabled={Boolean(busy) || (sentEmail ? !isCompleteToken(token) : !isLoginEmailValid(email) || remaining > 0)}>{busy === "verify" ? "확인 중" : busy === "send" ? "인증번호 요청 중" : sentEmail ? "확인하고 로그인" : "인증번호 받기"}</Button>
         {sentEmail ? <button type="button" className={styles.textButton} disabled={Boolean(busy)} onClick={() => { setSentEmail(null); setToken(""); setError(""); }}>다른 이메일로 받기</button> : null}
       </div>
       <AuthEntryBackLink href={backHref} />

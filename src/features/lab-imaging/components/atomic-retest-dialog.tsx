@@ -69,7 +69,7 @@ function AtomicRetestDialog({ result, row, disabled, onClose }: { result: LabRes
   };
   return <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
     <EmrDialogShell variant="form" title={`${row.analyteName} 재검 요청`} description="기존 결과를 보존하고 같은 진료에 새 오더 초안을 만듭니다. 차트에서 별도로 확정해야 합니다."
-      primaryAction={<Button disabled={!valid} onClick={() => void submit()}>{saving ? "요청 중" : "재검 오더 초안 만들기"}</Button>}>
+      primaryAction={<Button pending={saving} disabled={!valid} onClick={() => void submit()}>{saving ? "요청 중" : "재검 오더 초안 만들기"}</Button>}>
       <div className="grid gap-3" data-testid="lab-atomic-retest-dialog">
         <p className="text-sm">원본 결과 v{result.entryWriteRevision} · {row.analyteName}: {row.value ?? "측정 불가"} {row.unit}</p>
         {error ? <p role="alert">{error}</p> : null}
