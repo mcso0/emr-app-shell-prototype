@@ -4575,6 +4575,8 @@ const imagingOrderSortLabels = {
 };
 type ImagingOrderSort = keyof typeof imagingOrderSortLabels;
 const imagingOrderAllStatuses = "all";
+// Every control in the Order detail header shares the density selector's 32px height.
+const imagingOrderToolClassName = "h-8 min-h-8 gap-1 rounded-lg bg-card px-3 py-1.5 font-medium shadow-[var(--clair-shadow-xs)]";
 const imagingOrderNameCollator = new Intl.Collator("ko", { numeric: true });
 
 /** Radio menu for the table view controls, shaped like the 조제/처치 지시서 filter and sort menus. */
@@ -4819,7 +4821,7 @@ function ImagingOrderDetailTable({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 min-h-8 gap-1 rounded-lg bg-card px-3 py-1.5 font-medium shadow-[var(--clair-shadow-xs)]"
+                    className={imagingOrderToolClassName}
                     aria-label={`정렬, ${imagingOrderSortLabels[activeSort]}`}
                     data-testid="imaging-order-sort"
                   >
@@ -4831,7 +4833,7 @@ function ImagingOrderDetailTable({
             </>
           ) : null}
           <EmrTableDensitySelector value={density} onValueChange={setDensity} />
-          <Button size="xs" variant="outline" className="bg-card">
+          <Button type="button" size="sm" variant="outline" className={imagingOrderToolClassName}>
             PACS
           </Button>
           {onCopyLink ? (
@@ -4842,7 +4844,7 @@ function ImagingOrderDetailTable({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className="text-[var(--emr-text-secondary)]"
+                    className="size-8 rounded-lg text-[var(--emr-text-secondary)]"
                     aria-label="Order 상세정보 더 보기"
                     data-testid="imaging-order-more"
                   />
