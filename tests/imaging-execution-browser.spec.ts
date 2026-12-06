@@ -142,10 +142,12 @@ test("an imaging order set is one queue card, lists every order and records them
   // A link that names the last order of the set opens the set's one card.
   await page.goto(`/w/${workspaceId}/imaging?date=2026-12-05&imagingStudyId=live-imaging-${ids[2]}&modulePanel=open`);
   const card = page.getByTestId(`imaging-queue-item-live-imaging-${ids[0]}`);
-  await expect(card).toContainText("세트 3");
-  await expect(card).toContainText("합성 영상 검사 세트");
+  await expect(card).toContainText("세트");
+  await expect(card).toContainText(`${names[0]} 외 2건`);
+  await card.getByTestId("task-queue-card-title").hover();
+  for (const name of names) await expect(page.locator("[data-slot=tooltip-content]")).toContainText(name);
   await expect(page.getByTestId(/^imaging-queue-item-live-imaging-/)).toHaveCount(1);
-  await expect(page.getByTestId("imaging-order-set-badge")).toHaveText("세트 3");
+  await expect(page.getByTestId("imaging-order-set-badge")).toHaveText("세트");
   const table = page.getByRole("table", { name: "영상검사 Order 상세정보", exact: true });
   for (const [index, name] of names.entries()) await expect(table.getByTestId(`imaging-order-detail-row-live-imaging-${ids[index]}`)).toContainText(name);
 

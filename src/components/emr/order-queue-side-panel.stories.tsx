@@ -186,14 +186,14 @@ function OrderSetQueueExample() {
 
 export const OrderSetSharesOneCard: Story = {
   beforeEach: () => prepareInstructionCallerWithQueue(orderSetWorkItems),
-  parameters: { nextjs: { appDirectory: false }, controls: { disable: true }, docs: { description: { story: "Actual exported DispensingSidePanel with one synthetic order set. The three orders of the set share one card named after the set; its badge counts them, and the card reads 진행중 as soon as one order has started while the assignee still shows the order that waits. Any order id of the set selects the same card." } } },
+  parameters: { nextjs: { appDirectory: false }, controls: { disable: true }, docs: { description: { story: "Actual exported DispensingSidePanel with one synthetic order set. The three orders of the set share one card named after its first order with the rest counted (외 N건), the full list on hover, and the card reads 진행중 as soon as one order has started while the assignee still shows the order that waits. Any order id of the set selects the same card." } } },
   render: () => <OrderSetQueueExample />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const card = await canvas.findByTestId("order-queue-item-live-fulfillment-synthetic-set-order-1");
     await waitFor(() => expect(card).toBeVisible());
-    await expect(within(card).getByText("조제 세트 3")).toBeVisible();
-    await expect(within(card).getByText("합성 피부 처방 세트")).toBeVisible();
+    await expect(within(card).getByText("조제 세트")).toBeVisible();
+    await expect(within(card).getByText("합성 세트 조제 1 외 2건")).toBeVisible();
     await expect(within(card).getByText("미지정")).toBeVisible();
     await expect(within(card).getByText("진행중")).toBeVisible();
     for (const sortOrder of [2, 3]) await expect(canvas.queryByTestId(`order-queue-item-live-fulfillment-synthetic-set-order-${sortOrder}`)).not.toBeInTheDocument();
