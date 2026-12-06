@@ -1,24 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { Skeleton } from "@/components/clinical/skeleton";
-import { cn } from "@/lib/utils";
+import { LoadingPanel as Panel, LoadingPiece as Piece, PageLoadingRoot } from "@/components/emr/page-loading-frames";
 
 /**
  * Chart page loading frame, shown by the page loading boundary before the chart
  * content mounts and while its required reads are pending. Synthetic and
- * presentation-only: no reads, no editors, no loaded patient data. Uses fixed
- * shared `Skeleton` blocks because a page-sized frame must paint without measuring.
+ * presentation-only: no reads, no editors, no loaded patient data.
  */
-function Piece({ className, width }: { className?: string; width: number }) {
-  return <Skeleton className={cn("h-4 shrink-0", className)} style={{ width }} />;
-}
-
-function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex min-h-0 min-w-0 flex-col rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-0)]", className)}>{children}</div>;
-}
-
 const orderColumnWidths = [36, 48, 140, 40, 120, 36, 20, 40, 20, 44, 28, 36, 56, 28];
 
 function ChartLoadingFrame() {
@@ -98,5 +87,5 @@ function ChartLoadingFrame() {
 }
 
 export function ChartPageLoading() {
-  return <div className="h-full min-h-0" aria-hidden="true" data-testid="chart-page-loading"><ChartLoadingFrame /></div>;
+  return <PageLoadingRoot testId="chart-page-loading"><ChartLoadingFrame /></PageLoadingRoot>;
 }
