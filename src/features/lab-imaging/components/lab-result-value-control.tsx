@@ -9,6 +9,8 @@ import type { LabResultRow } from "@/types/emr-domain";
 import { evaluateLabProfileValue, getLabResultWarning, type LabResultQualifier } from "../result-profile-contract";
 
 const qualifierSigns: Record<LabResultQualifier, string> = { exact: "=", less_than: "<", greater_than: ">" };
+// The label says what each sign means for a result, since "=" alone reads as decoration.
+const qualifierLabels: Record<LabResultQualifier, string> = { exact: "같음", less_than: "미만", greater_than: "초과" };
 
 export function LabResultValueControl({ row, disabled = false, onValueChange, onMetadataChange }: {
   row: LabResultRow;
@@ -53,9 +55,9 @@ export function LabResultValueControl({ row, disabled = false, onValueChange, on
           {qualifierSigns[qualifier]}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-auto min-w-0">
-          {qualifiers.map(q => <DropdownMenuItem key={q} className="h-7 w-7 cursor-pointer justify-center px-0 text-xs font-medium"
+          {qualifiers.map(q => <DropdownMenuItem key={q} className="h-7 cursor-pointer gap-2 px-2 text-xs"
             disabled={q !== "exact" && !allowed.includes(q)} onClick={() => onMetadataChange(row.id, { qualifier: q })}>
-            {qualifierSigns[q]}
+            <span className="w-3 text-center font-medium">{qualifierSigns[q]}</span>{qualifierLabels[q]}
           </DropdownMenuItem>)}
         </DropdownMenuContent>
       </DropdownMenu> : <span aria-label={`${row.analyteName} 부등호`} className="flex size-7 shrink-0 items-center justify-center text-xs font-medium">=</span> : null}
