@@ -65,6 +65,7 @@ import {
   HospitalAdminDrawer,
   HospitalAdminSidePanel,
 } from "@/features/hospital-admin/module";
+import { ChartPageLoading } from "@/features/chart/components/chart-page-loading";
 import { HomeContent, HomeSidePanel } from "@/features/home/module";
 import {
   ReceptionContent,
@@ -105,6 +106,7 @@ export const modules: ModuleDefinition[] = [
     contentHeader: ChartHeader,
     contentAside: ChartContentAside,
     content: ChartContent,
+    loadingSkeleton: ChartPageLoading,
     documentLayout: {
       narrowWidth: 1040,
       historyPanelId: "chart-content-aside",

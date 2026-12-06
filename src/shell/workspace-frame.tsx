@@ -4,7 +4,7 @@ import { useAuthClient } from "@/features/auth/auth-client";
 import { useSharedReadActorScope } from "@/features/auth/shared-read-actor-scope";
 import { EmrPageLoadingProvider, EmrPageLoadingSurface } from "@/components/emr/page-loading-boundary";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { CloseIcon } from "@/components/icons";
 import {
   GuardianProfileDrawer,
@@ -36,6 +36,21 @@ function DefaultSlotAvailabilityProvider({
   return children({});
 }
 
+/** Measurement aid: `?skeletonHold=<ms>` keeps the loading frame up. Loopback hosts only; no effect when deployed. */
+function useLoopbackLoadingHold(scope: string) {
+  const [held, setHeld] = useState<string | null>(null);
+  useEffect(() => {
+    if (!["127.0.0.1", "localhost"].includes(window.location.hostname)) return;
+    const ms = Number(new URLSearchParams(window.location.search).get("skeletonHold") ?? window.localStorage.getItem("clair.debug.skeletonHold"));
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- measurement aid, removed before merge
+    setHeld(scope);
+    const timer = window.setTimeout(() => setHeld(null), ms);
+    return () => window.clearTimeout(timer);
+  }, [scope]);
+  return held === scope;
+}
+
 export function WorkspaceFrame({
   moduleDefinition,
   onNavigateWorkspaceSurface,
@@ -54,6 +69,8 @@ export function WorkspaceFrame({
   const Header = moduleDefinition.contentHeader;
   const ContentAside = moduleDefinition.contentAside;
   const Content = moduleDefinition.content;
+  const LoadingSkeleton = moduleDefinition.loadingSkeleton;
+  const loadingHold = useLoopbackLoadingHold(moduleDefinition.id);
   const RightPanel = moduleDefinition.rightPanel;
   const ModuleDrawer = moduleDefinition.drawer;
   const SlotAvailabilityProvider =
@@ -153,7 +170,7 @@ export function WorkspaceFrame({
   };
 
   return (
-    <EmrPageLoadingProvider key={`${actorScope}:${workspaceId}:${moduleDefinition.id}`}><SlotAvailabilityProvider {...baseSlotProps}>
+    <EmrPageLoadingProvider key={`${actorScope}:${workspaceId}:${moduleDefinition.id}`} loading={loadingHold}><SlotAvailabilityProvider {...baseSlotProps}>
       {(availability) => {
         const hasContentAside =
           Boolean(ContentAside) && (availability.hasContentAside ?? true);
@@ -219,7 +236,7 @@ export function WorkspaceFrame({
                   "overflow-hidden rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-strong)] shadow-xs"
               )}
             >
-              <EmrPageLoadingSurface contentClassName="flex flex-col">
+              <EmrPageLoadingSurface contentClassName="flex flex-col" skeleton={LoadingSkeleton ? <LoadingSkeleton /> : undefined}>
               {Header && !availability.orderPrework ? <Header {...slotProps} /> : null}
               {moduleDefinition.documentLayout ? (
                 <WorkspaceDocumentLayout

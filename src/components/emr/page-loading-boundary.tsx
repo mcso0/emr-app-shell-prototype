@@ -30,11 +30,13 @@ export function EmrPageLoadingProvider({ children, loading = false }: { children
 }
 
 /** Mask only the contents inside a persistent frame. */
-export function EmrPageLoadingSurface({ children, className, contentClassName, showIndicator = true }: {
+export function EmrPageLoadingSurface({ children, className, contentClassName, showIndicator = true, skeleton }: {
   children: ReactNode;
   className?: string;
   contentClassName?: string;
   showIndicator?: boolean;
+  /** Synthetic, presentation-only frame shown instead of the spinner while required reads are pending. */
+  skeleton?: ReactNode;
 }) {
   const pending = useContext(LoadingContext);
   const showOwnIndicator = useContext(IndicatorContext);
@@ -43,7 +45,9 @@ export function EmrPageLoadingSurface({ children, className, contentClassName, s
       {children}
     </div>
     {pending && <div className="absolute inset-0 z-40 bg-[var(--emr-surface-workspace)]" data-testid="page-loading-surface">
-      {showIndicator && showOwnIndicator && <EmrContentLoadingState testId="page-loading-state" title="화면을 불러오는 중입니다" />}
+      {showIndicator && showOwnIndicator && (skeleton
+        ? <div className="h-full min-h-0 min-w-0 overflow-hidden" data-testid="page-loading-skeleton" role="status" aria-label="화면을 불러오는 중입니다">{skeleton}</div>
+        : <EmrContentLoadingState testId="page-loading-state" title="화면을 불러오는 중입니다" />)}
     </div>}
   </div>;
 }
