@@ -160,10 +160,15 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
 import { Input } from "@/components/clinical/input";
 import {
   Popover,
@@ -15262,6 +15267,84 @@ const OrderArea = memo(function OrderArea({
               />
               {!compactToolbarActions && "필터"}
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size={compactToolbarActions ? "icon-sm" : "sm"}
+                    className={cn(
+                      "rounded-lg bg-card",
+                      !compactToolbarActions && "px-2",
+                    )}
+                    aria-label={
+                      orderSortState
+                        ? `정렬, ${chartOrderSortLabels[orderSortState.key]} ${orderSortState.direction === "asc" ? "오름차순" : "내림차순"}`
+                        : "정렬, 기본순"
+                    }
+                    data-testid="chart-order-sort"
+                  />
+                }
+              >
+                <CdsUtilitiesSortIcon
+                  data-icon={compactToolbarActions ? undefined : "inline-start"}
+                  aria-hidden="true"
+                />
+                {!compactToolbarActions &&
+                  (orderSortState ? chartOrderSortLabels[orderSortState.key] : "정렬")}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-40">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="px-2">Order 정렬</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={orderSortState?.key ?? "default"}
+                    onValueChange={(next) =>
+                      setOrderSortState(
+                        next === "default"
+                          ? null
+                          : { direction: orderSortState?.direction ?? "asc", key: next as ChartOrderSortKey },
+                      )
+                    }
+                  >
+                    <DropdownMenuRadioItem value="default" closeOnClick className="min-h-8 gap-3 pl-2">
+                      기본순
+                    </DropdownMenuRadioItem>
+                    {(Object.keys(chartOrderSortLabels) as ChartOrderSortKey[]).map((key) => (
+                      <DropdownMenuRadioItem key={key} value={key} className="min-h-8 gap-3 pl-2">
+                        {chartOrderSortLabels[key]}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
+                {orderSortState ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      <DropdownMenuRadioGroup
+                        value={orderSortState.direction}
+                        onValueChange={(next) =>
+                          setOrderSortState({ direction: next as "asc" | "desc", key: orderSortState.key })
+                        }
+                      >
+                        <DropdownMenuRadioItem value="asc" closeOnClick className="min-h-8 gap-3 pl-2">
+                          오름차순
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="desc" closeOnClick className="min-h-8 gap-3 pl-2">
+                          내림차순
+                        </DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuGroup>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <EmrTableDensitySelector
+              className="h-[var(--clair-control-height-sm)] min-h-[var(--clair-control-height-sm)] px-2 py-0 text-xs"
+              value={orderTableDensity}
+              onValueChange={setOrderTableDensity}
+            />
+            <div className="h-5 w-px bg-[var(--emr-border-subtle)]" />
             {visibleSetParentRows.length > 0 ? (
               <Button
                 type="button"
@@ -15283,11 +15366,6 @@ const OrderArea = memo(function OrderArea({
                   (allVisibleSetsCollapsed ? "세트 모두 펼치기" : "세트 모두 접기")}
               </Button>
             ) : null}
-            <EmrTableDensitySelector
-              className="h-[var(--clair-control-height-sm)] min-h-[var(--clair-control-height-sm)] px-2 py-0 text-xs"
-              value={orderTableDensity}
-              onValueChange={setOrderTableDensity}
-            />
             {chartId && <OverallInstructionsEditor workspaceId={bundle.encounter.workspaceId} chartId={chartId} disabled={writeDisabled || draftWriteDisabled} />}
             <Button
               type="button"
