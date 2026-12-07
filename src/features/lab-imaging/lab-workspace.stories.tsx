@@ -406,6 +406,15 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
     await waitFor(() => expect(line).toBeVisible());
   }
   await userEvent.unhover(setTitle);
+  // Sorting reorders the orders of the set by name; the default order comes back.
+  const body = within(canvasElement.ownerDocument.body);
+  const firstRowId = () => canvas.getByTestId("lab-order-set-results").querySelector("[data-testid^=lab-result-row-]")?.getAttribute("data-testid");
+  await userEvent.click(canvas.getByTestId("lab-result-sort"));
+  await userEvent.click(await body.findByRole("menuitemradio", { name: "항목명 내림차순" }));
+  await waitFor(() => expect(firstRowId()).toBe(`lab-result-row-${siblingRows[1]}`));
+  await userEvent.click(canvas.getByTestId("lab-result-sort"));
+  await userEvent.click(await body.findByRole("menuitemradio", { name: "기본순" }));
+  await waitFor(() => expect(firstRowId()).toBe(`lab-result-row-${fixture.result.rows[0].id}`));
   // Each order still saves to its own result.
   const input = canvas.getByRole("textbox", { name: "합성 세트 수치 3 결과값" });
   await userEvent.click(input); await userEvent.clear(input); await userEvent.type(input, "4"); await userEvent.click(canvas.getByRole("button", { name: "합성 입력 완료" }));

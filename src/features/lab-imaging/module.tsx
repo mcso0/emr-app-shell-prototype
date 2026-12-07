@@ -2626,6 +2626,10 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
     return summary ? { abnormal: sum.abnormal + summary.abnormal, count: sum.count + summary.count, notJudged: sum.notJudged + summary.notJudged } : sum;
   }, { abnormal: 0, count: 0, notJudged: 0 });
 
+  // Sorting reorders the orders by name and each order's rows by name; an order's rows always stay together.
+  const orderedMembers = view.sort === "default" ? members
+    : [...members].sort((a, b) => (view.sort === "ascending" ? 1 : -1) * labResultNameCollator.compare(a.name, b.name));
+
   return (
     <div className="flex flex-col gap-2">
     <EmrOrderGroupSection
@@ -2663,7 +2667,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
       <div data-testid="lab-order-set-results" className="lab-order-set-results overflow-x-auto overflow-y-hidden overscroll-x-none">
         {/* Shrink-to-fit: as wide as the panel, or as wide as the tables' minimum when the panel is narrower. */}
         <div className="inline-block min-w-full align-top">
-        {members.map((member, index) => (
+        {orderedMembers.map((member, index) => (
           <Fragment key={member.workItemId}>
             {renderMember(member, {
               density,
@@ -2673,7 +2677,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
               name: member.name,
               onHistoryOpenChange: (open) => setHistoryMemberId(open ? member.workItemId : null),
               onSummary: reportSummary,
-              position: index === 0 ? "first" : index === members.length - 1 ? "last" : "middle",
+              position: index === 0 ? "first" : index === orderedMembers.length - 1 ? "last" : "middle",
               statusHost,
             })}
           </Fragment>
