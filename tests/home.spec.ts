@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectPageLoadingIndicator, pageLoading } from "./helpers/page-loading";
 import { formatKoreanOperatingDateLabel, getCurrentOperatingDate } from "../src/lib/emr-domain/demo-date";
 
 const workspaceId = "workspace-clair-cheongdam";
@@ -113,7 +114,7 @@ test("stale list activation renews user pictures once and keeps additional assig
   expect(reads).toBe(initialReads + 3);
 });
 
-test("home data loading uses the centered shared empty state", async ({ page }) => {
+test("home data loading shows the home loading frame", async ({ page }) => {
   let release: (() => void) | undefined;
   const responsePending = new Promise<void>((resolve) => {
     release = resolve;
@@ -136,28 +137,12 @@ test("home data loading uses the centered shared empty state", async ({ page }) 
 
   await page.goto(`/w/${workspaceId}/home`);
 
-  const loadingState = page.getByTestId("page-loading-state");
-  await expect(loadingState).toBeVisible();
+  await expectPageLoadingIndicator(page);
+  await expect(page.getByTestId("home-page-loading")).toBeVisible();
   await expect(page.getByTestId("home-workspace")).not.toBeVisible();
-  await expect(loadingState).toContainText("화면을 불러오는 중입니다");
-  const alignment = await loadingState.evaluate((element) => {
-    const viewport = document.querySelector<HTMLElement>(
-      '[data-testid="page-loading-surface"]',
-    );
-    if (!viewport) throw new Error("Home workspace viewport is missing");
-
-    const stateBox = element.getBoundingClientRect();
-    const viewportBox = viewport.getBoundingClientRect();
-    return {
-      x: Math.abs(stateBox.left + stateBox.width / 2 - (viewportBox.left + viewportBox.width / 2)),
-      y: Math.abs(stateBox.top + stateBox.height / 2 - (viewportBox.top + viewportBox.height / 2)),
-    };
-  });
-  expect(alignment.x).toBeLessThanOrEqual(1);
-  expect(alignment.y).toBeLessThanOrEqual(1);
 
   release?.();
-  await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+  await expect(pageLoading(page)).toHaveCount(0);
 });
 
 test("hospital limits board and list to the selected day while personal work retains carry-over", async ({ page }) => {

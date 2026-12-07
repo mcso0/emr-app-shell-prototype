@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectPageLoadingIndicator, pageLoading } from "./helpers/page-loading";
 
 import { createDefaultWorkspaceVitalSettingsSnapshot } from "../src/features/patient-vitals/workspace-vital-settings";
 import { SESSION_WORKSPACES_STORAGE_KEY } from "../src/features/auth/workspace-session";
@@ -34,24 +35,12 @@ async function grantAccess(page: Page) {
 
 async function expectCenteredLoading(page: Page, id: string, object: string) {
   const main = page.getByTestId("workspace-main-content");
-  const loading = page.getByTestId("page-loading-state");
-  await expect(loading).toBeVisible();
-  await expect(loading).toHaveAttribute("role", "status");
-  await expect(loading).toHaveAttribute("data-size", "md");
-  await expect(loading).toContainText("화면을 불러오는 중입니다");
+  await expectPageLoadingIndicator(page);
   await expect(main).toBeVisible();
   await expect(main.locator("[data-page-content]").first()).not.toBeVisible();
   await expect(page.locator("[data-page-content]").first()).toHaveAttribute("inert", "");
   await expect(main.getByRole("heading", { name: `${object} 업무가 없습니다` })).toHaveCount(0);
   await expect(main.getByTestId("dispensing-fulfillment-state")).toHaveCount(0);
-  const geometry = await loading.evaluate((state) => {
-    const viewport = state.parentElement!;
-    const a = state.getBoundingClientRect();
-    const b = viewport.getBoundingClientRect();
-    return { x: Math.abs(a.x + a.width / 2 - b.x - b.width / 2), y: Math.abs(a.y + a.height / 2 - b.y - b.height / 2) };
-  });
-  expect(geometry.x).toBeLessThanOrEqual(1);
-  expect(geometry.y).toBeLessThanOrEqual(1);
 }
 
 for (const { id, object } of modules) {
@@ -91,7 +80,7 @@ for (const { id, object } of modules) {
       pending = false;
       (release as (() => void) | undefined)?.();
       await expect(empty).toBeVisible();
-      await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+      await expect(pageLoading(page)).toHaveCount(0);
       if (attempt === 0) {
         await panel.getByRole("button", { name: "이전 날짜" }).click();
         await expect(page).toHaveURL(/date=2026-09-07/);
@@ -192,7 +181,7 @@ for (const { id, object } of modules) {
       await expect(currentPatient).toBeVisible();
       await expect(panel.getByRole("button", { name: /늦은 응답 환자/ })).toHaveCount(0);
       await expect(page.getByText(/늦은 응답 환자/)).toHaveCount(0);
-      await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+      await expect(pageLoading(page)).toHaveCount(0);
     });
   }
 }
@@ -215,7 +204,7 @@ for (const { id, object } of modules) {
     await expectCenteredLoading(page, id, object);
     releases.forEach(release => release());
     await expect(page.getByTestId("workspace-main-content").getByRole("heading", { name: `${object} 업무가 없습니다` })).toBeVisible();
-    await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+    await expect(pageLoading(page)).toHaveCount(0);
   });
 }
 
@@ -341,7 +330,7 @@ for (const historyStatus of [200, 403, 500]) {
       await expect(alert).toBeVisible();
       await expect(alert.getByRole("button", { name: "다시 조회", exact: true })).toBeVisible();
     }
-    await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+    await expect(pageLoading(page)).toHaveCount(0);
     if (historyStatus !== 200) {
       historyResponseStatus = 200;
       historyGate = new Promise<void>(resolve => { releaseHistory = resolve; });
@@ -349,7 +338,7 @@ for (const historyStatus of [200, 403, 500]) {
       await expect.poll(() => historyAttempts).toBe(2);
       // Same-page retries retain the ready page rather than restarting entry.
       await expect(entry.getByRole("heading", { name: "대기열 합성 환자", exact: true })).toBeVisible();
-      await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+      await expect(pageLoading(page)).toHaveCount(0);
       releaseHistory();
       await expect(entry.getByText("이전 수납 이력이 없습니다.", { exact: true })).toBeVisible();
     }

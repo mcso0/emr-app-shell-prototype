@@ -1,9 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { Skeleton } from "@/components/clinical/skeleton";
-import { cn } from "@/lib/utils";
+import { EmrLoadingContextBar, EmrLoadingFrame, EmrLoadingPanel as Panel, EmrLoadingPiece as Piece, EmrLoadingRows } from "@/components/emr/page-loading-frame";
 
 /**
  * Chart page loading frame, shown by the page loading boundary before the chart
@@ -11,29 +9,12 @@ import { cn } from "@/lib/utils";
  * presentation-only: no reads, no editors, no loaded patient data. Uses fixed
  * shared `Skeleton` blocks because a page-sized frame must paint without measuring.
  */
-function Piece({ className, width }: { className?: string; width: number }) {
-  return <Skeleton className={cn("h-4 shrink-0", className)} style={{ width }} />;
-}
-
-function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex min-h-0 min-w-0 flex-col rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-0)]", className)}>{children}</div>;
-}
-
 const orderColumnWidths = [36, 48, 140, 40, 120, 36, 20, 40, 20, 44, 28, 36, 56, 28];
 
-function ChartLoadingFrame() {
+export function ChartPageLoading() {
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-4 border-b border-[var(--emr-border-default)] px-4">
-        <Skeleton className="size-6 rounded-full" />
-        <Piece width={170} />
-        <Skeleton className="size-6 rounded-full" />
-        <Piece width={190} />
-        {[72, 76, 56, 76, 84].map((width, index) => <Piece key={index} width={width} />)}
-        <div className="ml-auto flex items-center gap-2">
-          {[72, 84, 84].map((width, index) => <Piece key={index} className="h-7" width={width} />)}
-        </div>
-      </div>
+    <EmrLoadingFrame testId="chart-page-loading">
+      <EmrLoadingContextBar />
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pb-2">
         <div className="flex h-12 shrink-0 items-center gap-3">
           <Piece className="h-5" width={110} />
@@ -76,13 +57,7 @@ function ChartLoadingFrame() {
               </div>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-hidden">
-            {Array.from({ length: 5 }, (_, row) => (
-              <div key={row} className="flex h-10 items-center gap-8 border-t border-[var(--emr-border-default)] px-4">
-                {orderColumnWidths.map((width, index) => <Piece key={index} width={width} />)}
-              </div>
-            ))}
-          </div>
+          <EmrLoadingRows className="flex-1" columns={orderColumnWidths} />
           <div className="flex h-12 shrink-0 items-center gap-3 border-t border-[var(--emr-border-default)] px-3">
             <Piece width={220} />
             <div className="ml-auto flex items-center gap-3">
@@ -93,10 +68,6 @@ function ChartLoadingFrame() {
           </div>
         </Panel>
       </div>
-    </div>
+    </EmrLoadingFrame>
   );
-}
-
-export function ChartPageLoading() {
-  return <div className="h-full min-h-0" aria-hidden="true" data-testid="chart-page-loading"><ChartLoadingFrame /></div>;
 }

@@ -65,6 +65,9 @@ import {
   HospitalAdminDrawer,
   HospitalAdminSidePanel,
 } from "@/features/hospital-admin/module";
+import { HomePageLoading } from "@/features/home/components/home-page-loading";
+import { ReceptionPageLoading } from "@/features/reception/reception-page-loading";
+import { BillingPageLoading, CustomerPageLoading, DispensingPageLoading, ImagingPageLoading, LabPageLoading } from "@/modules/loading-frames";
 import { ChartPageLoading } from "@/features/chart/components/chart-page-loading";
 import { HomeContent, HomeSidePanel } from "@/features/home/module";
 import {
@@ -87,6 +90,7 @@ export const modules: ModuleDefinition[] = [
     icon: HomeIcon,
     sidePanel: HomeSidePanel,
     content: HomeContent,
+    loadingSkeleton: HomePageLoading,
   },
   {
     id: "reception",
@@ -94,6 +98,7 @@ export const modules: ModuleDefinition[] = [
     icon: BuildingIcon,
     sidePanel: ReceptionSidePanel,
     content: ReceptionContent,
+    loadingSkeleton: ReceptionPageLoading,
     rightPanel: ReceptionRightPanel,
     rightPanelWidth: 380,
     defaultRightPanelOpen: false,
@@ -122,6 +127,7 @@ export const modules: ModuleDefinition[] = [
     contentHeader: LabHeader,
     contentAside: LabContentAside,
     content: LabContent,
+    loadingSkeleton: LabPageLoading,
     rightPanel: LabRightPanel,
     documentLayout: {
       narrowWidth: 1120,
@@ -143,6 +149,7 @@ export const modules: ModuleDefinition[] = [
     contentHeader: ImagingHeader,
     contentAside: ImagingContentAside,
     content: ImagingContent,
+    loadingSkeleton: ImagingPageLoading,
     rightPanel: ImagingRightPanel,
     documentLayout: {
       narrowWidth: 1120,
@@ -163,6 +170,7 @@ export const modules: ModuleDefinition[] = [
     contentHeader: DispensingHeader,
     contentAside: DispensingContentAside,
     content: DispensingContent,
+    loadingSkeleton: DispensingPageLoading,
     documentLayout: {
       narrowWidth: 1120,
       historyPanelId: "dispensing-content-aside",
@@ -187,6 +195,7 @@ export const modules: ModuleDefinition[] = [
     contentHeader: BillingHeader,
     contentAside: BillingContentAside,
     content: BillingContent,
+    loadingSkeleton: BillingPageLoading,
     rightPanel: BillingRightPanel,
     documentLayout: {
       narrowWidth: 1120,
@@ -219,6 +228,7 @@ export const modules: ModuleDefinition[] = [
     icon: BoneIcon,
     sidePanel: CustomerSidePanel,
     content: CustomerContent,
+    loadingSkeleton: CustomerPageLoading,
   },
 ];
 

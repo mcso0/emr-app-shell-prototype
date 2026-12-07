@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pageLoading } from "./helpers/page-loading";
 
 test("Cheongdam customer workspace renders seeded DB patients instead of legacy fixtures", async ({
   page,
@@ -384,7 +385,7 @@ test("Cheongdam customer table shows only page loading while seeded profiles are
   await page.goto(`/w/${workspaceId}/customer?modulePanel=open`);
 
   const patientTable = page.getByTestId("customer-patient-table");
-  await expect(page.getByTestId("page-loading-state")).toBeVisible();
+  await expect(pageLoading(page)).toBeVisible();
   await expect(patientTable).not.toBeVisible();
   await expect(page.getByTestId("customer-page-header-count-skeleton")).not.toBeVisible();
 
@@ -481,7 +482,7 @@ test("Cheongdam customer table does not flash empty copy on SPA re-entry with st
   reentering = true;
   await page.getByRole("link", { name: "고객관리" }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/customer`));
-  await expect(page.getByTestId("page-loading-state")).toBeVisible();
+  await expect(pageLoading(page)).toBeVisible();
   await expect(patientTable).not.toBeVisible();
   await expect(page.getByTestId("customer-page-header-count-skeleton")).not.toBeVisible();
 
