@@ -1295,9 +1295,9 @@ test("same-patient instruction selection retains the header through one loading 
 test("a different patient's instruction waits for the new header context", async ({ page }) => {
   await install(page, { set: true, started: true, differentPatient: true });
   await page.getByTestId("module-side-panel-host").getByText("합성 품목 2", { exact: true }).click();
-  await expect(page.getByTestId("page-loading-state")).toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).toBeVisible();
   await expect(page.locator('[data-slot="patient-context-bar"]').first()).not.toBeVisible();
   await expect(page.getByRole("heading", { name: "조제 지시서", exact: true })).not.toBeVisible();
-  await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+  await expect(page.getByTestId("page-loading-skeleton")).toHaveCount(0);
   await expect(page.locator('[data-slot="patient-context-bar"]').first()).toContainText("다른 합성 환자");
 });

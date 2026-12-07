@@ -3646,7 +3646,7 @@ test("hospital admin order table shows only page loading while loading catalog",
 
   await page.goto("/w/clair-demo/orders?modulePanel=open");
 
-  await expect(page.getByTestId("page-loading-state")).toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).toBeVisible();
   await expect(page.getByTestId("workspace-main-content")).toBeVisible();
   await expect(page.getByTestId("workspace-main-content").locator("[data-page-content]").first()).not.toBeVisible();
   release();
@@ -3658,11 +3658,11 @@ test("hospital admin order table shows only page loading while loading catalog",
   gate = new Promise<void>(resolve => { release = resolve; });
   await page.getByRole("link", { name: "병원관리", exact: true }).click();
   await expect(page).toHaveURL(/\/orders/);
-  await expect(page.getByTestId("page-loading-state")).toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).toBeVisible();
   await expect(page.getByTestId("workspace-main-content")).toBeVisible();
   await expect(page.getByTestId("workspace-main-content").locator("[data-page-content]").first()).not.toBeVisible();
   release();
-  await expect(page.getByTestId("page-loading-state")).not.toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).not.toBeVisible();
 });
 
 test("hospital admin Order no-data uses the shared empty state and create CTA", async ({
