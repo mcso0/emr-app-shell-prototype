@@ -53,8 +53,8 @@ export function EmrPageLoadingSurface({ children, className, contentClassName, s
 }
 
 /** Keep readers and drafts mounted. Only presentation and interaction are suspended. */
-export function EmrPageLoadingBoundary({ children, loading = false }: { children: ReactNode; loading?: boolean }) {
-  return <EmrPageLoadingProvider loading={loading}><EmrPageLoadingSurface>{children}</EmrPageLoadingSurface></EmrPageLoadingProvider>;
+export function EmrPageLoadingBoundary({ children, loading = false, skeleton }: { children: ReactNode; loading?: boolean; skeleton?: ReactNode }) {
+  return <EmrPageLoadingProvider loading={loading}><EmrPageLoadingSurface skeleton={skeleton}>{children}</EmrPageLoadingSurface></EmrPageLoadingProvider>;
 }
 
 /** Report required reads before paint; cleanup cannot clear another reader's state. */

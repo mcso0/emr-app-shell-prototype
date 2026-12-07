@@ -4,14 +4,17 @@ import { useSearchParams } from "next/navigation";
 
 import { Skeleton } from "@/components/clinical/skeleton";
 import {
+  DocumentBodyLoadingFrame,
   DocumentPageLoadingFrame,
   FormPageLoadingFrame,
   ListPageLoadingFrame,
+  PreworkPageLoadingFrame,
   LoadingPanel,
   LoadingPiece,
   LoadingPieces,
   PageLoadingRoot,
 } from "@/components/emr/page-loading-frames";
+import { useOrderPreworkPresentation } from "@/features/fulfillment/use-order-prework";
 import { useHospitalAdminStore } from "@/features/hospital-admin/store";
 import { useLayoutStore } from "@/stores/layout-store";
 
@@ -20,11 +23,19 @@ import { useLayoutStore } from "@/stores/layout-store";
 function DocumentModuleLoading({ testId, history, rightPanel }: { testId: string; history: boolean; rightPanel: boolean }) {
   const contentAsideOpen = useLayoutStore((state) => state.contentAsideOpen);
   const rightPanelOpen = useLayoutStore((state) => state.rightPanelOpen);
+  // Order modules open on the pre-work screen until the work is claimed or started in this session.
+  const prework = useOrderPreworkPresentation();
   return (
     <PageLoadingRoot testId={testId}>
-      <DocumentPageLoadingFrame history={history && contentAsideOpen} rightPanel={rightPanel && rightPanelOpen} />
+      {prework ? <PreworkPageLoadingFrame /> : <DocumentPageLoadingFrame history={history && contentAsideOpen} rightPanel={rightPanel && rightPanelOpen} />}
     </PageLoadingRoot>
   );
+}
+
+/** In-document loading (dispensing selection changes): the pre-work screen or the document body. */
+export function OrderDocumentLoading() {
+  const prework = useOrderPreworkPresentation();
+  return <div className="h-full min-h-0" aria-hidden="true" data-testid="order-document-loading">{prework ? <PreworkPageLoadingFrame /> : <DocumentBodyLoadingFrame className="h-full px-0" />}</div>;
 }
 
 export function LabPageLoading() {

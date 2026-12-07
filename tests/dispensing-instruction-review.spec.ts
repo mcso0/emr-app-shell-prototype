@@ -1158,7 +1158,7 @@ function deferredRead() {
   return { promise, release };
 }
 async function expectOnlyPageLoading(page: Page) {
-  await expect(page.getByTestId("page-loading-state")).toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).toBeVisible();
   const content = page.locator('[data-page-content][inert]').first();
   await expect(content).toHaveAttribute("inert", "");
   await expect(content).toHaveAttribute("aria-hidden", "true");
@@ -1179,7 +1179,7 @@ for (const source of ["instruction", "assignees", "profile-overview"]) {
     await expectOnlyPageLoading(page);
     if (source === "instruction") await page.screenshot({ path: test.info().outputPath("initial-loading.png") });
     gate.release(); await ready;
-    await expect(page.getByTestId("page-loading-state")).not.toBeVisible();
+    await expect(page.getByTestId("page-loading-skeleton")).not.toBeVisible();
     await expect(page.getByTestId("fulfillment-prework")).toBeVisible();
   });
 }
@@ -1199,7 +1199,7 @@ for (const owner of [undefined, "mine"] as const) {
     await page.screenshot({ path: test.info().outputPath("entry-loading.png") });
     gate.release();
     await expect(page.getByRole("heading", { name: "조제 지시서", exact: true })).toBeVisible();
-    await expect(page.getByTestId("page-loading-state")).not.toBeVisible();
+    await expect(page.getByTestId("page-loading-skeleton")).not.toBeVisible();
     expect(actions).toEqual(owner === "mine" ? ["start"] : ["claim"]);
   });
 }
@@ -1207,7 +1207,7 @@ test("instruction refresh failure exits page loading and keeps an explicit retry
   await install(page, { owner: "mine" });
   await page.route("**/fulfillment/work-items/*/instruction", route => route.request().method() === "GET" ? route.fulfill({ status: 503, json: { ok: false } }) : route.fallback());
   await page.getByRole("button", { name: "업무 시작하기", exact: true }).click();
-  await expect(page.getByTestId("page-loading-state")).not.toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).not.toBeVisible();
   await expect(page.getByRole("button", { name: "다시 조회", exact: true }).first()).toBeVisible();
 });
 
@@ -1227,7 +1227,7 @@ test("prework A-B-A queue navigation masks each selected read and rejects the la
   gate.release();
   await page.waitForLoadState("networkidle");
   await expect(page).toHaveURL(new RegExp(`workItemId=${id}`));
-  await expect(page.getByTestId("page-loading-state")).not.toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).not.toBeVisible();
   await expect(page.getByTestId("fulfillment-prework")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`workItemId=${secondId}`));
@@ -1267,7 +1267,7 @@ test("same-patient instruction selection retains the header through one loading 
     Object.assign(window, { instructionSelectionTrace: state });
     const sample = () => {
       if (!state.running) return;
-      const loading = node.ownerDocument.querySelector('[data-testid="page-loading-state"]');
+      const loading = node.ownerDocument.querySelector('[data-testid="page-loading-skeleton"]');
       const next = { header: node.isConnected && getComputedStyle(node).visibility === "visible", loading: Boolean(loading && getComputedStyle(loading).visibility === "visible") };
       const previous = samples.at(-1);
       if (!previous || previous.header !== next.header || previous.loading !== next.loading) samples.push(next);
@@ -1276,10 +1276,10 @@ test("same-patient instruction selection retains the header through one loading 
     requestAnimationFrame(sample);
   });
   await page.getByTestId("module-side-panel-host").getByText("합성 품목 2", { exact: true }).click();
-  await expect(page.getByTestId("page-loading-state")).toBeVisible();
+  await expect(page.getByTestId("page-loading-skeleton")).toBeVisible();
   await expect(header).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("same-patient-loading.png") });
-  await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+  await expect(page.getByTestId("page-loading-skeleton")).toHaveCount(0);
   await expect(header).toBeVisible();
   const samples = await page.evaluate(() => {
     const state = (window as unknown as { instructionSelectionTrace: { running: boolean; samples: Array<{ header: boolean; loading: boolean }> } }).instructionSelectionTrace;

@@ -51,7 +51,9 @@ a page-sized frame must paint without a measuring pass. For such a module
 `WorkspaceFrame` paints the frame first and mounts the main content right after
 that paint, so a large module cannot delay the first response to navigation; the
 frame then stays until required reads settle. Frames: chart (`ChartPageLoading`);
-lab, imaging, dispensing and billing share the work document frame; customer and
+lab, imaging, dispensing and billing show the pre-work frame while the order
+pre-work screen is presented and the work document frame after work starts (the
+dispensing in-document boundary uses the same rule); customer and
 hospital admin tables share the table workspace frame, hospital settings use the
 settings form frame; home and reception have their own (`page-loading-frames.tsx`,
 `src/modules/page-loading.tsx`). Shared shapes stay identical across modules. Keep data readers and

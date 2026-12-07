@@ -2,6 +2,7 @@
 
 import { Fragment, createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { EmrPageLoadingBoundary, EmrPageLoadingSurface } from "@/components/emr/page-loading-boundary";
+import { OrderDocumentLoading } from "@/modules/page-loading";
 import { createPortal } from "react-dom";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { CdsNavigationMaximize2Icon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
@@ -404,7 +405,7 @@ export function WorkspaceDocumentLayout({
         <div ref={centerRef} data-testid="workspace-document-center" onFocusCapture={(event) => {
           if (compact && centerRef.current?.contains(event.target as Node)) setCompactSurface("body");
         }} className={cn(orderPrework && "!bg-[var(--emr-surface-panel)] !px-0", styles.center, "col-start-2 row-start-1 min-h-0 min-w-0 overflow-clip px-4 has-[[data-chart-start-locked=true]]:bg-[var(--emr-surface-panel)] has-[[data-chart-start-locked=true]]:px-0")} style={{ paddingBottom: switcherHeight }}>
-          <DocumentLoadingBoundary>
+          <DocumentLoadingBoundary {...(moduleDefinition.id === "dispensing" ? { skeleton: <OrderDocumentLoading /> } : {})}>
           <div ref={documentRef} data-testid="workspace-document" data-width-mode={widthMode} className="flex h-full min-h-0 w-full flex-col has-[[data-chart-start-locked=true]]:!max-w-none has-[[data-chart-start-locked=true]]:!ml-0" style={{ maxWidth: orderPrework ? "none" : targetWidth, marginLeft: orderPrework ? 0 : documentLeft - leftInset, transitionProperty: "max-width, margin-left", transitionDuration: animateWidth && !reduceMotion ? `${transitionMs}ms` : "0s", transitionTimingFunction: "cubic-bezier(.2,0,0,1)" }}>
             <div ref={setToolbarHost} data-slot="instruction-header-title-bar" data-testid="workspace-document-toolbar" className="shrink-0 empty:hidden" hidden={orderPrework} />
             <div className="min-h-0 flex-1"><Content {...slotProps} /></div>
