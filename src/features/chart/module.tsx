@@ -13411,11 +13411,25 @@ const OrderArea = memo(function OrderArea({
       setOrderDraftSaveState("loading");
       setOrderDraftReadError(false);
 
-      const result = await loadChartOrderDraft({
+      // Every read depends only on the encounter, so one round trip covers all five.
+      const orderReadRequest = {
         actorHeaders,
         encounterId: bundle.encounter.id,
         workspaceId: bundle.encounter.workspaceId,
-      });
+      };
+      const [
+        result,
+        actionResult,
+        lifecycleResult,
+        executionResult,
+        billingCandidateResult,
+      ] = await Promise.all([
+        loadChartOrderDraft(orderReadRequest),
+        loadChartOrderActions(orderReadRequest),
+        loadChartOrderLifecycles(orderReadRequest),
+        loadChartOrderExecution(orderReadRequest),
+        loadChartBillingCandidates(orderReadRequest),
+      ]);
 
       if (cancelled) return;
 
@@ -13427,11 +13441,6 @@ const OrderArea = memo(function OrderArea({
           result.rows ?? [],
           bundle.encounter.workspaceId,
         );
-        const actionResult = await loadChartOrderActions({
-          actorHeaders,
-          encounterId: bundle.encounter.id,
-          workspaceId: bundle.encounter.workspaceId,
-        });
 
         if (actionResult.ok) {
           if (!result.etag && actionResult.etag) {
@@ -13445,11 +13454,6 @@ const OrderArea = memo(function OrderArea({
             actionResult.orderActions,
           );
         }
-        const lifecycleResult = await loadChartOrderLifecycles({
-          actorHeaders,
-          encounterId: bundle.encounter.id,
-          workspaceId: bundle.encounter.workspaceId,
-        });
 
         if (lifecycleResult.ok) {
           nextRows = applyPersistedOrderLifecycles(
@@ -13457,11 +13461,6 @@ const OrderArea = memo(function OrderArea({
             lifecycleResult.lifecycles,
           );
         }
-        const executionResult = await loadChartOrderExecution({
-          actorHeaders,
-          encounterId: bundle.encounter.id,
-          workspaceId: bundle.encounter.workspaceId,
-        });
 
         if (executionResult.ok) {
           setOrderExecution(executionResult.execution);
@@ -13477,11 +13476,6 @@ const OrderArea = memo(function OrderArea({
         if (!cancelled) {
           setCanCancelDispensingTreatmentOrders(executionResult.ok && executionResult.canCancelDispensingTreatmentOrders === true);
         }
-        const billingCandidateResult = await loadChartBillingCandidates({
-          actorHeaders,
-          encounterId: bundle.encounter.id,
-          workspaceId: bundle.encounter.workspaceId,
-        });
 
         if (billingCandidateResult.ok) {
           nextRows = applyBillingCandidatesToOrderRows(

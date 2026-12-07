@@ -528,7 +528,13 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
 
     void runWithSavedEditors(() => {
       pendingTabRouteRef.current = href;
-      router.push(href, { scroll: false });
+      // The module page renders nothing on the server and this layout owns the content,
+      // so a module switch only needs the URL. A router push would wait for a server response first.
+      if (href.startsWith(`/w/${workspaceId}/`)) {
+        window.history.pushState(null, "", href);
+      } else {
+        router.push(href, { scroll: false });
+      }
       pushRoute(href, nextModuleId);
     });
   }
