@@ -103,3 +103,13 @@ changes, generated token values, the CLAiR DS site.
   frame-first mounting, plain blocks 175ms (842ms) and Skullet 254ms (1,168ms). Plain blocks chosen.
   Hosted data-read time is not covered by these numbers.
 - Not done: other modules, the side panel's share of the click cost, and a frame-to-content fade.
+
+## 2026-12-06 Loading frames for the other modules
+
+- Request (승욱): apply the chart loading frame to the other modules that still show the spinner.
+- Change: shared parts and frames in `src/components/emr/page-loading-frames.tsx` (work document,
+  table workspace, settings form); module bindings in `src/modules/page-loading.tsx` for home,
+  reception, lab, imaging, dispensing, billing, customer and hospital admin (settings sections use the
+  form frame). Document side columns follow the layout store and drop at overlay widths. Chart now
+  reuses the shared parts. Inpatient has no required reads and keeps no frame.
+- Verification: `tests/page-loading-boundary.spec.ts` now expects the frame for all 17 cases (pass).

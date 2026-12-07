@@ -340,7 +340,7 @@ CLAiR screens favor operational density:
   `empty-info-state-contract.md`; information bars, internal tabs and body appear
   together after required reads finish. A module may register a synthetic loading
   frame that replaces the centered spinner and paints before its content mounts
-  (chart first). Shared skeletons remain available for
+  (every module with required reads; inpatient keeps the spinner). Shared skeletons remain available for
   independent partial reads and same-page refresh. Preserve resolved values,
   explicit failure/denial/missing states, accessible busy descriptions and
   reduced-motion behavior. Do not add artificial loading delays.

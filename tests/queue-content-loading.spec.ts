@@ -34,11 +34,10 @@ async function grantAccess(page: Page) {
 
 async function expectCenteredLoading(page: Page, id: string, object: string) {
   const main = page.getByTestId("workspace-main-content");
-  const loading = page.getByTestId("page-loading-state");
+  const loading = page.getByTestId("page-loading-skeleton");
   await expect(loading).toBeVisible();
   await expect(loading).toHaveAttribute("role", "status");
-  await expect(loading).toHaveAttribute("data-size", "md");
-  await expect(loading).toContainText("화면을 불러오는 중입니다");
+  await expect(loading).toHaveAccessibleName("화면을 불러오는 중입니다");
   await expect(main).toBeVisible();
   await expect(main.locator("[data-page-content]").first()).not.toBeVisible();
   await expect(page.locator("[data-page-content]").first()).toHaveAttribute("inert", "");
@@ -91,7 +90,7 @@ for (const { id, object } of modules) {
       pending = false;
       (release as (() => void) | undefined)?.();
       await expect(empty).toBeVisible();
-      await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+      await expect(page.getByTestId("page-loading-skeleton")).toHaveCount(0);
       if (attempt === 0) {
         await panel.getByRole("button", { name: "이전 날짜" }).click();
         await expect(page).toHaveURL(/date=2026-09-07/);
@@ -192,7 +191,7 @@ for (const { id, object } of modules) {
       await expect(currentPatient).toBeVisible();
       await expect(panel.getByRole("button", { name: /늦은 응답 환자/ })).toHaveCount(0);
       await expect(page.getByText(/늦은 응답 환자/)).toHaveCount(0);
-      await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+      await expect(page.getByTestId("page-loading-skeleton")).toHaveCount(0);
     });
   }
 }
@@ -215,7 +214,7 @@ for (const { id, object } of modules) {
     await expectCenteredLoading(page, id, object);
     releases.forEach(release => release());
     await expect(page.getByTestId("workspace-main-content").getByRole("heading", { name: `${object} 업무가 없습니다` })).toBeVisible();
-    await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+    await expect(page.getByTestId("page-loading-skeleton")).toHaveCount(0);
   });
 }
 
@@ -341,7 +340,7 @@ for (const historyStatus of [200, 403, 500]) {
       await expect(alert).toBeVisible();
       await expect(alert.getByRole("button", { name: "다시 조회", exact: true })).toBeVisible();
     }
-    await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+    await expect(page.getByTestId("page-loading-skeleton")).toHaveCount(0);
     if (historyStatus !== 200) {
       historyResponseStatus = 200;
       historyGate = new Promise<void>(resolve => { releaseHistory = resolve; });
@@ -349,7 +348,7 @@ for (const historyStatus of [200, 403, 500]) {
       await expect.poll(() => historyAttempts).toBe(2);
       // Same-page retries retain the ready page rather than restarting entry.
       await expect(entry.getByRole("heading", { name: "대기열 합성 환자", exact: true })).toBeVisible();
-      await expect(page.getByTestId("page-loading-state")).toHaveCount(0);
+      await expect(page.getByTestId("page-loading-skeleton")).toHaveCount(0);
       releaseHistory();
       await expect(entry.getByText("이전 수납 이력이 없습니다.", { exact: true })).toBeVisible();
     }

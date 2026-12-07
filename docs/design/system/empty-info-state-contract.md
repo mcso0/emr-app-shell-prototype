@@ -50,8 +50,11 @@ reads, editors or loaded data. It uses plain blocks, not measured loading, becau
 a page-sized frame must paint without a measuring pass. For such a module
 `WorkspaceFrame` paints the frame first and mounts the main content right after
 that paint, so a large module cannot delay the first response to navigation; the
-frame then stays until required reads settle. Chart is the first module with a
-frame (`ChartPageLoading`). Keep data readers and
+frame then stays until required reads settle. Frames: chart (`ChartPageLoading`);
+lab, imaging, dispensing and billing share the work document frame; customer and
+hospital admin tables share the table workspace frame, hospital settings use the
+settings form frame; home and reception have their own (`page-loading-frames.tsx`,
+`src/modules/page-loading.tsx`). Shared shapes stay identical across modules. Keep data readers and
 drafts mounted under a hidden, inert, aria-hidden content wrapper. Page-owned
 portals inherit the same visibility and focus boundary. Empty, denied and failed
 reads end loading and retain their existing explicit recovery states. A failed
