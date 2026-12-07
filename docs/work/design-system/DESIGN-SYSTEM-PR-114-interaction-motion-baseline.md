@@ -113,3 +113,15 @@ changes, generated token values, the CLAiR DS site.
   form frame). Document side columns follow the layout store and drop at overlay widths. Chart now
   reuses the shared parts. Inpatient has no required reads and keeps no frame.
 - Verification: `tests/page-loading-boundary.spec.ts` now expects the frame for all 17 cases (pass).
+
+## 2026-12-07 Pre-work frame and module re-entry tests
+
+- Request (승욱): the loading frame before an unclaimed order did not match the pre-work screen; also
+  replace the dispensing in-document spinner. Chosen: pick the frame by the order pre-work presentation.
+- Change: `PreworkPageLoadingFrame` (same shape as `EmrWorkEntryPage` + `PatientPreworkHeader`);
+  order modules show it while pre-work is presented, the document frame after work starts.
+  `EmrPageLoadingBoundary` accepts `skeleton`; the dispensing document boundary uses `OrderDocumentLoading`.
+- Re-entry finding: with History API module switches (#1263) the URL changes about 80ms after the click and
+  the switch commits about 90ms later (production build); dev takes ~300ms. Customer and hospital admin
+  re-entry tests clicked back before the switch committed, so the module never left and did not re-read.
+  The tests now wait until the previous screen has left. No product change.

@@ -3655,6 +3655,8 @@ test("hospital admin order table shows only page loading while loading catalog",
   ).toContainText("Workspace catalog 기준");
   await page.getByRole("link", { name: "고객관리", exact: true }).click();
   await expect(page).toHaveURL(/\/customer/);
+  // The URL changes before the module switch commits; re-enter only after the catalog has left.
+  await expect(page.getByTestId("hospital-order-catalog-read-status")).toHaveCount(0);
   gate = new Promise<void>(resolve => { release = resolve; });
   await page.getByRole("link", { name: "병원관리", exact: true }).click();
   await expect(page).toHaveURL(/\/orders/);

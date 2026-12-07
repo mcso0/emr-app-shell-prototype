@@ -477,6 +477,8 @@ test("Cheongdam customer table does not flash empty copy on SPA re-entry with st
 
   await page.getByRole("link", { name: "접수/예약" }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/reception`));
+  // The URL changes before the module switch commits; re-enter only after the customer screen has left.
+  await expect(patientTable).toHaveCount(0);
 
   reentering = true;
   await page.getByRole("link", { name: "고객관리" }).click();

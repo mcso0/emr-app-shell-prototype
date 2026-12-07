@@ -11,7 +11,7 @@ import {
   ReceptionPageLoading,
 } from "@/modules/page-loading";
 
-import { DocumentPageLoadingFrame, FormPageLoadingFrame, PageLoadingRoot } from "./page-loading-frames";
+import { DocumentPageLoadingFrame, FormPageLoadingFrame, PageLoadingRoot, PreworkPageLoadingFrame } from "./page-loading-frames";
 
 const meta = {
   title: "Design System/EMR/PageLoadingFrames",
@@ -58,3 +58,9 @@ export const SettingsForm: Story = {
 
 export const Home: Story = { render: () => <InBoundary><HomePageLoading /></InBoundary>, play: framePlay };
 export const Reception: Story = { render: () => <InBoundary><ReceptionPageLoading /></InBoundary>, play: framePlay };
+
+/** Order modules before the work is claimed or started (lab, imaging, dispensing, billing). */
+export const Prework: Story = {
+  render: () => <InBoundary><PageLoadingRoot testId="prework-page-loading"><PreworkPageLoadingFrame /></PageLoadingRoot></InBoundary>,
+  play: framePlay,
+};

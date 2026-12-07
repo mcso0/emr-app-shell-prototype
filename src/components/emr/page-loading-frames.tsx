@@ -90,6 +90,41 @@ function DocumentRightColumn() {
 
 const documentTableColumns = [96, 160, 48, 180, 56, 64];
 
+/** The work document itself (title row, summary card, a table section and a notes section). */
+export function DocumentBodyLoadingFrame({ className = "px-4" }: { className?: string }) {
+  return (
+    <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden pb-4", className)}>
+      <div className="flex h-12 shrink-0 items-center gap-3">
+        <Skeleton className="size-6 rounded-full" />
+        <LoadingPiece className="h-5" width={150} />
+        <div className="ml-auto flex items-center gap-2">
+          <LoadingPiece width={100} />
+          <LoadingPieces className="h-7" widths={[80, 72, 96, 96]} />
+        </div>
+      </div>
+      <LoadingPanel className="h-[76px] shrink-0 flex-row items-center gap-6 px-4">
+        {[96, 120, 72, 88, 96].map((width, index) => (
+          <div key={index} className="flex min-w-0 flex-1 flex-col gap-2">
+            <LoadingPiece className="h-3" width={56} />
+            <LoadingPiece width={width} />
+          </div>
+        ))}
+      </LoadingPanel>
+      <LoadingPanel className="shrink-0 gap-3 p-4">
+        <div className="flex items-center gap-3">
+          <LoadingPiece className="h-5" width={120} />
+          <div className="ml-auto flex items-center gap-2"><LoadingPieces className="h-7" widths={[88, 72, 28]} /></div>
+        </div>
+        <LoadingTable columns={documentTableColumns} rows={4} />
+      </LoadingPanel>
+      <LoadingPanel className="min-h-[160px] flex-1 gap-3 p-4">
+        <LoadingPiece className="h-5" width={110} />
+        <Skeleton className="h-24 w-full" />
+      </LoadingPanel>
+    </div>
+  );
+}
+
 /**
  * Work document frame: context bar, optional history column, the document
  * (title row, summary card, a table section and a notes section), optional right panel.
@@ -101,35 +136,7 @@ export function DocumentPageLoadingFrame({ history = false, rightPanel = false }
       {/* Side columns drop at the widths where the document layout turns them into overlays. */}
       <div className="@container/document-loading flex min-h-0 flex-1">
         {history ? <DocumentHistoryColumn /> : null}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden px-4 pb-4">
-          <div className="flex h-12 shrink-0 items-center gap-3">
-            <Skeleton className="size-6 rounded-full" />
-            <LoadingPiece className="h-5" width={150} />
-            <div className="ml-auto flex items-center gap-2">
-              <LoadingPiece width={100} />
-              <LoadingPieces className="h-7" widths={[80, 72, 96, 96]} />
-            </div>
-          </div>
-          <LoadingPanel className="h-[76px] shrink-0 flex-row items-center gap-6 px-4">
-            {[96, 120, 72, 88, 96].map((width, index) => (
-              <div key={index} className="flex min-w-0 flex-1 flex-col gap-2">
-                <LoadingPiece className="h-3" width={56} />
-                <LoadingPiece width={width} />
-              </div>
-            ))}
-          </LoadingPanel>
-          <LoadingPanel className="shrink-0 gap-3 p-4">
-            <div className="flex items-center gap-3">
-              <LoadingPiece className="h-5" width={120} />
-              <div className="ml-auto flex items-center gap-2"><LoadingPieces className="h-7" widths={[88, 72, 28]} /></div>
-            </div>
-            <LoadingTable columns={documentTableColumns} rows={4} />
-          </LoadingPanel>
-          <LoadingPanel className="min-h-[160px] flex-1 gap-3 p-4">
-            <LoadingPiece className="h-5" width={110} />
-            <Skeleton className="h-24 w-full" />
-          </LoadingPanel>
-        </div>
+        <DocumentBodyLoadingFrame />
         {rightPanel ? <DocumentRightColumn /> : null}
       </div>
     </div>
@@ -187,6 +194,66 @@ export function FormPageLoadingFrame() {
             </div>
           ))}
         </LoadingPanel>
+      </div>
+    </div>
+  );
+}
+
+function PreworkSection({ children, titleWidth }: { children: ReactNode; titleWidth: number }) {
+  return <div className="flex min-w-0 flex-col gap-4"><LoadingPiece className="h-5" width={titleWidth} />{children}</div>;
+}
+
+/**
+ * Same shape as `EmrWorkEntryPage` with `PatientPreworkHeader`: the screen an order module shows
+ * before the work is claimed or started (status chips, patient name with actions, request summary,
+ * requested orders, memos, vitals).
+ */
+export function PreworkPageLoadingFrame() {
+  return (
+    <div className="h-full min-h-0 overflow-hidden bg-[var(--emr-surface-panel)] px-4">
+      <div className="mx-auto w-full max-w-[1024px]">
+        <div className="px-6 py-8">
+          <div className="flex h-7 items-center gap-2.5"><LoadingPieces className="h-7 rounded-full" widths={[112, 88]} /></div>
+          <div className="mt-8 flex items-center gap-6">
+            <Skeleton className="size-20 shrink-0 rounded-2xl" />
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <LoadingPiece className="h-8" width={240} />
+              <LoadingPiece width={220} />
+            </div>
+            <div className="flex shrink-0 items-center gap-3"><LoadingPieces className="h-8" widths={[88, 100, 112]} /></div>
+          </div>
+        </div>
+        <div className="mx-6 h-px bg-[var(--emr-border-default)]" />
+        <div className="flex flex-col gap-6 px-8 py-8">
+          <PreworkSection titleWidth={72}>
+            <LoadingPanel className="h-[86px] flex-row items-center gap-6 rounded-xl px-6">
+              {[96, 64, 120, 56, 56].map((width, index) => (
+                <div key={index} className="flex min-w-0 flex-1 flex-col gap-2">
+                  <LoadingPiece className="h-3" width={56} />
+                  <LoadingPiece width={width} />
+                </div>
+              ))}
+            </LoadingPanel>
+          </PreworkSection>
+          <PreworkSection titleWidth={120}>
+            <LoadingPanel className="h-16 justify-center rounded-xl px-5"><LoadingPiece width={160} /></LoadingPanel>
+          </PreworkSection>
+          <div className="h-px bg-[var(--emr-border-default)]" />
+          <PreworkSection titleWidth={110}>
+            {[280, 360].map((width, index) => (
+              <LoadingPanel key={index} className="h-16 flex-row items-center gap-3 rounded-xl px-5">
+                <LoadingPiece className="h-6" width={40} />
+                <LoadingPiece width={width} />
+              </LoadingPanel>
+            ))}
+          </PreworkSection>
+          <div className="h-px bg-[var(--emr-border-default)]" />
+          <PreworkSection titleWidth={88}>
+            <LoadingPanel className="overflow-hidden rounded-xl">
+              <LoadingTable columns={[96, 72, 64, 64, 64, 120]} rows={2} />
+            </LoadingPanel>
+          </PreworkSection>
+        </div>
       </div>
     </div>
   );
