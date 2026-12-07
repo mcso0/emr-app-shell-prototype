@@ -497,7 +497,8 @@ test("measured uploads render distinct cards and full list fill without a gradie
 test("copied table link restores the queue result and focuses the table", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openReview(page, 0);
-  await page.getByRole("button", { name: "검사 결과표 링크 복사", exact: true }).click();
+  await page.getByRole("button", { name: "검사 결과표 더 보기", exact: true }).click();
+  await page.getByRole("menuitem", { name: "링크 복사", exact: true }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
   const url = new URL(link);
   expect(url.searchParams.get("labResultId")).toBe("live-lab-review-work");
@@ -659,22 +660,44 @@ test("attachment container resize recomputes two-column row height and overflow"
 
 
 // Approved 2026-09-29 AS-IS → TO-BE follow-up: rendered outcomes, not CSS snapshots.
-test("layout follow-up: toolbar has three aligned actions without manual save or reset menu", async ({ page }) => {
+test("layout follow-up: toolbar keeps filter, sort, density, history and the more menu aligned without manual save or reset menu", async ({ page }) => {
   await page.setViewportSize({ width: 1782, height: 1254 });
   await openReview(page, 0);
   const group = page.getByTestId("lab-result-table-anchor").locator("xpath=ancestor::section[1]");
   const actions = group.locator(":scope > div").first().locator(":scope > div").last();
-  await expect(actions.getByRole("button")).toHaveCount(3);
-  await expect(actions.getByRole("button").nth(0)).toHaveText("기본 간격");
-  await expect(actions.getByRole("button").nth(1)).toHaveText("수정이력");
-  // Link copy is an icon button: its name comes from the label, its word from the tooltip.
-  await expect(actions.getByRole("button").nth(2)).toHaveAccessibleName("검사 결과표 링크 복사");
-  await expect(actions.getByRole("button").nth(2)).toHaveText("");
+  // Every work screen orders its table header the same way: filter, sort, density, own actions, then the more menu.
+  await expect(actions.getByRole("button")).toHaveCount(5);
+  await expect(actions.getByRole("button").nth(0)).toHaveText("필터");
+  await expect(actions.getByRole("button").nth(1)).toHaveText("정렬");
+  await expect(actions.getByRole("button").nth(2)).toHaveText("기본 간격");
+  await expect(actions.getByRole("button").nth(3)).toHaveText("수정이력");
+  await expect(actions.getByRole("button").nth(4)).toHaveAccessibleName("검사 결과표 더 보기");
   const buttons = await actions.getByRole("button").all();
   for (const button of buttons) expect((await button.boundingBox())!.height).toBe(28);
   const boxes = await Promise.all(buttons.map(button => button.boundingBox()));
-  expect(boxes[1]!.x - boxes[0]!.x - boxes[0]!.width).toBeCloseTo(8, 0);
-  expect(boxes[2]!.x - boxes[1]!.x - boxes[1]!.width).toBeCloseTo(8, 0);
+  for (let index = 1; index < boxes.length; index += 1) {
+    expect(boxes[index]!.x - boxes[index - 1]!.x - boxes[index - 1]!.width).toBeCloseTo(8, 0);
+  }
+  // The link sits in the more menu.
+  await actions.getByRole("button").nth(4).click();
+  await expect(page.getByRole("menuitem", { name: "링크 복사", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Sorting reorders the rows on screen and the default order comes back.
+  const rowNames = () => page.getByTestId("lab-result-table-anchor").locator("tbody tr[data-slot=table-row]").evaluateAll(rows => rows.map(row => row.querySelector("td:nth-child(2)")?.textContent?.trim() ?? ""));
+  const defaultNames = await rowNames();
+  await page.getByTestId("lab-result-sort").click();
+  await page.getByRole("menuitemradio", { name: "항목명 내림차순", exact: true }).click();
+  expect(await rowNames()).toEqual([...defaultNames].sort(new Intl.Collator("ko", { numeric: true }).compare).reverse());
+  await page.getByTestId("lab-result-sort").click();
+  await page.getByRole("menuitemradio", { name: "기본순", exact: true }).click();
+  expect(await rowNames()).toEqual(defaultNames);
+  // A filter narrows the rows and names itself on the trigger; "전체" brings every row back.
+  await page.getByTestId("lab-result-filter").click();
+  await page.getByRole("menuitemradio", { name: "미입력만", exact: true }).click();
+  await expect(page.getByTestId("lab-result-filter")).toHaveAccessibleName("필터, 미입력만, 조건 1개 적용 중");
+  await page.getByTestId("lab-result-filter").click();
+  await page.getByRole("menuitemradio", { name: "전체", exact: true }).click();
+  expect(await rowNames()).toEqual(defaultNames);
   await expect(page.getByTestId("lab-result-save-button")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "검사 결과 추가 작업", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "종합소견 저장", exact: true })).toHaveCount(0);

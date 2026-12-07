@@ -2315,6 +2315,8 @@ function LabResultInputSection({
   const [ownHistoryOpen, setOwnHistoryOpen] = useState(false);
   const [ownDensity, setDensity] = useState<EmrTableDensity>("standard");
   const density = setMember?.density ?? ownDensity;
+  const [ownView, setOwnView] = useState(labResultDefaultView);
+  const view = setMember?.view ?? ownView;
   const historyOpen = setMember?.historyOpen ?? ownHistoryOpen;
   const setHistoryOpen = setMember?.onHistoryOpenChange ?? setOwnHistoryOpen;
   const autosave = useLabAutosave<LabResultRow[]>(
@@ -2366,6 +2368,22 @@ function LabResultInputSection({
   );
   const notJudgedRows = rows.filter(row => row.judgment === "not_judged");
   const summary = { abnormal: abnormalRows.length, count: rows.length, notJudged: notJudgedRows.length };
+  // The filter keeps the rows it matched when it was chosen, so a row does not vanish while its value is being typed.
+  const filterKey = `${result.id}:${view.filter}:${rows.length > 0}`;
+  const [filterSnapshot, setFilterSnapshot] = useState<{ ids: Set<string> | null; key: string }>({ ids: null, key: "" });
+  if (filterSnapshot.key !== filterKey) {
+    setFilterSnapshot({
+      ids: view.filter === "all" ? null : new Set(rows.filter((row) => matchesLabResultFilter(row, view.filter)).map((row) => row.id)),
+      key: filterKey,
+    });
+  }
+  const visibleRows = useMemo(() => {
+    const ids = filterSnapshot.key === filterKey ? filterSnapshot.ids : null;
+    const filtered = ids ? rows.filter((row) => ids.has(row.id)) : rows;
+    if (view.sort === "default") return filtered;
+    const direction = view.sort === "ascending" ? 1 : -1;
+    return [...filtered].sort((a, b) => direction * labResultNameCollator.compare(a.analyteName, b.analyteName));
+  }, [filterKey, filterSnapshot, rows, view.sort]);
   const memberId = setMember?.id;
   const reportSummary = setMember?.onSummary;
   useEffect(() => {
@@ -2425,6 +2443,7 @@ function LabResultInputSection({
           density={density}
           persistedResult={result}
           emptyRowsKind={emptyRowsKind}
+          filtered={view.filter !== "all" && rows.length > 0}
           initialLoading={catalogStatus === "loading" && rows.length === 0}
           onMetadataChange={handleMetadataChange}
           onValueChange={handleValueChange}
@@ -2433,7 +2452,7 @@ function LabResultInputSection({
           phase2={phase2}
           phase2Status={phase2Status}
           onPhase2Refresh={onPhase2Refresh}
-          rows={rows}
+          rows={visibleRows}
           stack={setMember}
         />
         <LabResultHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} result={result} events={phase2?.events ?? []} />
@@ -2458,6 +2477,7 @@ function LabResultInputSection({
       meta={<LabResultSummaryMeta summary={summary} />}
       actions={
         <>
+          <LabResultViewControls view={view} onChange={setOwnView} />
           <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 w-[82px] rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
           <Button variant="outline" size="sm" className="h-7 w-[79px] gap-1 rounded-[8px] px-2" disabled={!phase2} onClick={() => setHistoryOpen(true)}>
             <CdsUtilitiesHistoryIcon className="!size-3" aria-hidden="true" />수정이력
@@ -2503,8 +2523,71 @@ const labQuietSaveStates: LabSaveState[] = ["idle", "waiting", "saving", "saved"
 type LabOrderSetMemberSummary = LabResultRowsSummary & { save: LabSaveState };
 
 /** What an order set's section hands to each of its orders' rows. */
+const labResultFilterLabels = { all: "전체", abnormal: "비정상만", notEntered: "미입력만" };
+type LabResultFilter = keyof typeof labResultFilterLabels;
+const labResultSortLabels = { default: "기본순", ascending: "항목명 오름차순", descending: "항목명 내림차순" };
+type LabResultSort = keyof typeof labResultSortLabels;
+/** How a result table is narrowed and ordered on screen. It never changes what is saved. */
+type LabResultView = { filter: LabResultFilter; sort: LabResultSort };
+const labResultDefaultView: LabResultView = { filter: "all", sort: "default" };
+const labResultNameCollator = new Intl.Collator("ko", { numeric: true });
+
+function matchesLabResultFilter(row: LabResultRow, filter: LabResultFilter) {
+  if (filter === "abnormal") return row.judgment !== "normal" && row.judgment !== "not_judged";
+  if (filter === "notEntered") return row.resultState ? row.resultState === "not_entered" : !row.value?.trim();
+  return true;
+}
+
+/** Filter and sort for a result table header, in the order every work screen uses: filter, sort, then density. */
+function LabResultViewControls({ disabled, onChange, view }: {
+  disabled?: boolean;
+  onChange: (view: LabResultView) => void;
+  view: LabResultView;
+}) {
+  return (
+    <>
+      <TableViewChoiceMenu
+        label="결과 필터"
+        options={(Object.keys(labResultFilterLabels) as LabResultFilter[]).map((value) => ({ label: labResultFilterLabels[value], value }))}
+        value={view.filter}
+        onChange={(filter) => onChange({ ...view, filter: filter as LabResultFilter })}
+        trigger={
+          <EmrTableFilterTrigger
+            activeCount={view.filter === "all" ? 0 : 1}
+            aria-label={view.filter === "all" ? "필터" : `필터, ${labResultFilterLabels[view.filter]}, 조건 1개 적용 중`}
+            className={tableHeaderToolClassName}
+            data-testid="lab-result-filter"
+            disabled={disabled}
+          />
+        }
+      />
+      <TableViewChoiceMenu
+        label="항목 정렬"
+        options={(Object.keys(labResultSortLabels) as LabResultSort[]).map((value) => ({ label: labResultSortLabels[value], value }))}
+        value={view.sort}
+        onChange={(sort) => onChange({ ...view, sort: sort as LabResultSort })}
+        trigger={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={tableHeaderToolClassName}
+            aria-label={`정렬, ${labResultSortLabels[view.sort]}`}
+            data-testid="lab-result-sort"
+            disabled={disabled}
+          >
+            <CdsUtilitiesSortIcon aria-hidden="true" />
+            {view.sort === "default" ? "정렬" : labResultSortLabels[view.sort]}
+          </Button>
+        }
+      />
+    </>
+  );
+}
+
 type LabOrderSetMemberSlot = {
   density: EmrTableDensity;
+  view: LabResultView;
   historyOpen: boolean;
   /** Work item id of the order. */
   id: string;
@@ -2525,6 +2608,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [density, setDensity] = useState<EmrTableDensity>("standard");
+  const [view, setView] = useState(labResultDefaultView);
   const [historyMemberId, setHistoryMemberId] = useState<string | null>(null);
   const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
   const [summaries, setSummaries] = useState<Record<string, LabOrderSetMemberSummary>>({});
@@ -2555,6 +2639,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
       </>}
       actions={
         <>
+          <LabResultViewControls view={view} onChange={setView} disabled={collapsed} />
           <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 w-[82px] rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-7 w-[79px] gap-1 rounded-[8px] px-2" disabled={collapsed} />}>
@@ -2582,6 +2667,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
           <Fragment key={member.workItemId}>
             {renderMember(member, {
               density,
+              view,
               historyOpen: historyMemberId === member.workItemId,
               id: member.workItemId,
               name: member.name,
@@ -2627,14 +2713,19 @@ function LabResultTableLinkButton({ date, resultId, search, workspaceId }: {
     }
   };
 
-  // Icon only, so the header keeps room for the title; the tooltip and label still name it.
-  return <Tooltip>
-    <TooltipTrigger render={<Button type="button" variant="outline" size="icon-sm" className="size-7 rounded-[8px]"
-      aria-label="검사 결과표 링크 복사" onClick={() => void copyLink()} />}>
-      <CdsContentLink2Icon className="!size-3.5" aria-hidden="true" />
-    </TooltipTrigger>
-    <TooltipContent side="bottom">링크 복사</TooltipContent>
-  </Tooltip>;
+  // The link sits in the more menu, as in the 조제/처치 지시서 and 영상 Order 상세정보 headers.
+  return <DropdownMenu>
+    <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="size-7 rounded-[8px] text-[var(--emr-text-secondary)]"
+      aria-label="검사 결과표 더 보기" data-testid="lab-result-more" />}>
+      <CdsFilesMoreHorizontalIcon aria-hidden="true" />
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" className="w-40">
+      <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={() => void copyLink()}>
+        <CdsContentLink2Icon aria-hidden="true" />
+        링크 복사
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>;
 }
 
 type LabResultTableContext = {
@@ -2653,6 +2744,7 @@ function LabResultDataTable({
   staffInstruction,
   density,
   emptyRowsKind,
+  filtered,
   initialLoading,
   onValueChange,
   onMetadataChange,
@@ -2671,6 +2763,8 @@ function LabResultDataTable({
   staffInstruction?: string;
   density: EmrTableDensity;
   emptyRowsKind: Extract<EmrEmptyStateKind, "no-data" | "upstream-pending">;
+  /** A filter is on, so no rows means nothing matched rather than nothing to enter. */
+  filtered?: boolean;
   initialLoading: boolean;
   onValueChange: (rowId: string, value: string) => void;
   onMetadataChange: (rowId: string, patch: Partial<LabResultRow>) => void;
@@ -2883,7 +2977,27 @@ function LabResultDataTable({
       density={density}
       initialLoading={initialLoading}
       renderAfterRows={({ visibleColumnCount }) =>
-        !initialLoading && rows.length === 0 ? (
+        !initialLoading && rows.length === 0 && filtered ? (
+          <TableRow className="border-border bg-card hover:bg-card" data-testid="lab-result-no-filter-rows">
+            {stack ? (
+              // One line per order keeps a set's stacked tables compact.
+              <TableCell colSpan={visibleColumnCount} className="h-10 px-3 emr-text-metadata text-muted-foreground">
+                {stack.name} · 조건에 맞는 항목이 없습니다
+              </TableCell>
+            ) : (
+              <TableCell colSpan={visibleColumnCount} className="h-32 px-3 py-6">
+                <div className="flex justify-center">
+                  <EmrEmptyState
+                    surface="table"
+                    kind="no-filter-results"
+                    title="조건에 맞는 항목이 없습니다"
+                    description="필터를 바꾸면 다른 항목을 볼 수 있습니다."
+                  />
+                </div>
+              </TableCell>
+            )}
+          </TableRow>
+        ) : !initialLoading && rows.length === 0 ? (
           <TableRow className="border-border bg-card hover:bg-card">
             <TableCell colSpan={visibleColumnCount} className="h-32 px-3 py-6">
               <div className="flex justify-center">
@@ -4584,12 +4698,12 @@ const imagingOrderSortLabels = {
 };
 type ImagingOrderSort = keyof typeof imagingOrderSortLabels;
 const imagingOrderAllStatuses = "all";
-// Every control in the Order detail header is 28px high, like the 임상 결과지 and 조제/처치 지시서 headers.
-const imagingOrderToolClassName = "h-7 min-h-7 gap-1 rounded-[8px] bg-card px-2 py-1 text-xs font-medium leading-4 tracking-[0.3px] shadow-[var(--clair-shadow-xs)] [&_svg]:!size-3";
+// Every control in a table header is 28px high, as in the 조제/처치 지시서 header.
+const tableHeaderToolClassName = "h-7 min-h-7 gap-1 rounded-[8px] bg-card px-2 py-1 text-xs font-medium leading-4 tracking-[0.3px] shadow-[var(--clair-shadow-xs)] [&_svg]:!size-3";
 const imagingOrderNameCollator = new Intl.Collator("ko", { numeric: true });
 
 /** Radio menu for the table view controls, shaped like the 조제/처치 지시서 filter and sort menus. */
-function ImagingOrderChoiceMenu({
+function TableViewChoiceMenu({
   label,
   onChange,
   options,
@@ -4804,7 +4918,7 @@ function ImagingOrderDetailTable({
         <>
           {showViewControls ? (
             <>
-              <ImagingOrderChoiceMenu
+              <TableViewChoiceMenu
                 label="상태 필터"
                 options={[
                   { label: "전체", value: imagingOrderAllStatuses },
@@ -4816,12 +4930,12 @@ function ImagingOrderDetailTable({
                   <EmrTableFilterTrigger
                     activeCount={activeStatus === imagingOrderAllStatuses ? 0 : 1}
                     aria-label={activeStatus === imagingOrderAllStatuses ? "필터" : `필터, ${activeStatus}, 조건 1개 적용 중`}
-                    className={imagingOrderToolClassName}
+                    className={tableHeaderToolClassName}
                     data-testid="imaging-order-filter"
                   />
                 }
               />
-              <ImagingOrderChoiceMenu
+              <TableViewChoiceMenu
                 label="오더 정렬"
                 options={(Object.keys(imagingOrderSortLabels) as ImagingOrderSort[]).map((value) => ({ label: imagingOrderSortLabels[value], value }))}
                 value={activeSort}
@@ -4831,7 +4945,7 @@ function ImagingOrderDetailTable({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className={imagingOrderToolClassName}
+                    className={tableHeaderToolClassName}
                     aria-label={`정렬, ${imagingOrderSortLabels[activeSort]}`}
                     data-testid="imaging-order-sort"
                   >
@@ -4843,7 +4957,7 @@ function ImagingOrderDetailTable({
             </>
           ) : null}
           <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
-          <Button type="button" size="sm" variant="outline" className={imagingOrderToolClassName}>
+          <Button type="button" size="sm" variant="outline" className={tableHeaderToolClassName}>
             PACS
           </Button>
           {onCopyLink ? (

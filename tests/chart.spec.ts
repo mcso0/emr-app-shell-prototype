@@ -1363,7 +1363,7 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
     "[data-slot='chart-order-toolbar-actions']",
   );
   const orderToolbarButtons = orderToolbar.getByRole("button");
-  await expect(orderToolbarButtons).toHaveCount(6);
+  await expect(orderToolbarButtons).toHaveCount(7);
   for (const button of await orderToolbarButtons.all()) {
     await expect(button).toHaveCSS("height", "28px");
   }
