@@ -188,7 +188,7 @@ export const LegacyPoSnapshot: Story = {
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await canvas.findByText("첫 작업 합성 지시 2");
-    await userEvent.click(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
+    await userEvent.click(canvas.getByRole("button", { name: "전체 지시사항 변경 이력" }));
     await body.findByText("합성 전체 변경 기록");
     await userEvent.click(body.getByRole("button", { name: "요청·완료 당시 기록" }));
     await userEvent.click(await body.findByText("요청·완료 당시 기록"));
@@ -201,11 +201,11 @@ export const LegacyPoSnapshot: Story = {
 export const HistoryDoesNotAcknowledge: Story = { args: { scenario: "history-normal" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   await canvas.findByText("첫 작업 합성 지시 2");
-  await userEvent.click(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
+  await userEvent.click(canvas.getByRole("button", { name: "전체 지시사항 변경 이력" }));
   await body.findByText("합성 전체 변경 기록");
   await userEvent.click(body.getByRole("button", { name: "닫기" }));
   await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
-  await expect(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" })).toHaveFocus();
+  await expect(canvas.getByRole("button", { name: "전체 지시사항 변경 이력" })).toHaveFocus();
   await expect(fixture.posts).toBe(0);
   await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
   await body.findByRole("button", { name: "지시 확인" });
@@ -213,26 +213,26 @@ export const HistoryDoesNotAcknowledge: Story = { args: { scenario: "history-nor
 } };
 export const HistoryPermissionDenied: Story = { args: { scenario: "history-denied" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "전체 지시사항 변경 이력" }));
   await body.findByText("변경 이력을 조회할 권한이 없습니다.");
   await expect(fixture.posts).toBe(0);
 } };
 export const HistoryRetry: Story = { args: { scenario: "history-failure" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "전체 지시사항 변경 이력" }));
   await userEvent.click(await body.findByRole("button", { name: "다시 조회" }));
   await body.findByText("합성 전체 변경 기록");
   await expect(fixture.posts).toBe(0);
 } };
 export const HistoryRejectsWrongChart: Story = { args: { scenario: "history-wrong-chart" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "전체 지시사항 변경 이력" }));
   await body.findByRole("alert");
   await expect(body.queryByText("합성 전체 변경 기록")).not.toBeInTheDocument();
 } };
 export const LateHistoryCannotReopen: Story = { args: { scenario: "history-late" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "전체 지시사항 변경 이력" }));
   const history = await body.findByRole("dialog", { name: "변경 이력" });
   await waitFor(() => expect(history.querySelector('[aria-busy="true"]')).not.toBeNull());
   await userEvent.click(within(history).getByRole("button", { name: /^닫기$/ }));
@@ -241,25 +241,25 @@ export const LateHistoryCannotReopen: Story = { args: { scenario: "history-late"
   await expect(body.queryByText("합성 전체 변경 기록")).not.toBeInTheDocument();
 } };
 export const NewVersionResetsSummary: Story = { args: { scenario: "multiline" }, play: async ({ canvas }) => {
-  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 펼치기" }));
-  await expect(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 접기" })).toHaveAttribute("aria-expanded", "true");
+  await userEvent.click(await canvas.findByRole("button", { name: "전체 지시사항 펼치기" }));
+  await expect(canvas.getByRole("button", { name: "전체 지시사항 접기" })).toHaveAttribute("aria-expanded", "true");
   await userEvent.click(canvas.getByRole("button", { name: "다음 버전" }));
   await expect(await canvas.findByText(/첫 작업 합성 지시 2/, { selector: "p" })).toBeVisible();
-  await expect(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 펼치기" })).toHaveAttribute("aria-expanded", "false");
+  await expect(await canvas.findByRole("button", { name: "전체 지시사항 펼치기" })).toHaveAttribute("aria-expanded", "false");
   await expect(fixture.posts).toBe(0);
 } };
 
 export const RevisionBadge: Story = { play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  const line = await canvas.findByRole("region", { name: "총괄 지시사항 (전체)" });
-  await expect(within(line).getByText("새 지시")).toBeVisible();
+  const line = await canvas.findByRole("region", { name: "전체 지시사항" });
+  // A first revision has no badge and nothing earlier to show in its history.
+  await expect(within(line).queryByText("새 지시")).not.toBeInTheDocument();
   await expect(within(line).getByText(/합성 수의사 · /)).toBeVisible();
-  await expect(within(line).getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" })).toBeVisible();
+  await expect(within(line).queryByRole("button", { name: "전체 지시사항 변경 이력" })).not.toBeInTheDocument();
   await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
   await waitFor(() => expect(body.getByRole("dialog", { name: "총괄 지시사항 확인" })).toBeVisible());
   await userEvent.click(body.getByRole("button", { name: "지시 확인" }));
   await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
-  await waitFor(() => expect(canvas.queryByText("새 지시")).not.toBeInTheDocument());
 } };
 
 export const DispensingRerequest: Story = {

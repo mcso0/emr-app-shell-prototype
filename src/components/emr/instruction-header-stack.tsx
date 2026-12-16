@@ -248,7 +248,7 @@ export function EmrDocumentNoteRow({
   badge?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
-  /** Accessible name prefix of the expand toggle, e.g. "총괄 지시사항". */
+  /** Accessible name prefix of the expand toggle, e.g. "조제 지시사항". */
   expandLabel: string;
   className?: string;
   testId?: string;
@@ -272,7 +272,7 @@ export function EmrDocumentNoteRow({
       data-testid={testId}
       aria-label={typeof label === "string" ? label : undefined}
       className={cn(
-        "grid grid-cols-[minmax(140px,max-content)_minmax(0,1fr)_auto] items-start gap-x-[var(--clair-spacing-12)] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--clair-spacing-8)]",
+        "grid grid-cols-[max-content_minmax(0,1fr)_auto] items-start gap-x-[var(--clair-spacing-12)] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--clair-spacing-8)]",
         className,
       )}
     >

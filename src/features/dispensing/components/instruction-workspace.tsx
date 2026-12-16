@@ -366,13 +366,13 @@ export function InstructionBody({
   });
   return (
     <div
-      className="instruction-document-surface"
+      className="instruction-document-surface flex flex-col gap-4"
       aria-busy={controller.loading || controller.busy}
     >
       {controller.error ? (
         <div
           role="alert"
-          className="mb-3 flex items-center gap-3 text-sm text-destructive"
+          className="flex items-center gap-3 text-sm text-destructive"
         >
           <span>{controller.error}</span>
           <Button size="sm" variant="outline" onClick={controller.refresh}>
@@ -383,7 +383,7 @@ export function InstructionBody({
       {controller.loading && !document ? <EmrContentLoadingState testId="instruction-document-loading" title="조제/처치 업무를 불러오는 중입니다" /> : null}
       {document?.pauseReason === "order_edit" && (
         <EmrInlineAlert
-          className="mb-3 border-[var(--emr-status-hold-border)] bg-[var(--emr-status-hold-bg)] text-[var(--emr-status-hold-text)]"
+          className="border-[var(--emr-status-hold-border)] bg-[var(--emr-status-hold-bg)] text-[var(--emr-status-hold-text)]"
           severity="info"
           testId="order-edit-hold"
           title="수의사가 오더를 수정 중입니다."
@@ -441,7 +441,7 @@ export function InstructionBody({
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-2 text-sm">
+        <p role="status" className="text-sm">
           {notice}
         </p>
       ) : null}

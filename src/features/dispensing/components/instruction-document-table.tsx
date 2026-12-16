@@ -12,7 +12,7 @@ import {
 import { CdsAlertsInfoIcon } from "@/components/cds-icons/alerts-and-status";
 import { CdsActionsCheckIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
-import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
+import { CdsNavigationArrowDropDownIcon } from "@/components/cds-icons/navigation";
 import { CdsUtilitiesHistoryIcon, CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
 import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/clinical/separator";
@@ -60,14 +60,15 @@ export function InstructionRowDisclosure({ name, expanded, onToggle, controls }:
       type="button"
       variant="ghost"
       size="icon-xs"
-      className="ml-1 bg-transparent text-[var(--emr-text-tertiary)] hover:text-[var(--emr-text-primary)] aria-expanded:bg-transparent"
+      className="ml-1 bg-transparent text-[var(--emr-text-primary)] aria-expanded:bg-transparent"
       data-row-interactive="true"
       aria-label={name + (expanded ? " 지시 접기" : " 지시 펼치기")}
       aria-expanded={expanded}
       aria-controls={controls}
       onClick={onToggle}
     >
-      <CdsNavigationChevronDownIcon className={cn("!size-3.5 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
+      {/* Filled caret at the original document's 8×5px: ▼ closed, ▲ open. */}
+      <CdsNavigationArrowDropDownIcon className={cn("size-6 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
     </Button>
   );
 }
@@ -90,7 +91,7 @@ export function InstructionNoteRow({ id, colSpan, hidden, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <TableRow id={id} hidden={hidden} data-instruction-note-row="" className="border-0 bg-[var(--emr-table-data-row-surface)] hover:bg-[var(--emr-table-data-row-surface)] [&[hidden]]:hidden">
+    <TableRow id={id} hidden={hidden} data-instruction-note-row="" className="border-0 bg-[var(--emr-table-data-row-surface)] hover:bg-[var(--emr-table-data-row-surface)] [--emr-table-row-interaction-surface:transparent]! [&[hidden]]:hidden">
       <TableCell colSpan={colSpan} className="whitespace-normal px-7 pb-2.5 pt-0">
         {children}
       </TableCell>
@@ -119,7 +120,14 @@ export function getInstructionRowProps(itemId: string, focusedItemId?: string) {
     "data-item": itemId,
     "data-instruction-target": focused || undefined,
     tabIndex: focused ? -1 : undefined,
-    className: "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]",
+    className: cn(
+      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]",
+      // Rows keep their surface on hover and focus, as the original instruction document did.
+      // The shared table paints that state through this variable, so it is cleared here.
+      "[--emr-table-row-interaction-surface:transparent]!",
+      // An open note belongs to its row: the cell rule goes under the note, not between them.
+      "[&:has(+tr[data-instruction-note-row]:not([hidden]))>td]:border-b-0!",
+    ),
   } as Omit<React.ComponentProps<typeof TableRow>, "children">;
 }
 
@@ -697,20 +705,7 @@ function NoteContent({ item, context }: { item: Item; context: TableContext }) {
         </p>
       ))}
       {item.note && !noteChanges.includes("note") && (
-        <p className="whitespace-pre-wrap">
-          {item.note}
-          {(() => {
-            // Rule based: the memo was written before a frequency or days change
-            // and has not been edited since, so its wording may be out of date.
-            const changes = context.changedFields(item);
-            const stale = (["frequency", "days"] as const).filter((field) => changes.includes(field));
-            return stale.length ? (
-              <Badge variant="outline" size="sm" className="ml-2 align-middle" data-testid="instruction-note-stale">
-                {stale.map((field) => field === "frequency" ? orderFieldLabels.frequency : orderFieldLabels.days).join("·")} 변경 전 메모
-              </Badge>
-            ) : null;
-          })()}
-        </p>
+        <p className="whitespace-pre-wrap">{item.note}</p>
       )}
     </InstructionRowNote>
   );

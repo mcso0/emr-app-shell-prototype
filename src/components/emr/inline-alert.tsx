@@ -153,7 +153,7 @@ export function EmrInlineAlert({
       <div
         className={cn(
           "flex min-w-0 flex-[1_1_16rem] items-start",
-          usesIconBox ? "gap-2.5" : "gap-1.5",
+          usesIconBox ? "gap-2.5" : "gap-2",
           usesIconBox ? "items-center" : undefined
         )}
         data-slot="inline-alert-content"
@@ -164,12 +164,12 @@ export function EmrInlineAlert({
               "flex shrink-0 items-center justify-center",
               usesIconBox
                 ? "size-10 rounded-sm [&_svg:not([class*='size-'])]:size-5"
-                : "size-5 [&_svg:not([class*='size-'])]:size-4",
+                : "size-5 [&_svg:not([class*='size-'])]:size-3.5",
               usesIconBox ? rule.iconBoxClassName : undefined
             )}
             aria-hidden="true"
           >
-            {icon ?? <Icon className={usesIconBox ? "size-5" : "size-4"} />}
+            {icon ?? <Icon className={usesIconBox ? "size-5" : "size-3.5"} />}
           </span>
         ) : null}
         <div className="min-w-0 flex-1 self-center">
@@ -187,7 +187,9 @@ export function EmrInlineAlert({
         <div
           className={cn(
             "ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2",
-            hasActions ? "pr-2.5" : "pr-2"
+            // A lone dismiss button sits in the top-right corner, however tall the
+            // alert grows, centred on the title line and inset equally from both edges.
+            hasActions ? "pr-2.5" : "-mt-1 -mr-1 self-start"
           )}
           data-slot="inline-alert-end"
         >

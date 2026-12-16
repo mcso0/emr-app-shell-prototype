@@ -23,8 +23,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NewInstruction: Story = { play: async ({ canvas }) => {
-  const line = canvas.getByRole("region", { name: "총괄 지시사항 (조제)" });
-  await expect(within(line).getByText("새 지시")).toBeVisible();
+  const line = canvas.getByRole("region", { name: "조제 지시사항" });
+  // A first instruction carries no badge.
+  await expect(within(line).queryByText("새 지시")).not.toBeInTheDocument();
   await expect(within(line).getByText(/합성 수의사 · /)).toBeVisible();
   await expect(within(line).queryByRole("button", { name: /닫기|숨기기/ })).not.toBeInTheDocument();
 } };
@@ -38,9 +39,9 @@ export const AcknowledgedInstruction: Story = { args: { reviews: [review("하루
 export const LongInstruction: Story = {
   args: { reviews: [review("긴 합성 지시사항 ".repeat(40) + "\n두 번째 문단")] },
   play: async ({ canvas }) => {
-    const toggle = await canvas.findByRole("button", { name: "총괄 지시사항 (조제) 펼치기" });
+    const toggle = await canvas.findByRole("button", { name: "조제 지시사항 펼치기" });
     await userEvent.click(toggle);
-    await expect(canvas.getByRole("button", { name: "총괄 지시사항 (조제) 접기" })).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getByRole("button", { name: "조제 지시사항 접기" })).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByText(/두 번째 문단/)).toBeVisible();
   },
 };
@@ -58,6 +59,11 @@ export const OrderChangeAlert: StoryObj<typeof TaskOrderChangeAlert> = {
     const canvas = within(canvasElement);
     const alert = await canvas.findByRole("status", { name: "조제 오더가 수정되었습니다" });
     await expect(alert).toHaveTextContent("체중 변화로 빈도 조정");
+    await expect(alert).toHaveTextContent(/합성 수의사 · .+ 수정/);
+    await expect(within(alert).getByText("내용")).toHaveAttribute("data-slot", "badge");
+    await expect(within(alert).getByText("사유")).toHaveAttribute("data-slot", "badge");
+    const changeLine = alert.querySelector<HTMLElement>('[data-slot="order-change-content"]')!;
+    for (const part of changeLine.querySelectorAll("span")) await expect(getComputedStyle(part).fontWeight).toBe("400");
     await expect(within(alert).queryByRole("button", { name: "변경 내용 보기" })).not.toBeInTheDocument();
     await userEvent.click(within(alert).getByRole("button", { name: "수정 알림 닫기" }));
     await waitFor(() => expect(canvas.queryByRole("status")).not.toBeInTheDocument());
