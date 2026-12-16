@@ -28,6 +28,7 @@ check so a hard-coded color fails CI. Requests #7, #8, #11, #14, #15, #17, #18, 
 - Headers: `용량 단위` / `조제량 단위` (`총량 단위` for 처치).
 - Empty values: shared `EmrTableEmptyValue` (light `-`, "데이터 없음" on hover), also used by chart Plan/Order.
 - Row and card disclosure: chevron (also applied to the shared order card and lab result rows).
+- Group dividers (승욱 12/16, intentional): short rules before 1회 용량, 복약지도 and 담당자 stay.
 - Expanded row: only what the row does not show (order instruction, memos, set instruction);
   a changed table field shows in its cell, and only a changed note line is highlighted.
 - Token check: instruction table, workspace, prework, oral infobar and the shared instruction

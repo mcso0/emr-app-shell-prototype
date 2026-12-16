@@ -697,6 +697,22 @@ function NoteContent({ item, context }: { item: Item; context: TableContext }) {
 
 const ITEM_COLUMN_DEFAULT = 280;
 
+/**
+ * Short vertical rules before 1회 용량, 복약지도 and 담당자 keep the information groups
+ * (item · dose and quantity · guidance · work) apart, as the approved instruction design does.
+ */
+const instructionGroupDividerClassName = [
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:relative",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:absolute",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:left-0",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:top-1/2",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:h-3",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:w-px",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:-translate-y-1/2",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:bg-[var(--emr-border-default)]",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:content-['']",
+].join(" ");
+
 function InstructionItemTable(props: CardContext & {
   rows: Item[];
   density: EmrTableDensity;
@@ -863,7 +879,10 @@ function InstructionItemTable(props: CardContext & {
   return (
     <div
       ref={surfaceRef}
-      className="min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only"
+      className={cn(
+        "min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
+        instructionGroupDividerClassName,
+      )}
       data-instruction-table=""
     >
       <EmrDataTable
