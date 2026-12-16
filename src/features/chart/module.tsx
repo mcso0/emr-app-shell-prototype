@@ -81,6 +81,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { getConfirmedOrderSaveNotice } from "./confirmed-order-save-notice";
 import {
   CdsActionsCheckCircleIcon,
   CdsActionsCheckIcon,
@@ -8902,7 +8903,7 @@ function ChartOrderTable({
           if (confirmed && prebillingEditable) {
             return (
               <Input
-                key={`${row.original.order.id}-billing-name-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}`}
+                key={`${row.original.order.id}-billing-name-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}-${row.original.billingName}`}
                 aria-label={`${row.original.order.displayName} 확정 청구서명 수정`}
                 className="mr-1.5 h-7 w-full max-w-full min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2.5 !text-[12px] !leading-4"
                 data-row-interactive="true"
@@ -8991,7 +8992,7 @@ function ChartOrderTable({
           if (prebillingEditable) {
             return (
               <Input
-                key={`${row.original.order.id}-billing-quantity-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}`}
+                key={`${row.original.order.id}-billing-quantity-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}-${row.original.quantityInput}`}
                 aria-label={`${row.original.order.displayName} 확정 청구 수량 수정`}
                 className="ml-2.5 h-7 w-full max-w-none min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2.5 text-right !text-[12px] !leading-4 tabular-nums"
                 data-row-interactive="true"
@@ -13596,7 +13597,14 @@ const OrderArea = memo(function OrderArea({
     void refreshBillingSummary();
     toast.success("청구 전 값을 저장했습니다.");
   };
-  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext) => {
+  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean }) => {
+              const previousRow = committedRows.find(item => item.order.id === context.orderId);
+              const notice = getConfirmedOrderSaveNotice({
+                clinicalChanged: saved.clinicalChanged, pendingFinancial: Boolean(context.pendingFinancial),
+                previousTaskStatus: previousRow?.executionTask?.status,
+                previousStatusLabel: previousRow ? getChartOrderStatusLabel(previousRow) : null,
+                assigneeName: previousRow?.executionTask?.assignedToDisplayName,
+              });
               const update = (rows: ChartOrderDraftRow[]) => rows.map(item => item.order.id === context.orderId ? {
                 ...item, detailInputs: context.detailInputs,
                 ...(context.financial ? { billingName: context.financial.billingName, committedBillingName: context.financial.billingName,
@@ -13606,7 +13614,7 @@ const OrderArea = memo(function OrderArea({
               } : item);
               setDraftRows(update); setCommittedRows(update); setConfirmedEditId(null); setSelectedOrderIds(new Set());
               void refreshOrderExecution(); void refreshBillingSummary();
-              toast.success(context.pendingFinancial ? "변경안을 저장했습니다. 수납 담당자 확인을 기다립니다." : "오더 수정을 저장했습니다.");
+              toast.success(notice.title, notice.description ? { description: notice.description } : undefined);
 
   };
   const refreshOrderExecution = async () => {

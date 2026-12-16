@@ -429,9 +429,13 @@ export const ConfirmedEditFromSelectedRow: Story = { args: { scenario: "confirme
   formBody.scrollTop = initialScroll;
   await waitFor(() => expect(formBody.scrollHeight).toBe(initialScrollHeight));
   await userEvent.clear(price); await userEvent.type(price, "6000");
+  const billingQuantity = dialog.getByRole("spinbutton", { name: "청구 수량" });
+  await userEvent.clear(billingQuantity); await userEvent.type(billingQuantity, "3");
   await userEvent.click(dialog.getByRole("button", { name: "수정 저장" }));
   await waitFor(() => expect(body.queryByRole("dialog", { name: "합성 조제 약품 · 오더 수정" })).toBeNull());
   await expect(canvas.getByTestId(`chart-order-row-${fixture.rows[0].orderId}`).querySelector('[data-column-id="unitPrice"]')).toHaveTextContent("6,000원");
+  // The table's billing quantity input shows the saved value without a reload (#35).
+  await expect(canvas.getByRole("textbox", { name: "합성 조제 약품 확정 청구 수량 수정" })).toHaveValue("3");
   const saved = fixture.requests.filter(request => request.method === "POST" && request.url.endsWith("confirmed-order-edit"));
   await expect(saved).toHaveLength(1); await expect(saved[0].body?.clinical).toBeUndefined(); await expect(fixture.unhandled).toEqual([]);
 } };

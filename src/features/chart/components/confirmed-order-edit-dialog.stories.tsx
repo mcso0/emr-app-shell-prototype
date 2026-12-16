@@ -111,12 +111,18 @@ export const ClinicalReason: Story = { args: { scenario: "clinical" }, play: asy
   await expect(screen.getByRole("button", { name: "수정 저장" })).toBeDisabled();
   await userEvent.clear(days);
   await userEvent.type(days, "5");
-  const reason = screen.getByLabelText("수정 사유 (필수)");
-  await expect(reason).toBeRequired();
+  // The reason is optional: a clinical change saves with an empty reason.
+  const reason = screen.getByLabelText("수정 사유 (선택 입력)");
+  await expect(reason).not.toBeRequired();
+  await expect(screen.getByRole("button", { name: "수정 후 재확정" })).toBeEnabled();
+  // A typed reason must match the database rule (3-500 chars).
+  await userEvent.type(reason, "짧");
   await expect(screen.getByRole("button", { name: "수정 후 재확정" })).toBeDisabled();
-  await userEvent.type(reason, "합성 일수 수정");
+  await expect(screen.getByText("사유를 적으려면 3자 이상 입력해 주세요.")).toBeVisible();
+  await userEvent.clear(reason);
   await userEvent.click(screen.getByRole("button", { name: "수정 후 재확정" }));
   await waitFor(() => expect(state.requests).toHaveLength(1));
+  await expect(state.requests[0].reason).toBe("");
   await expect(state.editSessionId()).toBeTruthy();
   await expect(state.requests[0].editSessionId).toBe(state.editSessionId());
   await expect(state.requests[0].financial).toBeUndefined();
@@ -135,7 +141,7 @@ export const ManualRequestReconfirmation: Story = { args: { scenario: "manual" }
   await expect(screen.getByLabelText("요청 조제량")).toHaveValue("4 TAB");
   await userEvent.clear(days);
   await userEvent.type(days, "5");
-  await userEvent.type(screen.getByLabelText("수정 사유 (필수)"), "합성 일수 수정");
+  await userEvent.type(screen.getByLabelText("수정 사유 (선택 입력)"), "합성 일수 수정");
   const save = screen.getByRole("button", { name: "수정 후 재확정" });
   await expect(save).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "요청 조제량 확인" }));

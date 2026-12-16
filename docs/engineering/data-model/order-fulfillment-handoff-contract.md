@@ -117,6 +117,12 @@ The confirmed single-order editing candidate is implemented locally. Migrations
 - Authenticated RPCs enforce workspace/chart scope and existing permissions.
   Billing values are hidden without `billing:view`; private tables are not
   directly writable. Stable command IDs make retries idempotent.
+- The edit reason is optional (owner decision 2026-12-16,
+  `20261216120000_confirmed_order_edit_optional_reason.sql`). A typed reason is
+  3-500 characters. Only an amend/re-request inside the confirmed editor's
+  transaction may have no reason; it is stored as NULL on the task event. Every
+  other order mutation still requires a reason. See
+  [CLINICAL-FULFILLMENT-PR-015](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-015-confirmed-order-edit-optional-reason.md).
 
 Evidence and local/runtime limits are recorded in
 [CLINICAL-FULFILLMENT-PR-010](../../work/clinical-fulfillment/CLINICAL-FULFILLMENT-PR-010-plan-order-work-lifecycle.md#confirmed-order-editing--2026-11-03-local-implementation).
