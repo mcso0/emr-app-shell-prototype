@@ -2526,7 +2526,7 @@ type LabOrderSetMemberSummary = LabResultRowsSummary & { save: LabSaveState };
 /** What an order set's section hands to each of its orders' rows. */
 const labResultFilterLabels = { all: "전체", abnormal: "비정상만", notEntered: "미입력만" };
 type LabResultFilter = keyof typeof labResultFilterLabels;
-const labResultSortLabels = { default: "기본순", ascending: "항목명 오름차순", descending: "항목명 내림차순" };
+const labResultSortLabels = { default: "검사 순서", ascending: "항목명 오름차순", descending: "항목명 내림차순" };
 type LabResultSort = keyof typeof labResultSortLabels;
 /** How a result table is narrowed and ordered on screen. It never changes what is saved. */
 type LabResultView = { filter: LabResultFilter; sort: LabResultSort };
@@ -2578,7 +2578,7 @@ function LabResultViewControls({ disabled, onChange, view }: {
             disabled={disabled}
           >
             <CdsUtilitiesSortIcon aria-hidden="true" />
-            {view.sort === "default" ? "정렬" : labResultSortLabels[view.sort]}
+            {labResultSortLabels[view.sort]}
           </Button>
         }
       />
@@ -4697,7 +4697,7 @@ type ImagingOrderDetailRow = {
 };
 
 const imagingOrderSortLabels = {
-  default: "기본순",
+  default: "처방순",
   ascending: "검사명 오름차순",
   descending: "검사명 내림차순",
 };
@@ -4921,7 +4921,7 @@ function ImagingOrderDetailTable({
                     data-testid="imaging-order-sort"
                   >
                     <CdsUtilitiesSortIcon aria-hidden="true" />
-                    {activeSort === "default" ? "정렬" : imagingOrderSortLabels[activeSort]}
+                    {imagingOrderSortLabels[activeSort]}
                   </Button>
                 }
               />

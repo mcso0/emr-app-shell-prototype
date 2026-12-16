@@ -213,15 +213,15 @@ export const SingleInstruction: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "필터" }));
-    const emptyGroup = await body.findByRole("menuitemradio", { name: "취소된 오더" });
-    const count = within(emptyGroup).getByText("0", { exact: true });
-    await waitFor(() => expect(count).toBeVisible());
-    await userEvent.click(emptyGroup);
-    await expect(canvas.queryByRole("rowheader", { name: "합성 품목 A" })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "필터 초기화" }));
-    await expect(canvas.getByRole("button", { name: "필터" })).toHaveFocus();
+    // A one-item card has nothing to filter or sort and no status subheadings; density and more stay.
     await expect(canvas.getByRole("rowheader", { name: "합성 품목 A" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /^필터/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /^정렬/ })).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^테이블 보기 밀도/ })).toBeVisible();
+    await expect(canvasElement.querySelectorAll("[data-instruction-section-heading]")).toHaveLength(0);
+    await userEvent.click(canvas.getByRole("button", { name: /더 보기$/ }));
+    await waitFor(async () => expect(await body.findByRole("menuitem", { name: "내용 복사" })).toBeVisible());
+    await userEvent.keyboard("{Escape}");
   },
 };
 export const Compact: Story = {
@@ -251,11 +251,11 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   const visibleNames = () => Array.from(canvasElement.querySelectorAll('td[data-column-id="name"]'), (cell) => cell.textContent);
   const original = ["합성 다", "합성 가", "합성 나"];
   const groups = [
-    ["추가된 오더", ["합성 대기"]],
-    ["수정된 오더", ["합성 수정"]],
-    ["기존 오더", original],
-    ["완료 오더", ["합성 완료"]],
-    ["취소된 오더", ["합성 취소", "합성 반려"]],
+    ["새로 추가", ["합성 대기"]],
+    ["수정됨", ["합성 수정"]],
+    ["변경 없음", original],
+    ["완료", ["합성 완료"]],
+    ["취소됨", ["합성 취소", "합성 반려"]],
   ] as const;
   const allNames = groups.flatMap(([, names]) => [...names]);
   await expect(visibleNames()).toEqual(allNames);
@@ -267,6 +267,8 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   // The shared view-control menu leads with 전체, then one option per order group.
   await expect(options).toHaveLength(6);
   await expect(options[0]).toHaveAccessibleName("전체");
+  // One group of choices needs no menu title; the trigger already names it.
+  await expect(body.queryByText("오더 그룹 필터")).not.toBeInTheDocument();
   await expect(options[0]).toHaveAttribute("aria-checked", "true");
   for (const [index, [label, names]] of groups.entries()) {
     await expect(options[index + 1]).toHaveAccessibleName(label);
@@ -285,26 +287,25 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
     await expect(headings).toHaveLength(1);
     await expect(within(headings[0] as HTMLElement).getByText(label, { exact: true })).toBeVisible();
   }
-  await expect(canvas.getByText("1/8 작업완료")).toBeVisible();
+  await expect(canvas.getByText("1/8 완료")).toBeVisible();
 
   await userEvent.click(canvas.getByRole("button", { name: /^필터,/ }));
-  await clickMenuOption("기존 오더");
-  const activeFilter = canvas.getByRole("button", { name: "필터, 기존 오더, 조건 1개 적용 중" });
+  await clickMenuOption("변경 없음");
+  const activeFilter = canvas.getByRole("button", { name: "필터, 변경 없음, 조건 1개 적용 중" });
 
   for (const [label, order] of [
     ["오더명 오름차순", ["합성 가", "합성 나", "합성 다"]],
     ["오더명 내림차순", ["합성 다", "합성 나", "합성 가"]],
-    ["기본순", original],
+    ["작업 안 한 것 먼저", original],
+    ["처방순", original],
   ] as const) {
     await userEvent.click(canvas.getByRole("button", { name: /^정렬,/ }));
     await clickMenuOption(label);
-    await expect(canvas.getByRole("button", { name: `정렬, ${label}` })).toHaveTextContent(
-      label === "기본순" ? "정렬" : label
-    );
+    await expect(canvas.getByRole("button", { name: `정렬, ${label}` })).toHaveTextContent(label);
     await waitFor(() => expect(visibleNames()).toEqual(order));
   }
   await userEvent.click(activeFilter);
-  const selectedGroup = await body.findByRole("menuitemradio", { name: "기존 오더", checked: true });
+  const selectedGroup = await body.findByRole("menuitemradio", { name: "변경 없음", checked: true });
   await expect(selectedGroup).toHaveAttribute("aria-checked", "true");
   await clickMenuOption("전체");
   await waitFor(() => expect(visibleNames()).toEqual(allNames));
@@ -468,7 +469,7 @@ export const OralInstructionVisibility: Story = {
 
 let executionReads: string[] = [];
 export const ExecutionHistoryInRow: Story = {
-  name: "Execution history in menu",
+  name: "Card menu without execution history",
   beforeEach: () => {
     const original = globalThis.fetch;
     executionReads = [];
@@ -496,10 +497,11 @@ export const ExecutionHistoryInRow: Story = {
     const canvas = within(canvasElement), body = within(canvasElement.ownerDocument.body);
     await expect(canvas.queryByRole("button", { name: "합성 품목 A 수행기록·이력" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "합성 조제 세트 더 보기" }));
-    await userEvent.click(await body.findByRole("menuitem", { name: "수행기록" }));
-    await userEvent.click(within(body.getByRole("dialog", { name: "수행기록" })).getByRole("button", { name: "합성 품목 A" }));
-    await waitFor(() => expect(body.getByText("조회 전용입니다. 수행기록을 변경할 수 없습니다.")).toBeVisible());
-    await expect(executionReads).toEqual(["/api/workspaces/synthetic-row-history/fulfillment/work-items/synthetic-item-a/execution"]);
+    // The card menu keeps only copy actions (#19); it no longer opens 수행기록 or refreshes the document.
+    await waitFor(async () => expect(await body.findByRole("menuitem", { name: "내용 복사" })).toBeVisible());
+    await expect(body.queryByRole("menuitem", { name: "수행기록" })).not.toBeInTheDocument();
+    await expect(body.queryByRole("menuitem", { name: "지시서 새로고침" })).not.toBeInTheDocument();
+    await expect(executionReads).toEqual([]);
   },
 };
 

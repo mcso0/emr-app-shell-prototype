@@ -317,17 +317,14 @@ test("completed dispensing is read-only and reopening a single order can be retr
   const row = page.getByRole("row").filter({ hasText: "합성 품목 1" });
   await expect(row.getByRole("button", { name: "합성 품목 1 완료", exact: true })).toBeDisabled();
   await expect(row.getByRole("button", { name: "합성 품목 1 담당 선택" })).toBeDisabled();
-  const filter = page.getByRole("button", { name: "필터", exact: true }).last();
-  await filter.click();
-  await page.getByRole("menuitemradio", { name: "기존 오더", exact: true }).click();
-  await expect(page.getByText("조건에 맞는 항목이 없습니다.")).toBeVisible();
-  await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
-  await expect(filter).toBeFocused();
-  await expect(row).toBeVisible();
-  await page.getByRole("button", { name: "정렬, 기본순", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: "오더명 오름차순", exact: true }).click();
-  await expect(page.getByRole("button", { name: "정렬, 오더명 오름차순", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "테이블 보기 밀도: 기본 간격" }).click();
+  // Each route group holds one item here: a one-item card has no filter, sort or status subheadings (#10④⑤).
+  const card = page.locator("[data-instruction-card]").filter({ has: row });
+  await expect(card.getByRole("button", { name: /^필터/ })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: /^정렬/ })).toHaveCount(0);
+  await expect(card.locator("[data-instruction-section-heading]")).toHaveCount(0);
+  await expect(card).toContainText("개별 오더 1건");
+  await expect(card).toContainText("1/1 완료");
+  await card.getByRole("button", { name: "테이블 보기 밀도: 기본 간격" }).click();
   await page.getByRole("menuitemradio", { name: "넓은 간격" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "수정이력" })).toHaveCount(0);
@@ -380,16 +377,13 @@ test("completed execution history is read-only and the document menu preserves c
   await page.getByRole("button", { name: "조제 완료", exact: true }).click();
   await page.getByRole("dialog", { name: "오더를 완료하시겠습니까?" }).getByRole("button", { name: "완료", exact: true }).click();
   await expect(page.getByTestId("instruction-status-label")).toHaveText("완료");
-  await page.getByRole("button", { name: "합성 검증 오더 더 보기" }).click();
-  await page.getByRole("menuitem", { name: "수행기록", exact: true }).click();
-  const history = page.getByRole("dialog", { name: "수행기록", exact: true });
-  const record = page.getByRole("dialog", { name: "실제 수행기록", exact: true });
-  await history.getByRole("button", { name: "합성 품목 1", exact: true }).click();
-  await expect(record.getByText("조회 전용입니다. 수행기록을 변경할 수 없습니다.")).toBeVisible();
-  await expect(record.getByRole("button", { name: "기록 정정", exact: true })).toHaveCount(0);
-  await record.getByRole("button", { name: "닫기", exact: true }).click();
+  // The card menu keeps only copy actions (#19); 수행기록 opens from the document menu.
+  await page.getByRole("button", { name: "합성 검증 오더 더 보기" }).first().click();
+  await expect(page.getByRole("menuitem", { name: "내용 복사", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "수행기록", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "지시서 새로고침", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(history).not.toBeVisible();
+  const record = page.getByRole("dialog", { name: "실제 수행기록", exact: true });
 
   await page.getByRole("button", { name: "문서 추가 작업" }).click();
   await page.getByRole("menuitem", { name: "수행기록 정정", exact: true }).click();
@@ -628,8 +622,8 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await expect(page.getByTestId("instruction-status-label")).toHaveText("재요청");
     const startedAt = page.getByText(`${queueType === "dispensing" ? "조제" : "처치"} 시작 일시 09:05`, { exact: true });
     await expect(startedAt).toBeVisible();
-    const modified = page.locator('[data-instruction-section="modified"]');
-    await expect(modified).toContainText("수정된 오더");
+    // A one-item card shows the change inline without a 수정됨 subheading (#10④).
+    const modified = page.locator("[data-instruction-card]").filter({ hasText: "합성 품목 1" });
     await expect(modified).toContainText("합성 품목 1");
     if (queueType === "dispensing") {
       await expect(modified.getByRole("button", { name: /복용 주기 .*변경 내용 보기/ })).toBeVisible();

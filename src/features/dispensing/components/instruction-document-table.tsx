@@ -169,12 +169,14 @@ export function fitColumnSizing(
 }
 
 const orderGroupLabels = {
-  added: "추가된 오더",
-  modified: "수정된 오더",
-  existing: "기존 오더",
-  completed: "완료 오더",
-  cancelled: "취소된 오더",
+  added: "새로 추가",
+  modified: "수정됨",
+  existing: "변경 없음",
+  completed: "완료",
+  cancelled: "취소됨",
 };
+/** Groups that mean the order changed since it was requested. */
+const changeGroups = new Set<OrderGroup>(["added", "modified", "cancelled"]);
 type OrderGroup = keyof typeof orderGroupLabels;
 
 function getOrderGroup(item: Item): OrderGroup {
@@ -199,7 +201,8 @@ function OrderGroupMarker({ group }: { group: OrderGroup }) {
 }
 
 const sortLabels = {
-  default: "기본순",
+  default: "처방순",
+  pending: "작업 안 한 것 먼저",
   ascending: "오더명 오름차순",
   descending: "오더명 내림차순",
 };
@@ -213,6 +216,10 @@ function matchesFilter(item: Item, filter: InstructionFilter) {
 
 function sortItems(items: Item[], sort: InstructionSort) {
   if (sort === "default") return items;
+  if (sort === "pending") {
+    // Unfinished items first; each half keeps the prescription order.
+    return [...items].sort((left, right) => Number(left.status === "completed") - Number(right.status === "completed"));
+  }
   const direction = sort === "ascending" ? 1 : -1;
   return [...items].sort((left, right) => {
     if (!left.name || !right.name) return Number(!left.name) - Number(!right.name);
@@ -257,8 +264,33 @@ function useUnitColumnWidths(rootRef: React.RefObject<HTMLElement | null>, order
   return widths;
 }
 
+export type InstructionRouteFilter = "all" | "oral" | "other";
+
+const instructionRoutes = [
+  { route: "PO", title: "경구제 오더 그룹", tab: "oral" },
+  { route: "other", title: "기타 오더 그룹", tab: "other" },
+  { route: "treatment", title: "처치 오더 그룹", tab: "other" },
+] as const;
+
+/** Splits the document into route groups: 경구제 (PO), 기타 조제, 처치. The 경구제/기타 tabs count these. */
+export function getInstructionRouteGroups(orders: Order[]) {
+  return instructionRoutes.map(({ route, title, tab }) => ({
+    route,
+    title,
+    tab,
+    orders: orders
+      .filter((o) => (route === "treatment" ? o.kind === "처치" : o.kind === "조제"))
+      .map((o) => ({
+        ...o,
+        items: o.items.filter((i) => route === "treatment" || (route === "PO" ? i.route === "PO" : i.route !== "PO")),
+      }))
+      .filter((o) => o.items.length),
+  })).filter((group) => group.orders.length);
+}
+
 type Props = {
   orders: Order[];
+  routeFilter?: InstructionRouteFilter;
   events: FlowEvent[];
   names: Record<string, string>;
   eligibleAssignees: string[];
@@ -282,36 +314,27 @@ export function InstructionDocumentTable(p: Props) {
   return (
     <TooltipProvider delay={200}>
       <div ref={rootRef} className="flex w-full min-w-0 flex-col gap-4" data-instruction-document="">
-        {[
-          ["PO", "경구제 오더 그룹"],
-          ["other", "기타 오더 그룹"],
-          ["treatment", "처치 오더 그룹"],
-        ].map(([route, title]) => {
-          const orders = p.orders
-            .filter((o) => (route === "treatment" ? o.kind === "처치" : o.kind === "조제"))
-            .map((o) => ({
-              ...o,
-              items: o.items.filter(
-                (i) => route === "treatment" || (route === "PO" ? i.route === "PO" : i.route !== "PO"),
-              ),
-            }))
-            .filter((o) => o.items.length);
-          return orders.length ? (
+        {(() => {
+          const groups = getInstructionRouteGroups(p.orders)
+            .filter((group) => !p.routeFilter || p.routeFilter === "all" || group.tab === p.routeFilter);
+          // #10①: the group label only separates groups; with one group on screen the tab already names it.
+          const showGroupLabel = groups.length > 1;
+          return groups.map(({ route, title, orders }) => (
             <div key={route} className="flex flex-col gap-2" data-instruction-route-group={route}>
               {orders.map((o, index) => (
                 <OrderCard
                   key={o.id}
                   {...p}
                   order={o}
-                  groupLabel={index === 0 ? title : undefined}
+                  groupLabel={showGroupLabel && index === 0 ? title : undefined}
                   itemColumnWidth={itemColumnWidth}
                   onItemColumnWidthChange={setItemColumnWidth}
                   unitWidths={unitWidths}
                 />
               ))}
             </div>
-          ) : null;
-        })}
+          ));
+        })()}
       </div>
     </TooltipProvider>
   );
@@ -326,7 +349,7 @@ type CardContext = Props & {
 };
 
 function OrderCard(props: CardContext) {
-  const { order: o, history, notify, events, busy, openExecutionHistory, editSetInstruction, refresh, groupLabel } = props;
+  const { order: o, history, notify, events, busy, editSetInstruction, groupLabel } = props;
   const [collapsed, setCollapsed] = useState(false);
   const [density, setDensity] = useState<EmrTableDensity>("standard");
   const [sort, setSort] = useState<InstructionSort>("default");
@@ -340,7 +363,14 @@ function OrderCard(props: CardContext) {
     event.orderId === o.id && event.changes.some((change) => historyItemIds.includes(change.itemId)),
   );
   const completedCount = o.items.filter((i) => i.status === "completed").length;
-  const title = o.set ? o.name : o.items[0].name;
+  // #10②: the card is named for the bundle; item names live in the table.
+  const title = o.set ? o.name : `개별 오더 ${o.items.length}건`;
+  const single = o.items.length === 1;
+  // #10③④: status subheadings appear only when something changed, and never for a single item.
+  const showSections = !single && o.items.some((item) => changeGroups.has(getOrderGroup(item)));
+
+  const toggleNote = (id: string, expanded: boolean) =>
+    setHiddenNotes((ids) => expanded ? [...ids, id] : ids.filter((value) => value !== id));
 
   function clearFilter() {
     setFilter("all");
@@ -373,16 +403,16 @@ function OrderCard(props: CardContext) {
       <EmrOrderGroupSection
         title={title}
         label={groupLabel}
-        count={o.items.length}
         collapsed={collapsed}
         onToggle={() => setCollapsed((value) => !value)}
         meta={
           <span className="emr-text-metadata whitespace-nowrap font-medium text-muted-foreground" data-instruction-progress="">
-            {completedCount}/{o.items.length} 작업완료
+            {completedCount}/{o.items.length} 완료
           </span>
         }
         actions={
           <>
+            {!single && <>
             <EmrTableViewChoiceMenu
               label="오더 그룹 필터"
               value={filter}
@@ -391,6 +421,7 @@ function OrderCard(props: CardContext) {
                 { value: "all", label: <span className="flex items-center justify-between gap-3">전체<OrderGroupCount count={o.items.length} /></span> },
                 ...(Object.keys(orderGroupLabels) as OrderGroup[]).map((group) => ({
                   value: group,
+                  disabled: !o.items.some((item) => matchesFilter(item, group)),
                   label: (
                     <span className="flex min-w-0 flex-1 items-center gap-1.5">
                       <OrderGroupMarker group={group} />
@@ -420,15 +451,16 @@ function OrderCard(props: CardContext) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className={cn(emrTableHeaderToolClassName, sort !== "default" && "border-[var(--emr-state-selected-border)]")}
+                  className={emrTableHeaderToolClassName}
                   aria-label={`정렬, ${sortLabels[sort]}`}
                   data-testid="instruction-order-sort"
                 >
                   <CdsUtilitiesSortIcon aria-hidden="true" />
-                  {sort === "default" ? "정렬" : sortLabels[sort]}
+                  {sortLabels[sort]}
                 </Button>
               }
             />
+            </>}
             <EmrTableDensitySelector value={density} onValueChange={setDensity} className={emrTableHeaderDensityClassName} />
             {showHistory && (
               <>
@@ -461,9 +493,7 @@ function OrderCard(props: CardContext) {
                 <CdsFilesMoreHorizontalIcon aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {openExecutionHistory && <DropdownMenuItem disabled={busy || !o.items.some((item) => item.hasResult)} onClick={openExecutionHistory}>수행기록</DropdownMenuItem>}
                 {editSetInstruction && <DropdownMenuItem disabled={busy} onClick={editSetInstruction}>{o.set ? "세트 공통 지시 수정" : "오더 지시 수정"}</DropdownMenuItem>}
-                {refresh && <DropdownMenuItem onClick={refresh}>지시서 새로고침</DropdownMenuItem>}
                 <DropdownMenuItem onClick={() => copy(false)}>내용 복사</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => copy(true)}>링크 복사</DropdownMenuItem>
               </DropdownMenuContent>
@@ -483,7 +513,7 @@ function OrderCard(props: CardContext) {
               </Button>
             </div>
           )}
-          {(Object.keys(orderGroupLabels) as OrderGroup[]).map((group) => {
+          {showSections ? (Object.keys(orderGroupLabels) as OrderGroup[]).map((group) => {
             const rows = sortItems(visibleItems.filter((item) => getOrderGroup(item) === group), sort);
             if (!rows.length) return null;
             return (
@@ -493,16 +523,23 @@ function OrderCard(props: CardContext) {
                   <span>{orderGroupLabels[group]}</span>
                   <OrderGroupCount count={rows.length} />
                 </div>
-                <InstructionItemTable
-                  {...props}
-                  rows={rows}
-                  density={density}
-                  hiddenNotes={hiddenNotes}
-                  onToggleNote={(id, expanded) => setHiddenNotes((ids) => expanded ? [...ids, id] : ids.filter((value) => value !== id))}
-                />
+                <InstructionItemTable {...props} rows={rows} density={density} hiddenNotes={hiddenNotes} onToggleNote={toggleNote} />
               </section>
             );
-          })}
+          }) : visibleItems.length > 0 && (
+            <section data-instruction-section="all">
+              <InstructionItemTable
+                {...props}
+                rows={sortItems(
+                  (Object.keys(orderGroupLabels) as OrderGroup[]).flatMap((group) => visibleItems.filter((item) => getOrderGroup(item) === group)),
+                  sort,
+                )}
+                density={density}
+                hiddenNotes={hiddenNotes}
+                onToggleNote={toggleNote}
+              />
+            </section>
+          )}
         </div>
       </EmrOrderGroupSection>
     </div>

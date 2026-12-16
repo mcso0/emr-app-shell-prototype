@@ -26,7 +26,7 @@ import { instructionCompletionConfirmation } from "@/features/fulfillment/instru
 import { cn } from "@/lib/utils";
 import { createInstructionView, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
-import { InstructionDocumentTable } from "./instruction-document-table";
+import { InstructionDocumentTable, type InstructionRouteFilter } from "./instruction-document-table";
 
 type Props = {
   controller: FulfillmentInstructionController;
@@ -335,7 +335,8 @@ export function InstructionBody({
   focusedItemId,
   onChanged,
   workspaceId,
-}: Props & { focusedItemId?: string }) {
+  routeFilter,
+}: Props & { focusedItemId?: string; routeFilter?: InstructionRouteFilter }) {
   const [completion, setCompletion] = useState<{ itemId: string; revision: string } | null>(null);
   const [historyItemIds, setHistoryItemIds] = useState<readonly string[] | null | undefined>(
     undefined,
@@ -396,6 +397,7 @@ export function InstructionBody({
         <InstructionDocumentTable
           {...view}
           focusedItemId={focusedItemId}
+          routeFilter={routeFilter}
           refresh={controller.refresh}
           editSetInstruction={document?.canEditInstruction && !document.finalized && !readOnly
             ? () => setEditInstruction(document.revision) : undefined}

@@ -1379,7 +1379,7 @@ test("dispensing top completion action completes all child orders", async ({ pag
   const statusBadges = resultContent.locator("[data-testid^='order-status-badge-']:not([data-testid$='-icon'])");
   await expect(statusBadges).toHaveCount(12);
   await expect(statusBadges).toHaveText(Array(12).fill("완료"));
-  await expect(resultContent.getByText("작업 완료 6/6")).toHaveCount(2);
+  await expect(resultContent.getByText("6/6 완료")).toHaveCount(2);
 });
 
 test("dispensing assignee cell changes technician without opening drawer", async ({ page }) => {
