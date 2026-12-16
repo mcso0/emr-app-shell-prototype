@@ -9,6 +9,10 @@ const followUp = readFileSync(
   "supabase/migrations/20261216140000_order_set_species_gate_all_dispensing.sql",
   "utf8",
 );
+const previewOnlyFlag = readFileSync(
+  "supabase/migrations/20261216150000_order_set_species_flag_preview_only.sql",
+  "utf8",
+);
 const catalogCore = readFileSync(
   "src/features/hospital-admin/server-order-catalog-core.ts",
   "utf8",
@@ -56,4 +60,22 @@ test("species errors reach the chart as a specific message", () => {
     "환자 종에 맞지 않는 약이 포함되어 있습니다. 해당 약을 빼고 다시 저장해 주세요.",
   );
   expect(chartModule).toContain("disabled={loading || speciesExcluded}");
+});
+
+test("the species flag is preview-only so saved set snapshots keep their 39 item keys", () => {
+  // clair_b3_assert_set_child_lineage rejects any item key outside its list,
+  // and the save path stores expanded items verbatim.
+  expect(previewOnlyFlag).toContain(
+    "create or replace function private.clair_b3_expand_chart_order_set(",
+  );
+  expect(previewOnlyFlag).not.toContain("'speciesCompatible', v_species_compatible,");
+  expect(previewOnlyFlag).toMatch(
+    /\) \|\| case when p_operation = 'preview'\s+then jsonb_build_object\('speciesCompatible', v_species_compatible\)\s+else '\{\}'::jsonb end\);/,
+  );
+  expect(previewOnlyFlag).toContain(
+    "v_species_compatible := v_leaf.clinical_order_type is distinct from 'dispensing'",
+  );
+  expect(previewOnlyFlag).toContain(
+    ") from public, anon, authenticated, service_role;",
+  );
 });
