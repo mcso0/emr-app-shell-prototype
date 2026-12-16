@@ -629,3 +629,22 @@ export function EmrTableCellText({
     </Tooltip>
   );
 }
+
+/** Empty table value: a short light dash that names the missing data on hover. Shared by chart Plan/Order and the 조제/처치 지시서. */
+export function EmrTableEmptyValue({
+  className,
+  fullText = "데이터 없음",
+}: {
+  className?: string;
+  fullText?: string;
+}) {
+  return (
+    <EmrTableCellText
+      mode="one-line"
+      className={cn("text-[var(--clair-color-atomic-neutral-400)]", className)}
+      fullText={fullText}
+    >
+      -
+    </EmrTableCellText>
+  );
+}

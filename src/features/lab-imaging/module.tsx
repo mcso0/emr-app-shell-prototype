@@ -20,7 +20,7 @@ import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNo
 
 import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components/emr/module-side-panel-context";
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   getCoreRowModel,
   useReactTable,
@@ -43,7 +43,7 @@ import {
   CdsFilesImageIcon,
   CdsFilesMoreHorizontalIcon,
 } from "@/components/cds-icons/files-and-layout";
-import { CdsNavigationArrowDownIcon, CdsNavigationChevronsRightIcon } from "@/components/cds-icons/navigation";
+import { CdsNavigationChevronDownIcon, CdsNavigationChevronsRightIcon } from "@/components/cds-icons/navigation";
 import {
   CdsUtilitiesHistoryIcon,
   CdsUtilitiesSortIcon,
@@ -101,9 +101,10 @@ import {
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
 import { EmrAssigneeIdentity } from "@/components/emr/assignee-picker";
+import { EmrTableViewChoiceMenu, emrTableHeaderDensityClassName, emrTableHeaderToolClassName } from "@/components/emr/table-view-controls";
 import { Button } from "@/components/clinical/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog } from "@/components/ui/dialog";
@@ -2522,7 +2523,7 @@ type LabOrderSetMemberSummary = LabResultRowsSummary & { save: LabSaveState };
 /** What an order set's section hands to each of its orders' rows. */
 const labResultFilterLabels = { all: "전체", abnormal: "비정상만", notEntered: "미입력만" };
 type LabResultFilter = keyof typeof labResultFilterLabels;
-const labResultSortLabels = { default: "기본순", ascending: "항목명 오름차순", descending: "항목명 내림차순" };
+const labResultSortLabels = { default: "검사 순서", ascending: "항목명 오름차순", descending: "항목명 내림차순" };
 type LabResultSort = keyof typeof labResultSortLabels;
 /** How a result table is narrowed and ordered on screen. It never changes what is saved. */
 type LabResultView = { filter: LabResultFilter; sort: LabResultSort };
@@ -2543,7 +2544,7 @@ function LabResultViewControls({ disabled, onChange, view }: {
 }) {
   return (
     <>
-      <TableViewChoiceMenu
+      <EmrTableViewChoiceMenu
         label="결과 필터"
         options={(Object.keys(labResultFilterLabels) as LabResultFilter[]).map((value) => ({ label: labResultFilterLabels[value], value }))}
         value={view.filter}
@@ -2552,13 +2553,13 @@ function LabResultViewControls({ disabled, onChange, view }: {
           <EmrTableFilterTrigger
             activeCount={view.filter === "all" ? 0 : 1}
             aria-label={view.filter === "all" ? "필터" : `필터, ${labResultFilterLabels[view.filter]}, 조건 1개 적용 중`}
-            className={tableHeaderToolClassName}
+            className={emrTableHeaderToolClassName}
             data-testid="lab-result-filter"
             disabled={disabled}
           />
         }
       />
-      <TableViewChoiceMenu
+      <EmrTableViewChoiceMenu
         label="항목 정렬"
         options={(Object.keys(labResultSortLabels) as LabResultSort[]).map((value) => ({ label: labResultSortLabels[value], value }))}
         value={view.sort}
@@ -2568,13 +2569,13 @@ function LabResultViewControls({ disabled, onChange, view }: {
             type="button"
             variant="outline"
             size="sm"
-            className={tableHeaderToolClassName}
+            className={emrTableHeaderToolClassName}
             aria-label={`정렬, ${labResultSortLabels[view.sort]}`}
             data-testid="lab-result-sort"
             disabled={disabled}
           >
             <CdsUtilitiesSortIcon aria-hidden="true" />
-            {view.sort === "default" ? "정렬" : labResultSortLabels[view.sort]}
+            {labResultSortLabels[view.sort]}
           </Button>
         }
       />
@@ -2814,7 +2815,7 @@ function LabResultDataTable({
           return <Button type="button" variant="ghost" size="icon-xs" className="ml-1 bg-transparent text-[var(--emr-text-tertiary)] hover:text-[var(--emr-text-primary)] aria-expanded:bg-transparent" aria-expanded={expanded}
             aria-controls={`lab-result-detail-${row.original.id}`} aria-label={`${row.original.analyteName} 검사 소견 ${expanded ? "접기" : "펼치기"}`}
             onClick={() => onExpandedRowChange(expanded ? null : row.original.id)}>
-            <CdsNavigationArrowDownIcon className={cn("!size-3.5", expanded && "rotate-180")} aria-hidden="true" />
+            <CdsNavigationChevronDownIcon className={cn("!size-3.5", expanded && "rotate-180")} aria-hidden="true" />
           </Button>;
         },
       },
@@ -4689,48 +4690,14 @@ type ImagingOrderDetailRow = {
 };
 
 const imagingOrderSortLabels = {
-  default: "기본순",
+  default: "처방순",
   ascending: "검사명 오름차순",
   descending: "검사명 내림차순",
 };
 type ImagingOrderSort = keyof typeof imagingOrderSortLabels;
 const imagingOrderAllStatuses = "all";
 // Every control in a table header is 28px high, as in the 조제/처치 지시서 header.
-const tableHeaderToolClassName = "h-7 min-h-7 gap-1 rounded-[8px] bg-card px-2 py-1 text-xs font-medium leading-4 tracking-[0.3px] shadow-[var(--clair-shadow-xs)] [&_svg]:!size-3";
 const imagingOrderNameCollator = new Intl.Collator("ko", { numeric: true });
-
-/** Radio menu for the table view controls, shaped like the 조제/처치 지시서 filter and sort menus. */
-function TableViewChoiceMenu({
-  label,
-  onChange,
-  options,
-  trigger,
-  value,
-}: {
-  label: string;
-  onChange: (value: string) => void;
-  options: Array<{ label: string; value: string }>;
-  trigger: ReactElement;
-  value: string;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-40">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2">{label}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(String(next))}>
-            {options.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value} closeOnClick className="min-h-8 gap-3 pl-2">
-                {option.label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 /** One row per order: a single order, or every order of a set with its own status and record. */
 function ImagingOrderDetailTable({
@@ -4915,7 +4882,7 @@ function ImagingOrderDetailTable({
         <>
           {showViewControls ? (
             <>
-              <TableViewChoiceMenu
+              <EmrTableViewChoiceMenu
                 label="상태 필터"
                 options={[
                   { label: "전체", value: imagingOrderAllStatuses },
@@ -4927,12 +4894,12 @@ function ImagingOrderDetailTable({
                   <EmrTableFilterTrigger
                     activeCount={activeStatus === imagingOrderAllStatuses ? 0 : 1}
                     aria-label={activeStatus === imagingOrderAllStatuses ? "필터" : `필터, ${activeStatus}, 조건 1개 적용 중`}
-                    className={tableHeaderToolClassName}
+                    className={emrTableHeaderToolClassName}
                     data-testid="imaging-order-filter"
                   />
                 }
               />
-              <TableViewChoiceMenu
+              <EmrTableViewChoiceMenu
                 label="오더 정렬"
                 options={(Object.keys(imagingOrderSortLabels) as ImagingOrderSort[]).map((value) => ({ label: imagingOrderSortLabels[value], value }))}
                 value={activeSort}
@@ -4942,19 +4909,19 @@ function ImagingOrderDetailTable({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className={tableHeaderToolClassName}
+                    className={emrTableHeaderToolClassName}
                     aria-label={`정렬, ${imagingOrderSortLabels[activeSort]}`}
                     data-testid="imaging-order-sort"
                   >
                     <CdsUtilitiesSortIcon aria-hidden="true" />
-                    {activeSort === "default" ? "정렬" : imagingOrderSortLabels[activeSort]}
+                    {imagingOrderSortLabels[activeSort]}
                   </Button>
                 }
               />
             </>
           ) : null}
-          <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
-          <Button type="button" size="sm" variant="outline" className={tableHeaderToolClassName}>
+          <EmrTableDensitySelector value={density} onValueChange={setDensity} className={emrTableHeaderDensityClassName} />
+          <Button type="button" size="sm" variant="outline" className={emrTableHeaderToolClassName}>
             PACS
           </Button>
           {onCopyLink ? (

@@ -398,6 +398,30 @@ test("dispensing/treatment workspace source uses semantic color tokens instead o
   expect(matches).toEqual([]);
 });
 
+// 조제/처치 지시서 and its shared instruction callout were once built from a Figma export with
+// local colors; keep every file of that surface on semantic tokens.
+for (const file of [
+  "src/features/dispensing/components/instruction-document-table.tsx",
+  "src/features/dispensing/components/instruction-workspace.tsx",
+  "src/features/dispensing/components/prework-context.tsx",
+  "src/features/dispensing/components/oral-instruction-infobar.tsx",
+  "src/features/fulfillment/components/task-instruction-callout.tsx",
+  "src/features/fulfillment/components/task-instruction-review.tsx",
+  "src/components/emr/table-view-controls.tsx",
+]) {
+  test(`${file} uses semantic color tokens instead of direct local colors`, async () => {
+    const source = await fs.promises.readFile(file, "utf8");
+    const matches = source.match(directLocalColorPattern) ?? [];
+
+    expect(matches).toEqual([]);
+  });
+}
+
+test("dispensing instruction keeps no feature-local stylesheet", async () => {
+  const entries = await fs.promises.readdir("src/features/dispensing/components");
+  expect(entries.filter((entry) => entry.endsWith(".css"))).toEqual([]);
+});
+
 test("billing workspace source uses semantic color tokens instead of direct local colors", async () => {
   const source = await fs.promises.readFile("src/features/billing/module.tsx", "utf8");
   const matches = source.match(directLocalColorPattern) ?? [];

@@ -62,6 +62,8 @@ export type EmrDataTableColumnMeta = {
   identity?: boolean;
   label?: string;
   role?: EmrDataTableColumnRole;
+  /** Marks the column that names each row (for example an order item), announced as a row header. */
+  rowHeader?: boolean;
   textMode?: EmrTableCellTextMode;
   verticalAlign?: "middle" | "top";
   headerInteraction?: EmrTableHeaderInteraction;
@@ -840,6 +842,7 @@ function EmrDataTableBodyRow<TData>({
               data-column-id={cell.column.id}
               data-emr-table-identity-cell={meta?.identity ? "true" : undefined}
               data-emr-column-size={cell.column.getSize()}
+              role={meta?.rowHeader ? "rowheader" : undefined}
               data-emr-table-action-visibility={
                 isActions ? (meta?.actionVisibility ?? "always") : undefined
               }

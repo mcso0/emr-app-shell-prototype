@@ -76,7 +76,8 @@ import {
   getOrderSetFallbackName,
   groupWorkItemsByOrderSet,
 } from "@/features/fulfillment/order-set-bundle";
-import { getInstructionStatusLabel, hasPendingInstructionRerequest, isPendingFulfillmentRerequest, isWaitingInstruction } from "./instruction-view-model";
+import { createInstructionView, getInstructionStatusLabel, hasPendingInstructionRerequest, isPendingFulfillmentRerequest, isWaitingInstruction } from "./instruction-view-model";
+import { getInstructionRouteGroups } from "./components/instruction-document-table";
 import {
   getFulfillmentOrderDisplayName,
   getPatientHistoryStatus,
@@ -2047,10 +2048,27 @@ function DispensingContentBody({
     (total, group) => total + group.rows.length,
     0,
   );
-  const regularOrderCount =
-    tableGroups.find((group) => group.id === "oral")?.rows.length ?? 0;
-  const otherOrderCount =
-    tableGroups.find((group) => group.id === "other")?.rows.length ?? 0;
+  // #9: the instruction document is split into 경구제/기타 by route, not by legacy table groups.
+  const instructionDocument = selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? instruction.document : null;
+  const instructionRouteGroups = useMemo(
+    () => instructionDocument ? getInstructionRouteGroups(createInstructionView(instructionDocument).orders) : null,
+    [instructionDocument],
+  );
+  const countInstructionItems = (tab?: "oral" | "other") => (instructionRouteGroups ?? [])
+    .filter((group) => !tab || group.tab === tab)
+    .reduce((total, group) => total + group.orders.reduce((sum, order) => sum + order.items.length, 0), 0);
+  const allOrderCount = instructionRouteGroups ? countInstructionItems() : totalOrderCount;
+  const regularOrderCount = instructionRouteGroups
+    ? countInstructionItems("oral")
+    : tableGroups.find((group) => group.id === "oral")?.rows.length ?? 0;
+  const otherOrderCount = instructionRouteGroups
+    ? countInstructionItems("other")
+    : tableGroups.find((group) => group.id === "other")?.rows.length ?? 0;
+  // A tab that lost its items (e.g. after a re-request) falls back to 전체.
+  const effectiveOrderGroupFilter: OrderGroupFilter =
+    (orderGroupFilter === "oral" && regularOrderCount === 0) || (orderGroupFilter === "other" && otherOrderCount === 0)
+      ? "all"
+      : orderGroupFilter;
   const visibleTableGroups =
     orderGroupFilter === "all"
       ? tableGroups
@@ -2059,8 +2077,8 @@ function DispensingContentBody({
     {
       value: "all" as const,
       label: "전체",
-      count: totalOrderCount > 0 ? totalOrderCount : undefined,
-      disabled: totalOrderCount === 0,
+      count: allOrderCount > 0 ? allOrderCount : undefined,
+      disabled: allOrderCount === 0,
     },
     {
       value: "oral" as const,
@@ -2449,7 +2467,7 @@ function DispensingContentBody({
         filters={
           <EmrInstructionFilterTabs
             aria-label="오더 그룹 필터"
-            value={orderGroupFilter}
+            value={effectiveOrderGroupFilter}
             items={orderGroupFilterItems}
             onValueChange={setOrderGroupFilter}
           />
@@ -2507,7 +2525,7 @@ function DispensingContentBody({
           data-slot="instruction-result-scroll-content"
           className={cn("flex flex-col gap-4 pb-10 pt-3", !documentLayout && "px-4")}
         >
-          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} /> : visibleTableGroups.map((group, section) => {
+          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} routeFilter={effectiveOrderGroupFilter} /> : visibleTableGroups.map((group, section) => {
             const completedCount = group.rows.filter(
               (row) => row.workStatus === "완료",
             ).length;
@@ -2517,12 +2535,11 @@ function DispensingContentBody({
               <EmrOrderGroupSection
                 key={group.id}
                 collapsed={collapsed}
-                count={group.rows.length}
                 label={group.label}
                 title={group.title}
                 meta={
                   <span className="emr-text-metadata font-medium text-muted-foreground">
-                    작업 완료 {completedCount}/{group.rows.length}
+                    {completedCount}/{group.rows.length} 완료
                   </span>
                 }
                 actions={

@@ -35,6 +35,7 @@ For actual next work, start from the active Linear project and issue, then use t
 
 | ID                          | Status       | Area                 | Priority | Target PR            | Work Item                                                                                              |
 | --------------------------- | ------------ | -------------------- | -------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| DESIGN-SYSTEM-PR-115 | human_review | design-system | P1 | 조제/처치 지시서 표를 공용 표·토큰·아이콘으로 (bundle B PR 1 of 2, 2026-12-16) | [Work item](design-system/DESIGN-SYSTEM-PR-115-instruction-table-shared-components.md) |
 | DESIGN-SYSTEM-PR-114 | human_review | design-system | P1 | Motion baseline, tokens and shared components (PR 1 of 3); decided with 승욱 on 2026-12-05 | [Work item](design-system/DESIGN-SYSTEM-PR-114-interaction-motion-baseline.md) |
 | DESIGN-SYSTEM-PR-113 | done | design-system | P1 | Merged to main; release decisions recorded 2026-12-04; accepted by 승욱 | [Work item](design-system/DESIGN-SYSTEM-PR-113-open-source-design-system-merge.md) |
 | DESIGN-SYSTEM-PR-114        | human_review | design-system        | P1       | User request / lab, imaging and billing header actions match chart | `docs/work/design-system/DESIGN-SYSTEM-PR-114-document-header-actions.md` |

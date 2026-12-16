@@ -162,7 +162,7 @@ test("an imaging order set is one queue card, lists every order and records them
   await page.getByRole("menuitemradio", { name: "검사명 오름차순", exact: true }).click();
   await expect(firstRow).toContainText(names[1]);
   await page.getByTestId("imaging-order-sort").click();
-  await page.getByRole("menuitemradio", { name: "기본순", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "처방순", exact: true }).click();
   await expect(firstRow).toContainText(names[0]);
   await page.getByTestId("imaging-order-filter").click();
   const statusOptions = page.getByRole("menuitemradio");

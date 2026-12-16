@@ -413,7 +413,7 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   await userEvent.click(await body.findByRole("menuitemradio", { name: "항목명 내림차순" }));
   await waitFor(() => expect(firstRowId()).toBe(`lab-result-row-${siblingRows[1]}`));
   await userEvent.click(canvas.getByTestId("lab-result-sort"));
-  await userEvent.click(await body.findByRole("menuitemradio", { name: "기본순" }));
+  await userEvent.click(await body.findByRole("menuitemradio", { name: "검사 순서" }));
   await waitFor(() => expect(firstRowId()).toBe(`lab-result-row-${fixture.result.rows[0].id}`));
   // Each order still saves to its own result.
   const input = canvas.getByRole("textbox", { name: "합성 세트 수치 3 결과값" });
