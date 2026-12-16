@@ -24,7 +24,8 @@ import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { ExecutionResultDialog } from "@/features/fulfillment/components/execution-result-dialog";
 import { instructionCompletionConfirmation } from "@/features/fulfillment/instruction-contract";
 import { cn } from "@/lib/utils";
-import { createInstructionView, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
+import { formatOrderEventMeta } from "@/lib/clinical/order-display-format";
+import { createInstructionView, formatInstructionHistoryChanges, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
 import { InstructionDocumentTable } from "./instruction-document-table";
 
@@ -458,32 +459,14 @@ export function InstructionBody({
             {historyEvents.map(event => (
               <li key={event.id} className="border-l-2 pl-4 text-sm">
                 <p>
-                  {view?.names[event.actor] ?? "작성자 정보 없음"} ·{" "}
-                  {new Date(event.at).toLocaleString("ko-KR", {
-                    timeZone: "Asia/Seoul",
-                  })}
+                  {formatOrderEventMeta(view?.names[event.actor] ?? "작성자 정보 없음", event.at)}
                 </p>
-                {event.changes.map((field) => (
+                {formatInstructionHistoryChanges(event, view?.orders.flatMap(order => order.items) ?? [], document?.queueType ?? "dispensing").map((field) => (
                   <p
-                    key={`${field.itemId}:${field.field}`}
+                    key={field.key}
                     className="mt-1 whitespace-pre-wrap text-muted-foreground"
                   >
-                    {(
-                      {
-                        dose: "1회량",
-                        doseUnit: "단위",
-                        frequency: "횟수",
-                        days: "일수",
-                        total: document?.queueType === "dispensing" ? "요청 조제량" : "총량",
-                        totalUnit: document?.queueType === "dispensing" ? "요청 조제량 단위" : "총량 단위",
-                        route: "경로",
-                        medicationGuide: "복약",
-                        storage: "보관",
-                        note: "지시",
-                        instruction: "공통 지시",
-                      } as Record<string, string>
-                    )[field.field] ?? field.field}
-                    : {field.before || "없음"} → {field.after || "없음"}
+                    {field.label}: {field.before} → {field.after}
                   </p>
                 ))}
               </li>

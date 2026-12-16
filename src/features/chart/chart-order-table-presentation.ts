@@ -1,3 +1,4 @@
+import { formatOrderUnit } from "@/lib/clinical/order-display-format";
 import type { EmrSidePanelStateIconState } from "@/components/emr/side-panel-state-icon";
 import type { PlanOrderPriceBasis } from "./plan-order-authority-domain";
 import type { ChartOrderExecutionTask } from "./server-order-execution-read-model-core";
@@ -15,32 +16,9 @@ export type ChartOrderPresentationRow = {
 
 export type ChartOrderConfirmationState = "ready" | "invalid" | "confirmed";
 
-const planOrderTableUnitLabels: Readonly<Record<string, string>> = {
-  mg: "mg",
-  "mg/kg": "mg/kg",
-  ml: "mL",
-  "ml/kg": "mL/kg",
-  g: "g",
-  kg: "kg",
-  tablet: "TAB",
-  t: "TAB",
-  capsule: "CAP",
-  drop: "DROPS",
-  spray: "SPRAY",
-  pipette: "PIP",
-  application: "APPL",
-  vial: "VIAL",
-  sachet: "PKT",
-  bottle: "BOT",
-  applicator: "AP",
-  syringe: "SYR",
-  tube: "TUBE",
-};
-
+/** Kept for existing callers; the shared order display format owns unit names. */
 export function formatPlanOrderTableUnit(unit: string | null | undefined) {
-  const trimmed = unit?.trim() ?? "";
-  if (!trimmed) return "";
-  return planOrderTableUnitLabels[trimmed.toLowerCase()] ?? trimmed;
+  return formatOrderUnit(unit);
 }
 
 export function isChartOrderPresentationConfirmed(row: ChartOrderPresentationRow) {

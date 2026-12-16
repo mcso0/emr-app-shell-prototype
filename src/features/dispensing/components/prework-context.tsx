@@ -19,6 +19,7 @@ import { createInstructionView, formatInstructionValue, getOrderRerequestChanges
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
 import { InstructionItemRow, InstructionRowDisclosure, InstructionRowNote } from "./instruction-document-table";
 import { InstructionActions } from "./instruction-workspace";
+import { orderFieldLabels } from "@/lib/clinical/order-display-format";
 
 const requestTimeFormat = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
@@ -73,7 +74,7 @@ function PreworkOrderTable({ document, focusedItemId, items, label }: {
   const showItemAssignee = document.isSet && document.items.some(item => item.assigneeId !== document.mainAssigneeId);
   const assigneeById = new Map(document.items.map(item => [item.id, item.assigneeName]));
   const headings = dispensing
-    ? ["항목", "1회 용량", "단위", "복용 주기", "총량", "단위", "투여 경로"]
+    ? ["항목", orderFieldLabels.dose, "단위", orderFieldLabels.frequency, orderFieldLabels.totalQuantity, "단위", orderFieldLabels.route]
     : ["항목", "처치 계획"];
   if (showItemAssignee) headings.push("항목 담당");
 

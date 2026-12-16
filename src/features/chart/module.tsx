@@ -414,6 +414,7 @@ import type {
   OrderActualDispenseState,
 } from "@/features/chart/server-order-actual-dispense-core";
 import type { FulfillmentEligibleAssignee } from "@/features/fulfillment/server-fulfillment-assignee-core";
+import { formatOrderFrequency, formatOrderUnit } from "@/lib/clinical/order-display-format";
 import {
   calculatePlanOrderCharge,
   getPlanOrderSelectableUnits,
@@ -5735,10 +5736,10 @@ function getChartOrderFieldOptionLabel(fieldKey: string, value: string) {
     return ({ patient: "head", kg: "kg", body_surface_area: "m²" } as Record<string, string>)[value] ?? value;
   }
   if (fieldKey === "frequency") {
-    return ({ once: "Once", sid: "SID", bid: "BID", tid: "TID", qid: "QID", prn: "PRN", custom: "Custom" } as Record<string, string>)[value] ?? value;
+    return formatOrderFrequency(value);
   }
   if (["doseUnit", "totalQuantityUnit"].includes(fieldKey)) {
-    return ({ ml: "mL", "ml/kg": "mL/kg" } as Record<string, string>)[value] ?? value;
+    return formatOrderUnit(value);
   }
   if (fieldKey === "route") return value;
   return chartOrderFieldOptionLabels[value] ?? value;

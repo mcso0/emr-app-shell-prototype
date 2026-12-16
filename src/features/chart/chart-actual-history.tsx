@@ -9,6 +9,7 @@ import { Switch } from "@/components/clinical/switch";
 import { Textarea } from "@/components/clinical/textarea";
 import { isExecutionRecord } from "@/features/fulfillment/execution-result-contract";
 import { parseChartActualContext, parseChartActualPayload, type ChartActualContext } from "./chart-actual-contract";
+import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
 
 export function ChartActualHistory({ workspaceId, taskId, onSaved }: { workspaceId: string; taskId: string; onSaved?: () => Promise<void> }) {
   const [context, setContext] = useState<ChartActualContext | null>(null);
@@ -74,8 +75,8 @@ export function ChartActualHistory({ workspaceId, taskId, onSaved }: { workspace
     {context?.results.map(result => <div key={result.id} className="grid gap-1 rounded border border-[var(--emr-border-default)] p-2 text-sm">
       <strong>실제 기록 v{result.version}</strong>
       {Object.entries(result.payload).map(([key, value]) => <p className="whitespace-pre-wrap" key={key}>{key === "findingSummary" ? "소견" : key === "outcome" ? "결과" : "수행 내용"}: {value}</p>)}
-      <p>수행: {new Date(result.performedAt).toLocaleString()} · {result.performedByUserId}</p>
-      <p>기록: {new Date(result.recordedAt).toLocaleString()} · {result.recordedByUserId}</p>
+      <p>수행: {formatOrderEventTime(result.performedAt)} · {result.performedByUserId}</p>
+      <p>기록: {formatOrderEventTime(result.recordedAt)} · {result.recordedByUserId}</p>
       {result.amendmentReason ? <p>정정 사유: {result.amendmentReason}</p> : null}
     </div>)}
     {context?.canRecord && !editing ? <>

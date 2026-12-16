@@ -21,6 +21,7 @@ import { validateLabResultAttachment } from "../lab-result-attachment-core";
 import { uploadLabAttachmentToSignedUrl } from "./lab-result-upload-transport";
 import type { LabResultAttachment, LabResultHistoryEvent, LabResultPhase2Data } from "../use-lab-result-phase2";
 import type { LabResult, LabResultRow } from "@/types/emr-domain";
+import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
 
 const LabAttachmentViewer = dynamic(() => import("./lab-attachment-viewer"), { ssr: false });
 const LabAttachmentPdfThumbnail = dynamic(() => import("./lab-attachment-pdf-thumbnail"), { ssr: false });
@@ -625,5 +626,5 @@ function renderRetestSnapshot(value: Record<string, unknown> | null) {
     `종합소견: ${value.overallFinding ?? "-"}`].join("\n");
 }
 function formatSize(size: number) { return size < 1024 * 1024 ? `${Math.round(size / 1024)} KB` : `${(size / (1024 * 1024)).toFixed(1)} MB`; }
-function formatTime(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" }).format(date); }
+function formatTime(value: string) { return formatOrderEventTime(value); }
 function normalizeMime(file: File) { if (file.name.toLowerCase().endsWith(".csv")) return "text/csv"; if (file.name.toLowerCase().endsWith(".txt")) return "text/plain"; return file.type; }

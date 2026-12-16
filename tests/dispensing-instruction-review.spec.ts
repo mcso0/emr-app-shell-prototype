@@ -285,7 +285,7 @@ test("treatment history is available only after a displayable revision", async (
   await expect(history).toBeVisible();
   await expect(divider).toBeVisible();
   await history.click();
-  await expect(page.getByRole("dialog", { name: "수정 이력" })).toContainText("1회량: 0.25 → 0.5");
+  await expect(page.getByRole("dialog", { name: "수정 이력" })).toContainText(/1회 용량: 0\.25 \S+ → 0\.5 \S+/);
   expect(actions).toEqual([]);
 });
 
@@ -647,7 +647,7 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     if (dispensing) {
       const banner = page.getByRole("complementary", { name: "조제 오더가 수정되었습니다" });
       await expect(banner).toContainText("합성 품목 1");
-      await expect(banner).toContainText("복용 주기 bid → tid");
+      await expect(banner).toContainText("빈도 BID → TID");
       await expect(banner).toContainText("요청 조제량 6 APPL → 9 APPL");
       await expect(banner.getByText("변경됨", { exact: true })).toHaveCount(0);
       await expect(banner.getByRole("button", { name: /펼치기/ })).toHaveCount(0);
@@ -655,7 +655,7 @@ for (const queueType of ["dispensing", "treatment"] as const) {
       await viewChanges.focus();
       await page.keyboard.press("Enter");
       const compare = review.getByRole("table", { name: "조제 오더 변경 전후" });
-      await expect(compare.getByRole("row", { name: /복용 주기 bid tid/ })).toBeVisible();
+      await expect(compare.getByRole("row", { name: /빈도 BID TID/ })).toBeVisible();
       await expect(compare.getByRole("row", { name: /요청 조제량 6 APPL 9 APPL/ })).toBeVisible();
       await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
       await expect(review.getByText("요청·완료 당시 기록")).toHaveCount(0);
@@ -882,7 +882,7 @@ test("instruction units fit both columns and only clipped item names reveal a to
     await expect(longName).toHaveAttribute("tabindex", "0");
     await expect(shortName).toHaveAttribute("tabindex", "-1");
     for (const [column, values] of [
-      ["dose", ["application", "T"]],
+      ["dose", ["APPL", "TAB"]],
       ["total", ["APPL", "synthetic long dispensing unit"]],
     ] as const) {
       const units = rows.locator(`[data-fd-unit="${column}"]`);
@@ -939,7 +939,7 @@ test("dispensing item columns resize live and the changed frequency badge is nar
   const row = page.locator(`tr[data-item='${item.id}']`);
   const name = row.getByText(item.name, { exact: true });
   const badge = row.locator(".fd-frequency-changed");
-  await expect(badge.getByRole("button")).toHaveText(/bid\s*→\s*tid/);
+  await expect(badge.getByRole("button")).toHaveText(/BID\s*→\s*TID/);
   await expect(badge).toHaveCSS("padding-inline-start", "6px");
   await expect(badge).toHaveCSS("padding-inline-end", "6px");
   await expect(badge).toHaveCSS("height", "22px");
@@ -979,7 +979,7 @@ test("dispensing item columns resize live and the changed frequency badge is nar
     await tableScroll.evaluate((element) => element.clientWidth),
   );
   const unit = row.locator('[data-fd-unit="dose"]');
-  await expect(unit).toHaveText("application");
+  await expect(unit).toHaveText("APPL");
   expect(await unit.evaluate((label) => {
     const cell = label.parentElement!;
     const style = getComputedStyle(cell);
