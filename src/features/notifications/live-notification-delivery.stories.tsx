@@ -104,7 +104,7 @@ async function frames() {
   );
 }
 export const NewNotification: Story = {
-  parameters: { docs: { description: { story: "일반 알림이 화면 우측 하단에 표시되고 닫은 뒤 알림함 기록이 남는지 확인합니다." } } },
+  parameters: { docs: { description: { story: "일반 알림이 화면 왼쪽 아래(대기 목록 위)에 표시되고 닫은 뒤 알림함 기록이 남는지 확인합니다." } } },
   play: async ({ canvas }) => {
     await frames();
     await userEvent.click(
@@ -115,8 +115,10 @@ export const NewNotification: Story = {
     await expect(card).toBeVisible();
     await expect(card).toHaveStyle({ borderRadius: "12px" });
     const bounds = card.getBoundingClientRect();
-    await expect(window.innerWidth - bounds.right).toBeCloseTo(16);
-    await expect(window.innerHeight - bounds.bottom).toBeCloseTo(16);
+    // Bottom-left over the module list panel: rail padding 10 + rail 52 + gap 10.
+    await expect(bounds.left).toBeCloseTo(72);
+    await expect(window.innerHeight - bounds.bottom).toBeCloseTo(20);
+    await expect(bounds.width).toBeLessThanOrEqual(288);
     await waitFor(() =>
       expect(
         Number.parseInt(
@@ -194,5 +196,61 @@ export const ArchiveWaitingAlertFailure: Story = {
     await expect(
       canvas.getByRole("button", { name: "이 알림 다시 보지 않기" }),
     ).toBeVisible();
+  },
+};
+
+function SourceActiveExample() {
+  const fixture = mockGlobalNotifications.find((item) => item.event_key === "order_recheck_requested")!;
+  const route = "/w/settings-alpha/dispensing?modulePanel=open&queueItemId=live-fulfillment-1";
+  const [notifications, setNotifications] = useState<GlobalNotification[]>([]);
+  return (
+    <div className="min-h-[500px] p-6">
+      <Button
+        onClick={() =>
+          setNotifications([
+            {
+              ...fixture,
+              id: "source-active",
+              dedupe_key: "source-active",
+              title: "총괄 지시사항이 추가되었습니다",
+              preview: "피모벤단 1.25mg 정",
+              toast_policy: "immediate",
+              recipient: { kind: "user", id: "synthetic-user", label: "검증 계정" },
+              source: { kind: "order", route, entity_id: "synthetic-order" },
+              sourceActionLabel: "지시서 보기",
+              unread: true,
+              archived: false,
+              updated_at: new Date().toISOString(),
+            },
+          ])
+        }
+      >
+        보고 있는 지시서 알림 생성
+      </Button>
+      <LiveNotificationDelivery
+        workspaceId="settings-alpha"
+        userId="synthetic-user"
+        notifications={notifications}
+        ready
+        currentRoute={`${route}&date=2026-12-16`}
+        onArchive={archived}
+        onOpenSource={opened}
+      />
+    </div>
+  );
+}
+
+export const SourceAlreadyOpen: StoryObj<typeof SourceActiveExample> = {
+  render: () => <SourceActiveExample />,
+  parameters: { docs: { description: { story: "이미 그 지시서를 보고 있으면 토스트에 '지시서 보기' 버튼을 붙이지 않고 닫기 아이콘만 남는지 확인합니다." } } },
+  play: async ({ canvas }) => {
+    await frames();
+    await userEvent.click(canvas.getByRole("button", { name: "보고 있는 지시서 알림 생성" }));
+    const card = await canvas.findByRole("status");
+    await expect(card).toHaveTextContent("총괄 지시사항이 추가되었습니다");
+    await expect(card).toHaveAttribute("data-source-active", "true");
+    await expect(canvas.queryByRole("button", { name: /지시서 보기/ })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "닫기" }));
+    await expect(canvas.queryByRole("status")).not.toBeInTheDocument();
   },
 };

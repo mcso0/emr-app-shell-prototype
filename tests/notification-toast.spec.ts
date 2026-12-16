@@ -5,6 +5,7 @@ import {
   createNotificationToastStackState,
   dismissNotificationToast,
   enqueueNotificationToast,
+  isViewingNotificationSource,
   NOTIFICATION_TOAST_MAX_VISIBLE,
   resolveNotificationToastVariant,
 } from "../src/features/notifications/notification-toast-rules";
@@ -114,5 +115,19 @@ test("only reception waiting alerts expose archive from the toast", () => {
     canArchiveNotificationFromToast(
       getNotification("notif-order-recheck-bori-cbc-sample"),
     ),
+  ).toBe(false);
+});
+
+test("notification toast hides the source action only while that exact document is open", () => {
+  const base = getNotification("notif-order-recheck-bori-cbc-sample");
+  const route = "/w/clair-demo/dispensing?modulePanel=open&encounterId=e1&queueItemId=live-fulfillment-1";
+  const notification: GlobalNotification = { ...base, source: { ...base.source, route } };
+
+  expect(isViewingNotificationSource(notification, `${route}&date=2026-12-16`)).toBe(true);
+  expect(isViewingNotificationSource(notification, route.replace("live-fulfillment-1", "live-fulfillment-2"))).toBe(false);
+  expect(isViewingNotificationSource(notification, "/w/clair-demo/chart?encounterId=e1&queueItemId=live-fulfillment-1")).toBe(false);
+  expect(isViewingNotificationSource(notification, null)).toBe(false);
+  expect(
+    isViewingNotificationSource({ ...notification, source: { ...base.source, route: "/w/clair-demo/reception" } }, "/w/clair-demo/reception")
   ).toBe(false);
 });
