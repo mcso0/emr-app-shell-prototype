@@ -105,7 +105,7 @@ Hosted run 2026-12-16 (owner approved each step in the thread):
   - Cheongdam adopts v2, rebinds the 41 rows' lineage in one update each with an audit row (20260906135526 precedent), activates members, applies 47 sets.
 - Result: 47 active `조제` sets in Cheongdam, all listed by `clair_list_order_catalog_chart_search_v2`. 43 catalog rows now have `clinical_use_allowed`.
 - Left as is: older pending `changed` master updates for the 41 orders (as after the 2026-09-06 rebind).
-- Open: set 47 `당뇨 관리` has insulin only; owner has not confirmed.
+- Set 47 `당뇨 관리` stays insulin only (owner confirmed 2026-12-16).
 
 Set names, 2026-12-16 21:09 KST (owner request: 조제 sets could not be told apart from lab sets in the order modal):
 
