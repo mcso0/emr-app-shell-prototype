@@ -1,6 +1,5 @@
 "use client";
 
-import { useRerequestReviewOnEntry } from "@/features/fulfillment/use-rerequest-review-on-entry";
 
 import { OralInstructionInfobar } from "./oral-instruction-infobar";
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
@@ -24,10 +23,10 @@ import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { ExecutionResultDialog } from "@/features/fulfillment/components/execution-result-dialog";
 import { instructionCompletionConfirmation } from "@/features/fulfillment/instruction-contract";
 import { cn } from "@/lib/utils";
-import { formatOrderEventMeta } from "@/lib/clinical/order-display-format";
 import { createInstructionView, formatInstructionHistoryChanges, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
 import { InstructionDocumentTable } from "./instruction-document-table";
+import { InstructionRevisionHistoryDialog, collectOrderChangeReasons } from "./instruction-revision-history";
 
 type Props = {
   controller: FulfillmentInstructionController;
@@ -132,10 +131,6 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
   const [reopen, setReopen] = useState(false);
   const document = controller.document;
   const assignedRerequest = !prework && Boolean(document && isAssignedInstructionRerequest(document));
-  const autoReviewKey = assignedRerequest && document?.canStart && !controller.loading
-    ? document.items.filter(item => item.attemptNo > 1 && item.status === "requested").map(item => item.taskId).join(":")
-    : "";
-  useRerequestReviewOnEntry(autoReviewKey, () => controller.openRerequestReview?.(onChanged));
 
   if (!document) return null;
   const busy = controller.busy || controller.loading;
@@ -387,6 +382,7 @@ export function InstructionBody({
         </EmrInlineAlert>
       )}
       {controller.instructionReview && <TaskInstructionReview controller={controller.instructionReview}
+        overallPlacement="external"
         readOnly={Boolean(document?.pauseReason)}
         orderType={document?.queueType === "treatment" ? "처치" : "조제"}
         orderChanges={document
@@ -444,39 +440,20 @@ export function InstructionBody({
         open={confirmItem !== null && !readOnly}
         onClose={() => setCompletion(null)}
       />
-      <Dialog
+      <InstructionRevisionHistoryDialog
         open={historyItemIds !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setHistoryItemIds(undefined);
-        }}
-      >
-        <EmrDialogShell
-          variant="wide-form"
-          title="수정 이력"
-          description={document?.name}
-        >
-          <ol className="space-y-5">
-            {historyEvents.map(event => (
-              <li key={event.id} className="border-l-2 pl-4 text-sm">
-                <p>
-                  {formatOrderEventMeta(view?.names[event.actor] ?? "작성자 정보 없음", event.at)}
-                </p>
-                {formatInstructionHistoryChanges(event, view?.orders.flatMap(order => order.items) ?? [], document?.queueType ?? "dispensing").map((field) => (
-                  <p
-                    key={field.key}
-                    className="mt-1 whitespace-pre-wrap text-muted-foreground"
-                  >
-                    {field.label}: {field.before} → {field.after}
-                  </p>
-                ))}
-              </li>
-            ))}
-          </ol>
-          {!historyEvents.length ? (
-            <p className="text-sm text-muted-foreground">수정 이력이 없습니다.</p>
-          ) : null}
-        </EmrDialogShell>
-      </Dialog>
+        onClose={() => setHistoryItemIds(undefined)}
+        orderName={document?.name}
+        orderType={document?.queueType === "treatment" ? "처치" : "조제"}
+        reasons={collectOrderChangeReasons(controller.instructionReview?.reviews ?? [])}
+        events={historyEvents.map(event => ({
+          id: event.id,
+          at: event.at,
+          actorName: view?.names[event.actor] ?? "작성자 정보 없음",
+          changeType: document?.changes.find(change => change.id === event.id)?.changeType,
+          changes: formatInstructionHistoryChanges(event, view?.orders.flatMap(order => order.items) ?? [], document?.queueType ?? "dispensing"),
+        }))}
+      />
       {executionHistory && (
         <InstructionRecords controller={controller} workspaceId={workspaceId} onChanged={onChanged}
           mode="history" onClose={() => setExecutionHistory(false)} />

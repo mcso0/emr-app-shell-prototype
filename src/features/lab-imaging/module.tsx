@@ -14,7 +14,7 @@ import {
   groupWorkItemsByOrderSet,
 } from "@/features/fulfillment/order-set-bundle";
 import { useExaminationWorkflow } from "@/features/fulfillment/use-examination-workflow";
-import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
+import { TaskInstructionOverallRows, TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
 import { WorkStatusChangeDialog } from "@/features/fulfillment/components/work-status-change-dialog";
 import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "@/features/fulfillment/work-status-change-notice";
 
@@ -4383,6 +4383,7 @@ export function LabContent({
         chartAligned={!documentLayout}
         titleBar={documentLayout ? null : titleBar}
         orderInfo={
+          <div className="grid gap-2">
           <EmrDocumentInfoBar
             items={[
               { label: "요청 일시", value: formatShortDateTime(displayDetail.order?.requestedAt) },
@@ -4419,6 +4420,8 @@ export function LabContent({
               },
             ]}
           />
+          <TaskInstructionOverallRows controller={instructionReview} />
+          </div>
         }
         filters={
           <div
@@ -4433,7 +4436,7 @@ export function LabContent({
 
       <ScrollArea data-slot="lab-result-scroll-area" className="min-h-0 flex-1">
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
           <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="임상병리" />
           {workCancelled ? <div role="status" data-testid="lab-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
             취소된 검사입니다. 결과를 입력할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
@@ -5477,6 +5480,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
         chartAligned={!documentLayout}
         titleBar={documentLayout ? null : titleBar}
         orderInfo={
+          <div className="grid gap-2">
           <EmrDocumentInfoBar
             items={[
               { label: "요청 일시", value: formatShortDateTime(detail.study.requestedAt) },
@@ -5501,6 +5505,8 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
               },
             ]}
           />
+          <TaskInstructionOverallRows controller={instructionReview} />
+          </div>
         }
       />
       <ScrollArea
@@ -5508,7 +5514,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
         className="min-h-0 flex-1"
       >
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
           <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="영상" />
           {workCancelled ? <div role="status" data-testid="imaging-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
             취소된 영상 검사입니다. 판독을 진행할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}

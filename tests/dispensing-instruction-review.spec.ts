@@ -292,7 +292,11 @@ test("treatment history is available only after a displayable revision", async (
   await expect(history).toBeVisible();
   await expect(divider).toBeVisible();
   await history.click();
-  await expect(page.getByRole("dialog", { name: "수정 이력" })).toContainText(/1회 용량: 0\.25 \S+ → 0\.5 \S+/);
+  const dialog = page.getByRole("dialog", { name: "수정 이력" });
+  const event = dialog.getByTestId("instruction-revision-event");
+  await expect(event).toContainText("오더 수정");
+  await expect(event.getByLabel("처치 오더 변경 내용")).toContainText(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
+  await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toBeVisible();
   expect(actions).toEqual([]);
 });
 
@@ -515,11 +519,11 @@ test("direct start still requires acknowledgement of changed instructions", asyn
   });
   const start = page.getByRole("button", { name: "업무 시작하기", exact: true });
   await start.click();
-  const review = page.getByRole("dialog", { name: "지시사항 확인" });
+  const review = page.getByRole("dialog", { name: "총괄 지시사항 확인" });
   await expect(review).toBeVisible();
   await expect(page.getByRole("dialog", { name: "업무를 시작하시겠습니까?" })).toHaveCount(0);
   expect(actions).toEqual([]);
-  await review.getByRole("button", { name: "최신 지시 확인" }).click();
+  await review.getByRole("button", { name: "지시 확인" }).click();
   await expect(review).not.toBeVisible();
   await start.click();
   await expect(page.getByTestId("instruction-status-label")).toHaveText("진행중");
@@ -614,15 +618,16 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await page.goto(`/w/${workspaceId}/dispensing?date=2026-10-31&modulePanel=open&aside=closed&right=closed`);
     const card = page.getByTestId(`order-queue-item-live-fulfillment-${id}`);
     await card.click();
-    const restart = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 안내" : "처치 오더 변경 안내" });
-    await expect(restart).toBeVisible();
-    await expect(restart.getByRole("button", { name: "업무 시작하기" })).toBeEnabled();
+    const restart = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 확인" : "처치 오더 변경 확인" });
+    // Entering no longer opens the change dialog: the gray inline alert carries the change.
+    const banner = page.getByRole("status", { name: dispensing ? "조제 오더가 수정되었습니다" : "처치 오더가 수정되었습니다" });
+    await expect(banner).toBeVisible();
+    await expect(restart).toHaveCount(0);
     if (!dispensing) {
-      await expect(restart.getByRole("table", { name: "처치 오더 변경 전후" })).toContainText("변경 전 합성 처치");
-      await expect(restart.getByRole("table", { name: "처치 오더 변경 전후" })).toContainText("수정된 합성 처치");
-      await expect(restart.getByText("합성 처치 방법 조정", { exact: true })).toBeVisible();
+      await expect(banner).toContainText("변경 전 합성 처치");
+      await expect(banner).toContainText("수정된 합성 처치");
+      await expect(banner).toContainText("합성 처치 방법 조정");
     }
-    await restart.getByRole("button", { name: "취소", exact: true }).click();
     const toggle = page.getByTestId("patient-queue-view-toggle");
     await expect(toggle).toBeEnabled();
     if (await toggle.getAttribute("aria-pressed") !== "true") await toggle.click();
@@ -633,7 +638,9 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await expect(page.getByTestId("order-queue-status-waiting")).toHaveCount(0);
     await expect(page.getByTestId("fulfillment-prework")).toHaveCount(0);
     await expect(page.getByTestId("instruction-status-label")).toHaveText("재요청");
-    const startedAt = page.getByText(`${queueType === "dispensing" ? "조제" : "처치"} 시작 일시 09:05`, { exact: true });
+    const startedAt = page.locator('[data-slot="instruction-info-card"]')
+      .getByText(`${queueType === "dispensing" ? "조제" : "처치"} 시작 일시`, { exact: true }).locator("..")
+      .getByText("2026.10.31 09:05", { exact: true });
     await expect(startedAt).toBeVisible();
     const modified = page.locator(".fd-modified");
     await expect(modified).toContainText("수정된 오더");
@@ -649,32 +656,21 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     const continueWork = page.getByRole("button", { name: "업무 이어가기" });
     await expect(page.getByRole("button", { name: dispensing ? "조제 완료" : "처치 완료", exact: true })).toHaveCount(0);
     await expect(page.getByText("합성 기존 담당자", { exact: true }).first()).toBeVisible();
-    const review = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 확인" : "지시사항 확인" });
-    const confirmLabel = dispensing ? "변경 확인" : "변경·남은 작업 범위 확인";
+    const review = restart;
+    const confirmLabel = "변경 확인";
     if (dispensing) {
-      const banner = page.getByRole("complementary", { name: "조제 오더가 수정되었습니다" });
       await expect(banner).toContainText("합성 품목 1");
-      await expect(banner).toContainText("빈도 BID → TID");
-      await expect(banner).toContainText("요청 조제량 6 APPL → 9 APPL");
-      await expect(banner.getByText("변경됨", { exact: true })).toHaveCount(0);
-      await expect(banner.getByRole("button", { name: /펼치기/ })).toHaveCount(0);
-      const viewChanges = banner.getByRole("button", { name: "변경 내용 보기" });
-      await viewChanges.focus();
-      await page.keyboard.press("Enter");
-      const compare = review.getByRole("table", { name: "조제 오더 변경 전후" });
-      await expect(compare.getByRole("row", { name: /빈도 BID TID/ })).toBeVisible();
-      await expect(compare.getByRole("row", { name: /요청 조제량 6 APPL 9 APPL/ })).toBeVisible();
-      await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
-      await expect(review.getByText("요청·완료 당시 기록")).toHaveCount(0);
-      await expect(review.getByText("작성된 지시 없음")).toHaveCount(0);
-      await review.getByRole("button", { name: "닫기", exact: true }).click();
-      await expect(viewChanges).toBeFocused();
+      await expect(banner).toContainText(/빈도 BID→에서 TID/);
+      await expect(banner).toContainText(/요청 조제량 6 APPL→에서 9 APPL/);
+      await expect(banner).toContainText("합성 복용 주기 조정");
+      await expect(banner.getByRole("button", { name: "변경 내용 보기" })).toHaveCount(0);
       expect(acknowledgementVersions).toEqual([]);
     }
     await continueWork.click();
     await expect(restart).toBeVisible();
     expect(actions).toEqual([]);
-    const confirmContinue = restart.getByRole("button", { name: "업무 시작하기" });
+    const confirmContinue = restart.getByRole("button", { name: "업무 이어가기" });
+    await expect(restart.getByLabel(dispensing ? "조제 오더 변경 내용" : "처치 오더 변경 내용")).toBeVisible();
     if (queueType === "dispensing") {
       await confirmContinue.click();
       await expect(restart.getByRole("alert")).toContainText("확인을 저장하지 못했습니다.");
@@ -729,7 +725,7 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await claimWork();
     await expect(review).toBeVisible();
     if (dispensing) {
-      await expect(review.getByRole("table", { name: "조제 오더 변경 전후" })).toBeVisible();
+      await expect(review.getByLabel("조제 오더 변경 내용")).toBeVisible();
       await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
     }
     await review.getByRole("button", { name: "닫기", exact: true }).last().click();
@@ -767,11 +763,10 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     if (dispensing) {
       mismatch = true;
       await page.reload();
-      await page.getByRole("button", { name: "변경이력 보기" }).click();
-      const unmatched = page.getByRole("dialog", { name: "지시사항 확인" });
+      // An unmatched revision falls back to the server's change note in the same alert.
+      const unmatched = page.getByRole("status", { name: "조제 오더가 수정되었습니다" });
       await expect(unmatched.getByText(/합성 복용 주기 조정/)).toBeVisible();
-      await expect(unmatched.getByRole("table", { name: "조제 오더 변경 전후" })).toHaveCount(0);
-      await expect(unmatched.getByText("요청·완료 당시 기록")).toHaveCount(0);
+      await expect(unmatched).not.toContainText("요청 조제량");
     }
   });
 }
@@ -827,8 +822,8 @@ test("takeover keeps the reason when a new instruction must be acknowledged", as
   await takeover.getByRole("button", { name: "담당 변경", exact: true }).click();
   await expect(takeover).not.toBeVisible();
   await expect(entry).toBeVisible();
-  const review = page.getByRole("dialog", { name: "지시사항 확인" });
-  await review.getByRole("button", { name: "최신 지시 확인" }).click();
+  const review = page.getByRole("dialog", { name: "총괄 지시사항 확인" });
+  await review.getByRole("button", { name: "지시 확인" }).click();
   await expect(review).not.toBeVisible();
 
   await entry.getByRole("button", { name: "담당하기", exact: true }).click();
@@ -1152,7 +1147,7 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     await completion.getByRole("button", { name: "취소", exact: true }).click();
     requireInstructionReview();
     await entry.getByRole("button", { name: "업무 시작하기" }).click();
-    await expect(page.getByRole("dialog", { name: "지시사항 확인" }).getByRole("button", { name: "최신 지시 확인" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "총괄 지시사항 확인" }).getByRole("button", { name: "지시 확인" })).toBeVisible();
     expect(actions).toEqual([]);
     expect(writes).toEqual([]);
   });

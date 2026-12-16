@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
@@ -219,6 +219,86 @@ export function EmrDocumentInfoBar({
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * A labelled note line under {@link EmrDocumentInfoBar}, such as 총괄 지시사항.
+ * It is part of the document, not an alert: no dismiss, one line until it is expanded.
+ */
+export function EmrDocumentNoteRow({
+  label,
+  text,
+  badge,
+  meta,
+  actions,
+  expandLabel,
+  className,
+  testId,
+}: {
+  label: ReactNode;
+  text: string;
+  badge?: ReactNode;
+  meta?: ReactNode;
+  actions?: ReactNode;
+  /** Accessible name prefix of the expand toggle, e.g. "총괄 지시사항". */
+  expandLabel: string;
+  className?: string;
+  testId?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const textId = useId();
+  useEffect(() => {
+    const node = textRef.current;
+    if (!node || expanded) return;
+    const update = () => setOverflows(text.includes("\n") || node.scrollWidth > node.clientWidth + 1);
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    update();
+    return () => observer.disconnect();
+  }, [text, expanded]);
+  return (
+    <section
+      data-slot="document-note-row"
+      data-testid={testId}
+      aria-label={typeof label === "string" ? label : undefined}
+      className={cn(
+        "grid grid-cols-[minmax(140px,max-content)_minmax(0,1fr)_auto] items-start gap-x-[var(--clair-spacing-12)] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--clair-spacing-8)]",
+        className,
+      )}
+    >
+      <div className="flex min-h-6 items-center emr-text-metadata font-medium text-[var(--emr-context-bar-chip-label)]">{label}</div>
+      <p
+        ref={textRef}
+        id={textId}
+        className={cn(
+          "min-w-0 py-[2px] emr-text-dense font-medium text-[var(--emr-context-bar-chip-value)]",
+          expanded ? "whitespace-pre-wrap break-words" : "truncate",
+        )}
+      >
+        {text}
+      </p>
+      <div className="flex min-h-6 shrink-0 items-center gap-[var(--clair-spacing-8)]">
+        {badge}
+        {meta ? <span className="whitespace-nowrap tabular-nums emr-text-metadata text-[var(--emr-text-tertiary)]">{meta}</span> : null}
+        {overflows || expanded ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-expanded={expanded}
+            aria-controls={textId}
+            aria-label={`${expandLabel} ${expanded ? "접기" : "펼치기"}`}
+            onClick={() => setExpanded(value => !value)}
+          >
+            {expanded ? "접기" : "펼치기"}
+          </Button>
+        ) : null}
+        {actions}
+      </div>
+    </section>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatInstructionValue } from "../instruction-view-model";
+import { orderFieldLabels } from "@/lib/clinical/order-display-format";
 
 import React, { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
@@ -456,7 +457,8 @@ function OrderCard({
     frequency: o.kind === "처치" ? "수행 주기" : "복용 주기",
     days: "일수",
     route: "투여 경로",
-    medicationGuide: "복약지도",
+    // 복용 시점 (식전·식후) is a different field from the guardian memo shown in the expanded row.
+    medicationGuide: orderFieldLabels.medicationGuide,
     storage: "보관",
     note: "지시사항",
   };
@@ -730,7 +732,7 @@ function OrderCard({
                           totalLabel,
                           "단위",
                           "",
-                          "복약지도",
+                          orderFieldLabels.medicationGuide,
                           "보관",
                           "",
                           "담당자",
@@ -816,7 +818,7 @@ function OrderCard({
                                 <Icon name="cell-divider" />
                               </TableCell>
                               <TableCell
-                                data-label="복약지도"
+                                data-label={orderFieldLabels.medicationGuide}
                                 className="fd-center"
                               >
                                 {value(i, "medicationGuide")}
@@ -934,7 +936,7 @@ function OrderCard({
                             {expanded && (
                               <TableRow className="fd-info-row">
                                 <TableCell colSpan={15}>
-                                  <InstructionRowNote modified={changes.length > 0}>
+                                  <InstructionRowNote>
                                     {i.setInstruction && <p className="fd-current-instruction mb-1">{i.setInstruction}</p>}
                                     {changes.length > 0 && (
                                       <ul className="fd-change-details">
@@ -965,6 +967,16 @@ function OrderCard({
                                     {i.note && !changes.includes("note") && (
                                       <div className="fd-current-instruction">
                                         {value(i, "note")}
+                                        {(() => {
+                                          // Rule based: the memo was written before a frequency or days change
+                                          // and has not been edited since, so its wording may be out of date.
+                                          const stale = (["frequency", "days"] as const).filter(k => changes.includes(k));
+                                          return stale.length ? (
+                                            <Badge variant="outline" size="sm" className="ml-2 align-middle" data-testid="instruction-note-stale">
+                                              {stale.map(k => k === "frequency" ? orderFieldLabels.frequency : orderFieldLabels.days).join("·")} 변경 전 메모
+                                            </Badge>
+                                          ) : null;
+                                        })()}
                                       </div>
                                     )}
                                   </InstructionRowNote>

@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskInstructionOverallRows } from "@/features/fulfillment/components/task-instruction-review";
 import { usePageReadiness } from "@/components/emr/page-loading-boundary";
 
 import { useOrderPrework } from "@/features/fulfillment/use-order-prework";
@@ -2385,6 +2386,9 @@ function DispensingContentBody({
         orderInfo={
           <div className="grid gap-2">
             <EmrDocumentInfoBar items={instructionInfoItems} />
+            {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback && instruction.instructionReview
+              ? <TaskInstructionOverallRows controller={instruction.instructionReview} />
+              : null}
           </div>
         }
         filters={

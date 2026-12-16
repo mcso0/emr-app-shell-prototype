@@ -9,6 +9,7 @@ import type {
 } from "@/features/fulfillment/instruction-contract";
 
 import type { OrderRerequestChange, TaskInstructionReview } from "@/features/fulfillment/task-instruction-review-contract";
+import { splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
 
 export type InstructionViewItem = {
   id: string;
@@ -360,11 +361,8 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
     if (revision?.createdAt !== entry.createdAt ||
         revisions.filter(change => change.createdAt === entry.createdAt).length !== 1) continue;
 
-    const reasonSeparator = "\n사유: ";
-    const reasonIndex = entry.instruction.indexOf(reasonSeparator);
-    if (reasonIndex < 0 || reasonIndex !== entry.instruction.lastIndexOf(reasonSeparator)) continue;
-    const reason = entry.instruction.slice(reasonIndex + reasonSeparator.length);
-    if (!reason.trim()) continue;
+    // The reason is optional: an edit saved without one shows no reason line.
+    const { reason } = splitOrderChangeReason(entry.instruction);
 
     const before = displayFields(revision.before, {}, "", document.queueType);
     const after = displayFields(revision.after, {}, "", document.queueType);
