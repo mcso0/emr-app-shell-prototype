@@ -105,4 +105,9 @@ Hosted run 2026-12-16 (owner approved each step in the thread):
   - Cheongdam adopts v2, rebinds the 41 rows' lineage in one update each with an audit row (20260906135526 precedent), activates members, applies 47 sets.
 - Result: 47 active `조제` sets in Cheongdam, all listed by `clair_list_order_catalog_chart_search_v2`. 43 catalog rows now have `clinical_use_allowed`.
 - Left as is: older pending `changed` master updates for the 41 orders (as after the 2026-09-06 rebind).
-- Open: set 47 `당뇨 관리` has insulin only; owner has not confirmed.
+- Set 47 `당뇨 관리` stays insulin only (owner confirmed 2026-12-16).
+
+Set names, 2026-12-16 21:09 KST (owner request: 조제 sets could not be told apart from lab sets in the order modal):
+
+- `artifacts/pr-026/cheongdam-rename-sets.v3.sql`, dry run first, then applied: release #109 `cm.release.dispensing-sets.2026-12-16.v3` publishes the 47 sets at revision 3 with ` 조제 세트` appended to `displayName` (members and pins unchanged, asserted). The publisher needs at least one record, so the payload carries imepitoin unchanged; its revision did not move and Cheongdam adoption created no updates.
+- Cheongdam re-applies each set against its current revision. Result: 47 active sets named `… 조제 세트` (set and billing name), visible under the 세트 tab of the chart order modal (checked in production). The other active sets in Cheongdam are the 29 lab sets.
