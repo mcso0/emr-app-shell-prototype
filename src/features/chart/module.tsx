@@ -11002,8 +11002,9 @@ function mapCatalogCategoryToOrderType(
 }
 
 function getCatalogCandidateInstruction(row: ChartOrderCatalogSearchRow) {
-  if (row.rowType === "set")
-    return "Order 세트 구성은 서버 preview에서 확인합니다.";
+  // A set parent's instruction is saved as the set's common instruction and
+  // shown on every child in the work sheets, so it must start empty.
+  if (row.rowType === "set") return undefined;
 
   const type = row.clinicalOrderType ?? row.appliedSnapshot.clinicalOrderType;
   if (!type) return "업무유형 미설정";
