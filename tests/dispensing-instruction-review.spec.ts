@@ -619,7 +619,15 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     const card = page.getByTestId(`order-queue-item-live-fulfillment-${id}`);
     await card.click();
     const restart = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 확인" : "처치 오더 변경 확인" });
-    // Entering no longer opens the change dialog: the gray inline alert carries the change.
+    // The first entry opens the change dialog once; the gray inline alert keeps the change afterwards.
+    await expect(restart).toBeVisible();
+    await expect(restart.getByLabel(dispensing ? "조제 오더 변경 내용" : "처치 오더 변경 내용")).toBeVisible();
+    await restart.getByRole("button", { name: "닫기", exact: true }).last().click();
+    await expect(restart).not.toBeVisible();
+    expect(actions).toEqual([]);
+    // Entering again for the same change does not reopen it.
+    await page.reload();
+    await card.click();
     const banner = page.getByRole("status", { name: dispensing ? "조제 오더가 수정되었습니다" : "처치 오더가 수정되었습니다" });
     await expect(banner).toBeVisible();
     await expect(restart).toHaveCount(0);

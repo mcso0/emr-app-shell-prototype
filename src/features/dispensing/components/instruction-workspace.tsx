@@ -3,6 +3,7 @@
 
 import { OralInstructionInfobar } from "./oral-instruction-infobar";
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
+import { orderChangeReviewKey, useRerequestReviewOnEntry } from "@/features/fulfillment/use-rerequest-review-on-entry";
 import { EmrContentLoadingState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
@@ -131,6 +132,9 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
   const [reopen, setReopen] = useState(false);
   const document = controller.document;
   const assignedRerequest = !prework && Boolean(document && isAssignedInstructionRerequest(document));
+  const changeKey = orderChangeReviewKey(controller.instructionReview?.reviews ?? []);
+  useRerequestReviewOnEntry(assignedRerequest && document?.canStart && !controller.loading && changeKey ? `${workspaceId}:${changeKey}` : "",
+    () => controller.openRerequestReview?.(onChanged));
 
   if (!document) return null;
   const busy = controller.busy || controller.loading;
