@@ -119,7 +119,6 @@ Allowed areas:
 
 Do not:
 
-- 조제/처치 화면을 변경하지 않는다.
 - 새 backend/auth/API integration을 만들지 않는다.
 - 병원관리/입원 화면을 구현하지 않는다.
 

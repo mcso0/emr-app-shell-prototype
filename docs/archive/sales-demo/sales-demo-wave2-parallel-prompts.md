@@ -136,7 +136,6 @@ sales demo spine이 main에 들어갔어. Wave 2 중 "Reception/Patient Continui
 구현 가이드:
 - 새 backend/API/auth/persistence를 만들지 마.
 - demo seed data가 부족하면 직접 대수정하지 말고, 필요한 데이터 gap을 문서나 PR 설명에 남겨줘.
-- 조제/처치 화면은 건드리지 마.
 - 공통 컴포넌트 추출은 꼭 필요한 경우에만 해줘.
 - reference image가 없으면 pixel alignment를 주장하지 마.
 
