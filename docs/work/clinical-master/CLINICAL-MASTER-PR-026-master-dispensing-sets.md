@@ -76,9 +76,17 @@ Local replay 2026-12-16 (Supabase CLI Postgres 17, all migrations replayed; prod
 - Apply with a `pending_activation` member: `dispensing_set_catalog_pin_stale`. After activation: active `조제` set, children in member order with `defaultSelected` from the set, included-order sum. Same request id: same result. New request with a stale expected revision: `dispensing_set_revision_conflict`.
 - The applied set appears in `clair_list_order_catalog_chart_search_v2` (order modal source).
 
+Full release (`scripts/generate-pr026-dispensing-sets-release.mjs`, artifacts in `docs/work/clinical-master/artifacts/pr-026/`), local replay from reset:
+
+- Publish: 30 records (11 new, 19 renamed at revision 2) and 47 sets, 70 distinct members. No dependency records needed in the payload.
+- `cheongdam-apply.non-applied.v1.sql` as a Cheongdam hospital admin: adopt, accept 19 source updates, Korean names on 19 rows, prices on 11 new rows, activate members, apply 47 sets. Result: 47 active `조제` sets, 113 children, all active, 85 default-selected.
+
 Notes for the hosted run:
 
 - A new master revision of an order must also raise its execution preset revision and recompute `contentSha256`.
 - Name kinds allowed: `preferred`, `alias`, `abbreviation`, `legacy`.
 - Workspace adoption accepts only the latest release.
 - New master orders arrive in Cheongdam without a price and as `pending_activation`.
+- Accepting a source update does not rewrite the workspace name, so the 19 Korean names are set on the Cheongdam rows directly.
+- The Hospital Admin edit RPC requires workspace-preset metadata (ingredient, price basis) that master-backed rows lack, so names, prices and activation use guarded direct updates (PR-019 precedent), count-checked in one transaction.
+- Prices of the 7 reused orders come from the Cheongdam custom rows; ondansetron 1,650, sucralfate 660, tramadol 880, trazodone 770 KRW are authored.
