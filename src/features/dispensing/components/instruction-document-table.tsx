@@ -29,7 +29,7 @@ import {
   emrTableHeaderToolClassName,
 } from "@/components/emr/table-view-controls";
 import { EmrAssigneeCell, EmrAssigneeIdentity, type EmrAssigneeOption } from "@/components/emr/assignee-picker";
-import { orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { formatOrderEventMeta, orderFieldLabels } from "@/lib/clinical/order-display-format";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -603,9 +603,7 @@ function ChangedValue({ item, field, context }: { item: Item; field: keyof Item;
           <div>{context.fieldLabels[field]}: {before} → {current}</div>
           <small className="mt-1 block opacity-75">
             {recent
-              ? `${context.names[recent.actor] || recent.actor} · ${new Date(recent.at).toLocaleString("ko-KR", {
-                  timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-                })}`
+              ? formatOrderEventMeta(context.names[recent.actor] || recent.actor, recent.at)
               : "변경 시각 기록 없음"}
           </small>
         </div>
@@ -745,21 +743,22 @@ function InstructionItemTable(props: CardContext & {
   const { order: o, rows, density, unitWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const availableWidth = useElementWidth(surfaceRef);
-  const totalLabel = o.kind === "조제" ? "요청 조제량" : "총 용량";
-  const totalUnitLabel = o.kind === "조제" ? "조제량 단위" : "총량 단위";
-  const frequencyLabel = o.kind === "처치" ? "수행 주기" : "복용 주기";
+  // Field names come from the shared order display module; 조제량 단위 (#11) has no shared key.
+  const totalLabel = o.kind === "조제" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity;
+  const totalUnitLabel = o.kind === "조제" ? "조제량 단위" : orderFieldLabels.totalQuantityUnit;
+  const frequencyLabel = orderFieldLabels.frequency;
   const fieldLabels: Record<string, string> = useMemo(() => ({
-    dose: "1회 용량",
-    doseUnit: "용량 단위",
+    dose: orderFieldLabels.dose,
+    doseUnit: orderFieldLabels.doseUnit,
     total: totalLabel,
     totalUnit: totalUnitLabel,
     frequency: frequencyLabel,
-    days: "일수",
-    route: "투여 경로",
+    days: orderFieldLabels.days,
+    route: orderFieldLabels.route,
     // 복용 시점 (식전·식후) is a different field from the guardian memo shown in the expanded row.
     medicationGuide: orderFieldLabels.medicationGuide,
-    storage: "보관",
-    note: "지시사항",
+    storage: orderFieldLabels.storage,
+    note: orderFieldLabels.note,
   }), [frequencyLabel, totalLabel, totalUnitLabel]);
   const changedFields = (item: Item) =>
     Object.keys(fieldLabels).filter((field) =>
@@ -797,16 +796,16 @@ function InstructionItemTable(props: CardContext & {
       id: "dose",
       size: 88, minSize: 64,
       enableResizing: false,
-      header: "1회 용량",
-      meta: { label: "1회 용량", resize: "none", align: "right" },
+      header: orderFieldLabels.dose,
+      meta: { label: orderFieldLabels.dose, resize: "none", align: "right" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="dose" context={getTableContext(table)} />,
     },
     {
       id: "doseUnit",
       size: unitWidths.dose, minSize: unitWidths.dose,
       enableResizing: false,
-      header: "용량 단위",
-      meta: { label: "용량 단위", resize: "none" },
+      header: orderFieldLabels.doseUnit,
+      meta: { label: orderFieldLabels.doseUnit, resize: "none" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="doseUnit" context={getTableContext(table)} />,
     },
     {
@@ -845,8 +844,8 @@ function InstructionItemTable(props: CardContext & {
       id: "storage",
       size: 88, minSize: 72,
       enableResizing: false,
-      header: "보관",
-      meta: { label: "보관", resize: "none" },
+      header: orderFieldLabels.storage,
+      meta: { label: orderFieldLabels.storage, resize: "none" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="storage" context={getTableContext(table)} />,
     },
     {
@@ -910,7 +909,7 @@ function InstructionItemTable(props: CardContext & {
       data-instruction-table=""
     >
       <EmrDataTable
-        aria-label={`${o.set ? o.name : o.items[0].name} ${totalLabel === "요청 조제량" ? "조제" : "처치"} 지시`}
+        aria-label={`${o.set ? o.name : o.items[0].name} ${o.kind === "조제" ? "조제" : "처치"} 지시`}
         className="table-fixed"
         containerClassName="rounded-lg bg-[var(--emr-surface-muted)] px-2 pb-2 pt-1 [scrollbar-gutter:auto]!"
         density={density}
