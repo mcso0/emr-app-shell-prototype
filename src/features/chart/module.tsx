@@ -17712,7 +17712,6 @@ export function ChartContent({
   const chartCheckedInAt =
     effectiveLatestSoap?.clinicalAt ?? currentBundle.encounter.checkedInAt ?? currentBundle.encounter.createdAt;
   const chartDate = getShortDateTime(chartCheckedInAt).split(" ")[0] ?? "-";
-  const chartStartTime = getShortClockTime(chartCheckedInAt);
   const liveHistoryRows =
     !allowMockFallback &&
     chartHistoryScopeMatches &&
@@ -17841,7 +17840,6 @@ export function ChartContent({
                 </Badge>
               </Button>
             ) : undefined}
-            timeLabel="진료 시작 일시"
             encounterId={currentBundle.encounter.id}
             operatingDate={getOperatingDateFromIso(chartCheckedInAt) ?? selectedDate}
             workspaceId={workspaceId}
@@ -17867,7 +17865,6 @@ export function ChartContent({
                 </span>
               </span>
             }
-            startTime={chartStartTime}
             visitLabel={chartHistoryEncounterCount > 1 ? "재진" : "초진"}
             widthAction={<WorkspaceDocumentWidthToggle />}
             pendingIndicator={
