@@ -39,7 +39,7 @@ Findings (hosted demo DB `qmerxgzrwaaahpkhjqlc`, read-only):
 - 19 active master dispensing orders (`cm.order.dispensing-wp03.*`) have only an English name and show as raw keys in Cheongdam.
 - 108 VMD-backed master dispensing orders are `pending_activation` in Cheongdam.
 
-Set list: `/mnt/project-files/dispensing-sets/set-list-v3.md` (project files), mirrored in `docs/work/clinical-master/artifacts/pr-026/dispensing-sets.v1.json` once confirmed.
+Set list: `/mnt/project-files/dispensing-sets/set-list-v3.md` (project files); machine-readable form in `scripts/generate-pr026-dispensing-sets-release.mjs`.
 
 ## Scope
 
