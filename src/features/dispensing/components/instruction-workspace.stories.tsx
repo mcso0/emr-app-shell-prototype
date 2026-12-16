@@ -339,7 +339,7 @@ export const HistoryByRoute: Story = {
     await expect(oral.querySelector(".fd-toolbar-divider")).toBeVisible();
     await userEvent.click(within(oral).getByRole("button", { name: "수정이력" }));
     const dialog = await body.findByRole("dialog", { name: "수정 이력" });
-    await expect(dialog).toHaveTextContent(/1회 용량: 0\.25 \S+ → 0\.5 \S+/);
+    await expect(dialog).toHaveTextContent(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
     await expect(dialog).not.toHaveTextContent(/오후|오전/);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -356,7 +356,7 @@ export const HistoryByRoute: Story = {
     await expect(topical.querySelector(".fd-toolbar-divider")).toBeVisible();
     await userEvent.click(within(topical).getByRole("button", { name: "수정이력" }));
     const topicalHistory = await body.findByRole("dialog", { name: "수정 이력" });
-    await expect(topicalHistory).toHaveTextContent("세트 공통 지시사항입니다. → 변경된 공통 지시");
+    await expect(topicalHistory).toHaveTextContent("세트 공통 지시사항입니다.→에서 변경된 공통 지시");
     await expect(topicalHistory).not.toHaveTextContent("1회 용량");
   },
 };

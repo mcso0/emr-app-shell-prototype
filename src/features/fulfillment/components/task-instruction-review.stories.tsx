@@ -150,7 +150,7 @@ export const DeletedInstruction: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
     const body = within(canvasElement.ownerDocument.body);
     await body.findByRole("button", { name: "지시 확인" });
-    await expect(body.getByText("지시 삭제됨")).toBeVisible();
+    await waitFor(() => expect(body.getByText("지시 삭제됨")).toBeVisible());
     await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("0");
   },
 };
@@ -256,7 +256,7 @@ export const RevisionBadge: Story = { play: async ({ canvas, canvasElement }) =>
   await expect(within(line).getByText(/합성 수의사 · /)).toBeVisible();
   await expect(within(line).getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" })).toBeVisible();
   await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-  await expect(await body.findByRole("dialog", { name: "총괄 지시사항 확인" })).toBeVisible();
+  await waitFor(() => expect(body.getByRole("dialog", { name: "총괄 지시사항 확인" })).toBeVisible());
   await userEvent.click(body.getByRole("button", { name: "지시 확인" }));
   await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
   await waitFor(() => expect(canvas.queryByText("새 지시")).not.toBeInTheDocument());
@@ -275,7 +275,7 @@ export const DispensingRerequest: Story = {
     const review = within(await body.findByRole("dialog", { name: "조제 오더 변경 확인" }));
     const fields = review.getByLabelText("조제 오더 변경 내용");
     await waitFor(() => expect(fields).toHaveTextContent(/빈도BID→에서 TID/));
-    await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
+    await waitFor(() => expect(review.getByText("합성 복용 주기 조정")).toBeVisible());
     await expect(review.getByText(/합성 수행 기록/)).toBeVisible();
     await expect(review.getByRole("button", { name: "변경·남은 작업 범위 확인" })).toBeVisible();
     await userEvent.click(review.getByRole("button", { name: /^닫기$/ }));
