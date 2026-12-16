@@ -86,3 +86,23 @@ export const HistoryAndOutputMenu: Story = {
 };
 export const DocumentLayout: Story = { argTypes: { historyDisabled: { control: false, table: { disable: true } } }, play: async ({ canvasElement }) => { await expect(canvasElement.querySelector('[data-slot="instruction-header-title-bar"]')).not.toBeInTheDocument(); await expect(canvasElement.querySelector('[data-slot="instruction-header-order-info"]')).toBeVisible(); }, args: { chartAligned: false, showTitle: false, resultDivider: false }, parameters: { docs: { description: { story: "문서 toolbar가 제목을 소유하는 실제 호출 방식처럼 titleBar=null을 전달합니다. 요청 정보와 필터만 남습니다." } } } };
 export const HistoryDisabled: Story = { play: async ({ canvasElement }) => { const canvas = within(canvasElement); const history = canvas.getByRole("button", { name: "합성 이력 패널 열기" }); await expect(history).toBeDisabled(); history.focus(); await expect(history).not.toHaveFocus(); await userEvent.keyboard("{Enter}"); await expect(canvas.getByTestId("synthetic-instruction-history")).not.toBeVisible(); }, args: { historyDisabled: true }, parameters: { docs: { description: { story: "이력 toggle의 비활성 상태입니다. 호출 기능의 권한·준비 상태를 표시하며 서버 권한 검증을 대체하지 않습니다." } } } };
+export const ResultSheetChartShortcut: Story = {
+  render: () => (
+    <div className="flex justify-end p-4">
+      <EmrInstructionOutputMenu copyLinkLabel="결과지 링크 복사" onCopyLink={() => undefined} onOpenChart={() => undefined} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement), body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "문서 추가 작업" }));
+    const menu = within(await body.findByRole("menu"));
+    // Chart shortcut first, as in the 조제/처치 지시서 menu; the output placeholders follow a separator.
+    const items = menu.getAllByRole("menuitem");
+    await expect(items[0]).toHaveAccessibleName("오더 차트로 이동");
+    await expect(items[0]).not.toHaveAttribute("aria-disabled", "true");
+    await expect(items[1]).toHaveAccessibleName("결과지 링크 복사");
+    await expect(menu.getAllByRole("separator")).toHaveLength(1);
+    await userEvent.keyboard("{Escape}"); await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument());
+  },
+  parameters: { docs: { description: { story: "임상병리 결과지·영상 Order 상세 메뉴입니다. 오더 차트로 이동은 차트를 새 탭(이미 열린 같은 차트 탭이면 그 탭)으로 열고 해당 오더 행을 잠깐 강조합니다." } } },
+};

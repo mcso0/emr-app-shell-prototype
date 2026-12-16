@@ -104,6 +104,7 @@ import {
 } from "@/shell/workspace-document-layout";
 import { useLayoutStore } from "@/stores/layout-store";
 import { buildWorkspaceSurfaceRoute } from "@/shell/workspace-surface-route";
+import { buildOrderChartRoute } from "@/features/chart/order-chart-route";
 import {
   getOrderQueueItems,
   getOrderQueueStatuses,
@@ -1809,18 +1810,22 @@ export function DispensingContent({
   ]);
 
   usePageReadiness(fulfillmentQueue.status === "loading", `${workspaceId}:${selectedDate}:${selectedQueueItemId}`);
+  const focusedWorkItemDatePending = useFocusedWorkItemDate(workspaceId, focusWorkItemId, selectedDate, fulfillmentQueue);
+  usePageReadiness(focusedWorkItemDatePending, `${workspaceId}:focus:${focusWorkItemId}`);
 
   return (
     <DispensingContentBody
       fulfillmentQueue={fulfillmentQueue}
-      onOpenChart={onNavigateWorkspaceSurface ? (encounterId, chartId) => onNavigateWorkspaceSurface(
-        buildWorkspaceSurfaceRoute({
-          moduleId: "treatment",
-          params: chartId ? { encounterId, chartId, orderChart: "1", date: selectedDate } : { encounterId },
-          workspaceId,
-        }),
-        "treatment",
-      ) : undefined}
+      onOpenChart={onNavigateWorkspaceSurface ? (encounterId, chartId, focusOrderId) => chartId
+        ? onNavigateWorkspaceSurface(
+          buildOrderChartRoute({ chartId, date: selectedDate, encounterId, focusOrderId, workspaceId }),
+          "treatment",
+          { tab: "new" },
+        )
+        : onNavigateWorkspaceSurface(
+          buildWorkspaceSurfaceRoute({ moduleId: "treatment", params: { encounterId }, workspaceId }),
+          "treatment",
+        ) : undefined}
       key={selectedQueueItem?.id ?? "default"}
       hasRightPanel={hasRightPanel}
       moduleId={moduleId}
@@ -1832,6 +1837,55 @@ export function DispensingContent({
       selectedQueueItem={selectedQueueItem}
     />
   );
+}
+
+/**
+ * A chart shortcut names the worklist day it expects. When the item is filed under
+ * another day (e.g. its due date), read that one item and move to its day.
+ */
+function useFocusedWorkItemDate(
+  workspaceId: string,
+  focusWorkItemId: string | null,
+  selectedDate: string,
+  queue: Pick<ReturnType<typeof useDispensingFulfillmentQueue>, "status" | "workItems">,
+) {
+  const missing = Boolean(focusWorkItemId && (queue.status === "ready" || queue.status === "empty") &&
+    !queue.workItems.some((item) => item.id === focusWorkItemId));
+  const lookupKey = missing ? `${focusWorkItemId}:${selectedDate}` : "";
+  const [settledLookupKey, setSettledLookupKey] = useState("");
+  useEffect(() => {
+    if (!missing || !focusWorkItemId) return;
+    const abort = new AbortController();
+    void (async () => {
+      try {
+        // This screen serves both queues, and a read names one.
+        const reads = await Promise.all((["dispensing", "treatment"] as const).map(async (queueType) => {
+          const response = await fetch(
+            `/api/workspaces/${encodeURIComponent(workspaceId)}/fulfillment/work-items?queueType=${queueType}&workItemId=${encodeURIComponent(focusWorkItemId)}`,
+            { cache: "no-store", signal: abort.signal, headers: { "x-clair-demo-session-user-id": "user-tech" } },
+          );
+          if (!response.ok) return [];
+          const body: { ok: boolean; workItems?: SharedFulfillmentWorkItem[] } = await response.json();
+          return body.ok ? body.workItems ?? [] : [];
+        }));
+        const item = reads.flat().find((candidate) => candidate.id === focusWorkItemId);
+        // Same day rule as the worklist's server-side date filter.
+        const date = item && (getOperatingDateFromIso(item.dueAt ?? undefined) ?? getOperatingDateFromIso(item.createdAt));
+        if (abort.signal.aborted || !date || date === selectedDate) return;
+        const url = new URL(window.location.href);
+        url.searchParams.set("date", date);
+        // A null state lets the router see the new date.
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      } catch {
+        // The "not found" state stays, with its retry.
+      } finally {
+        if (!abort.signal.aborted) setSettledLookupKey(`${focusWorkItemId}:${selectedDate}`);
+      }
+    })();
+    return () => abort.abort();
+  }, [focusWorkItemId, missing, selectedDate, workspaceId]);
+  /** True while the item's own day is being looked up. */
+  return Boolean(lookupKey) && settledLookupKey !== lookupKey;
 }
 
 function DispensingContentBody({
@@ -1847,7 +1901,7 @@ function DispensingContentBody({
   selectedQueueItem,
 }: DispensingContentBodyProps & {
   focusWorkItemId?: string | null;
-  onOpenChart?: (encounterId: string, chartId?: string) => void;
+  onOpenChart?: (encounterId: string, chartId?: string, focusOrderId?: string) => void;
   fulfillmentQueue: ReturnType<typeof useDispensingFulfillmentQueue>;
 }) {
   const documentLayout = useWorkspaceDocumentLayout();
@@ -2286,7 +2340,8 @@ function DispensingContentBody({
                 controller={instruction}
                 onChanged={fulfillmentQueue.refresh}
                 onOpenChart={onOpenChart && sourceEncounterId && sourceChartId
-                  ? () => onOpenChart(sourceEncounterId, sourceChartId)
+                  ? () => onOpenChart(sourceEncounterId, sourceChartId,
+                    selectedFulfillmentWorkItem?.orderSetOrderId ?? selectedFulfillmentWorkItem?.orderId)
                   : undefined}
                 onCopyLink={() => void copyWorkspaceSurfaceLink({
                   date: selectedDate,

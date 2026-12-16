@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
-import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
+import { CdsFilesFileTextIcon, CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { DownloadIcon, PrinterIcon } from "@/components/icons";
@@ -113,16 +113,19 @@ export function EmrInstructionHistoryToggle({
 
 /**
  * The document menu uses the supplied actions or the default output placeholders.
- * With `onCopyLink`, the document link item comes first, as in the 조제/처치 지시서 menu.
+ * With `onOpenChart` and `onCopyLink`, those items come first, as in the 조제/처치 지시서 menu.
  */
 export function EmrInstructionOutputMenu({
   children,
   copyLinkLabel = "링크 복사",
   onCopyLink,
+  onOpenChart,
 }: {
   children?: ReactNode;
   copyLinkLabel?: string;
   onCopyLink?: () => void;
+  /** Opens the order's chart in another tab and highlights the order there. */
+  onOpenChart?: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -141,15 +144,19 @@ export function EmrInstructionOutputMenu({
         <CdsFilesMoreHorizontalIcon aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        {onCopyLink ? (
-          <>
-            <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onCopyLink}>
-              <CdsContentLink2Icon aria-hidden="true" />
-              {copyLinkLabel}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
+        {onOpenChart ? (
+          <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onOpenChart}>
+            <CdsFilesFileTextIcon aria-hidden="true" />
+            오더 차트로 이동
+          </DropdownMenuItem>
         ) : null}
+        {onCopyLink ? (
+          <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onCopyLink}>
+            <CdsContentLink2Icon aria-hidden="true" />
+            {copyLinkLabel}
+          </DropdownMenuItem>
+        ) : null}
+        {onOpenChart || onCopyLink ? <DropdownMenuSeparator /> : null}
         {children ?? (
           <>
             <DropdownMenuItem className="h-8 gap-2 text-xs" disabled>

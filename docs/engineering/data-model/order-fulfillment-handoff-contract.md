@@ -277,7 +277,12 @@ as the planned order change. A rejected save keeps the hold.
   beside the completion button opens the available actions. The document menu
   next to the title shows `오더 차트로 이동` and `지시서 링크 복사` in that order.
   Chart navigation uses the selected work item's encounter and origin chart IDs
-  through existing workspace navigation. The chart context read checks existing
+  through existing workspace navigation. Updated 2026-12-16: the chart opens in
+  another workspace tab (or the tab already showing that chart), so the
+  instruction tab stays open. The chart reveals the order's Plan/Order row (the
+  set parent for a set member) and highlights it for 2 seconds; it does not open
+  the edit dialog. The lab result sheet and imaging Order detail menus offer the
+  same `오더 차트로 이동` first, before their link copy item. The chart context read checks existing
   chart permissions when the encounter is outside the live queue. An unavailable
   source chart shows an error. Without an origin chart ID, the action is disabled.
   Link copying preserves the selected instruction. Available record
@@ -321,12 +326,16 @@ as the planned order change. A rejected save keeps the hold.
   `재요청하기` only when re-request is available; `취소하기` unless cancellation
   is blocked. Re-request and cancel reuse the row action rules and dialogs, and
   are not offered on a set child.
-- `지시서 보러가기` and `결과지 보러가기` open the confirmation dialog. It
-  names the order and destination. `취소` closes it and returns focus to the
-  status button. Confirming reads the exact work item under the existing
-  workspace permission and uses its operating date. The shell runs its
-  existing save guard before switching screens. Lab and imaging targets open
-  the lab or imaging screen with that work item selected.
+- Updated 2026-12-16: `지시서 보러가기` and `결과지 보러가기` move right away,
+  without a confirmation dialog, and open the work screen in another workspace
+  tab (or the tab already showing that work item), so the chart tab stays. The
+  link carries the operating day of the work item's task. When the dispensing
+  screen does not find the item on that day (for example, a due date on
+  another day), it reads the exact work item under the existing workspace
+  permission and moves to its operating day. The shell runs its existing save
+  guard before switching tabs. Lab and imaging targets open the lab or imaging
+  screen with that work item selected; those screens already read an item
+  outside the selected day.
 - The destination scrolls to and focuses the exact item in the instruction
   document or the prework order table. The row keeps its standard background
   and shows a focus outline when keyboard focus is visible. For a set, it

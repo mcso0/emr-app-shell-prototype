@@ -32,6 +32,7 @@ import {
   type WorkspaceTab,
 } from "@/stores/workspace-tabs-store";
 import { ShellMain } from "@/shell/shell-main";
+import type { WorkspaceSurfaceNavigationOptions } from "@/types/emr";
 import { useShellNotifications } from "@/shell/use-shell-notifications";
 import { useShellNotificationNavigation } from "@/shell/use-shell-notification-navigation";
 import {
@@ -496,9 +497,25 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
     }
   }
 
-  function handleNavigateModule(href: string, nextModuleId: string) {
+  function handleNavigateModule(href: string, nextModuleId: string, options?: WorkspaceSurfaceNavigationOptions) {
     if (nextModuleId === "chart-search") {
       openChartSearch({ workspaceId });
+      return;
+    }
+    if (options?.tab === "new" && activeTab?.moduleId !== "chart-search") {
+      // Moving between a chart and its work screen keeps the tab the user came from.
+      void runWithSavedEditors(() => {
+        const existing = findWorkspaceTabForTarget({ activeTabId, href, moduleId: nextModuleId, tabs, workspaceId });
+        if (existing) {
+          if (activateTab(existing.id) !== href) pushRoute(href, nextModuleId);
+        } else {
+          createTab({ workspaceId, moduleId: nextModuleId, route: href });
+        }
+        pendingTabRouteRef.current = href;
+        // Same as a module switch: the layout owns the content, so only the URL has to change.
+        if (href.startsWith(`/w/${workspaceId}/`)) window.history.pushState(null, "", href);
+        else router.push(href, { scroll: false });
+      });
       return;
     }
     if (activeTab?.moduleId === "chart-search") {
@@ -773,6 +790,29 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
       </Dialog>
     </div>
   );
+}
+
+/** The tab already showing the same chart, encounter, result or work item as `href`. */
+function findWorkspaceTabForTarget({
+  activeTabId,
+  href,
+  moduleId,
+  tabs,
+  workspaceId,
+}: {
+  activeTabId: string | null;
+  href: string;
+  moduleId: string;
+  tabs: WorkspaceTab[];
+  workspaceId: string;
+}) {
+  const params = new URLSearchParams(href.split("?")[1]);
+  const workItemId = params.get("workItemId");
+  const duplicate = findDuplicateWorkspaceTab({ activeTabId, href, moduleId, tabs, workspaceId });
+  if (duplicate?.moduleId === moduleId) return duplicate;
+  if (!workItemId) return null;
+  return tabs.find((tab) => tab.id !== activeTabId && tab.moduleId === moduleId &&
+    new URLSearchParams(tab.lastRoute.split("?")[1]).get("workItemId") === workItemId) ?? null;
 }
 
 function findDuplicateWorkspaceTab({
