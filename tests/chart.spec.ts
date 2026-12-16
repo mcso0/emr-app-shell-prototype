@@ -1132,7 +1132,8 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
   ).toBeGreaterThanOrEqual(11);
   await expect(copyLinkButton).toBeVisible();
   await expect(copyLinkButton).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(actionBar).toContainText("진료 시작 일시");
+  // Start time is no longer shown in the chart header (12/16 decision).
+  await expect(actionBar).not.toContainText("시작 일시");
   await expect(page.getByRole("button", { name: "입원 수속" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "케어가이드 발송" }),

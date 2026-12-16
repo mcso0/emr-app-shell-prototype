@@ -17,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatOperatingShortTime } from "@/lib/emr-domain/demo-date";
 import { cn } from "@/lib/utils";
 
 type EmrInstructionHeaderStackProps = {
@@ -168,34 +167,58 @@ export function EmrInstructionOutputMenu({
   );
 }
 
-/**
- * Header time for a work document: the start time once work started, otherwise the request time.
- * Returns null when neither time is known.
- */
-export function getEmrDocumentHeaderMeta(
-  startLabel: string,
-  startedAt?: string | null,
-  requestedAt?: string | null,
-) {
-  const started = startedAt ? formatOperatingShortTime(startedAt) : "-";
-  if (started !== "-") return <EmrDocumentHeaderMeta label={startLabel} time={started} />;
-  const requested = requestedAt ? formatOperatingShortTime(requestedAt) : "-";
-  return requested !== "-" ? <EmrDocumentHeaderMeta label="요청 일시" time={requested} /> : null;
-}
-
 const documentHeaderSeparator = (
   <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
 );
 
-/** "○○ 시작 일시 HH:MM" text shown before the assignee in a document header. */
-export function EmrDocumentHeaderMeta({ label, time }: { label: string; time: string }) {
+/** One labelled value of a work document info bar. */
+export type EmrDocumentInfoItem = {
+  label: string;
+  value: ReactNode;
+};
+
+/**
+ * Info bar under a work document header, shared by 조제/처치, 임상병리, 영상, 수납:
+ * labelled values split by dividers. Times such as 요청 일시 and ○○ 시작 일시 live here, not in the header.
+ */
+export function EmrDocumentInfoBar({
+  items,
+  className,
+  testId,
+}: {
+  items: EmrDocumentInfoItem[];
+  className?: string;
+  testId?: string;
+}) {
   return (
-    <span
-      data-slot="document-header-meta"
-      className="shrink-0 whitespace-nowrap text-[13px] font-medium leading-[18px] text-[var(--emr-text-secondary)]"
+    <div
+      data-slot="instruction-info-card"
+      data-testid={testId}
+      className={cn(
+        "grid min-h-[72px] [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--emr-document-info-padding-y)]",
+        className,
+      )}
     >
-      {label} {time}
-    </span>
+      {items.map(({ label, value }) => (
+        <div
+          key={label}
+          data-slot="instruction-info-card-item"
+          className="min-w-0 border-r border-[var(--emr-document-info-divider)] px-[var(--clair-spacing-12)] first:pl-0 last:border-r-0 last:pr-0"
+        >
+          <div className="truncate emr-text-metadata font-medium text-[var(--emr-context-bar-chip-label)]">{label}</div>
+          <div
+            data-slot="instruction-info-card-value"
+            className="mt-[var(--clair-spacing-4)] flex min-h-6 min-w-0 items-center overflow-hidden whitespace-nowrap emr-text-dense font-medium text-[var(--emr-context-bar-chip-value)]"
+          >
+            {typeof value === "string" || typeof value === "number" ? (
+              <span className="block min-w-0 truncate">{value}</span>
+            ) : (
+              value
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -229,7 +252,8 @@ export function EmrDocumentAssigneeChip({ name, className }: { name: ReactNode; 
 
 /**
  * Right side of a document header, shared by 차트, 조제/처치, 임상병리, 영상, 수납:
- * `meta | assignee · supporting actions | primary action`.
+ * `assignee · supporting actions | primary action`. Start and request times go in the info bar
+ * ({@link EmrDocumentInfoBar}), not here; `meta` is for short non-time status only.
  */
 export function EmrDocumentHeaderActions({
   assignee,

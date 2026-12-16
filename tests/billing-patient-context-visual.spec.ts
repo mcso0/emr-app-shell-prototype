@@ -36,15 +36,19 @@ test("billing shares chart bar geometry while preserving guardian summaries and 
   const textBeforeResize = await bar.textContent();
 
   await page.setViewportSize({ width: 900, height: 800 });
-  const start = bar.getByRole("button", { name: "환자 정보 처음으로 이동" });
-  const end = bar.getByRole("button", { name: "환자 정보 끝으로 이동" });
+  const start = bar.getByRole("button", { name: "환자 정보 처음으로 이동", includeHidden: true });
+  const end = bar.getByRole("button", { name: "환자 정보 끝으로 이동", includeHidden: true });
   await expect(end).toBeEnabled();
-  const endPosition = await end.boundingBox();
+  await expect(start).toBeHidden();
+  const endLeft = () => end.evaluate((element) => element.getBoundingClientRect().left);
+  const endPosition = await endLeft();
   await end.click();
   await expect(end).toBeDisabled();
   await expect(start).toBeEnabled();
   await expect(memo).toBeVisible();
-  expect((await end.boundingBox())!.x).toBe(endPosition!.x);
+  // The hidden ">" keeps its space, so "<" appears without moving the controls.
+  await expect(end).toBeHidden();
+  expect(await endLeft()).toBe(endPosition);
   expect(await bar.textContent()).toBe(textBeforeResize);
   await start.focus();
   await page.keyboard.press("Enter");
