@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import { CdsAlertsInfoIcon } from "@/components/cds-icons/alerts-and-status";
+import { EmrInlineAlert } from "@/components/emr/inline-alert";
+import { EmrDocumentNoteRow } from "@/components/emr/instruction-header-stack";
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
-import { CdsNavigationChevronRightIcon } from "@/components/cds-icons/navigation";
+import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { OverallInstructionsHistoryDialog } from "@/features/chart/overall-instructions-history-dialog";
 import { createOverallInstructionsClient, InstructionRequestError } from "@/features/chart/overall-instructions-client";
 import { instructionScopeLabels, type OverallInstructions } from "@/features/chart/overall-instructions-contract";
-import type { OrderRerequestChange, EffectiveInstructions, InstructionOrderLabel } from "../task-instruction-review-contract";
-import styles from "./task-instruction-callout.module.css";
+import { formatOrderEventMeta } from "@/lib/clinical/order-display-format";
+import type { EffectiveInstructions, InstructionOrderLabel, TaskInstructionReview } from "../task-instruction-review-contract";
+import type { OrderChangeField } from "../order-change-summary";
+import { OrderChangeFieldInline, OrderChangeReason } from "./order-change-fields";
 
-function TaskInstructionHistory({ workspaceId, chartId, onClose, onReview }: { workspaceId: string; chartId: string; onClose: () => void; onReview: () => void }) {
+function TaskInstructionHistory({ workspaceId, chartId, onClose, onReview }: { workspaceId: string; chartId: string; onClose: () => void; onReview?: () => void }) {
   const client = useMemo(() => createOverallInstructionsClient(workspaceId, chartId), [workspaceId, chartId]);
   const [document, setDocument] = useState<OverallInstructions | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,90 +34,152 @@ function TaskInstructionHistory({ workspaceId, chartId, onClose, onReview }: { w
     return () => abort.abort();
   }, [client, retry]);
   return <OverallInstructionsHistoryDialog open onOpenChange={open => { if (!open) onClose(); }} history={document?.history ?? []}
-    loading={!document && !error} error={error} onViewSnapshots={() => { onClose(); onReview(); }} onRetry={() => { setError(null); setRetry(value => value + 1); }} />;
+    loading={!document && !error} error={error} onViewSnapshots={onReview ? () => { onClose(); onReview(); } : undefined}
+    onRetry={() => { setError(null); setRetry(value => value + 1); }} />;
 }
 
-function InstructionEntry({ item, showScope }: { item: EffectiveInstructions["entries"][number]; showScope: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-  const rowRef = useRef<HTMLElement>(null);
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const badgeRef = useRef<HTMLSpanElement>(null);
-  const contentId = useId();
-  const text = item.deleted ? "지시 삭제됨" : item.instruction;
-  const label = item.kind === "clinical_edit" ? "업무 변경" : item.legacy ? "경구제 지시" : instructionScopeLabels[item.scope];
-  useEffect(() => {
-    const row = rowRef.current;
-    const measure = measureRef.current;
-    if (!row || !measure) return;
-    let active = true;
-    const update = () => {
-      if (!active) return;
-      // Measure against the available row before reserving the toggle's width.
-      const badgeWidth = badgeRef.current ? badgeRef.current.getBoundingClientRect().width + 6 : 0;
-      setOverflows(text.includes("\n") || measure.getBoundingClientRect().width > row.clientWidth - badgeWidth);
-    };
-    const observer = new ResizeObserver(update);
-    observer.observe(row);
-    update();
-    void window.document.fonts.ready.then(update);
-    return () => { active = false; observer.disconnect(); };
-  }, [text, showScope]);
-  return <section ref={rowRef} className={styles.entry}>
-    {showScope && <span ref={badgeRef} className={styles.badge}>{item.legacy ? "경구제" : item.scope === "overall" ? "전체" : label.replace(/ 지시$/, "")}</span>}
-    <div className={styles.text}>
-      <p id={contentId} className={expanded ? styles.expandedText : styles.summaryText}>{text}</p>
-      <span ref={measureRef} aria-hidden="true" className={styles.measure} data-measure-text={text} />
-    </div>
-    {overflows && <Button variant="ghost" className={styles.expand} aria-label={`${label} ${expanded ? "접기" : "펼치기"}`} aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{expanded ? "접기" : "펼치기"}</Button>}
-  </section>;
+type InstructionEntry = EffectiveInstructions["entries"][number];
+
+/** "총괄 지시사항 (조제)" wherever an overall instruction is named. */
+export function overallInstructionLabel(entry: Pick<InstructionEntry, "scope" | "legacy">) {
+  if (entry.legacy) return "경구제 지시";
+  const scope = entry.scope === "overall" ? "전체" : instructionScopeLabels[entry.scope].replace(/ 지시$/, "");
+  return `총괄 지시사항 (${scope})`;
 }
 
-/** One chart/version per card. UI-only actions never acknowledge instructions. */
-export function TaskInstructionCallout({ document, workspaceId, onReview, orderChange, orderType = "조제" }: {
-  document: EffectiveInstructions; workspaceId?: string; onReview: () => void;
-  orderChange?: OrderRerequestChange;
-  orderType?: InstructionOrderLabel;
+function sameInstruction(a: InstructionEntry, b: InstructionEntry) {
+  return a.scope === b.scope && Boolean(a.legacy) === Boolean(b.legacy) && a.kind === b.kind;
+}
+
+function instructionStatus(entry: InstructionEntry, review: TaskInstructionReview | undefined) {
+  if (!review?.requiresAcknowledgement) return null;
+  const previous = review.previous?.entries.find(item => sameInstruction(item, entry));
+  if (!previous || previous.deleted) return "새 지시";
+  return previous.instruction !== entry.instruction ? "변경됨" : null;
+}
+
+/**
+ * Overall instructions from the chart, as note lines under the document info bar.
+ * They are part of the instruction, so they cannot be dismissed; order changes are
+ * shown separately by {@link TaskOrderChangeAlert}.
+ */
+export function TaskOverallInstructionRows({ reviews, workspaceId, onReview }: {
+  reviews: readonly TaskInstructionReview[];
+  workspaceId?: string;
+  onReview?: () => void;
 }) {
-  const [hidden, setHidden] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const titleId = useId();
-  const restoreRef = useRef<HTMLButtonElement>(null);
-  const historyRef = useRef<HTMLButtonElement>(null);
-  const movedFocus = useRef(false);
-  useEffect(() => {
-    if (!movedFocus.current) return;
-    (hidden ? restoreRef : historyRef).current?.focus();
-    movedFocus.current = false;
-  }, [hidden]);
-  const clinicalChanged = document.entries.some(item => item.kind === "clinical_edit");
-  const changed = clinicalChanged || document.entries.some(item => item.revision > 1);
-  const single = document.entries.length === 1 ? document.entries[0] : null;
-  const title = orderChange ? `${orderType} 오더가 수정되었습니다` : clinicalChanged ? "업무 내용 변경됨" : single ? single.legacy ? "경구제 지시사항" : `${instructionScopeLabels[single.scope]}사항` : "총괄 지시사항";
-  const otherEntries = orderChange ? document.entries.filter(entry => entry !== orderChange.entry) : document.entries;
-  return <div className={styles.container}>
-    {hidden ? <Button ref={restoreRef} size="sm" variant="ghost" onClick={() => { movedFocus.current = true; setHidden(false); }}><CdsAlertsInfoIcon />지시사항 다시 보기</Button> :
-      <aside aria-labelledby={titleId} className={`${styles.card} ${orderChange ? styles.orderChange : changed ? "" : styles.withoutHistory}`}>
-        <div className={styles.symbol}><CdsAlertsInfoIcon aria-hidden="true" /></div>
-        <div className={styles.content}>
-          <div className={styles.heading}><h3 id={titleId} className={styles.title}>{title}</h3>{changed && !orderChange && <Badge variant="secondary" size="sm" className={styles.changedBadge}>변경됨</Badge>}</div>
-          {orderChange && <div className={styles.changeSummary}>
-            <span className={styles.orderName}>{orderChange.orderName}</span>
-            {orderChange.fields.slice(0, 2).map(field => <span key={field.key} className={styles.summaryField}>
-              {field.label} {field.before} → <strong>{field.after}</strong>
-            </span>)}
-          </div>}
-          {otherEntries.length > 0 && <div className={styles.entries}>
-            {otherEntries.map(item => <InstructionEntry key={`${item.scope}:${item.kind ?? item.legacy}:${item.orderId ?? ""}`} item={item} showScope={!single} />)}
-          </div>}
-        </div>
-        <div className={styles.actions}>
-          {orderChange ? <Button ref={historyRef} variant="outline" size="sm" aria-haspopup="dialog"
-            disabled={!workspaceId} onClick={onReview}>변경 내용 보기<CdsNavigationChevronRightIcon aria-hidden="true" /></Button>
-            : changed && <Button ref={historyRef} variant="ghost" className={`${styles.ghost} ${styles.history}`} aria-haspopup="dialog" disabled={!workspaceId} onClick={() => clinicalChanged ? onReview() : setHistoryOpen(true)}><CdsUtilitiesHistoryIcon /><span>변경이력 보기</span></Button>}
-          <Button ref={changed ? undefined : historyRef} variant="ghost" className={`${styles.ghost} ${styles.icon}`} aria-label="지시사항 숨기기" onClick={() => { movedFocus.current = true; setHidden(true); }}><CdsActionsXIcon /></Button>
-        </div>
-      </aside>}
-    {historyOpen && workspaceId && <TaskInstructionHistory onReview={onReview} workspaceId={workspaceId} chartId={document.chartId} onClose={() => { setHistoryOpen(false); historyRef.current?.focus(); }} />}
+  const [historyChart, setHistoryChart] = useState<string | null>(null);
+  const rows = useMemo(() => {
+    const seen = new Set<string>();
+    const result: { key: string; chartId: string; entry: InstructionEntry; status: string | null }[] = [];
+    for (const review of reviews) {
+      const document = review.current;
+      if (!document) continue;
+      for (const entry of document.entries) {
+        if (entry.kind === "clinical_edit" || entry.deleted || !entry.instruction.trim()) continue;
+        const key = `${document.chartId}:${entry.scope}:${entry.legacy ? "legacy" : "current"}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push({ key, chartId: document.chartId, entry, status: instructionStatus(entry, review) });
+      }
+    }
+    return result;
+  }, [reviews]);
+  if (!rows.length) return null;
+  return <div data-slot="overall-instruction-rows" className="grid gap-2">
+    {rows.map(({ key, chartId, entry, status }) => {
+      const label = overallInstructionLabel(entry);
+      return <EmrDocumentNoteRow key={`${key}:${entry.revision}`} testId="overall-instruction-row" label={label} text={entry.instruction} expandLabel={label}
+        badge={status ? <Badge variant="secondary" size="sm">{status}</Badge> : undefined}
+        meta={formatOrderEventMeta(entry.actorName, entry.createdAt) || undefined}
+        actions={workspaceId && !entry.legacy ? <Button type="button" variant="ghost" size="icon-xs" aria-label={`${label} 변경 이력`}
+          aria-haspopup="dialog" className="text-[var(--emr-text-secondary)]" onClick={() => setHistoryChart(chartId)}>
+          <CdsUtilitiesHistoryIcon aria-hidden="true" />
+        </Button> : undefined} />;
+    })}
+    {historyChart && workspaceId && <TaskInstructionHistory workspaceId={workspaceId} chartId={historyChart} onReview={onReview} onClose={() => setHistoryChart(null)} />}
   </div>;
+}
+
+export type TaskOrderChange = {
+  id: string;
+  orderName?: string;
+  fields: readonly OrderChangeField[];
+  reason: string;
+  /** Free text of a change that could not be read as fields. */
+  note?: string;
+  actorName: string | null;
+  createdAt: string | null;
+};
+
+const DISMISSED_KEY = "clair.order-change-alert.dismissed.v1";
+const VISIBLE_CHANGES = 3;
+const listeners = new Set<() => void>();
+
+function readDismissed(): string[] {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(DISMISSED_KEY) ?? "[]");
+    return Array.isArray(value) ? value.filter(item => typeof item === "string") : [];
+  } catch { return []; }
+}
+
+function rememberDismissed(key: string) {
+  try {
+    window.localStorage.setItem(DISMISSED_KEY, JSON.stringify([...readDismissed().filter(item => item !== key), key].slice(-100)));
+  } catch { /* Private mode keeps the alert closed until the page reloads. */ }
+  listeners.forEach(listener => listener());
+}
+
+function useDismissed(key: string) {
+  return useSyncExternalStore(listener => {
+    listeners.add(listener);
+    window.addEventListener("storage", listener);
+    return () => { listeners.delete(listener); window.removeEventListener("storage", listener); };
+  }, () => readDismissed().includes(key), () => false);
+}
+
+/**
+ * Gray inline alert for confirmed order edits. It shows every changed field, who
+ * changed it and why, so no second "변경 내용 보기" step is needed. Closing it is
+ * remembered for this change only; a later edit shows a new alert.
+ */
+export function TaskOrderChangeAlert({ changes, orderType, dismissKey }: {
+  changes: readonly TaskOrderChange[];
+  orderType: InstructionOrderLabel;
+  /** Identifies this set of changes, e.g. the reviewed version keys. */
+  dismissKey: string;
+}) {
+  const dismissed = useDismissed(dismissKey);
+  const [hiddenForPage, setHiddenForPage] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  if (!changes.length || dismissed || hiddenForPage) return null;
+  const latest = [...changes].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0];
+  const actors = [...new Set(changes.map(change => change.actorName?.trim()).filter(Boolean))];
+  const meta = formatOrderEventMeta(actors.length > 1 ? `${actors[0]} 외 ${actors.length - 1}명` : actors[0], latest.createdAt);
+  const visible = expanded ? changes : changes.slice(0, VISIBLE_CHANGES);
+  const hiddenCount = changes.length - visible.length;
+  return <EmrInlineAlert severity="neutral" testId="order-change-alert" aria-label={`${orderType} 오더가 수정되었습니다`}
+    icon={<CdsContentEditIcon className="size-4" />}
+    title={<span className="flex flex-wrap items-baseline gap-x-2">
+      <span>{orderType} 오더가 수정되었습니다</span>
+      {meta && <span className="emr-text-metadata font-normal text-[var(--emr-text-tertiary)]">수정 {meta}</span>}
+    </span>}
+    dismissAction={<Button type="button" variant="ghost" size="icon-sm" aria-label="수정 알림 닫기"
+      onClick={() => { setHiddenForPage(true); rememberDismissed(dismissKey); }}>
+      <CdsActionsXIcon aria-hidden="true" />
+    </Button>}>
+    <ul className="mt-1 grid gap-1.5">
+      {visible.map(change => <li key={change.id} data-slot="order-change-item" className="grid gap-1">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          {change.orderName && <span className="font-semibold text-[var(--emr-text-primary)]">{change.orderName}</span>}
+          {change.fields.length ? <OrderChangeFieldInline fields={change.fields} /> : change.note && <span className="whitespace-pre-wrap break-words">{change.note}</span>}
+        </p>
+        <OrderChangeReason reason={change.reason} className="w-fit max-w-full bg-card py-1" />
+      </li>)}
+    </ul>
+    {(hiddenCount > 0 || expanded) && changes.length > VISIBLE_CHANGES && <Button type="button" variant="ghost" size="xs" className="mt-1 -ml-2"
+      aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+      {expanded ? "접기" : `외 ${hiddenCount}건 펼치기`}
+    </Button>}
+  </EmrInlineAlert>;
 }

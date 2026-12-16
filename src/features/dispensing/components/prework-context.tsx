@@ -249,6 +249,7 @@ export function DispensingPreworkContext({ controller, focusedItemId, workItem, 
       </Section>
       {review
         ? <TaskInstructionReview controller={review} renderInstructions={renderInstructions}
+            orderType={document.queueType === "treatment" ? "처치" : "조제"}
             orderChanges={rerequest && document.queueType === "dispensing" ? getOrderRerequestChanges(document, review.reviews) : undefined} />
         : renderInstructions([])}
     </PatientOrderPrework>

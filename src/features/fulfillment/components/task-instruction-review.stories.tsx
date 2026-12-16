@@ -116,14 +116,13 @@ export const ExplicitAcknowledgement: Story = {
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await canvas.findByText("첫 작업 합성 지시 1");
-    await userEvent.click(canvas.getByRole("button", { name: "지시사항 숨기기" }));
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-    await body.findByRole("button", { name: "최신 지시 확인" });
+    await body.findByRole("button", { name: "지시 확인" });
     await userEvent.click(body.getByRole("button", { name: "닫기" }));
     await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("0");
     await expect(fixture.posts).toBe(0);
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-    await userEvent.dblClick(await body.findByRole("button", { name: "최신 지시 확인" }));
+    await userEvent.dblClick(await body.findByRole("button", { name: "지시 확인" }));
     await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
     await expect(fixture.posts).toBe(1);
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
@@ -136,10 +135,10 @@ export const ChangedWhileAcknowledging: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await canvas.findByText("첫 작업 합성 지시 1");
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-    await userEvent.click(await body.findByRole("button", { name: "최신 지시 확인" }));
+    await userEvent.click(await body.findByRole("button", { name: "지시 확인" }));
     await body.findByText("지시가 다시 변경되었습니다. 최신 내용을 확인해 주세요.");
     await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("0");
-    await userEvent.click(body.getByRole("button", { name: "최신 지시 확인" }));
+    await userEvent.click(body.getByRole("button", { name: "지시 확인" }));
     await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
     await expect(fixture.posts).toBe(2);
   },
@@ -147,16 +146,18 @@ export const ChangedWhileAcknowledging: Story = {
 export const DeletedInstruction: Story = {
   args: { scenario: "deleted" },
   play: async ({ canvas, canvasElement }) => {
-    await canvas.findByText("지시 삭제됨");
+    await waitFor(() => expect(canvas.queryByRole("alert")).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-    await within(canvasElement.ownerDocument.body).findByRole("button", { name: "최신 지시 확인" });
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("button", { name: "지시 확인" });
+    await waitFor(() => expect(body.getByText("지시 삭제됨")).toBeVisible());
     await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("0");
   },
 };
-export const HiddenVersionReappears: Story = {
+export const NewVersionReplacesLine: Story = {
   play: async ({ canvas }) => {
     await canvas.findByText("첫 작업 합성 지시 1");
-    await userEvent.click(canvas.getByRole("button", { name: "지시사항 숨기기" }));
+    await expect(canvas.queryByRole("button", { name: /숨기기|닫기/ })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "다음 버전" }));
     await canvas.findByText("첫 작업 합성 지시 2");
     await expect(fixture.posts).toBe(0);
@@ -187,7 +188,7 @@ export const LegacyPoSnapshot: Story = {
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await canvas.findByText("첫 작업 합성 지시 2");
-    await userEvent.click(canvas.getByRole("button", { name: "변경이력 보기" }));
+    await userEvent.click(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
     await body.findByText("합성 전체 변경 기록");
     await userEvent.click(body.getByRole("button", { name: "요청·완료 당시 기록" }));
     await userEvent.click(await body.findByText("요청·완료 당시 기록"));
@@ -200,38 +201,38 @@ export const LegacyPoSnapshot: Story = {
 export const HistoryDoesNotAcknowledge: Story = { args: { scenario: "history-normal" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   await canvas.findByText("첫 작업 합성 지시 2");
-  await userEvent.click(canvas.getByRole("button", { name: "변경이력 보기" }));
+  await userEvent.click(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
   await body.findByText("합성 전체 변경 기록");
   await userEvent.click(body.getByRole("button", { name: "닫기" }));
   await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
-  await expect(canvas.getByRole("button", { name: "변경이력 보기" })).toHaveFocus();
+  await expect(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" })).toHaveFocus();
   await expect(fixture.posts).toBe(0);
   await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-  await body.findByRole("button", { name: "최신 지시 확인" });
+  await body.findByRole("button", { name: "지시 확인" });
   await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("0");
 } };
 export const HistoryPermissionDenied: Story = { args: { scenario: "history-denied" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "변경이력 보기" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
   await body.findByText("변경 이력을 조회할 권한이 없습니다.");
   await expect(fixture.posts).toBe(0);
 } };
 export const HistoryRetry: Story = { args: { scenario: "history-failure" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "변경이력 보기" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
   await userEvent.click(await body.findByRole("button", { name: "다시 조회" }));
   await body.findByText("합성 전체 변경 기록");
   await expect(fixture.posts).toBe(0);
 } };
 export const HistoryRejectsWrongChart: Story = { args: { scenario: "history-wrong-chart" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "변경이력 보기" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
   await body.findByRole("alert");
   await expect(body.queryByText("합성 전체 변경 기록")).not.toBeInTheDocument();
 } };
 export const LateHistoryCannotReopen: Story = { args: { scenario: "history-late" }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.click(await canvas.findByRole("button", { name: "변경이력 보기" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" }));
   const history = await body.findByRole("dialog", { name: "변경 이력" });
   await waitFor(() => expect(history.querySelector('[aria-busy="true"]')).not.toBeNull());
   await userEvent.click(within(history).getByRole("button", { name: /^닫기$/ }));
@@ -240,49 +241,46 @@ export const LateHistoryCannotReopen: Story = { args: { scenario: "history-late"
   await expect(body.queryByText("합성 전체 변경 기록")).not.toBeInTheDocument();
 } };
 export const NewVersionResetsSummary: Story = { args: { scenario: "multiline" }, play: async ({ canvas }) => {
-  await userEvent.click(await canvas.findByRole("button", { name: "전체 오더 지시 펼치기" }));
-  await expect(canvas.getByRole("button", { name: "전체 오더 지시 접기" })).toHaveAttribute("aria-expanded", "true");
+  await userEvent.click(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 펼치기" }));
+  await expect(canvas.getByRole("button", { name: "총괄 지시사항 (전체) 접기" })).toHaveAttribute("aria-expanded", "true");
   await userEvent.click(canvas.getByRole("button", { name: "다음 버전" }));
   await expect(await canvas.findByText(/첫 작업 합성 지시 2/, { selector: "p" })).toBeVisible();
-  await expect(await canvas.findByRole("button", { name: "전체 오더 지시 펼치기" })).toHaveAttribute("aria-expanded", "false");
+  await expect(await canvas.findByRole("button", { name: "총괄 지시사항 (전체) 펼치기" })).toHaveAttribute("aria-expanded", "false");
   await expect(fixture.posts).toBe(0);
 } };
 
 export const RevisionBadge: Story = { play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
-  await canvas.findByText("첫 작업 합성 지시 1");
-  await expect(canvas.queryByText("변경됨")).not.toBeInTheDocument();
-  await expect(canvas.queryByRole("button", { name: "변경이력 보기" })).not.toBeInTheDocument();
-  await expect(canvas.queryByRole("button", { name: "변경 내용 확인" })).not.toBeInTheDocument();
-  await userEvent.click(canvas.getByRole("button", { name: "다음 버전" }));
-  await canvas.findByText("첫 작업 합성 지시 2");
-  await expect(canvas.getByRole("button", { name: "변경이력 보기" })).toBeVisible();
-  await expect(canvas.getByText("변경됨")).toBeVisible();
+  const line = await canvas.findByRole("region", { name: "총괄 지시사항 (전체)" });
+  await expect(within(line).getByText("새 지시")).toBeVisible();
+  await expect(within(line).getByText(/합성 수의사 · /)).toBeVisible();
+  await expect(within(line).getByRole("button", { name: "총괄 지시사항 (전체) 변경 이력" })).toBeVisible();
   await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-  await userEvent.click(await body.findByRole("button", { name: "최신 지시 확인" }));
+  await waitFor(() => expect(body.getByRole("dialog", { name: "총괄 지시사항 확인" })).toBeVisible());
+  await userEvent.click(body.getByRole("button", { name: "지시 확인" }));
   await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
-  await expect(canvas.getByText("변경됨")).toBeVisible();
+  await waitFor(() => expect(canvas.queryByText("새 지시")).not.toBeInTheDocument());
 } };
 
 export const DispensingRerequest: Story = {
   args: { scenario: "dispensing-rerequest" },
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const banner = await canvas.findByRole("complementary", { name: "조제 오더가 수정되었습니다" });
+    const banner = await canvas.findByRole("status", { name: "조제 오더가 수정되었습니다" });
     await expect(banner).toHaveTextContent("합성 조제 오더 A");
-    await expect(banner).toHaveTextContent("요청 조제량 6 APPL → 9 APPL");
-    const open = within(banner).getByRole("button", { name: "변경 내용 보기" });
-    await userEvent.click(open);
+    await expect(banner).toHaveTextContent("요청 조제량 6 APPL→에서 9 APPL");
+    await expect(banner).toHaveTextContent("사유합성 복용 주기 조정");
+    await expect(within(banner).queryByRole("button", { name: "변경 내용 보기" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
     const review = within(await body.findByRole("dialog", { name: "조제 오더 변경 확인" }));
-    await waitFor(() => expect(review.getByRole("row", { name: /빈도 BID TID/ })).toBeVisible());
-    await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
+    const fields = review.getByLabelText("조제 오더 변경 내용");
+    await waitFor(() => expect(fields).toHaveTextContent(/빈도BID→에서 TID/));
+    await waitFor(() => expect(review.getByText("합성 복용 주기 조정")).toBeVisible());
     await expect(review.getByText(/합성 수행 기록/)).toBeVisible();
     await expect(review.getByRole("button", { name: "변경·남은 작업 범위 확인" })).toBeVisible();
-    await userEvent.click(review.getByText("요청·완료 당시 기록"));
-    await expect(review.getByText(/1회차 · 요청 당시/)).toBeVisible();
-    await expect(review.queryByText(/2회차 · 요청 당시/)).not.toBeInTheDocument();
     await userEvent.click(review.getByRole("button", { name: /^닫기$/ }));
-    await waitFor(() => expect(open).toHaveFocus());
     await expect(fixture.posts).toBe(0);
+    await userEvent.click(within(banner).getByRole("button", { name: "수정 알림 닫기" }));
+    await waitFor(() => expect(canvas.queryByRole("status", { name: "조제 오더가 수정되었습니다" })).not.toBeInTheDocument());
   },
 };

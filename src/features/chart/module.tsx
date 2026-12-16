@@ -15279,7 +15279,7 @@ const OrderArea = memo(function OrderArea({
                   (allVisibleSetsCollapsed ? "세트 모두 펼치기" : "세트 모두 접기")}
               </Button>
             ) : null}
-            {chartId && <OverallInstructionsEditor workspaceId={bundle.encounter.workspaceId} chartId={chartId} disabled={writeDisabled || draftWriteDisabled} />}
+            {chartId && <OverallInstructionsEditor workspaceId={bundle.encounter.workspaceId} chartId={chartId} disabled={writeDisabled || draftWriteDisabled} defaultScope={orderFilter === "all" ? "overall" : orderFilter} />}
             <Button
               type="button"
               variant="outline"
