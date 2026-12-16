@@ -3,7 +3,7 @@ id: "CLINICAL-MASTER-PR-026"
 type: "Work Item"
 title: "Master Dispensing Sets"
 description: "Adds immutable master dispensing set versions, publishes 47 dispensing sets with 11 new master dispensing orders and Korean names for 19 existing ones, and applies them to the Cheongdam workspace."
-status: "in_progress"
+status: "human_review"
 area: "clinical-master"
 priority: "P0"
 tags: [clinical-master, dispensing, order-set, release]
@@ -90,3 +90,19 @@ Notes for the hosted run:
 - Accepting a source update does not rewrite the workspace name, so the 19 Korean names are set on the Cheongdam rows directly.
 - The Hospital Admin edit RPC requires workspace-preset metadata (ingredient, price basis) that master-backed rows lack, so names, prices and activation use guarded direct updates (PR-019 precedent), count-checked in one transaction.
 - Prices of the 7 reused orders come from the Cheongdam custom rows; ondansetron 1,650, sucralfate 660, tramadol 880, trazodone 770 KRW are authored.
+
+Hosted run 2026-12-16 (owner approved each step in the thread):
+
+- Migration `20261216090000_clinical_master_dispensing_sets` applied; history row inserted by hand.
+- Release #104 `cm.release.dispensing-sets.2026-12-16.v1` published: 30 records, 47 sets.
+- First Cheongdam apply rolled back in full: 41 members are UK VMD orders with dispensing profiles, and `private.clair_set_dispensing_catalog_gate` refuses activation without clinical use approval (profile, product, Korean review, KR regulatory, ingredient pairing, species and evidence assertions approved, plus an approved clinical review). Local replay did not include these profiles, so it missed this gate.
+- Owner decisions: clinical review done by veterinarian 이수지; record Korean translation, product and KR authorization as approved; replace phenobarbital (KR controlled) in `epilepsy-maintenance` with imepitoin (`cm.order.dispensing-v1-uk-vmd-a008340`).
+- `artifacts/pr-026/cheongdam-apply-with-approval.applied.v2.sql`, one transaction, dry run first (rolled back with `pr026_dry_run_ok`), then applied:
+  - Cheongdam adopts v1, accepts 19 renamed orders, sets 19 Korean names and 11 prices.
+  - Release #107 `cm.release.dispensing-sets.2026-12-16.v2`: the 41 member orders at a new revision with a Korean preferred name, and 47 sets at revision 2.
+  - New immutable approval revisions per member (nothing existing updated): product, ingredients, species, handling, evidence assertions, KR regulatory profile, dispensing profile, clinical review with reviewer 이수지 (`owner_attested_veterinarian_review`).
+  - Clavaseptin 50 mg had no extracted ingredient strengths; the new revision records amoxicillin 40 mg + clavulanic acid 10 mg per tablet (product SPC).
+  - Cheongdam adopts v2, rebinds the 41 rows' lineage in one update each with an audit row (20260906135526 precedent), activates members, applies 47 sets.
+- Result: 47 active `조제` sets in Cheongdam, all listed by `clair_list_order_catalog_chart_search_v2`. 43 catalog rows now have `clinical_use_allowed`.
+- Left as is: older pending `changed` master updates for the 41 orders (as after the 2026-09-06 rebind).
+- Open: set 47 `당뇨 관리` has insulin only; owner has not confirmed.
