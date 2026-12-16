@@ -842,11 +842,13 @@ test("patient demographics, explicit memo display, all density options and respo
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   const { actions } = await install(page, { started: true });
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/dispensing`));
-  await expect(page.getByTestId("instruction-patient-summary")).toHaveText("합성 환자 · 말티즈 · 중성화·암컷 · 6세");
+  // Patient details live in the patient bar; the info bar no longer repeats them (#13).
+  await expect(page.getByTestId("instruction-patient-summary")).toHaveCount(0);
   await expect(page.locator(".instruction-document-surface")).toContainText("조제 메모: 합성 조제 메모");
   await expect(page.locator(".instruction-document-surface")).not.toContainText("patient");
   await expect(page.getByRole("button", { name: /수행기록·이력/ })).toHaveCount(0);
-  const bar = page.getByRole("complementary", { name: "경구제 지시사항" });
+  // The legacy oral instruction is an overall-instruction row under the info bar (묶음 H), not a closable aside.
+  const bar = page.getByRole("region", { name: "경구제 지시" });
   await expect(bar).toBeVisible();
   const row = page.locator(`tr[data-item='${id}']`).first();
   for (const [label, height] of [["좁은 간격", 36], ["기본 간격", 40], ["넓은 간격", 52]] as const) {
@@ -859,14 +861,9 @@ test("patient demographics, explicit memo display, all density options and respo
   await page.screenshot({ path: "/tmp/clair-instruction-review-desktop.png", fullPage: false });
   await page.setViewportSize({ width: 900, height: 900 });
   await expect(bar).toBeVisible();
-  const close = bar.getByRole("button", { name: "지시사항 숨기기" });
-  const barBox = (await bar.boundingBox())!, closeBox = (await close.boundingBox())!;
-  expect(closeBox.y).toBeGreaterThanOrEqual(barBox.y);
-  expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(barBox.x + barBox.width);
+  const barBox = (await bar.boundingBox())!;
+  expect(barBox.x + barBox.width).toBeLessThanOrEqual(900);
   await page.screenshot({ path: "/tmp/clair-instruction-review-compact.png", fullPage: false });
-  await close.click();
-  await page.getByRole("button", { name: "지시사항 다시 보기" }).click();
-  await expect(bar).toBeVisible();
   expect(actions).toEqual([]); expect(errors).toEqual([]);
 });
 
@@ -979,8 +976,10 @@ test("dispensing item columns resize live together and the changed frequency bad
 
 test("profile read failure stays distinct from missing demographics", async ({ page }) => {
   await install(page, { profileFailure: true, started: true });
-  await expect(page.getByTestId("instruction-patient-summary")).toHaveText("환자 정보 불러오기 실패");
-  await expect(page.getByTestId("instruction-patient-summary")).not.toContainText("미상");
+  // The info bar no longer shows patient details (#13), so a profile failure cannot leak "미상" into the document.
+  await expect(page.locator(".instruction-document-surface")).toBeVisible();
+  await expect(page.getByTestId("instruction-patient-summary")).toHaveCount(0);
+  await expect(page.locator(".instruction-document-surface")).not.toContainText("미상");
 });
 
 
