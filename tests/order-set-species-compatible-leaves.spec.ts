@@ -5,6 +5,10 @@ const migration = readFileSync(
   "supabase/migrations/20261216130000_order_set_species_compatible_leaves.sql",
   "utf8",
 );
+const followUp = readFileSync(
+  "supabase/migrations/20261216140000_order_set_species_gate_all_dispensing.sql",
+  "utf8",
+);
 const catalogCore = readFileSync(
   "src/features/hospital-admin/server-order-catalog-core.ts",
   "utf8",
@@ -34,6 +38,14 @@ test("set expansion leaves out dispensing products not licensed for the patient'
   expect(migration).toContain(
     ") from public, anon, authenticated, service_role;",
   );
+});
+
+test("the follow-up gates every dispensing leaf, not only profile-backed ones", () => {
+  expect(followUp).toContain(
+    "v_species_compatible := v_leaf.clinical_order_type is distinct from 'dispensing'",
+  );
+  expect(followUp).not.toContain("source_dispensing_profile_id is null");
+  expect(followUp).toContain("raise exception 'order_set_member_species_incompatible';");
 });
 
 test("species errors reach the chart as a specific message", () => {

@@ -114,3 +114,12 @@ Species bug found 2026-12-16 (chart save failed for a dog with `발치 후 조�
 - Fix `20261216130000_order_set_species_compatible_leaves`: set expansion leaves master dispensing members that do not fit the patient's species unselected, rejects an explicit selection with `order_set_member_species_incompatible`, and reports `speciesCompatible` per item. The chart set dialog disables those items and names the product's species.
 - 8 affected sets are single-species (개 고혈압, 개 식욕부진, 개 정기 구충, 고양이 만성 신장병, 고양이 식욕부진, 고양이 정기 구충, 연부조직 수술 후 퇴원, 판막질환 B2); 8 are dog-and-cat sets, which the fix makes usable.
 - Owner decision (12/16): in the single-species sets, replace the product with one licensed for the right species. Pending: product choice and a new set release.
+
+v4 species fix (prepared 2026-12-16, owner approved the product list):
+
+- `scripts/generate-pr026-v4-species-fix.mjs` → `artifacts/pr-026/release.v4.json` and `cheongdam-apply-species-fix.v4.sql`.
+- 7 new synthetic orders (cd01 pattern): Metacam 1 mg chewable (dog), Milbemax small dog, amlodipine 5 mg (dog), mirtazapine 15 mg (dog), Fortekor 5 mg (dog), Profender spot-on 0.7 mL (cat), FortiFlora feline 1 g (cat). Demo prices in the script.
+- 14 sets at revision 4: single-species sets swap in the right-species product; dog-and-cat sets add the other species' counterpart (set expansion picks the one that fits the patient). Cat sets swap optional Cerenia for ondansetron.
+- The apply script checks the payload md5, then after applying: every set species has a fitting default member and no single-species set holds another species' product.
+- Hosted dry run passed (rolled back with `pr026_dry_run_ok`, 14 sets).
+- Migration `20261216140000_order_set_species_gate_all_dispensing`: the species gate covers every dispensing leaf, not only profile-backed ones, so a cat does not get the new dog Metacam (no dispensing profile).
