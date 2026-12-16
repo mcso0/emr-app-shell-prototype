@@ -1,0 +1,84 @@
+---
+id: "CLINICAL-MASTER-PR-026"
+type: "Work Item"
+title: "Master Dispensing Sets"
+description: "Adds immutable master dispensing set versions, publishes 47 dispensing sets with 11 new master dispensing orders and Korean names for 19 existing ones, and applies them to the Cheongdam workspace."
+status: "in_progress"
+area: "clinical-master"
+priority: "P0"
+tags: [clinical-master, dispensing, order-set, release]
+source_docs:
+  - "supabase/migrations/20260906120152_clinical_master_lab_compositions.sql"
+  - "docs/work/clinical-master/CLINICAL-MASTER-PR-017-evidence-grounded-dispensing-order-master.md"
+  - "docs/work/clinical-master/order-execution-defaults/WP-03-dispensing-product-preparation-and-actual.md"
+  - "docs/engineering/operations/release-environment-policy.md"
+dependencies:
+  - "CLINICAL-MASTER-PR-025"
+updated: "2026-12-16"
+---
+
+# Master Dispensing Sets
+
+## Goal
+
+The owner can add a dispensing set (e.g. `급성 구토`) from the chart order modal in Cheongdam. The set is defined once in the master order DB and every workspace that adopts it gets the same bundle.
+
+## Background
+
+Owner decisions on 2026-12-16:
+
+- A set is a bundle of existing master individual orders. It references them and does not create new drugs.
+- Sets live in the master order DB, not only in Hospital Admin. Master first, then Cheongdam.
+- 47 sets. Missing individual orders are added to the master first.
+
+Findings (hosted demo DB `qmerxgzrwaaahpkhjqlc`, read-only):
+
+- The master has set versions only for lab (`master.lab_composition_versions`). There is no master dispensing set.
+- Cheongdam's active order sets are 29 lab sets. Dispensing/medication test sets are inactive.
+- 11 drugs used by the set list are not master orders. 7 exist as Cheongdam `workspace_custom` orders, 4 (ondansetron, sucralfate, tramadol, trazodone) exist nowhere.
+- 19 active master dispensing orders (`cm.order.dispensing-wp03.*`) have only an English name and show as raw keys in Cheongdam.
+- 108 VMD-backed master dispensing orders are `pending_activation` in Cheongdam.
+
+Set list: `/mnt/project-files/dispensing-sets/set-list-v3.md` (project files), mirrored in `docs/work/clinical-master/artifacts/pr-026/dispensing-sets.v1.json` once confirmed.
+
+## Scope
+
+1. Migration `20261216090000_clinical_master_dispensing_sets.sql`
+   - `master.dispensing_set_versions` and `master.dispensing_set_release_payloads`, immutable.
+   - `private.publish_clinical_master_release` accepts an optional `dispensingSets` array. Records in the same payload are published first, then every member is pinned to the current revision of a published `cm.path.dispensing` master order.
+   - `public.clair_apply_dispensing_set` compiles one version into a workspace order set (`setCategory = 조제`, included-order sum, fixed quantity 1). Every member must be an active catalog row adopted from the pinned revision.
+   - `public.clair_list_master_dispensing_sets` read.
+2. Release payload (one release): 11 new master dispensing orders (WP-03 synthetic preset pattern, Korean preferred name), revision 2 of the 19 WP-03 orders with a Korean preferred name, 47 set nodes.
+3. Cheongdam: adopt the release, activate the members the sets use, apply 47 sets.
+
+## Out Of Scope
+
+- Hospital Admin UI for master dispensing sets.
+- Clinical validation. Combinations and defaults are demo drafts (`clinicalUseAllowed = false`).
+- Other workspaces.
+
+## Gates
+
+- Applying the migration, publishing the master release (immutable) and changing Cheongdam data need the owner's explicit approval right before each step.
+
+## Done Criteria
+
+- Local replay: migration applies; publishing a payload with `dispensingSets` pins members; a missing member, a non-dispensing member, and a retried payload with a different graph fail; apply compiles a workspace set and rejects a stale pin.
+- Hosted: 47 active `조제` sets in Cheongdam, each child an active master-backed catalog row; the order modal lists them.
+
+## Verification
+
+Local replay 2026-12-16 (Supabase CLI Postgres 17, all migrations replayed; prod-data backfill statements in earlier migrations skipped as expected). Base: the WP-09 release payload reduced to 127 dispensing orders and their dependencies.
+
+- Publish with `dispensingSets`: a new order (`cm.order.dispensing-cd01.*`, Korean preferred name), a WP-03 order at revision 2 with a Korean preferred name, and a set pinning both plus an existing VMD order. Members pinned to the revision current after the same release (WP-03 order pinned to 2).
+- Same payload retried: idempotent. Same release key with a changed set: `dispensing_set_release_retry_conflict`. Unknown member: `dispensing_set_member_order_missing`. Adding sets to an existing release: `dispensing_set_release_late_attachment`. No default-included member: `invalid_dispensing_set_graph`.
+- Adoption into Cheongdam shows the Korean names on the catalog rows (`피모벤단 1.25mg 정`).
+- Apply with a `pending_activation` member: `dispensing_set_catalog_pin_stale`. After activation: active `조제` set, children in member order with `defaultSelected` from the set, included-order sum. Same request id: same result. New request with a stale expected revision: `dispensing_set_revision_conflict`.
+- The applied set appears in `clair_list_order_catalog_chart_search_v2` (order modal source).
+
+Notes for the hosted run:
+
+- A new master revision of an order must also raise its execution preset revision and recompute `contentSha256`.
+- Name kinds allowed: `preferred`, `alias`, `abbreviation`, `legacy`.
+- Workspace adoption accepts only the latest release.
+- New master orders arrive in Cheongdam without a price and as `pending_activation`.
