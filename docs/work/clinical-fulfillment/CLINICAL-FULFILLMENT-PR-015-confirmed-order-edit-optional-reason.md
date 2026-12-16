@@ -27,7 +27,7 @@ A clinical change (dose, frequency, days, ...) required a reason of 3-500 charac
 ## Scope
 
 - Dialog and request schema: the reason is labelled `(선택 입력)`. Empty is accepted. A typed reason must still be 3-500 characters, the database rule for every other order mutation.
-- Migration `20261216120000_confirmed_order_edit_optional_reason.sql`:
+- Migration `20261216080829_confirmed_order_edit_optional_reason.sql`:
   - `clair_edit_confirmed_order` no longer requires a reason; an empty reason is stored as `''` in `private.order_clinical_edit_revisions`.
   - `clair_mutate_chart_order_execution_origin_base` accepts an empty reason only for `amend` / `re_request` inside the confirmed editor's transaction (`private.confirmed_order_edit_scope`). It stores it as NULL. Cancel, priority change and direct amend/re-request calls still require 3-500 characters.
   - `order_task_events_reason_v4_check` replaces v3: `amended` / `re_requested` may have a NULL reason, never a blank one. Other event types are unchanged.

@@ -118,7 +118,7 @@ The confirmed single-order editing candidate is implemented locally. Migrations
   Billing values are hidden without `billing:view`; private tables are not
   directly writable. Stable command IDs make retries idempotent.
 - The edit reason is optional (owner decision 2026-12-16,
-  `20261216120000_confirmed_order_edit_optional_reason.sql`). A typed reason is
+  `20261216080829_confirmed_order_edit_optional_reason.sql`). A typed reason is
   3-500 characters. Only an amend/re-request inside the confirmed editor's
   transaction may have no reason; it is stored as NULL on the task event. Every
   other order mutation still requires a reason. See
