@@ -648,7 +648,7 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     const modified = page.locator("[data-instruction-card]").filter({ hasText: "합성 품목 1" });
     await expect(modified).toContainText("합성 품목 1");
     if (queueType === "dispensing") {
-      await expect(modified.getByRole("button", { name: /복용 주기 .*변경 내용 보기/ })).toBeVisible();
+      await expect(modified.getByRole("button", { name: /빈도 .*변경 내용 보기/ })).toBeVisible();
       await expect(modified).toContainText(/tid|하루 3회/i);
     } else {
       await expect(modified).toContainText("수정된 합성 처치");
