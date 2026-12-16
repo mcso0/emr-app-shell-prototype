@@ -66,9 +66,9 @@ test("250 SQL events stay bounded through browser read/archive/restore/read-all"
     const deepRead = await page.evaluate(async () => (await fetch("/api/workspaces/clair-demo/notifications/synthetic-0200/read", { method: "POST" })).json());
     expect(deepRead).toMatchObject({ ok: true, notification: { id: "synthetic-0200", readAt: expect.any(String) }, counts: { unread: 245 } });
     await row51.getByRole("button", { name: "Synthetic alert 보관" }).click();
-    await drawer.getByRole("button", { name: "보관 1" }).click();
+    await drawer.getByRole("radio", { name: "보관 1" }).click();
     await row51.getByRole("button", { name: "Synthetic alert 보관 해제" }).click();
-    await drawer.getByRole("button", { name: /전체 100/ }).click();
+    await drawer.getByRole("radio", { name: "전체", exact: true }).click();
     await expect(row51).toHaveAttribute("data-notification-state", "read");
     await drawer.getByRole("button", { name: "전체 읽음" }).click();
     await expect(page.locator('button[aria-label^="알림 센터"]')).toHaveAttribute("aria-label", "알림 센터 열기");
@@ -83,7 +83,8 @@ test("250 SQL events stay bounded through browser read/archive/restore/read-all"
     await expect(bell()).toHaveAccessibleName("알림 센터 열기, 중요 알림 1개");
     await bell().click();
     await expect(drawer).toContainText("안 읽음 1개");
-    await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("안 읽음 0");
+    // Tab counts follow the server totals, not only the loaded 100 rows.
+    await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("안 읽음 1");
     await expect(drawer.getByRole("button", { name: "전체 읽음" })).toBeEnabled();
     await drawer.getByRole("button", { name: "전체 읽음" }).click();
     await expect(drawer.getByRole("button", { name: "전체 읽음" })).toBeDisabled();

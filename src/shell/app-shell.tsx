@@ -699,6 +699,7 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
       <GlobalNotificationDrawer
         badgeCount={notificationBadgeCount}
         globalUnreadCount={notificationCounts.unread}
+        globalArchivedCount={notificationCounts.archived}
         errorMessage={notificationErrorMessage}
         fallbackDetailNotificationId={notificationFallbackDetailId}
         loading={notificationRequestState === "loading"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { GlobalNotification } from "./mock-notifications";
 import { resolveNotificationSurfaceVisibility } from "./notification-surface-rules";
 import {
@@ -10,12 +10,22 @@ import {
   resolvePreferredNotificationDelivery,
   type NotificationPreferences,
 } from "./notification-preferences";
+import { SHELL_LAYOUT } from "@/shell/layout-contract";
 import { NotificationToastCard } from "./notification-toast";
 import {
   createNotificationToastStackState,
   dismissNotificationToast,
   enqueueNotificationToast,
+  isViewingNotificationSource,
 } from "./notification-toast-rules";
+
+// #5 (12/16): the stack sits bottom-left over the module list panel, so it never
+// covers the working document or its table columns on the right.
+const toastStackStyle = {
+  left: SHELL_LAYOUT.shell.bodyPadding + SHELL_LAYOUT.navRailWidth + SHELL_LAYOUT.shell.gap,
+  bottom: SHELL_LAYOUT.shell.bodyPadding + SHELL_LAYOUT.shell.gap,
+  width: `min(${SHELL_LAYOUT.moduleSidePanel.defaultWidth}px, calc(100vw - 32px))`,
+} satisfies CSSProperties;
 
 type Props = {
   workspaceId: string;
@@ -259,13 +269,16 @@ export function LiveNotificationDelivery({
     <div
       ref={toastStackRef}
       aria-label="새 알림"
-      className="fixed bottom-4 right-4 z-40 grid gap-2"
+      data-testid="global-notification-toasts"
+      className="fixed z-40 grid gap-2"
+      style={toastStackStyle}
     >
       {stack.visible.map((notification) => (
         <NotificationToastCard
           key={notification.id}
           archivePending={archivePendingIds.has(notification.id)}
           notification={notification}
+          sourceActive={isViewingNotificationSource(notification, currentRoute)}
           onArchive={(item) => void handleArchive(item.id)}
           onDismiss={(id) =>
             setStack((current) => dismissNotificationToast(current, id))
