@@ -525,7 +525,8 @@ export const LongOrderName: Story = {
 
     const itemName = canvas.getByRole("rowheader", { name: longOrderName });
     await expect(itemName).toBeVisible();
-    await expect(getComputedStyle(itemName).whiteSpace).toBe("normal");
+    // The shared table cell keeps one line; the prework item name wraps inside it.
+    await expect(getComputedStyle(itemName.querySelector("[data-instruction-item-name]")!).whiteSpace).toBe("normal");
 
     summaryName.focus();
     const tooltip = () => canvasElement.ownerDocument.querySelector('[data-slot="tooltip-content"]');

@@ -134,6 +134,7 @@ import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
 import { EmrTableDensitySelector } from "@/components/emr/table-density-selector";
 import {
   EmrTableCellText,
+  EmrTableEmptyValue,
   EmrTableFeedbackSurface,
 } from "@/components/emr/table-primitives";
 import {
@@ -6668,22 +6669,11 @@ function ChartOrderUnknownState({ label }: { label: string }) {
   );
 }
 
-function ChartOrderEmptyValue({
-  className,
-  fullText = "데이터 없음",
-}: {
+function ChartOrderEmptyValue(props: {
   className?: string;
   fullText?: string;
 }) {
-  return (
-    <EmrTableCellText
-      mode="one-line"
-      className={cn("text-[var(--clair-color-atomic-neutral-400)]", className)}
-      fullText={fullText}
-    >
-      -
-    </EmrTableCellText>
-  );
+  return <EmrTableEmptyValue {...props} />;
 }
 
 function ChartOrderAvatar({

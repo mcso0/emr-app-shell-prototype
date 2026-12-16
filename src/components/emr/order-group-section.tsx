@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
-import { CdsNavigationArrowDownIcon } from "@/components/cds-icons/navigation";
+import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { Badge } from "@/components/ui/badge";
 import { getCollapseTransitions } from "@/lib/motion";
@@ -71,7 +71,7 @@ export function EmrOrderGroupSection({
                 animate={{ rotate: collapsed ? -90 : 0 }}
                 transition={collapseChromeTransition}
               >
-                <CdsNavigationArrowDownIcon />
+                <CdsNavigationChevronDownIcon />
               </motion.span>
             </EmrIconButton>
             <div className="flex min-w-0 items-center gap-2.5">

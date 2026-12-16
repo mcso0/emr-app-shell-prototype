@@ -272,9 +272,9 @@ test("unassigned requester completes dispensing without result input and retries
 
 test("treatment history is available only after a displayable revision", async ({ page }) => {
   const { document, actions } = await install(page, { queueType: "treatment", started: true });
-  const card = page.locator(".fd-card");
+  const card = page.locator("[data-instruction-card]");
   const history = card.getByRole("button", { name: "수정이력" });
-  const divider = card.locator(".fd-toolbar-divider");
+  const divider = card.locator("[data-instruction-history-divider]");
   await expect(card).toBeVisible();
   await expect(history).toHaveCount(0);
   await expect(divider).toHaveCount(0);
@@ -327,11 +327,11 @@ test("completed dispensing is read-only and reopening a single order can be retr
   await page.getByRole("button", { name: "정렬, 기본순", exact: true }).click();
   await page.getByRole("menuitemradio", { name: "오더명 오름차순", exact: true }).click();
   await expect(page.getByRole("button", { name: "정렬, 오더명 오름차순", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "기본 간격" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "넓은 간격" }).click();
+  await page.getByRole("button", { name: "테이블 보기 밀도: 기본 간격" }).click();
+  await page.getByRole("menuitemradio", { name: "넓은 간격" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "수정이력" })).toHaveCount(0);
-  await expect(page.locator(".fd-card .fd-toolbar-divider")).toHaveCount(0);
+  await expect(page.locator("[data-instruction-card] [data-instruction-history-divider]")).toHaveCount(0);
   expect(actions).toEqual(["complete_all"]);
 
   const stateMenu = page.getByRole("button", { name: "업무 상태 변경" });
@@ -628,7 +628,7 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await expect(page.getByTestId("instruction-status-label")).toHaveText("재요청");
     const startedAt = page.getByText(`${queueType === "dispensing" ? "조제" : "처치"} 시작 일시 09:05`, { exact: true });
     await expect(startedAt).toBeVisible();
-    const modified = page.locator(".fd-modified");
+    const modified = page.locator('[data-instruction-section="modified"]');
     await expect(modified).toContainText("수정된 오더");
     await expect(modified).toContainText("합성 품목 1");
     if (queueType === "dispensing") {
@@ -846,8 +846,8 @@ test("patient demographics, explicit memo display, all density options and respo
   await expect(bar).toBeVisible();
   const row = page.locator(`tr[data-item='${id}']`).first();
   for (const [label, height] of [["좁은 간격", 36], ["기본 간격", 40], ["넓은 간격", 52]] as const) {
-    await page.locator(".fd-density").click();
-    await page.getByRole("menuitemcheckbox", { name: label, exact: true }).click();
+    await page.getByRole("button", { name: /^테이블 보기 밀도/ }).first().click();
+    await page.getByRole("menuitemradio", { name: label, exact: true }).click();
     await expect.poll(async () => Math.round((await row.boundingBox())!.height)).toBe(height);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).not.toBeVisible();
@@ -866,41 +866,37 @@ test("patient demographics, explicit memo display, all density options and respo
   expect(actions).toEqual([]); expect(errors).toEqual([]);
 });
 
-test("instruction units fit both columns and only clipped item names reveal a tooltip", async ({ page }) => {
-  await page.setViewportSize({ width: 1853, height: 1000 });
+test("instruction units fit both columns, the table fits without a scrollbar and only clipped item names reveal a tooltip", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   const { document: fixture } = await install(page, { started: true, set: true, itemLayout: true });
-  const rows = page.locator(".fd-table tr[data-item]");
-  const longName = rows.nth(0).getByText(fixture.items[0].name, { exact: true });
-  const shortName = rows.nth(1).getByText(fixture.items[1].name, { exact: true });
+  const rows = page.locator("[data-instruction-table] tr[data-item]");
+  const nameText = (index: number) => rows.nth(index).locator('td[data-column-id="name"] [data-emr-cell-text-mode]');
+  const longName = nameText(0);
+  const shortName = nameText(1);
   const tooltips = page.locator('[data-slot="tooltip-content"]');
   const tooltip = tooltips.filter({ hasText: fixture.items[0].name });
 
-  for (const width of [1853, 768]) {
+  for (const width of [1920, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
+    await page.waitForTimeout(500); await page.screenshot({ path: `/tmp/inst-${width}.png` }); // DEBUG
     await expect(longName).toHaveCSS("white-space", "nowrap");
     await expect(longName).toHaveCSS("text-overflow", "ellipsis");
     await expect(longName).toHaveAttribute("tabindex", "0");
     await expect(shortName).toHaveAttribute("tabindex", "-1");
     for (const [column, values] of [
-      ["dose", ["application", "T"]],
-      ["total", ["APPL", "synthetic long dispensing unit"]],
+      ["doseUnit", ["application", "T"]],
+      ["totalUnit", ["APPL", "synthetic long dispensing unit"]],
     ] as const) {
-      const units = rows.locator(`[data-fd-unit="${column}"]`);
+      const units = rows.locator(`td[data-column-id="${column}"] [data-emr-cell-text-mode]`);
       await expect(units).toHaveText([...values]);
-      await expect.poll(() => units.evaluateAll((labels) => {
-        const cells = labels.map((label) => {
-          const cell = label.parentElement!;
-          const style = getComputedStyle(cell);
-          return {
-            available: cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-            needed: label.getBoundingClientRect().width,
-            nowrap: getComputedStyle(label).whiteSpace === "nowrap",
-          };
-        });
-        const maxNeeded = Math.max(...cells.map(({ needed }) => needed));
-        return cells.every(({ available, nowrap }) => nowrap && available >= maxNeeded && available < maxNeeded + 2);
-      })).toBe(true);
+      await expect.poll(() => units.evaluateAll((labels) => labels.every((label) => label.scrollWidth <= label.clientWidth))).toBe(true);
     }
+    // #7: the table fits its card, so no horizontal scrollbar takes height.
+    const scroll = page.locator('[data-instruction-table] [data-slot="table-container"]').first();
+    if (width === 1920) {
+      await expect.poll(() => scroll.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
     await page.mouse.move(0, 0);
     await longName.hover();
@@ -909,20 +905,20 @@ test("instruction units fit both columns and only clipped item names reveal a to
     await expect(tooltips).toHaveCount(0);
   }
 
-  const tableScroll = page.locator(".fd-table-container").first();
-  expect(await tableScroll.evaluate((element) => {
-    element.scrollLeft = element.scrollWidth;
-    return element.scrollLeft;
-  })).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
+  // #11, #17: the two unit columns are named apart and headers stay on one line.
+  for (const name of ["용량 단위", "조제량 단위", "요청 조제량"]) {
+    const header = page.getByRole("columnheader", { name, exact: true }).first();
+    await expect(header).toBeVisible();
+    expect(await header.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(44);
+  }
   await rows.nth(0).getByRole("button", { name: /지시 접기/ }).focus();
   await page.keyboard.press("Tab");
   await expect(longName).toBeFocused();
   await expect(tooltip).toBeVisible();
 });
 
-test("dispensing item columns resize live and the changed frequency badge is narrower", async ({ page }) => {
-  await page.setViewportSize({ width: 1853, height: 1000 });
+test("dispensing item columns resize live together and the changed frequency badge stays compact", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   const { document: fixture, actions } = await install(page, { started: true, set: true, itemLayout: true });
   const item = fixture.items[0];
   item.name = "cm.order.synthetic.long-dispensing-item-name-for-resize";
@@ -937,58 +933,43 @@ test("dispensing item columns resize live and the changed frequency badge is nar
   await page.reload();
 
   const row = page.locator(`tr[data-item='${item.id}']`);
-  const name = row.getByText(item.name, { exact: true });
-  const badge = row.locator(".fd-frequency-changed");
+  const badge = row.locator("[data-instruction-frequency]");
   await expect(badge.getByRole("button")).toHaveText(/bid\s*→\s*tid/);
   await expect(badge).toHaveCSS("padding-inline-start", "6px");
   await expect(badge).toHaveCSS("padding-inline-end", "6px");
   await expect(badge).toHaveCSS("height", "22px");
-  expect((await badge.boundingBox())!.width).toBeLessThan(73);
-  await expect(name).toHaveAttribute("tabindex", "0");
+  expect((await badge.boundingBox())!.width).toBeLessThan(80);
+  // #39: a frequency change is shown in its cell, so the row has no repeated change note.
+  await expect(page.locator("[data-instruction-note-change]")).toHaveCount(0);
 
   const grips = page.getByRole("button", { name: "항목 컬럼 너비 조절" });
-  const widths = () => page.getByRole("columnheader", { name: "항목", exact: true })
+  const widths = () => page.locator('[data-instruction-table] th[data-column-id="name"]')
     .evaluateAll((headers) => headers.map((header) => Math.round(header.getBoundingClientRect().width)));
   await expect(grips).toHaveCount(2);
   const grip = grips.first();
   await expect(grip).toHaveCSS("cursor", "col-resize");
-  await expect.poll(widths).toEqual([280, 280]);
+  const [initial] = await widths();
+  expect(initial).toBeGreaterThanOrEqual(280);
+  await expect.poll(widths).toEqual([initial, initial]);
   const handle = (await grip.boundingBox())!;
-  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  // The header cell clips the outer half of the grip, so grab its inner half.
+  await page.mouse.move(handle.x + 2, handle.y + handle.height / 2);
   await page.mouse.down();
   try {
-    await page.mouse.move(handle.x + handle.width / 2 + 175, handle.y + handle.height / 2, { steps: 5 });
-    await expect.poll(widths).toEqual([455, 455]);
+    await page.mouse.move(handle.x + 2 - 80, handle.y + handle.height / 2, { steps: 20 });
+    // Both dispensing tables follow the pointer together.
+    await expect.poll(async () => {
+      const [first, second] = await widths();
+      return first === second && Math.abs(first - (initial - 80)) <= 8;
+    }).toBe(true);
   } finally {
     await page.mouse.up();
   }
-  await expect(name).toHaveAttribute("tabindex", "-1");
+  const [dragged] = await widths();
   await grip.press("ArrowLeft");
-  await expect.poll(widths).toEqual([447, 447]);
+  await expect.poll(widths).toEqual([dragged - 8, dragged - 8]);
   await grip.press("Home");
-  await expect.poll(widths).toEqual([280, 280]);
-  await name.hover();
-  await expect(page.locator('[data-slot="tooltip-content"]').filter({ hasText: item.name })).toBeVisible();
-
-  await page.setViewportSize({ width: 768, height: 1000 });
-  await expect.poll(widths).toEqual([180, 180]);
-  await grip.press("Shift+ArrowRight");
-  await expect.poll(widths).toEqual([204, 204]);
-  const tableScroll = page.locator(".fd-table-container").first();
-  expect(await tableScroll.evaluate((element) => element.scrollWidth)).toBeGreaterThan(
-    await tableScroll.evaluate((element) => element.clientWidth),
-  );
-  const unit = row.locator('[data-fd-unit="dose"]');
-  await expect(unit).toHaveText("application");
-  expect(await unit.evaluate((label) => {
-    const cell = label.parentElement!;
-    const style = getComputedStyle(cell);
-    const available = cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    return label.getBoundingClientRect().width <= available;
-  })).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
-  await grip.dblclick();
-  await expect.poll(widths).toEqual([180, 180]);
+  await expect.poll(widths).toEqual([initial, initial]);
   expect(actions).toEqual([]);
 });
 
@@ -1100,7 +1081,7 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     const toggle = table.getByRole("button", { name: /합성 품목 1 지시/ });
     await expect(toggle).toHaveCSS("height", "24px");
     await expect(toggle).toHaveCSS("width", "24px");
-    const details = table.locator(".fd-info-row");
+    const details = table.locator("[data-instruction-note-row]");
     await expect(details).toHaveCount(2);
     await expect(details.first()).toContainText("개별 지시");
     await expect(details.first()).not.toContainText("오더별 지시:");

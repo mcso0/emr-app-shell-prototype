@@ -218,10 +218,10 @@ export const SingleInstruction: Story = {
     const count = within(emptyGroup).getByText("0", { exact: true });
     await waitFor(() => expect(count).toBeVisible());
     await userEvent.click(emptyGroup);
-    await expect(canvas.queryByRole("cell", { name: "합성 품목 A" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("rowheader", { name: "합성 품목 A" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "필터 초기화" }));
     await expect(canvas.getByRole("button", { name: "필터" })).toHaveFocus();
-    await expect(canvas.getByRole("cell", { name: "합성 품목 A" })).toBeVisible();
+    await expect(canvas.getByRole("rowheader", { name: "합성 품목 A" })).toBeVisible();
   },
 };
 export const Compact: Story = {
@@ -248,7 +248,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
     await waitFor(() => expect(option).toHaveStyle({ pointerEvents: "auto" }));
     await userEvent.click(option);
   };
-  const visibleNames = () => Array.from(canvasElement.querySelectorAll(".fd-name"), (cell) => cell.textContent);
+  const visibleNames = () => Array.from(canvasElement.querySelectorAll('td[data-column-id="name"]'), (cell) => cell.textContent);
   const original = ["합성 다", "합성 가", "합성 나"];
   const groups = [
     ["추가된 오더", ["합성 대기"]],
@@ -259,17 +259,19 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   ] as const;
   const allNames = groups.flatMap(([, names]) => [...names]);
   await expect(visibleNames()).toEqual(allNames);
-  await expect(canvas.queryByRole("button", { name: "필터 해제" })).not.toBeInTheDocument();
 
   const filter = canvas.getByRole("button", { name: "필터" });
   filter.focus();
   await userEvent.keyboard("{Enter}");
   const options = await body.findAllByRole("menuitemradio");
-  await expect(options).toHaveLength(5);
+  // The shared view-control menu leads with 전체, then one option per order group.
+  await expect(options).toHaveLength(6);
+  await expect(options[0]).toHaveAccessibleName("전체");
+  await expect(options[0]).toHaveAttribute("aria-checked", "true");
   for (const [index, [label, names]] of groups.entries()) {
-    await expect(options[index]).toHaveAccessibleName(label);
-    await expect(options[index]).toHaveAttribute("aria-checked", "false");
-    const count = within(options[index]).getByText(String(names.length), { exact: true });
+    await expect(options[index + 1]).toHaveAccessibleName(label);
+    await expect(options[index + 1]).toHaveAttribute("aria-checked", "false");
+    const count = within(options[index + 1]).getByText(String(names.length), { exact: true });
     await waitFor(() => expect(count).toBeVisible());
   }
   await userEvent.keyboard("{Escape}");
@@ -279,7 +281,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
     await clickMenuOption(label);
     await expect(canvas.getByRole("button", { name: `필터, ${label}, 조건 1개 적용 중` })).toBeVisible();
     await expect(visibleNames()).toEqual(names);
-    const headings = canvasElement.querySelectorAll(".fd-section-heading");
+    const headings = canvasElement.querySelectorAll("[data-instruction-section-heading]");
     await expect(headings).toHaveLength(1);
     await expect(within(headings[0] as HTMLElement).getByText(label, { exact: true })).toBeVisible();
   }
@@ -304,15 +306,9 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   await userEvent.click(activeFilter);
   const selectedGroup = await body.findByRole("menuitemradio", { name: "기존 오더", checked: true });
   await expect(selectedGroup).toHaveAttribute("aria-checked", "true");
-  await userEvent.keyboard("{Escape}");
-
-  const clearFilter = canvas.getByRole("button", { name: "필터 해제" });
-  await expect(clearFilter).toBeVisible();
-  clearFilter.focus();
-  await userEvent.keyboard("{Enter}");
-  await expect(visibleNames()).toEqual(allNames);
-  await expect(canvas.getByRole("button", { name: /^필터$/ })).toHaveFocus();
-  await expect(clearFilter).not.toBeInTheDocument();
+  await clickMenuOption("전체");
+  await waitFor(() => expect(visibleNames()).toEqual(allNames));
+  await expect(canvas.getByRole("button", { name: /^필터$/ })).toBeVisible();
 };
 
 export const DispensingFilterAndSort: Story = {
@@ -330,13 +326,13 @@ export const HistoryByRoute: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
-    const oral = canvas.getByRole("button", { name: "합성 품목 A 완료" }).closest<HTMLElement>(".fd-card");
-    const topical = canvas.getByRole("button", { name: "합성 품목 B 완료" }).closest<HTMLElement>(".fd-card");
+    const oral = canvas.getByRole("button", { name: "합성 품목 A 완료" }).closest<HTMLElement>("[data-instruction-card]");
+    const topical = canvas.getByRole("button", { name: "합성 품목 B 완료" }).closest<HTMLElement>("[data-instruction-card]");
     if (!oral || !topical) throw new Error("Expected separate oral and topical cards");
 
     await expect(within(topical).queryByRole("button", { name: "수정이력" })).not.toBeInTheDocument();
-    await expect(topical.querySelector(".fd-toolbar-divider")).toBeNull();
-    await expect(oral.querySelector(".fd-toolbar-divider")).toBeVisible();
+    await expect(topical.querySelector("[data-instruction-history-divider]")).toBeNull();
+    await expect(oral.querySelector("[data-instruction-history-divider]")).toBeVisible();
     await userEvent.click(within(oral).getByRole("button", { name: "수정이력" }));
     const dialog = await body.findByRole("dialog", { name: "수정 이력" });
     await expect(dialog).toHaveTextContent("1회량: 0.25 → 0.5");
@@ -352,7 +348,7 @@ export const HistoryByRoute: Story = {
     await userEvent.click(edit.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
 
-    await expect(topical.querySelector(".fd-toolbar-divider")).toBeVisible();
+    await expect(topical.querySelector("[data-instruction-history-divider]")).toBeVisible();
     await userEvent.click(within(topical).getByRole("button", { name: "수정이력" }));
     const topicalHistory = await body.findByRole("dialog", { name: "수정 이력" });
     await expect(topicalHistory).toHaveTextContent("세트 공통 지시사항입니다. → 변경된 공통 지시");
