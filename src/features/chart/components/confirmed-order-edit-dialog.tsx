@@ -10,6 +10,7 @@ import { Textarea } from "@/components/clinical/textarea";
 import { formatPlanOrderTableUnit } from "../chart-order-table-presentation";
 import { getDispenseRequestUnit } from "../dispense-request-quantity";
 import { convertDispensingDose, equivalentDispensingQuantity } from "../dispensing-unit-conversion";
+import { formatOrderFrequency, formatOrderUnit, getOrderFieldLabel } from "@/lib/clinical/order-display-format";
 import type { PlanOrderAuthorityConfig } from "../plan-order-authority-domain";
 import { formatOrderFinancialValue, orderFinancialLabels, confirmedOrderContextSchema, confirmedOrderEditSchema, confirmedOrderErrors, type ConfirmedOrderClinicalType, type ConfirmedOrderContext, type ConfirmedOrderEditSession, type OrderFinancialValues } from "../confirmed-order-edit-contract";
 
@@ -34,6 +35,15 @@ function hasDispenseQuantityChange(
     if (converted !== null && equivalentDispensingQuantity(converted, after.dose)) return false;
   }
   return true;
+}
+
+/** Change summary values use the shared display format (BID, TAB) instead of stored codes. */
+function formatChangedFieldValue(key: string, value: unknown) {
+  if (value === null || value === undefined || value === "") return "—";
+  const raw = String(value);
+  if (key === "frequency") return formatOrderFrequency(raw);
+  if (key === "doseUnit" || key === "totalQuantityUnit") return formatOrderUnit(raw);
+  return raw;
 }
 
 export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, clinicalType, dispensingAuthority = null, fieldLabels, renderClinical, onClose, onSaved }: {
@@ -344,7 +354,7 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
             </div>
           </fieldset>}
           {changed && <section className="rounded-lg border p-3 text-sm" aria-label="변경 내용"><h3 className="mb-2 font-medium">변경 내용</h3>
-            {clinicalChanged && <><p>업무 내용 변경을 담당자에게 전달합니다. 기존 수행 기록은 보존합니다.</p>{changedFields.map(key => <p key={key}>{fieldLabels?.[key] ?? key}: {String(context.detailInputs[key] ?? "—")} → {String(inputs[key] ?? "—")}</p>)}</>}
+            {clinicalChanged && <><p>업무 내용 변경을 담당자에게 전달합니다. 기존 수행 기록은 보존합니다.</p>{changedFields.map(key => <p key={key}>{fieldLabels?.[key] ?? getOrderFieldLabel(key)}: {formatChangedFieldValue(key, context.detailInputs[key])} → {formatChangedFieldValue(key, inputs[key])}</p>)}</>}
             {Object.entries(financialPatch).map(([key, value]) => <p key={key}>{orderFinancialLabels[key as keyof OrderFinancialValues]}: {formatOrderFinancialValue(baseFinancial?.[key as keyof OrderFinancialValues])} → {formatOrderFinancialValue(value)}</p>)}
             {quantityChanged && <p>요청 조제량: {context.actualDispenseQuantity ?? "—"} ({context.actualDispenseMode === "manual" ? "수동 지정" : "자동 계산"}) → {mode === "manual" ? `${quantity || "—"} (수동 지정)` : "자동 계산"}</p>}
             {!clinicalChanged && <p>{clinicalType === "dispensing" || clinicalType === "treatment" ? "조제·처치" : "검사 오더"} 변경 안내는 보내지 않습니다.</p>}

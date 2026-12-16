@@ -5,11 +5,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import type { InstructionOrderLabel } from "../task-instruction-review-contract";
 import type { WorkStatusNotice } from "../work-status-change-notice";
+import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
 
 function formatChangedAt(value?: string | null) {
   if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+  return formatOrderEventTime(value) || null;
 }
 
 /** Tells the user that the work they have open was cancelled or completed outside this tab. */

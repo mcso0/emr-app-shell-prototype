@@ -6,6 +6,7 @@ import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { Button } from "@/components/clinical/button";
 import { Textarea } from "@/components/clinical/textarea";
 import { partialWorkSchema } from "../partial-order-work-contract";
+import { formatOrderEventMeta } from "@/lib/clinical/order-display-format";
 export function PartialOrderWorkDialog({ workspaceId, taskId, name, onClose, onSaved }: { workspaceId: string; taskId: string; name: string; onClose: () => void; onSaved: () => void }) {
  const [document, setDocument] = useState<z.infer<typeof partialWorkSchema> | null>(null), [note, setNote] = useState(""), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false), [reload, setReload] = useState(0);
  const pending = useRef(false), generation = useRef(0), retry = useRef<{ fingerprint: string; commandId: string } | null>(null);
@@ -35,7 +36,7 @@ export function PartialOrderWorkDialog({ workspaceId, taskId, name, onClose, onS
  return <Dialog open onOpenChange={open => { if (!open && !pending.current) onClose(); }}><EmrDialogShell title={`${name} · 부분 수행 기록`} variant="wide-form" showCloseButton={!busy}
   secondaryAction={<Button variant="outline" disabled={busy} onClick={onClose}>닫기</Button>}
   primaryAction={<Button disabled={busy || !document?.canRecord || !note.trim()} onClick={() => void save()}>기록 저장</Button>}>
-  <div className="space-y-3">{!document && !error && <p role="status">부분 수행 기록을 불러오는 중…</p>}{document?.notes.map((item, index) => <section key={index} className="rounded-lg border p-3 text-sm"><p className="mb-1 text-xs text-muted-foreground">{item.attemptNo}회차 · {item.actorName} · {new Date(item.createdAt).toLocaleString("ko-KR")}</p><p className="whitespace-pre-wrap">{item.note}</p></section>)}
+  <div className="space-y-3">{!document && !error && <p role="status">부분 수행 기록을 불러오는 중…</p>}{document?.notes.map((item, index) => <section key={index} className="rounded-lg border p-3 text-sm"><p className="mb-1 text-xs text-muted-foreground">{item.attemptNo}회차 · {formatOrderEventMeta(item.actorName, item.createdAt)}</p><p className="whitespace-pre-wrap">{item.note}</p></section>)}
   {document?.canRecord && <label className="grid gap-2 text-sm">이미 수행한 내용<Textarea aria-label="이미 수행한 내용" value={note} maxLength={2000} disabled={busy} onChange={e => setNote(e.target.value)} placeholder="이미 수행한 범위와 남은 작업에 필요한 내용을 기록해 주세요." /></label>}
   {document && !document.canRecord && <p className="text-sm text-muted-foreground">현재 담당자가 진행 중·일시중지 상태에서 기록할 수 있습니다.</p>}
   {error && <div role="alert" className="text-sm"><p>{error}</p><Button variant="outline" disabled={busy} onClick={() => setReload(n => n + 1)}>최신 상태 조회</Button></div>}</div>

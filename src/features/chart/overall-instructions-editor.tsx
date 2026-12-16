@@ -18,6 +18,7 @@ import { createInstructionDraft, getInstructionChanges, hasUnresolvedEmptyInstru
 import { useChartStore } from "./store";
 import { OverallInstructionsHistoryDialog } from "./overall-instructions-history-dialog";
 import styles from "./overall-instructions.module.css";
+import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
 
 const reasons: Record<string, string> = {
   encounter_read_only: "현재 진료 상태에서는 지시사항을 조회만 할 수 있습니다.",
@@ -26,11 +27,7 @@ const reasons: Record<string, string> = {
 };
 function formatTime(value: string | null) {
   if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
-  const p = (type: string) => parts.find(item => item.type === type)?.value;
-  return `${p("year")}. ${p("month")}. ${p("day")} ${p("hour")}:${p("minute")}`;
+  return formatOrderEventTime(value);
 }
 
 function registerNavigationGuard(guard: () => Promise<boolean>) {

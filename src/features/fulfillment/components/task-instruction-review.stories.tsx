@@ -274,7 +274,7 @@ export const DispensingRerequest: Story = {
     const open = within(banner).getByRole("button", { name: "변경 내용 보기" });
     await userEvent.click(open);
     const review = within(await body.findByRole("dialog", { name: "조제 오더 변경 확인" }));
-    await waitFor(() => expect(review.getByRole("row", { name: /복용 주기 bid tid/ })).toBeVisible());
+    await waitFor(() => expect(review.getByRole("row", { name: /빈도 BID TID/ })).toBeVisible());
     await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
     await expect(review.getByText(/합성 수행 기록/)).toBeVisible();
     await expect(review.getByRole("button", { name: "변경·남은 작업 범위 확인" })).toBeVisible();

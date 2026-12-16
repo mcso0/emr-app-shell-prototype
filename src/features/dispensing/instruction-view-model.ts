@@ -1,6 +1,7 @@
 import { isPendingFulfillmentRerequest } from "../fulfillment/rerequest";
 import { getClinicalOrderFieldSchema } from "@/features/chart/order-execution-domain";
 import { formatPlanOrderTableUnit } from "@/features/chart/chart-order-table-presentation";
+import { formatOrderFrequency, formatOrderQuantity, formatOrderUnit, getOrderFieldLabel, orderFieldLabels } from "@/lib/clinical/order-display-format";
 import { getDispenseRequestCourseQuantity, getDispenseRequestUnit } from "@/features/chart/dispense-request-quantity";
 import type {
   InstructionDocument,
@@ -147,8 +148,8 @@ function displayFields(
       .map((field) => `${field.label}: ${valueLabels[field.key]?.[text(inputs[field.key])] ?? text(inputs[field.key])}`) ?? [];
   return {
     dose: text(inputs.dose),
-    doseUnit: text(inputs.doseUnit),
-    frequency: text(inputs.frequency),
+    doseUnit: text(formatOrderUnit(text(inputs.doseUnit))),
+    frequency: formatOrderFrequency(text(inputs.frequency)),
     days: text(inputs.durationDays),
     total: text(
       requestQuantity,
@@ -321,9 +322,9 @@ export const formatInstructionValue = (k: string, v: unknown) =>
           : String(v ?? "없음");
 
 const dispensingChangeLabels: Record<string, string> = {
-  dose: "1회 용량",
-  doseUnit: "용량 단위",
-  instruction: "지시",
+  dose: orderFieldLabels.dose,
+  doseUnit: orderFieldLabels.doseUnit,
+  instruction: orderFieldLabels.instruction,
   memo: "메모",
   administrationTiming: "복용 시점",
   totalOccurrences: "총 시행 횟수",
@@ -333,6 +334,8 @@ const dispensingChangeLabels: Record<string, string> = {
 function dispensingChangeValue(field: string, value: unknown) {
   if (typeof value === "boolean") return value ? "예" : "아니요";
   const formatted = text(value);
+  if (field === "frequency") return formatOrderFrequency(formatted);
+  if (field === "doseUnit" || field === "totalQuantityUnit") return text(formatOrderUnit(formatted));
   if (formatted === "—" && value && typeof value === "object") return JSON.stringify(value);
   const displayField = field === "medicationInstruction" ? "medicationGuide" : field === "storageMethod" ? "storage" : field;
   return formatInstructionValue(displayField, formatted);
@@ -376,10 +379,10 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
       if (before !== after) fields.push({ key, label, before, after });
     };
     const quantity = ({ total, totalUnit }: typeof before) =>
-      total === "—" || totalUnit === "—" ? total : `${total} ${totalUnit}`;
+      formatOrderQuantity(total, totalUnit === "—" ? "" : totalUnit);
     if (dispensing) {
-      add("frequency", "복용 주기", before.frequency, after.frequency);
-      add("requestQuantity", "요청 조제량", quantity(before), quantity(after));
+      add("frequency", orderFieldLabels.frequency, before.frequency, after.frequency);
+      add("requestQuantity", orderFieldLabels.requestQuantity, quantity(before), quantity(after));
       keys.delete("frequency");
       if (before.total === text(beforeInputs.totalQuantity) && after.total === text(afterInputs.totalQuantity)) keys.delete("totalQuantity");
       if (before.totalUnit === text(formatPlanOrderTableUnit(text(beforeInputs.totalQuantityUnit))) &&
@@ -389,7 +392,7 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
     for (const key of keys) {
       const label = dispensing && Object.hasOwn(dispensingChangeLabels, key)
         ? dispensingChangeLabels[key]
-        : schema?.fields.find(field => field.key === key)?.label ?? "기타 업무 항목";
+        : getOrderFieldLabel(key, schema?.fields.find(field => field.key === key)?.label ?? "기타 업무 항목");
       add(key, label, dispensingChangeValue(key, beforeInputs[key]), dispensingChangeValue(key, afterInputs[key]));
     }
     const mode = (plan: Record<string, unknown>) =>
@@ -399,4 +402,47 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
     if (fields.length) result.set(item.taskId, { entry, orderName: item.name || document.name, reason, fields });
   }
   return result;
+}
+
+export type InstructionHistoryChange = { key: string; label: string; before: string; after: string };
+
+/**
+ * Revision history rows with the shared field names and units joined to their
+ * values ("요청 조제량 60 TAB → 90 TAB"), so the history reads like the
+ * change notice and the instruction table.
+ */
+export function formatInstructionHistoryChanges(
+  event: InstructionViewEvent,
+  items: readonly InstructionViewItem[],
+  queueType: "dispensing" | "treatment",
+): InstructionHistoryChange[] {
+  const rows: InstructionHistoryChange[] = [];
+  const byItem = new Map<string, InstructionViewEvent["changes"]>();
+  for (const change of event.changes) byItem.set(change.itemId, [...(byItem.get(change.itemId) ?? []), change]);
+  const blank = (value: string) => (value && value !== "—" ? value : "");
+  for (const [itemId, changes] of byItem) {
+    const item = items.find(candidate => candidate.id === itemId);
+    const find = (field: string) => changes.find(change => change.field === field);
+    const paired = new Set<string>();
+    const pair = (amountKey: "dose" | "total", unitKey: "doseUnit" | "totalUnit", label: string) => {
+      const amount = find(amountKey);
+      const unit = find(unitKey);
+      if (!amount && !unit) return;
+      paired.add(amountKey).add(unitKey);
+      const currentAmount = item?.[amountKey] ?? "";
+      const currentUnit = blank(item?.[unitKey] ?? "");
+      const before = formatOrderQuantity(blank(amount ? amount.before : currentAmount), unit ? blank(unit.before) : currentUnit, "없음");
+      const after = formatOrderQuantity(blank(amount ? amount.after : currentAmount), unit ? blank(unit.after) : currentUnit, "없음");
+      if (before !== after) rows.push({ key: `${itemId}:${amountKey}`, label, before, after });
+    };
+    pair("dose", "doseUnit", orderFieldLabels.dose);
+    pair("total", "totalUnit", queueType === "dispensing" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity);
+    for (const change of changes) {
+      if (paired.has(change.field)) continue;
+      const label = change.field === "instruction" ? "공통 지시" : getOrderFieldLabel(change.field);
+      const value = (raw: string) => blank(formatInstructionValue(change.field, raw)) || "없음";
+      rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after) });
+    }
+  }
+  return rows;
 }
