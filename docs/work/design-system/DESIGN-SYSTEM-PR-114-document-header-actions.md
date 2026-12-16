@@ -48,3 +48,22 @@ title-right actions match 진료/차트 and 조제/처치, with text per screen.
   in this environment (chart/dispensing header cases, billing-document-layout,
   fulfillment-eligible-assignees 담당 변경, ui-demo modern lab, and several
   live-data billing/lab-imaging cases).
+
+## Follow-up 2026-12-16: start time to the info bar (조제/처치 수정 #25 · #13 · #16)
+
+승욱's decisions in the 조제/처치 수정 수집 thread:
+
+- #25: no "○○ 시작 일시" (nor "요청 일시") in any document header. The start time
+  shows in the info bar next to 요청 일시, in that screen's date+time form, on
+  조제/처치, 임상병리, 영상 and 수납. 차트 has no info bar: it just drops the time
+  from the header (승욱 chose "차트에서는 빼기").
+- #13: the status badge (진행중 등) sits next to the document title; the info
+  bar no longer repeats 환자 정보 shown in the patient bar above.
+- #16: patient context bar fades are wider (end 64px, start 48px), keep 8px
+  before the scroll buttons, and each scroll button shows only while it can move
+  (its space stays reserved so nothing jumps).
+
+Shared gap filled: `EmrDocumentInfoBar` in `instruction-header-stack.tsx`
+replaces the four screen-local info cards. `EmrDocumentHeaderMeta` and
+`getEmrDocumentHeaderMeta` were removed. Date formats still differ between
+screens (`2026.05.01` vs `26.05.01`); that belongs to the 표기 통일 bundle.

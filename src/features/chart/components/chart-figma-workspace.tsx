@@ -4,7 +4,7 @@ import { type ReactNode } from "react";
 
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationMaximize2Icon } from "@/components/cds-icons/navigation";
-import { EmrDocumentAssigneeChip, EmrDocumentHeaderMeta } from "@/components/emr/instruction-header-stack";
+import { EmrDocumentAssigneeChip } from "@/components/emr/instruction-header-stack";
 import {
   EmrPatientContextBar,
   type ContextBarProfileInteraction,
@@ -132,8 +132,6 @@ export function ChartActionBar({
   historyAction,
   operatingDate,
   pendingIndicator,
-  startTime,
-  timeLabel = "진료 시작 일시",
   visitLabel,
   workspaceId,
   widthAction,
@@ -147,8 +145,6 @@ export function ChartActionBar({
   historyAction: ReactNode;
   operatingDate: string;
   pendingIndicator?: ReactNode;
-  startTime: string;
-  timeLabel?: string;
   visitLabel: string;
   workspaceId: string;
   widthAction?: ReactNode;
@@ -181,8 +177,6 @@ export function ChartActionBar({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {pendingIndicator}
-        <EmrDocumentHeaderMeta label={timeLabel} time={startTime} />
-        <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
         <EmrDocumentAssigneeChip name={doctorName} />
         {doctorAction}
         {widthAction}

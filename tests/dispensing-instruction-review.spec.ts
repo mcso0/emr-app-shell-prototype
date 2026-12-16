@@ -186,7 +186,7 @@ async function install(page: Page, options: { beforeNavigate?: () => Promise<voi
 }
 
 for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처치"]] as const) {
-  test(`${queueType} shows the status only beside the request time in narrow view`, async ({ page }, testInfo) => {
+  test(`${queueType} shows the status beside the title and the start time in the info bar`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     const { actions } = await install(page, { queueType, started: true, canUnassign: true });
@@ -199,15 +199,21 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     const info = page.locator('[data-slot="instruction-info-card"]');
     const request = info.getByText("요청 일시", { exact: true }).locator("..");
     const requestTime = request.getByText("2026.10.31 09:00", { exact: true });
-    const badge = request.getByTestId("instruction-status-label");
+    const start = info.getByText(`${label} 시작 일시`, { exact: true }).locator("..");
+    const startTime = start.getByText("2026.10.31 09:05", { exact: true });
+    const title = header.getByRole("heading", { name: `${label} 지시서`, exact: true });
+    const badge = header.getByTestId("instruction-status-label");
     const narrow = header.getByRole("button", { name: "좁게 보기", exact: true });
-    await expect(header.getByText(`${label} 시작 일시 09:05`, { exact: true })).toBeVisible();
-    await expect(header.getByText("진행중", { exact: true })).toHaveCount(0);
+    // Start time moved from the header to the info bar, next to 요청 일시, in the same date+time form.
+    await expect(header.getByText(/시작 일시/)).toHaveCount(0);
+    await expect(startTime).toBeVisible();
     await expect(page.getByTestId("instruction-status-label")).toHaveCount(1);
+    await expect(info.getByTestId("instruction-status-label")).toHaveCount(0);
     await expect(badge).toHaveText("진행중");
+    // Patient info is shown once, in the patient bar above.
+    await expect(info.getByText("환자 정보", { exact: true })).toHaveCount(0);
     await expect(complete).toHaveCount(1);
     await expect(group.getByRole("button", { name: `${label} 완료`, exact: true })).toBeEnabled();
-    await expect(info.getByText(`${label} 시작`, { exact: true })).toHaveCount(0);
     await expect(info.getByText(`${label} 담당`, { exact: true })).toHaveCount(0);
 
     await narrow.click();
@@ -217,13 +223,14 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     for (const width of [1920, 768]) {
       await page.setViewportSize({ width, height: 1080 });
       await expect(requestTime).toBeInViewport({ ratio: 0.99 });
+      await expect(startTime).toBeInViewport({ ratio: 0.99 });
       await expect(badge).toBeInViewport({ ratio: 0.99 });
-      await expect.poll(() => requestTime.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
-      const [requestTimeBox, badgeBox] = await Promise.all([requestTime.boundingBox(), badge.boundingBox()]);
-      const gap = badgeBox!.x - (requestTimeBox!.x + requestTimeBox!.width);
+      await expect.poll(() => startTime.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+      const [titleBox, badgeBox] = await Promise.all([title.boundingBox(), badge.boundingBox()]);
+      const gap = badgeBox!.x - (titleBox!.x + titleBox!.width);
       expect(gap).toBeGreaterThan(0);
       expect(gap).toBeLessThanOrEqual(8);
-      expect(Math.abs(badgeBox!.y + badgeBox!.height / 2 - requestTimeBox!.y - requestTimeBox!.height / 2)).toBeLessThan(2);
+      expect(Math.abs(badgeBox!.y + badgeBox!.height / 2 - titleBox!.y - titleBox!.height / 2)).toBeLessThan(2);
     }
     await page.setViewportSize({ width: 1920, height: 1080 });
     const headerBox = (await header.boundingBox())!;
@@ -485,7 +492,7 @@ test("designated owner starts directly from prework", async ({ page }) => {
   await expect(page.getByTestId("fulfillment-prework")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "조제 지시서", exact: true })).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("instruction-status-label")).toHaveText("진행중");
-  await expect(page.getByText("조제 시작 일시 09:05", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="instruction-info-card"]')).toContainText(/조제 시작 일시\s*2026.10.31 09:05/);
   await page.screenshot({ path: test.info().outputPath("dispensing-after-start.png") });
   expect(actions).toEqual(["start"]);
   expect(errors).toEqual([]);

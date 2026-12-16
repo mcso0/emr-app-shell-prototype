@@ -34,7 +34,8 @@ import { EmrPatientContextBar } from "@/components/emr/patient-context-bar";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import {
   EmrDocumentAssigneeChip,
-  EmrDocumentHeaderMeta,
+  EmrDocumentInfoBar,
+  type EmrDocumentInfoItem,
   EmrInstructionHeaderStack,
   EmrInstructionHistoryToggle,
   EmrInstructionTitleBar,
@@ -58,7 +59,6 @@ import {
 import { Input } from "@/components/clinical/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/clinical/separator";
 import { OrderWorkTable } from "@/features/dispensing/components/order-work-table";
 import {
   type FulfillmentTransitionOptions,
@@ -280,12 +280,6 @@ function getQueueStatusLabel(moduleId: string, item: OrderQueueItem | null) {
       (status) => status.id === item.statusId,
     )?.label ?? item.statusId
   );
-}
-
-function getQueuePatientSummary(item: OrderQueueItem | null) {
-  if (!item) return `${patient.name}(${patient.age}) · 코리...`;
-
-  return `${item.patientName}(${item.patientAge ?? patient.age}) · ${item.patientBreed ?? patient.breed}`;
 }
 
 function getWorkspaceIdFromPath() {
@@ -1353,24 +1347,11 @@ function getDispensingInstructionType(
   return selectedQueueItem?.orderTypeCategory === "treatment" ? "처치" : "조제";
 }
 
-function InstructionPatientSummary({ workspaceId, patientId }: { workspaceId: string; patientId?: string | null }) {
-  // Share the exact profile reader, age calculation and breed/sex labels with
-  // the patient context bar.
-  const { patientItems } = usePatientContextProfileInteractions({ workspaceId, patientId });
-  if (patientItems?.some((item) => item.loading)) {
-    return <span role="status">환자 정보 불러오는 중</span>;
-  }
-  return <span data-testid="instruction-patient-summary" className="block min-w-0 truncate">
-    {patientItems?.map((item) => item.value).join(" · ")}
-  </span>;
-}
-
-function renderInstructionInfoCardValue(value: ReactNode) {
-  if (typeof value === "string" || typeof value === "number") {
-    return <span className="block min-w-0 truncate">{value}</span>;
-  }
-
-  return value;
+// Same "YYYY.MM.DD HH:MM" form as the instruction 요청 일시.
+function formatInstructionInfoDateTime(dateTime: string) {
+  const date = getOperatingDateFromIso(dateTime)?.replaceAll("-", ".");
+  const time = formatOperatingShortTime(dateTime);
+  return date && time !== "-" ? `${date} ${time}` : "미시작";
 }
 
 export function DispensingContentAside({
@@ -2056,9 +2037,6 @@ function DispensingContentBody({
   const instructionRequestedAt =
     primaryGroup?.rows[0]?.requestedAt ?? "2026.04.14 10:30";
   const usesInstructionWorkspace = Boolean(selectedFulfillmentWorkItem && !allowLegacyFixtureFallback);
-  const instructionPatientSummary = selectedFulfillmentWorkItem && usesInstructionWorkspace
-    ? <InstructionPatientSummary workspaceId={workspaceId} patientId={selectedFulfillmentWorkItem.patientId} />
-    : getQueuePatientSummary(selectedQueueItem);
   const instructionRequester = selectedQueueItem?.requesterName ?? "이수지";
   const instructionAssignee = instruction.document
     ? instruction.document.mainAssigneeName ?? "미지정"
@@ -2068,34 +2046,20 @@ function DispensingContentBody({
     : selectedQueueItem
       ? selectedQueueStatusLabel
       : primaryStartStatus;
-  const instructionStartedAt = firstStartedAt ? formatOperatingShortTime(firstStartedAt) : selectedQueueItem?.startedAt ?? "미시작";
   const instructionStatusBadge = (
     <EmrStatusBadge label={instructionStartStatus} marker={instructionStartStatus === "일시중지" ? "icon" : "none"} testId="instruction-status-label" />
   );
-  const instructionInfoItems: Array<{ label: string; value: ReactNode }> = [
-    {
-      label: "요청 일시",
-      value: usesInstructionWorkspace ? (
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate">{instructionRequestedAt}</span>
-          {instructionStatusBadge}
-        </span>
-      ) : instructionRequestedAt,
-    },
-    { label: "환자 정보", value: instructionPatientSummary },
+  // Start time sits next to 요청 일시 in the info bar, in the same date+time form; status sits next to the title.
+  const instructionStartedAtLabel = firstStartedAt
+    ? formatInstructionInfoDateTime(firstStartedAt)
+    : selectedQueueItem?.startedAt && selectedQueueItem.startedAt !== "미시작"
+      ? `${instructionRequestedAt.slice(0, 10)} ${selectedQueueItem.startedAt}`
+      : "미시작";
+  const instructionInfoItems: EmrDocumentInfoItem[] = [
+    { label: "요청 일시", value: instructionRequestedAt },
+    { label: `${instructionType} 시작 일시`, value: instructionStartedAtLabel },
     { label: "요청 수의사", value: instructionRequester },
-    ...(!usesInstructionWorkspace ? [
-      { label: `${instructionType} 담당`, value: instructionAssignee },
-      {
-        label: `${instructionType} 시작`,
-        value: (
-          <span className="inline-flex shrink-0 items-center gap-1.5">
-            <span>{instructionStartedAt}</span>
-            {instructionStatusBadge}
-          </span>
-        ),
-      },
-    ] : []),
+    ...(!usesInstructionWorkspace ? [{ label: `${instructionType} 담당`, value: instructionAssignee }] : []),
   ];
   const updateGroup = (
     groupId: string,
@@ -2314,6 +2278,8 @@ function DispensingContentBody({
               />
             }
             badge={
+              <>
+              {instructionStatusBadge}
               <InstructionDocumentOutputMenu
                 workspaceId={workspaceId}
                 controller={instruction}
@@ -2332,17 +2298,12 @@ function DispensingContentBody({
                   workspaceId,
                 })}
               />
+              </>
             }
             actions={
               <>
                 {usesInstructionWorkspace ? (
-                  <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                    <EmrDocumentHeaderMeta label={`${instructionType} 시작 일시`} time={instructionStartedAt} />
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
-                      <EmrDocumentAssigneeChip name={instructionAssignee} />
-                    </span>
-                  </div>
+                  <EmrDocumentAssigneeChip name={instructionAssignee} />
                 ) : null}
                 <WorkspaceDocumentWidthToggle />
                 {hasRightPanel && instructionType === "처치" ? (
@@ -2423,32 +2384,7 @@ function DispensingContentBody({
         titleBar={documentLayout ? null : titleBar}
         orderInfo={
           <div className="grid gap-2">
-            <div
-              data-slot="instruction-info-card"
-              className={cn(
-                "grid min-h-[72px] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--emr-document-info-padding-y)]",
-                usesInstructionWorkspace
-                  ? "grid-cols-[minmax(max-content,1fr)_repeat(2,minmax(0,1fr))]"
-                  : "grid-cols-[repeat(4,minmax(0,1fr))_minmax(max-content,1fr)]",
-              )}
-            >
-              {instructionInfoItems.map(({ label, value }) => (
-                <div
-                  key={label}
-                  className="min-w-0 border-r border-[var(--emr-document-info-divider)] px-[var(--clair-spacing-12)] first:pl-0 last:border-r-0 last:pr-0"
-                >
-                  <div className="truncate emr-text-metadata font-medium text-[var(--emr-context-bar-chip-label)]">
-                    {label}
-                  </div>
-                  <div
-                    data-slot="instruction-info-card-value"
-                    className="mt-[var(--clair-spacing-4)] flex min-h-6 min-w-0 items-center overflow-hidden whitespace-nowrap emr-text-dense font-medium text-[var(--emr-context-bar-chip-value)]"
-                  >
-                    {renderInstructionInfoCardValue(value)}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <EmrDocumentInfoBar items={instructionInfoItems} />
           </div>
         }
         filters={

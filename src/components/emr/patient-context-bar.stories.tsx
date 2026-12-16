@@ -213,14 +213,18 @@ async function verifyNarrowScroll(canvasElement: HTMLElement, args: ContextArgs)
   await verifyChartComposition(canvasElement, args);
   const canvas = within(canvasElement);
   const viewport = canvasElement.querySelector<HTMLElement>('[aria-label="환자 컨텍스트 정보"]')!;
-  const start = canvas.getByRole("button", { name: "환자 정보 처음으로 이동" });
-  const end = canvas.getByRole("button", { name: "환자 정보 끝으로 이동" });
+  const start = canvasElement.querySelector<HTMLButtonElement>('button[aria-label="환자 정보 처음으로 이동"]')!;
+  const end = canvasElement.querySelector<HTMLButtonElement>('button[aria-label="환자 정보 끝으로 이동"]')!;
   await expect(canvasElement.querySelector('[data-slot="patient-context-bar"]')!.getBoundingClientRect().width).toBeLessThanOrEqual(420);
   await expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth);
   await waitFor(() => expect(end).toBeEnabled());
+  // "<" shows only once there is something to go back to.
+  await expect(start).not.toBeVisible();
   end.focus();
   await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(end).toBeDisabled());
+  await expect(end).not.toBeVisible();
+  await expect(start).toBeVisible();
   await expect(Math.abs(viewport.scrollWidth - viewport.clientWidth - viewport.scrollLeft)).toBeLessThanOrEqual(2);
   await expect(start).toBeEnabled();
   const doctor = canvas.getByText("합성 수의사").getBoundingClientRect();
@@ -395,8 +399,8 @@ export const BillingNarrowOverflow: Story = {
   args: { narrow: true },
   play: async ({ canvas, canvasElement }) => {
     const viewport = canvas.getByLabelText("보호자 수납 컨텍스트 정보");
-    const start = canvas.getByRole("button", { name: "환자 정보 처음으로 이동" });
-    const end = canvas.getByRole("button", { name: "환자 정보 끝으로 이동" });
+    const start = canvasElement.querySelector<HTMLButtonElement>('button[aria-label="환자 정보 처음으로 이동"]')!;
+    const end = canvasElement.querySelector<HTMLButtonElement>('button[aria-label="환자 정보 끝으로 이동"]')!;
     await waitFor(() => expect(end).toBeEnabled());
     await expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth);
     await expect(canvasElement.querySelector('[data-slot="patient-context-bar"]')!.getBoundingClientRect().height).toBe(56);
@@ -416,11 +420,12 @@ export const ContentGrowthUpdatesOverflow: Story = {
   argTypes: billingArgTypes,
   render: (args) => <PatientContextExample {...args} />,
   args: { scenario: "content-growth" },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     const viewport = canvas.getByLabelText("보호자 수납 컨텍스트 정보");
-    const end = canvas.getByRole("button", { name: "환자 정보 끝으로 이동" });
+    const end = canvasElement.querySelector<HTMLButtonElement>('button[aria-label="환자 정보 끝으로 이동"]')!;
     await expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.clientWidth);
     await expect(end).toBeDisabled();
+    await expect(end).not.toBeVisible();
     const initialWidth = viewport.clientWidth;
     await userEvent.click(canvas.getByRole("button", { name: "수납 데이터 업데이트" }));
     await expect(canvas.getByText("1건 · 20,000원")).toBeInTheDocument();

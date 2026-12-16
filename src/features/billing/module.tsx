@@ -52,7 +52,7 @@ import {
   EmrInstructionHeaderStack,
   EmrInstructionHistoryToggle,
   EmrInstructionTitleBar,
-  getEmrDocumentHeaderMeta,
+  EmrDocumentInfoBar,
 } from "@/components/emr/instruction-header-stack";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrHistoryFilterPopover, EmrHistorySearch, EmrHistorySortButton, useHistorySearch } from "@/components/emr/history-controls";
@@ -2336,18 +2336,17 @@ function BillingInstructionInfo({ detail }: { detail: BillingDetail }) {
         </span>
       ),
     },
+    // Request and start times sit in the info bar, not the header, as in the other work documents.
+    { label: "요청 일시", value: formatShortDateTime(detail.invoice.createdAt) },
+    {
+      label: "수납 시작 일시",
+      value: detail.invoice.issuedAt ? formatShortDateTime(detail.invoice.issuedAt) : "미시작",
+    },
     {
       label: "수납 상태",
       value: (
-        <span className="grid gap-0.5">
-          <span className="font-semibold text-[var(--emr-status-info-text)]">
-            {getInvoiceStatusLabel(detail.invoice.status)}
-          </span>
-          <span className="emr-text-metadata font-medium text-muted-foreground">
-            {formatShortDateTime(
-              detail.invoice.issuedAt ?? detail.invoice.createdAt,
-            )}
-          </span>
+        <span className="font-semibold text-[var(--emr-status-info-text)]">
+          {getInvoiceStatusLabel(detail.invoice.status)}
         </span>
       ),
     },
@@ -2366,26 +2365,7 @@ function BillingInstructionInfo({ detail }: { detail: BillingDetail }) {
     },
   ];
 
-  return (
-    <div
-      data-testid="billing-instruction-info"
-      className="grid gap-0 rounded-[var(--emr-radius-panel)] border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] px-4 py-3 md:grid-cols-4"
-    >
-      {infoItems.map(({ label, value }) => (
-        <div
-          key={label}
-          className="border-b border-[var(--emr-border-default)] px-0 py-3 last:border-b-0 md:border-b-0 md:border-r md:px-3 md:py-0 md:last:border-r-0"
-        >
-          <div className="emr-text-metadata font-medium text-muted-foreground">
-            {label}
-          </div>
-          <div className="mt-1 flex min-h-8 items-center emr-text-dense font-medium text-foreground">
-            {value}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <EmrDocumentInfoBar testId="billing-instruction-info" items={infoItems} />;
 }
 
 function BillingTitleCard({
@@ -2439,7 +2419,6 @@ function BillingTitleCard({
       actions={
         <FulfillmentWorkLifecycleAction
           layout="document"
-          meta={getEmrDocumentHeaderMeta("수납 시작 일시", detail.invoice.issuedAt, detail.invoice.createdAt)}
           activityLabel="수납"
           completeLabel="수납 완료"
           status={invoiceStatus === "paid" || invoiceStatus === "refund_requested" || invoiceStatus === "refunded" ? "completed" : invoiceStatus === "voided" ? "cancelled" : "requested"}
