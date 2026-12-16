@@ -1,0 +1,2550 @@
+{
+ "capturedAt": "2026-12-16",
+ "source": "hosted demo DB master.master_record_versions current revision, read-only",
+ "records": [
+  {
+   "names": [
+    {
+     "name": "Caplin ofloxacin 0.3% ophthalmic solution",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "5e365bcf-1068-58e9-8bfc-91829f243bd9",
+     "presetKey": "preset:wp03:caplin-ofloxacin-0-3-percent",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "인체 적응증별 투여법을 동물 기본값으로 복사하지 않은 합성 방울 계수",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=53f7ec2e-5b4c-4f8c-b8ba-7f8844e0c01b",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.caplin-ofloxacin-0-3-percent",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "f96a94f13971a185980a250ef6fd4fca7cfa68fe36676127cd8a9c2b26d5406d",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "ophthalmic",
+      "doseUnit": "drop",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "인체 적응증별 투여법을 동물 기본값으로 복사하지 않은 합성 방울 계수",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 3,
+      "totalQuantityUnit": "drop",
+      "planOrderAuthority": {
+       "dispenseUnit": "drop",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=53f7ec2e-5b4c-4f8c-b8ba-7f8844e0c01b",
+        "dosageForm": "Sterile ophthalmic solution",
+        "productName": "Caplin ofloxacin 0.3% ophthalmic solution",
+        "referenceKey": "wp03.product.caplin-ofloxacin-0-3-percent",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "ofloxacin 3 mg/mL; 5 mL bottle"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "ophthalmic",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=53f7ec2e-5b4c-4f8c-b8ba-7f8844e0c01b",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.caplin-ofloxacin-0-3-percent",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Cerenia maropitant 10 mg/mL SC injection",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "c9a2f908-7d30-500e-9c9b-88822b654754",
+     "presetKey": "preset:wp03:cerenia-maropitant-10mg-ml-sc",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "일반 주사제가 아닌 명시된 제품·SC 경로로 재정의; 1 mL는 계량 UI 검증용 합성값이며 체중별 임상 용량이 아님",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6aeda328-97c9-4868-8ecb-b3a4dcdbc0a0",
+      "referenceSpecies": [
+       "dog",
+       "cat"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.cerenia-maropitant-10mg-ml-sc",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "0c674b0719ec52f12cd601249dcda6827be2384ca7ceb29f3b47a959031526ae",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "SC",
+      "doseUnit": "ml",
+      "doseBasis": "patient",
+      "frequency": "once",
+      "compoundNote": "일반 주사제가 아닌 명시된 제품·SC 경로로 재정의; 1 mL는 계량 UI 검증용 합성값이며 체중별 임상 용량이 아님",
+      "durationDays": 1,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 1,
+      "totalQuantityUnit": "ml",
+      "planOrderAuthority": {
+       "dispenseUnit": "ml",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6aeda328-97c9-4868-8ecb-b3a4dcdbc0a0",
+        "dosageForm": "Injectable solution",
+        "productName": "Cerenia maropitant 10 mg/mL SC injection",
+        "referenceKey": "wp03.product.cerenia-maropitant-10mg-ml-sc",
+        "referenceSpecies": [
+         "dog",
+         "cat"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "maropitant 10 mg/mL; SC route reference"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "injection",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6aeda328-97c9-4868-8ecb-b3a4dcdbc0a0",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.cerenia-maropitant-10mg-ml-sc",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Durvet chlorhexidine 2% solution",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "9cab8c9d-0f92-582b-93d3-44fb2b016256",
+     "presetKey": "preset:wp03:durvet-chlorhexidine-2-percent",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "용기에서 계량하는 합성 준비량; 희석·환부 투여량 또는 관류액으로 사용하지 않음",
+      "productSourceUri": "https://www.durvet.com/product/chlorhexidine-2-solution/",
+      "referenceSpecies": [
+       "dog",
+       "horse"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.durvet-chlorhexidine-2-percent",
+      "syntheticTargetSpecies": [
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "ae34630ea1c7ecd61da4947c32f0d730d1dff3ba7b4a7a05bef120919c985090",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "topical",
+      "doseUnit": "ml",
+      "doseBasis": "patient",
+      "frequency": "once",
+      "compoundNote": "용기에서 계량하는 합성 준비량; 희석·환부 투여량 또는 관류액으로 사용하지 않음",
+      "durationDays": 1,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 1,
+      "totalQuantityUnit": "ml",
+      "planOrderAuthority": {
+       "dispenseUnit": "ml",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://www.durvet.com/product/chlorhexidine-2-solution/",
+        "dosageForm": "Aqueous cutaneous solution",
+        "productName": "Durvet chlorhexidine 2% solution",
+        "referenceKey": "wp03.product.durvet-chlorhexidine-2-percent",
+        "referenceSpecies": [
+         "dog",
+         "horse"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "chlorhexidine gluconate 2.0%; manufacturer printed label, conflicting structured 99 g/L excluded"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "topical",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://www.durvet.com/product/chlorhexidine-2-solution/",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.durvet-chlorhexidine-2-percent",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Epi-Otic South Africa ear cleaner",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "594b17bf-3bd9-55b7-8dcf-8364be6989d7",
+     "presetKey": "preset:wp03:epi-otic-za-ear-cleaner",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "남아공 제형으로 고정; 임의 고막 상태나 치료 효과를 가정하지 않는 계량 시나리오",
+      "productSourceUri": "https://vet-za.virbac.com/home/products/dogs/otics/epi-otic.html",
+      "referenceSpecies": [
+       "dog",
+       "cat"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.epi-otic-za-ear-cleaner",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "06b835b9bc6789ac407e9f0bc648121c803999dc581e6adea87c38a523fa513e",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "otic",
+      "doseUnit": "ml",
+      "doseBasis": "patient",
+      "frequency": "once",
+      "compoundNote": "남아공 제형으로 고정; 임의 고막 상태나 치료 효과를 가정하지 않는 계량 시나리오",
+      "durationDays": 1,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 1,
+      "totalQuantityUnit": "ml",
+      "planOrderAuthority": {
+       "dispenseUnit": "ml",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://vet-za.virbac.com/home/products/dogs/otics/epi-otic.html",
+        "dosageForm": "Otic cleaning solution",
+        "productName": "Epi-Otic South Africa ear cleaner",
+        "referenceKey": "wp03.product.epi-otic-za-ear-cleaner",
+        "referenceSpecies": [
+         "dog",
+         "cat"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "salicylic acid 0.2% w/w; EDTA 0.5%; chloroxylenol 0.09%; diethylhexyl sodium sulfosuccinate 0.5%"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "otic",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://vet-za.virbac.com/home/products/dogs/otics/epi-otic.html",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.epi-otic-za-ear-cleaner",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Precision Dose famotidine 20 mg tablet",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "039dda2f-6c2c-5b45-a264-3f57907564b4",
+     "presetKey": "preset:wp03:famotidine-20mg-tablet",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "완전한 정제 계수; 분할 가능성을 가정하지 않음",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=de42b6c4-c44b-4ec1-b505-fc5266452d57",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.famotidine-20mg-tablet",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "ca0957943cd97bec93eef59ce8d91be1f1228b0c5fbe17360e8a09ff8e2a5eac",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "PO",
+      "doseUnit": "tablet",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "완전한 정제 계수; 분할 가능성을 가정하지 않음",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 3,
+      "totalQuantityUnit": "tablet",
+      "planOrderAuthority": {
+       "dispenseUnit": "tablet",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=de42b6c4-c44b-4ec1-b505-fc5266452d57",
+        "dosageForm": "Film-coated tablet",
+        "productName": "Precision Dose famotidine 20 mg tablet",
+        "referenceKey": "wp03.product.famotidine-20mg-tablet",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "famotidine 20 mg/tablet"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=de42b6c4-c44b-4ec1-b505-fc5266452d57",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.famotidine-20mg-tablet",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "FortiFlora Canine 1 g sachet",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "54f17b11-f06b-5c1e-b068-33a5c74b060e",
+     "presetKey": "preset:wp03:fortiflora-canine-1g-sachet",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "1 g 완제품 포 단위 취급; CFU를 약물 mg으로 환산하지 않음",
+      "productSourceUri": "https://www.purina.com/dogs/shop/pro-plan-veterinary-supplements-fortiflora",
+      "referenceSpecies": [
+       "dog"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.fortiflora-canine-1g-sachet",
+      "syntheticTargetSpecies": [
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "c18429699dce0871a4ca1a545fd7916328317a718739029c3feabd1ebd05b583",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "PO",
+      "doseUnit": "g",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "1 g 완제품 포 단위 취급; CFU를 약물 mg으로 환산하지 않음",
+      "durationDays": 5,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 5,
+      "totalQuantityUnit": "g",
+      "planOrderAuthority": {
+       "dispenseUnit": "g",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://www.purina.com/dogs/shop/pro-plan-veterinary-supplements-fortiflora",
+        "dosageForm": "Supplement powder sachet",
+        "productName": "FortiFlora Canine 1 g sachet",
+        "referenceKey": "wp03.product.fortiflora-canine-1g-sachet",
+        "referenceSpecies": [
+         "dog"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "1 g/sachet; E. faecium SF68 1e8 CFU/sachet; no CFU-to-mass conversion"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://www.purina.com/dogs/shop/pro-plan-veterinary-supplements-fortiflora",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.fortiflora-canine-1g-sachet",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Humilac Japan moisturizer spray 250 mL",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "3d101de6-dc43-5728-8860-d5e247f9e719",
+     "presetKey": "preset:wp03:humilac-jp-moisturizer-spray",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "분무 횟수만 계수; 농도·분무 체적·약물 질량은 생성하지 않음",
+      "productSourceUri": "https://jp.virbac.com/products/dermalcare/humilac",
+      "referenceSpecies": [
+       "dog",
+       "cat"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.humilac-jp-moisturizer-spray",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "bb0dd7321eae51799bc69d9f637001c7fef1ad131d3348faf8651084b3719558",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "topical",
+      "doseUnit": "spray",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "분무 횟수만 계수; 농도·분무 체적·약물 질량은 생성하지 않음",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 3,
+      "totalQuantityUnit": "spray",
+      "planOrderAuthority": {
+       "dispenseUnit": "spray",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://jp.virbac.com/products/dermalcare/humilac",
+        "dosageForm": "Leave-on moisturizer spray",
+        "productName": "Humilac Japan moisturizer spray 250 mL",
+        "referenceKey": "wp03.product.humilac-jp-moisturizer-spray",
+        "referenceSpecies": [
+         "dog",
+         "cat"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "urea, lactic acid, glycerin, propylene glycol; concentrations and volume per spray unpublished"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "topical",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://jp.virbac.com/products/dermalcare/humilac",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.humilac-jp-moisturizer-spray",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Legalon silymarin 140 mg capsule",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "1a66dfca-fbb3-5203-a963-41bd3eac04b2",
+     "presetKey": "preset:wp03:legalon-silymarin-140mg-capsule",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "추출물 180 mg과 실리마린 140 mg을 구분; 캡슐 개봉·분할 없음",
+      "productSourceUri": "https://www.viatris.com/-/media/project/common/viatris/pdf/brazil/leaflets_legacy_myl_brazil/legalon_bula_profissional_de_saude.pdf",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.legalon-silymarin-140mg-capsule",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "129f2798ada13f8a4927b19294819583d8ea4df7db566e127d0c27e045edecaa",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "PO",
+      "doseUnit": "capsule",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "추출물 180 mg과 실리마린 140 mg을 구분; 캡슐 개봉·분할 없음",
+      "durationDays": 7,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 7,
+      "totalQuantityUnit": "capsule",
+      "planOrderAuthority": {
+       "dispenseUnit": "capsule",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://www.viatris.com/-/media/project/common/viatris/pdf/brazil/leaflets_legacy_myl_brazil/legalon_bula_profissional_de_saude.pdf",
+        "dosageForm": "Capsule",
+        "productName": "Legalon silymarin 140 mg capsule",
+        "referenceKey": "wp03.product.legalon-silymarin-140mg-capsule",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "180 mg milk-thistle dry extract equivalent to 140 mg silymarin"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://www.viatris.com/-/media/project/common/viatris/pdf/brazil/leaflets_legacy_myl_brazil/legalon_bula_profissional_de_saude.pdf",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.legalon-silymarin-140mg-capsule",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Muricin mupirocin 2% ointment",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "8840ee3b-c9b5-5f60-83d1-05991500757f",
+     "presetKey": "preset:wp03:muricin-mupirocin-2-percent",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "면적에서 g을 환산하지 않는 합성 계량 시나리오; 안과용 아님",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ded00eb4-5edb-46d6-9f86-460d9de01d0b",
+      "referenceSpecies": [
+       "dog"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.muricin-mupirocin-2-percent",
+      "syntheticTargetSpecies": [
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "7f2265b2a3c4f2879f2d880ffd84289b69888f9b98d7a263b41090ed2dd5aaa1",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 0.25,
+      "route": "topical",
+      "doseUnit": "g",
+      "doseBasis": "patient",
+      "frequency": "bid",
+      "compoundNote": "면적에서 g을 환산하지 않는 합성 계량 시나리오; 안과용 아님",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 1.5,
+      "totalQuantityUnit": "g",
+      "planOrderAuthority": {
+       "dispenseUnit": "g",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ded00eb4-5edb-46d6-9f86-460d9de01d0b",
+        "dosageForm": "Cutaneous ointment",
+        "productName": "Muricin mupirocin 2% ointment",
+        "referenceKey": "wp03.product.muricin-mupirocin-2-percent",
+        "referenceSpecies": [
+         "dog"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "mupirocin 20 mg/g; 15 g tube"
+       },
+       "preparationPolicy": {
+        "increment": 0.25,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 2
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "topical",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ded00eb4-5edb-46d6-9f86-460d9de01d0b",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.muricin-mupirocin-2-percent",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Neurontin 100 mg capsule",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "311544b6-f1af-5b1d-95f2-38b0056e130a",
+     "presetKey": "preset:wp03:neurontin-100mg-capsule",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "완전한 캡슐 계수; 과거 인체용 제품 참조, 실제 동물 투여 지시 아님",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee9ad9ed-6d9f-4ee1-9d7f-cfad438df388",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.neurontin-100mg-capsule",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "ce3dc58b9f53e755e68fc60563720f067744fa3929d7c7b7cb96d007dc9cf39c",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "PO",
+      "doseUnit": "capsule",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "완전한 캡슐 계수; 과거 인체용 제품 참조, 실제 동물 투여 지시 아님",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 3,
+      "totalQuantityUnit": "capsule",
+      "planOrderAuthority": {
+       "dispenseUnit": "capsule",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee9ad9ed-6d9f-4ee1-9d7f-cfad438df388",
+        "dosageForm": "Hard capsule",
+        "productName": "Neurontin 100 mg capsule",
+        "referenceKey": "wp03.product.neurontin-100mg-capsule",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "gabapentin 100 mg/capsule"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee9ad9ed-6d9f-4ee1-9d7f-cfad438df388",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.neurontin-100mg-capsule",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Sandoz omeprazole 10 mg delayed-release capsule",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "d8392ff9-a23a-51f4-9e36-a3e68d942480",
+     "presetKey": "preset:wp03:omeprazole-10mg-delayed-capsule",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "장용 과립을 분쇄하지 않는 캡슐 취급 시나리오",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=516170d4-4913-4577-a2d2-f5c52d1e79c6",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.omeprazole-10mg-delayed-capsule",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "4ac4995ea9836f869cd3ae48b9ef1d2666511a3f12d21c54adf2de63ceb951f1",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "PO",
+      "doseUnit": "capsule",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "장용 과립을 분쇄하지 않는 캡슐 취급 시나리오",
+      "durationDays": 5,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 5,
+      "totalQuantityUnit": "capsule",
+      "planOrderAuthority": {
+       "dispenseUnit": "capsule",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=516170d4-4913-4577-a2d2-f5c52d1e79c6",
+        "dosageForm": "Delayed-release capsule",
+        "productName": "Sandoz omeprazole 10 mg delayed-release capsule",
+        "referenceKey": "wp03.product.omeprazole-10mg-delayed-capsule",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "omeprazole 10 mg/capsule; enteric granules"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=516170d4-4913-4577-a2d2-f5c52d1e79c6",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.omeprazole-10mg-delayed-capsule",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Optimmune ciclosporin 0.2% ophthalmic ointment",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "ca3d2cea-c23f-5528-a7f2-afeab4905239",
+     "presetKey": "preset:wp03:optimmune-ciclosporin-0-2-percent",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "점안액이 아닌 안연고로 재정의; 1 application은 참조된 약 0.5 cm 스트립, g·방울 환산 없음",
+      "productSourceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_138967.PDF",
+      "referenceSpecies": [
+       "dog"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.optimmune-ciclosporin-0-2-percent",
+      "syntheticTargetSpecies": [
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "aed82edb4da84f6dbf554d3f00f693890f95eee84dd790d89511743dcc0aec96",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "ophthalmic",
+      "doseUnit": "application",
+      "doseBasis": "patient",
+      "frequency": "bid",
+      "compoundNote": "점안액이 아닌 안연고로 재정의; 1 application은 참조된 약 0.5 cm 스트립, g·방울 환산 없음",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 6,
+      "totalQuantityUnit": "application",
+      "planOrderAuthority": {
+       "dispenseUnit": "application",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_138967.PDF",
+        "dosageForm": "Ophthalmic ointment",
+        "productName": "Optimmune ciclosporin 0.2% ophthalmic ointment",
+        "referenceKey": "wp03.product.optimmune-ciclosporin-0-2-percent",
+        "referenceSpecies": [
+         "dog"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "ciclosporin A 2 mg/g; reference application approximately 0.5 cm strip"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "ophthalmic",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_138967.PDF",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.optimmune-ciclosporin-0-2-percent",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Oralade Advanced GI+ 500 mL",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "36994e0b-6903-54cb-9755-c2edcd0fbef7",
+     "presetKey": "preset:wp03:oralade-advanced-gi-500ml",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "경구 완제품 체적 계량; 개봉 후 보관 기한을 처방 일수로 해석하지 않음",
+      "productSourceUri": "https://www.oralade.com/pages/advanced-gi",
+      "referenceSpecies": [
+       "dog",
+       "cat"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.oralade-advanced-gi-500ml",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "273a4358c5503e2d855288d3848b638fec352e6c83045f13dc2fb4b15e9cdb9b",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 5,
+      "route": "PO",
+      "doseUnit": "ml",
+      "doseBasis": "patient",
+      "frequency": "bid",
+      "compoundNote": "경구 완제품 체적 계량; 개봉 후 보관 기한을 처방 일수로 해석하지 않음",
+      "durationDays": 2,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 20,
+      "totalQuantityUnit": "ml",
+      "planOrderAuthority": {
+       "dispenseUnit": "ml",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://www.oralade.com/pages/advanced-gi",
+        "dosageForm": "Oral hydration drink",
+        "productName": "Oralade Advanced GI+ 500 mL",
+        "referenceKey": "wp03.product.oralade-advanced-gi-500ml",
+        "referenceSpecies": [
+         "dog",
+         "cat"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "Na 0.14%; K 0.08%; Cl 0.2%; 500 mL bottle"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://www.oralade.com/pages/advanced-gi",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.oralade-advanced-gi-500ml",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Prilactone Next 10 mg chewable tablet",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "956fbaea-a1cd-58af-ba52-33746efb9b7c",
+     "presetKey": "preset:wp03:prilactone-next-10mg-tablet",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "분할 정제 계수와 식이 안내 구분; 합성 수량·기간",
+      "productSourceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_2765469.PDF",
+      "referenceSpecies": [
+       "dog"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.prilactone-next-10mg-tablet",
+      "syntheticTargetSpecies": [
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "dfa9c33e7f9d324b4c0560979b911bd68a9b5b1d2e13e58c7ef70c662f9aea81",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 0.5,
+      "route": "PO",
+      "doseUnit": "tablet",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "분할 정제 계수와 식이 안내 구분; 합성 수량·기간",
+      "durationDays": 5,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 2.5,
+      "totalQuantityUnit": "tablet",
+      "planOrderAuthority": {
+       "dispenseUnit": "tablet",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_2765469.PDF",
+        "dosageForm": "Chewable tablet",
+        "productName": "Prilactone Next 10 mg chewable tablet",
+        "referenceKey": "wp03.product.prilactone-next-10mg-tablet",
+        "referenceSpecies": [
+         "dog"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "spironolactone 10 mg/tablet; divisible halves"
+       },
+       "preparationPolicy": {
+        "increment": 0.5,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 2
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_2765469.PDF",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.prilactone-next-10mg-tablet",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Refresh Tears 0.5% ophthalmic solution",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "43b3b974-3087-5fa3-acf4-6682eadd83a2",
+     "presetKey": "preset:wp03:refresh-tears-cmc-0-5-percent",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "방울 계수만 사용; 방울에서 mL로 환산하지 않음",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=329d1fe0-4432-4565-b7b1-65666bd86526",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.refresh-tears-cmc-0-5-percent",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "5b56824aaf5bae036f64f9f7df1310f8ea6d21422b9c9e91a80bb384ffcbe66b",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "ophthalmic",
+      "doseUnit": "drop",
+      "doseBasis": "patient",
+      "frequency": "bid",
+      "compoundNote": "방울 계수만 사용; 방울에서 mL로 환산하지 않음",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 6,
+      "totalQuantityUnit": "drop",
+      "planOrderAuthority": {
+       "dispenseUnit": "drop",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=329d1fe0-4432-4565-b7b1-65666bd86526",
+        "dosageForm": "Sterile ophthalmic solution",
+        "productName": "Refresh Tears 0.5% ophthalmic solution",
+        "referenceKey": "wp03.product.refresh-tears-cmc-0-5-percent",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "carboxymethylcellulose sodium 5 mg/mL; 15 mL bottle"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "ophthalmic",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=329d1fe0-4432-4565-b7b1-65666bd86526",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.refresh-tears-cmc-0-5-percent",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Silvadene silver sulfadiazine 1% cream",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "afa0a9ad-abb2-5112-9b54-d9ec4c1ea50a",
+     "presetKey": "preset:wp03:silvadene-silver-sulfadiazine-1-percent",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "도포 면적·두께를 질량으로 환산하지 않음; 합성 계량값",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c437213a-1cd4-445e-a39f-bbcacb9f746f",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.silvadene-silver-sulfadiazine-1-percent",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "28247044fa64d1c6b575ab4855e9627219f7edca5d312b612d90896707ee1a5d",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 0.5,
+      "route": "topical",
+      "doseUnit": "g",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "도포 면적·두께를 질량으로 환산하지 않음; 합성 계량값",
+      "durationDays": 3,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 1.5,
+      "totalQuantityUnit": "g",
+      "planOrderAuthority": {
+       "dispenseUnit": "g",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c437213a-1cd4-445e-a39f-bbcacb9f746f",
+        "dosageForm": "Cutaneous cream",
+        "productName": "Silvadene silver sulfadiazine 1% cream",
+        "referenceKey": "wp03.product.silvadene-silver-sulfadiazine-1-percent",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "silver sulfadiazine 10 mg/g"
+       },
+       "preparationPolicy": {
+        "increment": 0.25,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 2
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "topical",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c437213a-1cd4-445e-a39f-bbcacb9f746f",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.silvadene-silver-sulfadiazine-1-percent",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "TopCare povidone-iodine 10% solution",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "fc598781-7296-5453-820c-54b771985ed7",
+     "presetKey": "preset:wp03:topcare-povidone-iodine-10-percent",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "PVP-I와 유효 요오드 함량 구분; 안과용 제품이 아님",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e42eee1b-3539-fb17-e053-2995a90af61d",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.topcare-povidone-iodine-10-percent",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "abfe3c47c3411f9b85a605f0eb86951c0af8f8a489f26f27633e269ad916c56e",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "topical",
+      "doseUnit": "ml",
+      "doseBasis": "patient",
+      "frequency": "once",
+      "compoundNote": "PVP-I와 유효 요오드 함량 구분; 안과용 제품이 아님",
+      "durationDays": 1,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 1,
+      "totalQuantityUnit": "ml",
+      "planOrderAuthority": {
+       "dispenseUnit": "ml",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e42eee1b-3539-fb17-e053-2995a90af61d",
+        "dosageForm": "Cutaneous solution",
+        "productName": "TopCare povidone-iodine 10% solution",
+        "referenceKey": "wp03.product.topcare-povidone-iodine-10-percent",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "povidone-iodine 10%; available iodine 1%"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "topical",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e42eee1b-3539-fb17-e053-2995a90af61d",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.topcare-povidone-iodine-10-percent",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "PuraCap ursodiol 300 mg capsule",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "cat",
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "75d3ec02-e869-5792-9f6a-cffe5511fbd1",
+     "presetKey": "preset:wp03:ursodiol-300mg-capsule",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "인체용 제품의 형태만 참조한 합성 캡슐 계수",
+      "productSourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9d7f26d5-d8a9-4610-8d78-80ca3d442a79",
+      "referenceSpecies": [
+       "human"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.ursodiol-300mg-capsule",
+      "syntheticTargetSpecies": [
+       "cat",
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "d51b6236d2b4d68609622ea123e6a4afc86872e3861478ae138963e13e9d3e40",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 1,
+      "route": "PO",
+      "doseUnit": "capsule",
+      "doseBasis": "patient",
+      "frequency": "sid",
+      "compoundNote": "인체용 제품의 형태만 참조한 합성 캡슐 계수",
+      "durationDays": 7,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 7,
+      "totalQuantityUnit": "capsule",
+      "planOrderAuthority": {
+       "dispenseUnit": "capsule",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9d7f26d5-d8a9-4610-8d78-80ca3d442a79",
+        "dosageForm": "Capsule",
+        "productName": "PuraCap ursodiol 300 mg capsule",
+        "referenceKey": "wp03.product.ursodiol-300mg-capsule",
+        "referenceSpecies": [
+         "human"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "ursodiol 300 mg/capsule"
+       },
+       "preparationPolicy": {
+        "increment": 1,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 0
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9d7f26d5-d8a9-4610-8d78-80ca3d442a79",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.ursodiol-300mg-capsule",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  },
+  {
+   "names": [
+    {
+     "name": "Vetmedin 1.25 mg chewable tablet",
+     "nameKind": "preferred",
+     "sortOrder": 0,
+     "searchable": true,
+     "languageCode": "en"
+    }
+   ],
+   "detail": {
+    "species": [
+     "dog"
+    ],
+    "labFamilyCode": null,
+    "defaultQuantity": 1,
+    "executionPreset": {
+     "presetId": "a88eda4f-22aa-5e08-9956-13219937092a",
+     "presetKey": "preset:wp03:vetmedin-1-25mg-tablet",
+     "provenance": {
+      "sourceType": "official-identity-plus-synthetic-functional-fixture",
+      "fieldEvidence": {
+       "dose": "synthetic_assumption",
+       "frequency": "synthetic_assumption",
+       "durationDays": "synthetic_assumption",
+       "totalQuantity": "derived_synthetic_course_preparation",
+       "productIdentity": "primary_source",
+       "referenceSpecies": "primary_source",
+       "preparationPolicy": "synthetic_assumption",
+       "strengthDescription": "primary_source",
+       "syntheticTargetSpecies": "synthetic_assumption"
+      },
+      "instructionScope": "0.5정 단위 분할 계수; 체중별 임상 처방값을 의미하지 않음",
+      "productSourceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_2583819.PDF",
+      "referenceSpecies": [
+       "dog"
+      ],
+      "clinicalUseNotice": "합성 데모 전용 · 임상 검증 안 됨 · 실제 처방에 사용 금지",
+      "prototypeContract": {
+       "dataOrigin": "synthetic",
+       "intendedUse": "prototype_only",
+       "availabilityIntent": "active",
+       "clinicalUseAllowed": false,
+       "clinicalValidation": "not_clinically_validated"
+      },
+      "generatorProfileKey": "wp03.product.vetmedin-1-25mg-tablet",
+      "syntheticTargetSpecies": [
+       "dog"
+      ]
+     },
+     "presetStatus": "synthetic_unreviewed",
+     "contentSha256": "d819b50e1af67b4880dece4f7f3d0354c22238b46c527b31cf096861c5883646",
+     "fieldPolicies": {
+      "dose": "preset_fixed",
+      "route": "preset_fixed",
+      "doseUnit": "preset_fixed",
+      "doseBasis": "preset_fixed",
+      "frequency": "preset_fixed",
+      "compoundNote": "preset_fixed",
+      "durationDays": "preset_fixed",
+      "guardianNote": "preset_fixed",
+      "storageMethod": "not_applicable",
+      "taperSchedule": "not_applicable",
+      "totalQuantity": "preset_fixed",
+      "totalQuantityUnit": "preset_fixed",
+      "planOrderAuthority": "preset_fixed",
+      "medicationInstruction": "not_applicable",
+      "extraLabelSpeciesReason": "not_applicable",
+      "extraLabelSpeciesConfirmed": "preset_fixed"
+     },
+     "presetRevision": 1,
+     "clinicalOrderType": "dispensing",
+     "clinicalUseAllowed": false,
+     "defaultDetailInputs": {
+      "dose": 0.5,
+      "route": "PO",
+      "doseUnit": "tablet",
+      "doseBasis": "patient",
+      "frequency": "bid",
+      "compoundNote": "0.5정 단위 분할 계수; 체중별 임상 처방값을 의미하지 않음",
+      "durationDays": 5,
+      "guardianNote": "합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님",
+      "totalQuantity": 5,
+      "totalQuantityUnit": "tablet",
+      "planOrderAuthority": {
+       "dispenseUnit": "tablet",
+       "schemaVersion": 2,
+       "calculationMode": "product_unit",
+       "productReference": {
+        "sourceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_2583819.PDF",
+        "dosageForm": "Chewable tablet",
+        "productName": "Vetmedin 1.25 mg chewable tablet",
+        "referenceKey": "wp03.product.vetmedin-1-25mg-tablet",
+        "referenceSpecies": [
+         "dog"
+        ],
+        "clinicalUseAllowed": false,
+        "strengthDescription": "pimobendan 1.25 mg/tablet; divisible halves"
+       },
+       "preparationPolicy": {
+        "increment": 0.5,
+        "roundingMode": "up",
+        "quantityScope": "course_total",
+        "displayPrecision": 2
+       }
+      },
+      "extraLabelSpeciesConfirmed": false
+     },
+     "detailSchemaVersion": 1,
+     "sourceArtifactSha256": "256815589fd18f1cb7e6a522373c1e01f35a0f769056b8522bbdbad181ba5442"
+    },
+    "adminSubcategoryCode": "oral-medication",
+    "defaultSalesUnitCode": "case",
+    "classificationPathKey": "cm.path.dispensing",
+    "defaultBillingReflectionEnabled": true
+   },
+   "source": {
+    "title": "WP03 explicitly authored synthetic product order",
+    "accessedAt": "2026-09-06",
+    "sourceType": "synthetic",
+    "licenseNotes": "Public identity reference; synthetic functional values, not clinically validated or authorized for real use.",
+    "referenceUri": "https://www.vmd.defra.gov.uk/productinformationdatabase/files/SPC_Documents/SPC_2583819.PDF",
+    "sourceVersion": "wp03.product.v2"
+   },
+   "revision": 1,
+   "masterKey": "cm.order.dispensing-wp03.vetmedin-1-25mg-tablet",
+   "recordType": "order",
+   "safetyReason": null,
+   "safetyStatus": "normal",
+   "lifecycleStatus": "published",
+   "labOrderProfiles": []
+  }
+ ]
+}
