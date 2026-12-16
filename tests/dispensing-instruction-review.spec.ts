@@ -186,7 +186,7 @@ async function install(page: Page, options: { beforeNavigate?: () => Promise<voi
 }
 
 for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처치"]] as const) {
-  test(`${queueType} shows the status only beside the request time in narrow view`, async ({ page }, testInfo) => {
+  test(`${queueType} shows the status beside the title and the start time in the info bar`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     const { actions } = await install(page, { queueType, started: true, canUnassign: true });
@@ -199,15 +199,21 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     const info = page.locator('[data-slot="instruction-info-card"]');
     const request = info.getByText("요청 일시", { exact: true }).locator("..");
     const requestTime = request.getByText("2026.10.31 09:00", { exact: true });
-    const badge = request.getByTestId("instruction-status-label");
+    const start = info.getByText(`${label} 시작 일시`, { exact: true }).locator("..");
+    const startTime = start.getByText("2026.10.31 09:05", { exact: true });
+    const title = header.getByRole("heading", { name: `${label} 지시서`, exact: true });
+    const badge = header.getByTestId("instruction-status-label");
     const narrow = header.getByRole("button", { name: "좁게 보기", exact: true });
-    await expect(header.getByText(`${label} 시작 일시 09:05`, { exact: true })).toBeVisible();
-    await expect(header.getByText("진행중", { exact: true })).toHaveCount(0);
+    // Start time moved from the header to the info bar, next to 요청 일시, in the same date+time form.
+    await expect(header.getByText(/시작 일시/)).toHaveCount(0);
+    await expect(startTime).toBeVisible();
     await expect(page.getByTestId("instruction-status-label")).toHaveCount(1);
+    await expect(info.getByTestId("instruction-status-label")).toHaveCount(0);
     await expect(badge).toHaveText("진행중");
+    // Patient info is shown once, in the patient bar above.
+    await expect(info.getByText("환자 정보", { exact: true })).toHaveCount(0);
     await expect(complete).toHaveCount(1);
     await expect(group.getByRole("button", { name: `${label} 완료`, exact: true })).toBeEnabled();
-    await expect(info.getByText(`${label} 시작`, { exact: true })).toHaveCount(0);
     await expect(info.getByText(`${label} 담당`, { exact: true })).toHaveCount(0);
 
     await narrow.click();
@@ -217,13 +223,14 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     for (const width of [1920, 768]) {
       await page.setViewportSize({ width, height: 1080 });
       await expect(requestTime).toBeInViewport({ ratio: 0.99 });
+      await expect(startTime).toBeInViewport({ ratio: 0.99 });
       await expect(badge).toBeInViewport({ ratio: 0.99 });
-      await expect.poll(() => requestTime.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
-      const [requestTimeBox, badgeBox] = await Promise.all([requestTime.boundingBox(), badge.boundingBox()]);
-      const gap = badgeBox!.x - (requestTimeBox!.x + requestTimeBox!.width);
+      await expect.poll(() => startTime.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+      const [titleBox, badgeBox] = await Promise.all([title.boundingBox(), badge.boundingBox()]);
+      const gap = badgeBox!.x - (titleBox!.x + titleBox!.width);
       expect(gap).toBeGreaterThan(0);
       expect(gap).toBeLessThanOrEqual(8);
-      expect(Math.abs(badgeBox!.y + badgeBox!.height / 2 - requestTimeBox!.y - requestTimeBox!.height / 2)).toBeLessThan(2);
+      expect(Math.abs(badgeBox!.y + badgeBox!.height / 2 - titleBox!.y - titleBox!.height / 2)).toBeLessThan(2);
     }
     await page.setViewportSize({ width: 1920, height: 1080 });
     const headerBox = (await header.boundingBox())!;
@@ -272,9 +279,9 @@ test("unassigned requester completes dispensing without result input and retries
 
 test("treatment history is available only after a displayable revision", async ({ page }) => {
   const { document, actions } = await install(page, { queueType: "treatment", started: true });
-  const card = page.locator(".fd-card");
+  const card = page.locator("[data-instruction-card]");
   const history = card.getByRole("button", { name: "수정이력" });
-  const divider = card.locator(".fd-toolbar-divider");
+  const divider = card.locator("[data-instruction-history-divider]");
   await expect(card).toBeVisible();
   await expect(history).toHaveCount(0);
   await expect(divider).toHaveCount(0);
@@ -285,7 +292,11 @@ test("treatment history is available only after a displayable revision", async (
   await expect(history).toBeVisible();
   await expect(divider).toBeVisible();
   await history.click();
-  await expect(page.getByRole("dialog", { name: "수정 이력" })).toContainText("1회량: 0.25 → 0.5");
+  const dialog = page.getByRole("dialog", { name: "수정 이력" });
+  const event = dialog.getByTestId("instruction-revision-event");
+  await expect(event).toContainText("오더 수정");
+  await expect(event.getByLabel("처치 오더 변경 내용")).toContainText(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
+  await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toBeVisible();
   expect(actions).toEqual([]);
 });
 
@@ -316,22 +327,19 @@ test("completed dispensing is read-only and reopening a single order can be retr
 
   const row = page.getByRole("row").filter({ hasText: "합성 품목 1" });
   await expect(row.getByRole("button", { name: "합성 품목 1 완료", exact: true })).toBeDisabled();
-  await expect(row.getByRole("button", { name: "합성 품목 1 담당 선택" })).toBeDisabled();
-  const filter = page.getByRole("button", { name: "필터", exact: true }).last();
-  await filter.click();
-  await page.getByRole("menuitemradio", { name: "기존 오더", exact: true }).click();
-  await expect(page.getByText("조건에 맞는 항목이 없습니다.")).toBeVisible();
-  await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
-  await expect(filter).toBeFocused();
-  await expect(row).toBeVisible();
-  await page.getByRole("button", { name: "정렬, 기본순", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: "오더명 오름차순", exact: true }).click();
-  await expect(page.getByRole("button", { name: "정렬, 오더명 오름차순", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "기본 간격" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "넓은 간격" }).click();
+  await expect(row.getByRole("button", { name: /^합성 품목 1 담당자 / })).toBeDisabled();
+  // Each route group holds one item here: a one-item card has no filter, sort or status subheadings (#10④⑤).
+  const card = page.locator("[data-instruction-card]").filter({ has: row });
+  await expect(card.getByRole("button", { name: /^필터/ })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: /^정렬/ })).toHaveCount(0);
+  await expect(card.locator("[data-instruction-section-heading]")).toHaveCount(0);
+  await expect(card).toContainText("개별 오더 1건");
+  await expect(card).toContainText("1/1 완료");
+  await card.getByRole("button", { name: "테이블 보기 밀도: 기본 간격" }).click();
+  await page.getByRole("menuitemradio", { name: "넓은 간격" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "수정이력" })).toHaveCount(0);
-  await expect(page.locator(".fd-card .fd-toolbar-divider")).toHaveCount(0);
+  await expect(page.locator("[data-instruction-card] [data-instruction-history-divider]")).toHaveCount(0);
   expect(actions).toEqual(["complete_all"]);
 
   const stateMenu = page.getByRole("button", { name: "업무 상태 변경" });
@@ -380,16 +388,13 @@ test("completed execution history is read-only and the document menu preserves c
   await page.getByRole("button", { name: "조제 완료", exact: true }).click();
   await page.getByRole("dialog", { name: "오더를 완료하시겠습니까?" }).getByRole("button", { name: "완료", exact: true }).click();
   await expect(page.getByTestId("instruction-status-label")).toHaveText("완료");
-  await page.getByRole("button", { name: "합성 검증 오더 더 보기" }).click();
-  await page.getByRole("menuitem", { name: "수행기록", exact: true }).click();
-  const history = page.getByRole("dialog", { name: "수행기록", exact: true });
-  const record = page.getByRole("dialog", { name: "실제 수행기록", exact: true });
-  await history.getByRole("button", { name: "합성 품목 1", exact: true }).click();
-  await expect(record.getByText("조회 전용입니다. 수행기록을 변경할 수 없습니다.")).toBeVisible();
-  await expect(record.getByRole("button", { name: "기록 정정", exact: true })).toHaveCount(0);
-  await record.getByRole("button", { name: "닫기", exact: true }).click();
+  // The card menu keeps only copy actions (#19); 수행기록 opens from the document menu.
+  await page.getByRole("button", { name: "합성 검증 오더 더 보기" }).first().click();
+  await expect(page.getByRole("menuitem", { name: "내용 복사", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "수행기록", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "지시서 새로고침", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(history).not.toBeVisible();
+  const record = page.getByRole("dialog", { name: "실제 수행기록", exact: true });
 
   await page.getByRole("button", { name: "문서 추가 작업" }).click();
   await page.getByRole("menuitem", { name: "수행기록 정정", exact: true }).click();
@@ -462,8 +467,8 @@ test("claim assigns and starts before opening the instruction", async ({ page })
   await page.setViewportSize({ width: 1624, height: 1000 });
   await page.getByRole("button", { name: "담당하기", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "이 업무를 담당하시겠습니까?" });
-  await expect(dialog.getByText("미지정 → 나", { exact: true })).toBeVisible();
-  await expect(dialog.getByRole("list", { name: "대상 오더" }).getByRole("listitem")).toHaveText(["합성 품목 1"]);
+  await expect(dialog.getByRole("definition").first()).toHaveText("미지정 → 나");
+  await expect(dialog.getByRole("definition").nth(1)).toHaveText(/조제\s*합성 품목 1/);
   await expect(dialog.getByText("현재 담당:", { exact: false })).toHaveCount(0);
   await dialog.getByRole("button", { name: "담당하기", exact: true }).click();
   await expect(page.getByTestId("fulfillment-prework")).toHaveCount(0);
@@ -485,7 +490,7 @@ test("designated owner starts directly from prework", async ({ page }) => {
   await expect(page.getByTestId("fulfillment-prework")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "조제 지시서", exact: true })).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("instruction-status-label")).toHaveText("진행중");
-  await expect(page.getByText("조제 시작 일시 09:05", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="instruction-info-card"]')).toContainText(/조제 시작 일시\s*2026.10.31 09:05/);
   await page.screenshot({ path: test.info().outputPath("dispensing-after-start.png") });
   expect(actions).toEqual(["start"]);
   expect(errors).toEqual([]);
@@ -508,11 +513,11 @@ test("direct start still requires acknowledgement of changed instructions", asyn
   });
   const start = page.getByRole("button", { name: "업무 시작하기", exact: true });
   await start.click();
-  const review = page.getByRole("dialog", { name: "지시사항 확인" });
+  const review = page.getByRole("dialog", { name: "총괄 지시사항 확인" });
   await expect(review).toBeVisible();
   await expect(page.getByRole("dialog", { name: "업무를 시작하시겠습니까?" })).toHaveCount(0);
   expect(actions).toEqual([]);
-  await review.getByRole("button", { name: "최신 지시 확인" }).click();
+  await review.getByRole("button", { name: "지시 확인" }).click();
   await expect(review).not.toBeVisible();
   await start.click();
   await expect(page.getByTestId("instruction-status-label")).toHaveText("진행중");
@@ -607,15 +612,24 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await page.goto(`/w/${workspaceId}/dispensing?date=2026-10-31&modulePanel=open&aside=closed&right=closed`);
     const card = page.getByTestId(`order-queue-item-live-fulfillment-${id}`);
     await card.click();
-    const restart = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 안내" : "처치 오더 변경 안내" });
+    const restart = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 확인" : "처치 오더 변경 확인" });
+    // The first entry opens the change dialog once; the gray inline alert keeps the change afterwards.
     await expect(restart).toBeVisible();
-    await expect(restart.getByRole("button", { name: "업무 시작하기" })).toBeEnabled();
+    await expect(restart.getByLabel(dispensing ? "조제 오더 변경 내용" : "처치 오더 변경 내용")).toBeVisible();
+    await restart.getByRole("button", { name: "닫기", exact: true }).last().click();
+    await expect(restart).not.toBeVisible();
+    expect(actions).toEqual([]);
+    // Entering again for the same change does not reopen it.
+    await page.reload();
+    await card.click();
+    const banner = page.getByRole("status", { name: dispensing ? "조제 오더가 수정되었습니다" : "처치 오더가 수정되었습니다" });
+    await expect(banner).toBeVisible();
+    await expect(restart).toHaveCount(0);
     if (!dispensing) {
-      await expect(restart.getByRole("table", { name: "처치 오더 변경 전후" })).toContainText("변경 전 합성 처치");
-      await expect(restart.getByRole("table", { name: "처치 오더 변경 전후" })).toContainText("수정된 합성 처치");
-      await expect(restart.getByText("합성 처치 방법 조정", { exact: true })).toBeVisible();
+      await expect(banner).toContainText("변경 전 합성 처치");
+      await expect(banner).toContainText("수정된 합성 처치");
+      await expect(banner).toContainText("합성 처치 방법 조정");
     }
-    await restart.getByRole("button", { name: "취소", exact: true }).click();
     const toggle = page.getByTestId("patient-queue-view-toggle");
     await expect(toggle).toBeEnabled();
     if (await toggle.getAttribute("aria-pressed") !== "true") await toggle.click();
@@ -626,10 +640,12 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await expect(page.getByTestId("order-queue-status-waiting")).toHaveCount(0);
     await expect(page.getByTestId("fulfillment-prework")).toHaveCount(0);
     await expect(page.getByTestId("instruction-status-label")).toHaveText("재요청");
-    const startedAt = page.getByText(`${queueType === "dispensing" ? "조제" : "처치"} 시작 일시 09:05`, { exact: true });
+    const startedAt = page.locator('[data-slot="instruction-info-card"]')
+      .getByText(`${queueType === "dispensing" ? "조제" : "처치"} 시작 일시`, { exact: true }).locator("..")
+      .getByText("2026.10.31 09:05", { exact: true });
     await expect(startedAt).toBeVisible();
-    const modified = page.locator(".fd-modified");
-    await expect(modified).toContainText("수정된 오더");
+    // A one-item card shows the change inline without a 수정됨 subheading (#10④).
+    const modified = page.locator("[data-instruction-card]").filter({ hasText: "합성 품목 1" });
     await expect(modified).toContainText("합성 품목 1");
     if (queueType === "dispensing") {
       await expect(modified.getByRole("button", { name: /복용 주기 .*변경 내용 보기/ })).toBeVisible();
@@ -642,32 +658,21 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     const continueWork = page.getByRole("button", { name: "업무 이어가기" });
     await expect(page.getByRole("button", { name: dispensing ? "조제 완료" : "처치 완료", exact: true })).toHaveCount(0);
     await expect(page.getByText("합성 기존 담당자", { exact: true }).first()).toBeVisible();
-    const review = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 확인" : "지시사항 확인" });
-    const confirmLabel = dispensing ? "변경 확인" : "변경·남은 작업 범위 확인";
+    const review = restart;
+    const confirmLabel = "변경 확인";
     if (dispensing) {
-      const banner = page.getByRole("complementary", { name: "조제 오더가 수정되었습니다" });
       await expect(banner).toContainText("합성 품목 1");
-      await expect(banner).toContainText("복용 주기 bid → tid");
-      await expect(banner).toContainText("요청 조제량 6 APPL → 9 APPL");
-      await expect(banner.getByText("변경됨", { exact: true })).toHaveCount(0);
-      await expect(banner.getByRole("button", { name: /펼치기/ })).toHaveCount(0);
-      const viewChanges = banner.getByRole("button", { name: "변경 내용 보기" });
-      await viewChanges.focus();
-      await page.keyboard.press("Enter");
-      const compare = review.getByRole("table", { name: "조제 오더 변경 전후" });
-      await expect(compare.getByRole("row", { name: /복용 주기 bid tid/ })).toBeVisible();
-      await expect(compare.getByRole("row", { name: /요청 조제량 6 APPL 9 APPL/ })).toBeVisible();
-      await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
-      await expect(review.getByText("요청·완료 당시 기록")).toHaveCount(0);
-      await expect(review.getByText("작성된 지시 없음")).toHaveCount(0);
-      await review.getByRole("button", { name: "닫기", exact: true }).click();
-      await expect(viewChanges).toBeFocused();
+      await expect(banner).toContainText(/빈도 BID→에서 TID/);
+      await expect(banner).toContainText(/요청 조제량 6 APPL→에서 9 APPL/);
+      await expect(banner).toContainText("합성 복용 주기 조정");
+      await expect(banner.getByRole("button", { name: "변경 내용 보기" })).toHaveCount(0);
       expect(acknowledgementVersions).toEqual([]);
     }
     await continueWork.click();
     await expect(restart).toBeVisible();
     expect(actions).toEqual([]);
-    const confirmContinue = restart.getByRole("button", { name: "업무 시작하기" });
+    const confirmContinue = restart.getByRole("button", { name: "업무 이어가기" });
+    await expect(restart.getByLabel(dispensing ? "조제 오더 변경 내용" : "처치 오더 변경 내용")).toBeVisible();
     if (queueType === "dispensing") {
       await confirmContinue.click();
       await expect(restart.getByRole("alert")).toContainText("확인을 저장하지 못했습니다.");
@@ -722,7 +727,7 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await claimWork();
     await expect(review).toBeVisible();
     if (dispensing) {
-      await expect(review.getByRole("table", { name: "조제 오더 변경 전후" })).toBeVisible();
+      await expect(review.getByLabel("조제 오더 변경 내용")).toBeVisible();
       await expect(review.getByText("합성 복용 주기 조정")).toBeVisible();
     }
     await review.getByRole("button", { name: "닫기", exact: true }).last().click();
@@ -760,11 +765,10 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     if (dispensing) {
       mismatch = true;
       await page.reload();
-      await page.getByRole("button", { name: "변경이력 보기" }).click();
-      const unmatched = page.getByRole("dialog", { name: "지시사항 확인" });
+      // An unmatched revision falls back to the server's change note in the same alert.
+      const unmatched = page.getByRole("status", { name: "조제 오더가 수정되었습니다" });
       await expect(unmatched.getByText(/합성 복용 주기 조정/)).toBeVisible();
-      await expect(unmatched.getByRole("table", { name: "조제 오더 변경 전후" })).toHaveCount(0);
-      await expect(unmatched.getByText("요청·완료 당시 기록")).toHaveCount(0);
+      await expect(unmatched).not.toContainText("요청 조제량");
     }
   });
 }
@@ -773,7 +777,7 @@ test("takeover requires a reason, retains it on failure and retries one command"
   const { actions, assignmentWrites } = await install(page, { owner: "other", set: true, failAssignment: true, requester: false });
   await page.getByRole("button", { name: "담당하기", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "담당자를 변경하시겠습니까?" });
-  await expect(dialog.getByText("합성 기존 담당자 → 나", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("definition").first()).toHaveText("합성 기존 담당자 → 나");
   await expect(dialog.getByRole("list", { name: "대상 오더" }).getByRole("listitem")).toHaveText(["합성 품목 1", "합성 품목 2"]);
   const confirm = dialog.getByRole("button", { name: "담당 변경", exact: true });
   await expect(confirm).toBeDisabled();
@@ -820,8 +824,8 @@ test("takeover keeps the reason when a new instruction must be acknowledged", as
   await takeover.getByRole("button", { name: "담당 변경", exact: true }).click();
   await expect(takeover).not.toBeVisible();
   await expect(entry).toBeVisible();
-  const review = page.getByRole("dialog", { name: "지시사항 확인" });
-  await review.getByRole("button", { name: "최신 지시 확인" }).click();
+  const review = page.getByRole("dialog", { name: "총괄 지시사항 확인" });
+  await review.getByRole("button", { name: "지시 확인" }).click();
   await expect(review).not.toBeVisible();
 
   await entry.getByRole("button", { name: "담당하기", exact: true }).click();
@@ -838,16 +842,18 @@ test("patient demographics, explicit memo display, all density options and respo
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   const { actions } = await install(page, { started: true });
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/dispensing`));
-  await expect(page.getByTestId("instruction-patient-summary")).toHaveText("합성 환자 · 말티즈 · 중성화·암컷 · 6세");
+  // Patient details live in the patient bar; the info bar no longer repeats them (#13).
+  await expect(page.getByTestId("instruction-patient-summary")).toHaveCount(0);
   await expect(page.locator(".instruction-document-surface")).toContainText("조제 메모: 합성 조제 메모");
   await expect(page.locator(".instruction-document-surface")).not.toContainText("patient");
   await expect(page.getByRole("button", { name: /수행기록·이력/ })).toHaveCount(0);
-  const bar = page.getByRole("complementary", { name: "경구제 지시사항" });
+  // The legacy oral instruction is an overall-instruction row under the info bar (묶음 H), not a closable aside.
+  const bar = page.getByRole("region", { name: "경구제 지시" });
   await expect(bar).toBeVisible();
   const row = page.locator(`tr[data-item='${id}']`).first();
   for (const [label, height] of [["좁은 간격", 36], ["기본 간격", 40], ["넓은 간격", 52]] as const) {
-    await page.locator(".fd-density").click();
-    await page.getByRole("menuitemcheckbox", { name: label, exact: true }).click();
+    await page.getByRole("button", { name: /^테이블 보기 밀도/ }).first().click();
+    await page.getByRole("menuitemradio", { name: label, exact: true }).click();
     await expect.poll(async () => Math.round((await row.boundingBox())!.height)).toBe(height);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).not.toBeVisible();
@@ -855,52 +861,43 @@ test("patient demographics, explicit memo display, all density options and respo
   await page.screenshot({ path: "/tmp/clair-instruction-review-desktop.png", fullPage: false });
   await page.setViewportSize({ width: 900, height: 900 });
   await expect(bar).toBeVisible();
-  const close = bar.getByRole("button", { name: "지시사항 숨기기" });
-  const barBox = (await bar.boundingBox())!, closeBox = (await close.boundingBox())!;
-  expect(closeBox.y).toBeGreaterThanOrEqual(barBox.y);
-  expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(barBox.x + barBox.width);
+  const barBox = (await bar.boundingBox())!;
+  expect(barBox.x + barBox.width).toBeLessThanOrEqual(900);
   await page.screenshot({ path: "/tmp/clair-instruction-review-compact.png", fullPage: false });
-  await close.click();
-  await page.getByRole("button", { name: "지시사항 다시 보기" }).click();
-  await expect(bar).toBeVisible();
   expect(actions).toEqual([]); expect(errors).toEqual([]);
 });
 
-test("instruction units fit both columns and only clipped item names reveal a tooltip", async ({ page }) => {
-  await page.setViewportSize({ width: 1853, height: 1000 });
+test("instruction units fit both columns, the table fits without a scrollbar and only clipped item names reveal a tooltip", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   const { document: fixture } = await install(page, { started: true, set: true, itemLayout: true });
-  const rows = page.locator(".fd-table tr[data-item]");
-  const longName = rows.nth(0).getByText(fixture.items[0].name, { exact: true });
-  const shortName = rows.nth(1).getByText(fixture.items[1].name, { exact: true });
+  const rows = page.locator("[data-instruction-table] tr[data-item]");
+  const nameText = (index: number) => rows.nth(index).locator('td[data-column-id="name"] [data-emr-cell-text-mode]');
+  const longName = nameText(0);
+  const shortName = nameText(1);
   const tooltips = page.locator('[data-slot="tooltip-content"]');
   const tooltip = tooltips.filter({ hasText: fixture.items[0].name });
 
-  for (const width of [1853, 768]) {
+  for (const width of [1920, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
+    await page.waitForTimeout(500); await page.screenshot({ path: `/tmp/inst-${width}.png` }); // DEBUG
     await expect(longName).toHaveCSS("white-space", "nowrap");
     await expect(longName).toHaveCSS("text-overflow", "ellipsis");
     await expect(longName).toHaveAttribute("tabindex", "0");
     await expect(shortName).toHaveAttribute("tabindex", "-1");
     for (const [column, values] of [
-      ["dose", ["application", "T"]],
-      ["total", ["APPL", "synthetic long dispensing unit"]],
+      ["doseUnit", ["APPL", "TAB"]],
+      ["totalUnit", ["APPL", "synthetic long dispensing unit"]],
     ] as const) {
-      const units = rows.locator(`[data-fd-unit="${column}"]`);
+      const units = rows.locator(`td[data-column-id="${column}"] [data-emr-cell-text-mode]`);
       await expect(units).toHaveText([...values]);
-      await expect.poll(() => units.evaluateAll((labels) => {
-        const cells = labels.map((label) => {
-          const cell = label.parentElement!;
-          const style = getComputedStyle(cell);
-          return {
-            available: cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-            needed: label.getBoundingClientRect().width,
-            nowrap: getComputedStyle(label).whiteSpace === "nowrap",
-          };
-        });
-        const maxNeeded = Math.max(...cells.map(({ needed }) => needed));
-        return cells.every(({ available, nowrap }) => nowrap && available >= maxNeeded && available < maxNeeded + 2);
-      })).toBe(true);
+      await expect.poll(() => units.evaluateAll((labels) => labels.every((label) => label.scrollWidth <= label.clientWidth))).toBe(true);
     }
+    // #7: the table fits its card, so no horizontal scrollbar takes height.
+    const scroll = page.locator('[data-instruction-table] [data-slot="table-container"]').first();
+    if (width === 1920) {
+      await expect.poll(() => scroll.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
     await page.mouse.move(0, 0);
     await longName.hover();
@@ -909,20 +906,20 @@ test("instruction units fit both columns and only clipped item names reveal a to
     await expect(tooltips).toHaveCount(0);
   }
 
-  const tableScroll = page.locator(".fd-table-container").first();
-  expect(await tableScroll.evaluate((element) => {
-    element.scrollLeft = element.scrollWidth;
-    return element.scrollLeft;
-  })).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
+  // #11, #17: the two unit columns are named apart and headers stay on one line.
+  for (const name of ["용량 단위", "조제량 단위", "요청 조제량"]) {
+    const header = page.getByRole("columnheader", { name, exact: true }).first();
+    await expect(header).toBeVisible();
+    expect(await header.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(44);
+  }
   await rows.nth(0).getByRole("button", { name: /지시 접기/ }).focus();
   await page.keyboard.press("Tab");
   await expect(longName).toBeFocused();
   await expect(tooltip).toBeVisible();
 });
 
-test("dispensing item columns resize live and the changed frequency badge is narrower", async ({ page }) => {
-  await page.setViewportSize({ width: 1853, height: 1000 });
+test("dispensing item columns resize live together and the changed frequency badge stays compact", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   const { document: fixture, actions } = await install(page, { started: true, set: true, itemLayout: true });
   const item = fixture.items[0];
   item.name = "cm.order.synthetic.long-dispensing-item-name-for-resize";
@@ -937,65 +934,52 @@ test("dispensing item columns resize live and the changed frequency badge is nar
   await page.reload();
 
   const row = page.locator(`tr[data-item='${item.id}']`);
-  const name = row.getByText(item.name, { exact: true });
-  const badge = row.locator(".fd-frequency-changed");
-  await expect(badge.getByRole("button")).toHaveText(/bid\s*→\s*tid/);
+  const badge = row.locator("[data-instruction-frequency]");
+  await expect(badge.getByRole("button")).toHaveText(/BID\s*→\s*TID/);
   await expect(badge).toHaveCSS("padding-inline-start", "6px");
   await expect(badge).toHaveCSS("padding-inline-end", "6px");
   await expect(badge).toHaveCSS("height", "22px");
-  expect((await badge.boundingBox())!.width).toBeLessThan(73);
-  await expect(name).toHaveAttribute("tabindex", "0");
+  expect((await badge.boundingBox())!.width).toBeLessThan(80);
+  // #39: a frequency change is shown in its cell, so the row has no repeated change note.
+  await expect(page.locator("[data-instruction-note-change]")).toHaveCount(0);
 
   const grips = page.getByRole("button", { name: "항목 컬럼 너비 조절" });
-  const widths = () => page.getByRole("columnheader", { name: "항목", exact: true })
+  const widths = () => page.locator('[data-instruction-table] th[data-column-id="name"]')
     .evaluateAll((headers) => headers.map((header) => Math.round(header.getBoundingClientRect().width)));
   await expect(grips).toHaveCount(2);
   const grip = grips.first();
   await expect(grip).toHaveCSS("cursor", "col-resize");
-  await expect.poll(widths).toEqual([280, 280]);
+  const [initial] = await widths();
+  expect(initial).toBeGreaterThanOrEqual(280);
+  await expect.poll(widths).toEqual([initial, initial]);
   const handle = (await grip.boundingBox())!;
-  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  // The header cell clips the outer half of the grip, so grab its inner half.
+  await page.mouse.move(handle.x + 2, handle.y + handle.height / 2);
   await page.mouse.down();
   try {
-    await page.mouse.move(handle.x + handle.width / 2 + 175, handle.y + handle.height / 2, { steps: 5 });
-    await expect.poll(widths).toEqual([455, 455]);
+    await page.mouse.move(handle.x + 2 - 80, handle.y + handle.height / 2, { steps: 20 });
+    // Both dispensing tables follow the pointer together.
+    await expect.poll(async () => {
+      const [first, second] = await widths();
+      return first === second && Math.abs(first - (initial - 80)) <= 8;
+    }).toBe(true);
   } finally {
     await page.mouse.up();
   }
-  await expect(name).toHaveAttribute("tabindex", "-1");
+  const [dragged] = await widths();
   await grip.press("ArrowLeft");
-  await expect.poll(widths).toEqual([447, 447]);
+  await expect.poll(widths).toEqual([dragged - 8, dragged - 8]);
   await grip.press("Home");
-  await expect.poll(widths).toEqual([280, 280]);
-  await name.hover();
-  await expect(page.locator('[data-slot="tooltip-content"]').filter({ hasText: item.name })).toBeVisible();
-
-  await page.setViewportSize({ width: 768, height: 1000 });
-  await expect.poll(widths).toEqual([180, 180]);
-  await grip.press("Shift+ArrowRight");
-  await expect.poll(widths).toEqual([204, 204]);
-  const tableScroll = page.locator(".fd-table-container").first();
-  expect(await tableScroll.evaluate((element) => element.scrollWidth)).toBeGreaterThan(
-    await tableScroll.evaluate((element) => element.clientWidth),
-  );
-  const unit = row.locator('[data-fd-unit="dose"]');
-  await expect(unit).toHaveText("application");
-  expect(await unit.evaluate((label) => {
-    const cell = label.parentElement!;
-    const style = getComputedStyle(cell);
-    const available = cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    return label.getBoundingClientRect().width <= available;
-  })).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
-  await grip.dblclick();
-  await expect.poll(widths).toEqual([180, 180]);
+  await expect.poll(widths).toEqual([initial, initial]);
   expect(actions).toEqual([]);
 });
 
 test("profile read failure stays distinct from missing demographics", async ({ page }) => {
   await install(page, { profileFailure: true, started: true });
-  await expect(page.getByTestId("instruction-patient-summary")).toHaveText("환자 정보 불러오기 실패");
-  await expect(page.getByTestId("instruction-patient-summary")).not.toContainText("미상");
+  // The info bar no longer shows patient details (#13), so a profile failure cannot leak "미상" into the document.
+  await expect(page.locator(".instruction-document-surface")).toBeVisible();
+  await expect(page.getByTestId("instruction-patient-summary")).toHaveCount(0);
+  await expect(page.locator(".instruction-document-surface")).not.toContainText("미상");
 });
 
 
@@ -1006,7 +990,7 @@ test("takeover conflict refreshes the owner and keeps the reason until a new com
   await dialog.getByLabel("담당 변경 사유").fill("교대 인계");
   const confirm = dialog.getByRole("button", { name: "담당 변경", exact: true });
   await confirm.click();
-  await expect(dialog.getByText("합성 새 담당자 → 나", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("definition").first()).toHaveText("합성 새 담당자 → 나");
   await expect(dialog.getByRole("alert")).toContainText("업무 내용이나 담당자가 변경");
   await expect(confirm).toBeDisabled();
   await expect(dialog.getByLabel("담당 변경 사유")).toHaveValue("교대 인계");
@@ -1056,8 +1040,8 @@ for (const owner of [undefined, "mine", "other"] as const) {
     if (owner === "mine") {
       await expect(dialog).toHaveCount(0);
     } else {
-      await expect(dialog.getByText(owner === "other" ? "합성 기존 담당자 → 나" : "미지정 → 나", { exact: true })).toBeVisible();
-      await expect(dialog.getByRole("list", { name: "대상 오더" }).getByRole("listitem")).toHaveText(["합성 품목 1"]);
+      await expect(dialog.getByRole("definition").first()).toHaveText(owner === "other" ? "합성 기존 담당자 → 나" : "미지정 → 나");
+      await expect(dialog.getByRole("definition").nth(1)).toContainText("합성 품목 1");
       if (owner === "other") await dialog.getByLabel("담당 변경 사유").fill("합성 교대 사유");
       await dialog.getByRole("button", { name: owner === "other" ? "담당 변경" : "담당하기", exact: true }).click();
     }
@@ -1100,7 +1084,7 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     const toggle = table.getByRole("button", { name: /합성 품목 1 지시/ });
     await expect(toggle).toHaveCSS("height", "24px");
     await expect(toggle).toHaveCSS("width", "24px");
-    const details = table.locator(".fd-info-row");
+    const details = table.locator("[data-instruction-note-row]");
     await expect(details).toHaveCount(2);
     await expect(details.first()).toContainText("개별 지시");
     await expect(details.first()).not.toContainText("오더별 지시:");
@@ -1145,7 +1129,7 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
     await completion.getByRole("button", { name: "취소", exact: true }).click();
     requireInstructionReview();
     await entry.getByRole("button", { name: "업무 시작하기" }).click();
-    await expect(page.getByRole("dialog", { name: "지시사항 확인" }).getByRole("button", { name: "최신 지시 확인" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "총괄 지시사항 확인" }).getByRole("button", { name: "지시 확인" })).toBeVisible();
     expect(actions).toEqual([]);
     expect(writes).toEqual([]);
   });

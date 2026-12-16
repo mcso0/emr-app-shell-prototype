@@ -45,6 +45,26 @@ export function canArchiveNotificationFromToast(notification: GlobalNotification
   return notification.event_key === "waiting_over_30m";
 }
 
+const SOURCE_IDENTITY_PARAMS = ["queueItemId", "labResultId", "imagingStudyId", "encounterId"] as const;
+
+/**
+ * True when the user is already looking at the document the notification points to.
+ * The toast then drops its "open source" action, because the change is already on screen.
+ */
+export function isViewingNotificationSource(notification: GlobalNotification, currentRoute?: string | null) {
+  const sourceRoute = notification.source.route;
+  if (!sourceRoute || !currentRoute) return false;
+
+  const source = new URL(sourceRoute, "http://clair.local");
+  const current = new URL(currentRoute, "http://clair.local");
+  if (source.pathname !== current.pathname) return false;
+
+  const identityParams = SOURCE_IDENTITY_PARAMS.filter((key) => source.searchParams.has(key));
+  if (identityParams.length === 0) return false;
+
+  return identityParams.every((key) => source.searchParams.get(key) === current.searchParams.get(key));
+}
+
 export function createNotificationToastStackState(
   notifications: GlobalNotification[] = [],
   maxVisible = NOTIFICATION_TOAST_MAX_VISIBLE

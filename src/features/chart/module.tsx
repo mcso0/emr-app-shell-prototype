@@ -76,11 +76,13 @@ import {
   type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactElement,
   type ReactNode,
   type SetStateAction,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { getConfirmedOrderSaveNotice } from "./confirmed-order-save-notice";
 import {
   CdsActionsCheckCircleIcon,
   CdsActionsCheckIcon,
@@ -103,8 +105,7 @@ import {
   CdsFilesMoreHorizontalIcon,
 } from "@/components/cds-icons/files-and-layout";
 import { CdsContentEdit2Icon } from "@/components/cds-icons/content-and-editor";
-import { CdsMedicalChartSearchIcon } from "@/components/cds-icons/medical-and-domain";
-import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
+import { EmrAssigneeCell, EmrAssigneeIdentity } from "@/components/emr/assignee-picker";
 import {
   EmrContentAsideHeader,
   EmrContentAsidePanel,
@@ -116,7 +117,7 @@ import {
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { ChartOrderConfirmationBadge, ChartOrderWorkStatus, ChartOrderWorkStatusMenuContext, type ChartOrderWorkStatusMenu, type ChartOrderWorkStatusMenuItem } from "./components/chart-order-status";
-import { ChartInstructionNavigationDialog, getChartWorkScreenQueueType, type ChartInstructionTarget, type ChartWorkScreenQueueType } from "./components/chart-instruction-navigation-dialog";
+import { getChartWorkScreenQueueType, type ChartInstructionTarget } from "./components/chart-work-screen-navigation";
 import { chartOrderConfirmationRank, formatPlanOrderTableUnit, getChartOrderConfirmationState, getChartOrderProjectedLineTotal, getChartOrderWorkPresentation, isChartOrderPresentationConfirmed, sortChartOrderGroups } from "./chart-order-table-presentation";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrPopoverShell } from "@/components/emr/popover-shell";
@@ -134,6 +135,7 @@ import { EmrTableCheckbox } from "@/components/emr/table-checkbox";
 import { EmrTableDensitySelector } from "@/components/emr/table-density-selector";
 import {
   EmrTableCellText,
+  EmrTableEmptyValue,
   EmrTableFeedbackSurface,
 } from "@/components/emr/table-primitives";
 import {
@@ -146,7 +148,6 @@ import {
 } from "@/components/emr/row-action-menu";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/clinical/checkbox";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import {
@@ -414,6 +415,7 @@ import type {
   OrderActualDispenseState,
 } from "@/features/chart/server-order-actual-dispense-core";
 import type { FulfillmentEligibleAssignee } from "@/features/fulfillment/server-fulfillment-assignee-core";
+import { formatOrderFrequency, formatOrderUnit } from "@/lib/clinical/order-display-format";
 import {
   calculatePlanOrderCharge,
   getPlanOrderSelectableUnits,
@@ -5735,10 +5737,10 @@ function getChartOrderFieldOptionLabel(fieldKey: string, value: string) {
     return ({ patient: "head", kg: "kg", body_surface_area: "m²" } as Record<string, string>)[value] ?? value;
   }
   if (fieldKey === "frequency") {
-    return ({ once: "Once", sid: "SID", bid: "BID", tid: "TID", qid: "QID", prn: "PRN", custom: "Custom" } as Record<string, string>)[value] ?? value;
+    return formatOrderFrequency(value);
   }
   if (["doseUnit", "totalQuantityUnit"].includes(fieldKey)) {
-    return ({ ml: "mL", "ml/kg": "mL/kg" } as Record<string, string>)[value] ?? value;
+    return formatOrderUnit(value);
   }
   if (fieldKey === "route") return value;
   return chartOrderFieldOptionLabels[value] ?? value;
@@ -6668,76 +6670,11 @@ function ChartOrderUnknownState({ label }: { label: string }) {
   );
 }
 
-function ChartOrderEmptyValue({
-  className,
-  fullText = "데이터 없음",
-}: {
+function ChartOrderEmptyValue(props: {
   className?: string;
   fullText?: string;
 }) {
-  return (
-    <EmrTableCellText
-      mode="one-line"
-      className={cn("text-[var(--clair-color-atomic-neutral-400)]", className)}
-      fullText={fullText}
-    >
-      -
-    </EmrTableCellText>
-  );
-}
-
-function ChartOrderAvatar({
-  name,
-  unknownIcon = false,
-}: {
-  name: string;
-  unknownIcon?: boolean;
-}) {
-  return (
-    <Avatar
-      className="after:border-[var(--clair-color-atomic-black-alpha-6)]"
-      size="sm"
-    >
-      <AvatarFallback className="!bg-[var(--clair-color-atomic-neutral-100)] !text-[10px] !leading-[14px] font-medium !text-[var(--clair-color-atomic-neutral-900)]">
-        {name === "미지정" && unknownIcon ? (
-          <CdsPeopleUserIcon aria-hidden="true" className="size-4" />
-        ) : name === "미기록" || name === "미지정" ? (
-          "-"
-        ) : (
-          name.slice(0, 1)
-        )}
-      </AvatarFallback>
-    </Avatar>
-  );
-}
-
-function ChartOrderIdentityAvatar({
-  label,
-  name,
-}: {
-  label: string;
-  name: string;
-}) {
-  const tooltipId = useId();
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            aria-describedby={tooltipId}
-            aria-label={`${name} ${label}`}
-            className="inline-flex size-6 items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            tabIndex={0}
-          />
-        }
-      >
-        <ChartOrderAvatar name={name} unknownIcon={label === "업무 담당"} />
-      </TooltipTrigger>
-      <TooltipContent id={tooltipId} role="tooltip">
-        {name}
-      </TooltipContent>
-    </Tooltip>
-  );
+  return <EmrTableEmptyValue {...props} />;
 }
 
 function getChartOrderDestinationModule(row: ChartOrderDraftRow) {
@@ -7984,10 +7921,38 @@ function ChartOrderDisabledAction({
   );
 }
 
+/** An icon-only row action names itself on hover and focus; a disabled one explains why. */
+function ChartOrderRowAction({
+  children,
+  label,
+  reason,
+}: {
+  children: ReactElement;
+  label: string;
+  reason?: string;
+}) {
+  if (reason) return <ChartOrderDisabledAction reason={reason}>{children}</ChartOrderDisabledAction>;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+// Row actions: borderless 28px targets with 16px icons, like the header icon buttons.
+const CHART_ORDER_ROW_ACTION_CLASS_NAME =
+  "size-7 text-[var(--emr-text-secondary)] disabled:opacity-50";
+const CHART_ORDER_ROW_MENU_TRIGGER_CLASS_NAME =
+  "size-7 shrink-0 border-0 bg-transparent p-0 text-[var(--emr-text-secondary)] shadow-none hover:bg-[var(--emr-state-hover)] hover:text-[var(--emr-text-primary)] data-popup-open:bg-[var(--emr-state-selected)] data-popup-open:text-[var(--emr-text-primary)] [&_svg]:size-4";
+
 type ChartOrderSetChildMotion = "enter" | "exit";
 // Match --motion-panel-enter/--motion-panel-exit, which the setChild animations use.
 const CHART_ORDER_SET_CHILD_ENTER_MS = 160;
 const CHART_ORDER_SET_CHILD_EXIT_MS = 120;
+// How long an order opened from a work screen stays highlighted, like the quick-add highlight.
+const CHART_ORDER_NAVIGATION_HIGHLIGHT_MS = 2000;
 
 function ChartOrderSetChildCount({
   childRows,
@@ -8103,7 +8068,7 @@ function ChartOrderTable({
   executionTasks: ChartOrderExecutionTask[];
   instructionOrderIds: Set<string>;
   onOpenInstruction: (orderId: string) => void;
-  onOpenInstructionNavigation?: (target: ChartInstructionTarget, trigger: HTMLElement) => void;
+  onOpenInstructionNavigation?: (target: ChartInstructionTarget) => void;
   workScreenQueuesByTaskId: ReadonlyMap<string, ChartOrderQueueProjection>;
   onEditDraftInstruction: (orderId: string) => void;
   hasAnyRows: boolean;
@@ -8431,13 +8396,16 @@ function ChartOrderTable({
       items.push({
         key: "open-work-screen",
         label: queueType === "lab" || queueType === "imaging" ? "결과지 보러가기" : "지시서 보러가기",
-        onSelect: (trigger) => onOpenInstructionNavigation({
-          orderId: order.id,
-          orderName: order.displayName,
-          queueType,
-          taskId: queue.taskId,
-          workItemId: queue.workItemId,
-        }, trigger),
+        onSelect: () => {
+          // The worklist files a work item under the day it was created, which is when its task was created.
+          const taskCreatedAt = executionTasks.find((candidate) => candidate.taskId === queue.taskId)?.createdAt;
+          onOpenInstructionNavigation({
+            date: getOperatingDateFromIso(taskCreatedAt),
+            orderId: order.id,
+            queueType,
+            workItemId: queue.workItemId,
+          });
+        },
       });
     }
     if (!cancelled && taskOpen && task) {
@@ -8507,6 +8475,8 @@ function ChartOrderTable({
 
     onSort(nextSort.id as ChartOrderSortKey);
   };
+  const { session: actorSession } = useAuthClient();
+  const actorUserId = actorSession && "userId" in actorSession ? actorSession.userId : null;
   const columns = useMemo<ColumnDef<ChartOrderDraftRow, unknown>[]>(
     () => {
       const getAdjustmentDraft = (row: ChartOrderDraftRow) =>
@@ -8954,7 +8924,7 @@ function ChartOrderTable({
           if (confirmed && prebillingEditable) {
             return (
               <Input
-                key={`${row.original.order.id}-billing-name-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}`}
+                key={`${row.original.order.id}-billing-name-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}-${row.original.billingName}`}
                 aria-label={`${row.original.order.displayName} 확정 청구서명 수정`}
                 className="mr-1.5 h-7 w-full max-w-full min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2.5 !text-[12px] !leading-4"
                 data-row-interactive="true"
@@ -9043,7 +9013,7 @@ function ChartOrderTable({
           if (prebillingEditable) {
             return (
               <Input
-                key={`${row.original.order.id}-billing-quantity-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}`}
+                key={`${row.original.order.id}-billing-quantity-${getChartOrderPrebillingVersion(row.original)}-${prebillingSavingOrderIds.has(row.original.order.id)}-${row.original.quantityInput}`}
                 aria-label={`${row.original.order.displayName} 확정 청구 수량 수정`}
                 className="ml-2.5 h-7 w-full max-w-none min-w-0 flex-1 bg-[var(--emr-surface-panel)] px-2.5 text-right !text-[12px] !leading-4 tabular-nums"
                 data-row-interactive="true"
@@ -9491,7 +9461,7 @@ function ChartOrderTable({
           const assignee = inheritedOwner
             ? getChartOrderAssignee(setParent, intendedAssigneeOptionsByOrderId[setParent.order.id] ?? [])
             : getChartOrderAssignee(row.original, options);
-          if (inheritedOwner && assignee) return <ChartOrderIdentityAvatar name={assignee.name} label="업무 담당" />;
+          if (inheritedOwner && assignee) return <EmrAssigneeIdentity name={assignee.id ? assignee.name : null} label="업무 담당" />;
           if (!assignee) return <ChartOrderEmptyValue fullText="담당자 데이터 없음" />;
           const confirmed = isChartOrderConfirmedRow(row.original);
           if (!confirmed) {
@@ -9500,74 +9470,30 @@ function ChartOrderTable({
             const savingAssignee = intendedAssigneeSavingOrderIds.has(orderId);
             const persisted = Boolean(row.original.runtimeRow);
             return (
-              <Select
-                value={assignee.id ?? "__unassigned__"}
-                disabled={writeDisabled || !persisted || savingAssignee}
+              <EmrAssigneeCell
+                name={assignee.id ? assignee.name : null}
+                label={`${row.original.order.displayName} 담당자`}
+                options={options}
+                currentUserId={assignee.id}
+                actorUserId={actorUserId}
+                allowUnassigned
+                loading={loadingAssignees}
+                pending={savingAssignee}
+                disabled={writeDisabled || !persisted}
+                disabledReason={persisted ? undefined : "오더 저장 후 지정할 수 있습니다."}
                 onOpenChange={(open) => {
                   if (open && persisted) {
-                    editableCallbacksRef.current.onLoadIntendedAssignees(
-                      orderId,
-                    );
+                    editableCallbacksRef.current.onLoadIntendedAssignees(orderId);
                   }
                 }}
-                onValueChange={(value) => {
-                  const nextAssignee =
-                    value === "__unassigned__" ? null : value;
-                  if (nextAssignee !== assignee.id) {
-                    editableCallbacksRef.current.onSaveIntendedAssignee(
-                      orderId,
-                      nextAssignee,
-                    );
-                  }
+                onSelect={(nextAssignee) => {
+                  editableCallbacksRef.current.onSaveIntendedAssignee(orderId, nextAssignee);
                 }}
-              >
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <SelectTrigger
-                        aria-busy={savingAssignee}
-                        aria-label={`${row.original.order.displayName} 담당자`}
-                        className="!h-6 !w-6 !min-w-6 !rounded-full !border-0 !bg-transparent !p-0 !shadow-none [&>svg]:hidden"
-                        data-row-interactive="true"
-                        title={persisted ? undefined : "오더 저장 후 지정할 수 있습니다."}
-                      >
-                        <SelectValue>
-                          <ChartOrderAvatar name={assignee.name} unknownIcon />
-                        </SelectValue>
-                      </SelectTrigger>
-                    }
-                  />
-                  <TooltipContent role="tooltip">
-                    {savingAssignee
-                      ? "저장 중"
-                      : persisted
-                        ? assignee.name
-                        : "오더 저장 후 지정할 수 있습니다."}
-                  </TooltipContent>
-                </Tooltip>
-                <SelectContent>
-                  <SelectItem value="__unassigned__">미지정</SelectItem>
-                  {options.map((candidate) => (
-                    <SelectItem key={candidate.userId} value={candidate.userId}>
-                      {candidate.displayName}
-                      {candidate.title ? ` · ${candidate.title}` : ""}
-                    </SelectItem>
-                  ))}
-                  {loadingAssignees ? (
-                    <SelectItem value="__loading__" disabled>
-                      담당자 불러오는 중
-                    </SelectItem>
-                  ) : options.length === 0 ? (
-                    <SelectItem value="__empty__" disabled>
-                      선택 가능한 담당자 없음
-                    </SelectItem>
-                  ) : null}
-                </SelectContent>
-              </Select>
+              />
             );
           }
           return (
-            <ChartOrderIdentityAvatar label="업무 담당" name={assignee.name} />
+            <EmrAssigneeIdentity label="업무 담당" name={assignee.id ? assignee.name : null} />
           );
         },
         meta: {
@@ -9591,7 +9517,7 @@ function ChartOrderTable({
             resolveChartOrderRequester(row.original.runtimeRow, row.original.order.requestedByUserId, getChartStaffName).name;
 
           return (
-            <ChartOrderIdentityAvatar label="요청 수의사" name={requestedBy} />
+            <EmrAssigneeIdentity label="요청 수의사" name={requestedBy} />
           );
         },
         meta: {
@@ -9612,6 +9538,7 @@ function ChartOrderTable({
       intendedAssigneeLoadingOrderIds,
       intendedAssigneeOptionsByOrderId,
       intendedAssigneeSavingOrderIds,
+      actorUserId,
       prebillingSavingOrderIds,
       orderTableMaxSize,
       writeDisabled,
@@ -9770,7 +9697,7 @@ function ChartOrderTable({
           getRowOverlayAriaLabel={(row) =>
             `${row.original.order.displayName} 행 작업`
           }
-          rowOverlayWidth={114}
+          rowOverlayWidth={126}
           renderRowOverlay={({ row }) => {
             const orderRow = row.original;
             const { order } = orderRow;
@@ -9781,8 +9708,6 @@ function ChartOrderTable({
             const included = isChartOrderSetChildIncluded(orderRow);
             const primaryEditAction = getPrimaryEditAction(orderRow);
             const repeatRequestAvailable = canRepeatRequest(orderRow);
-            const iconClassName =
-              "size-6 border border-[var(--clair-color-atomic-neutral-200)] bg-[var(--emr-surface-floating)] shadow-[var(--clair-shadow-xs)] disabled:bg-[rgba(255,255,255,0.04)] disabled:shadow-none disabled:opacity-50 [&_svg]:size-[14px]";
 
             if (!confirmed) {
               if (pendingRemoval) return null;
@@ -9806,28 +9731,30 @@ function ChartOrderTable({
                     : undefined;
               return (
                 <>
-                  <ChartOrderDisabledAction reason={confirmationReason}>
+                  <ChartOrderRowAction label="확정" reason={confirmationReason}>
                     <EmrIconButton
                       aria-label={`${order.displayName} 확정`}
-                      className={iconClassName}
+                      className={CHART_ORDER_ROW_ACTION_CLASS_NAME}
                       disabled={Boolean(confirmationReason)}
+                      iconSize="md"
                       onClick={(event) => onConfirmOrder(order.id, event.currentTarget)}
                       type="button"
                     >
                       <CdsActionsCheckIcon aria-hidden="true" />
                     </EmrIconButton>
-                  </ChartOrderDisabledAction>
-                  <ChartOrderDisabledAction reason={deletionReason}>
+                  </ChartOrderRowAction>
+                  <ChartOrderRowAction label="후보 삭제" reason={deletionReason}>
                     <EmrIconButton
                       aria-label={`${order.displayName} 후보 삭제`}
-                      className={cn(iconClassName, "text-destructive")}
+                      className={cn(CHART_ORDER_ROW_ACTION_CLASS_NAME, "text-destructive hover:text-destructive")}
                       disabled={Boolean(deletionReason)}
+                      iconSize="md"
                       onClick={() => onDeleteOrder(order.id)}
                       type="button"
                     >
                       <CdsActionsTrash2Icon aria-hidden="true" />
                     </EmrIconButton>
-                  </ChartOrderDisabledAction>
+                  </ChartOrderRowAction>
                   <EmrRowActionMenu
                     ariaLabel={`${order.displayName} 더보기`}
                     density="compact"
@@ -9851,7 +9778,8 @@ function ChartOrderTable({
                       },
                     ]}
                     testId={`chart-order-more-${order.id}`}
-                    triggerClassName={iconClassName}
+                    tooltip="더보기"
+                    triggerClassName={CHART_ORDER_ROW_MENU_TRIGGER_CLASS_NAME}
                   />
                 </>
               );
@@ -9872,19 +9800,12 @@ function ChartOrderTable({
                     : undefined;
             return (
               <>
-                <EmrIconButton
-                  aria-label={`${order.displayName} 상세`}
-                  className={iconClassName}
-                  onClick={() => openDetail(order.id)}
-                  type="button"
-                >
-                  <CdsMedicalChartSearchIcon aria-hidden="true" />
-                </EmrIconButton>
-                <ChartOrderDisabledAction reason={editReason}>
+                <ChartOrderRowAction label="수정" reason={editReason}>
                   <EmrIconButton
                     aria-label={`${order.displayName} 수정`}
-                    className={iconClassName}
+                    className={CHART_ORDER_ROW_ACTION_CLASS_NAME}
                     disabled={Boolean(editReason)}
+                    iconSize="md"
                     onClick={() =>
                       primaryEditAction &&
                       onOpenMutation(order.id, usesConfirmedEditor ? "edit" : primaryEditAction)
@@ -9893,11 +9814,16 @@ function ChartOrderTable({
                   >
                     <CdsContentEdit2Icon aria-hidden="true" />
                   </EmrIconButton>
-                </ChartOrderDisabledAction>
+                </ChartOrderRowAction>
                 <EmrRowActionMenu
                   ariaLabel={`${order.displayName} 더보기`}
                   density="compact"
                   items={[
+                    {
+                      key: "detail",
+                      label: setParent ? "세트 상세" : "오더 상세",
+                      onSelect: () => openDetail(order.id),
+                    },
                     ...(instructionOrderIds.has(order.id) ? [{
                       key: "instruction", label: "지시서·완료",
                       onSelect: () => onOpenInstruction(order.id),
@@ -9932,7 +9858,8 @@ function ChartOrderTable({
                       : []),
                   ]}
                   testId={`chart-order-more-${order.id}`}
-                  triggerClassName={iconClassName}
+                  tooltip="더보기"
+                  triggerClassName={CHART_ORDER_ROW_MENU_TRIGGER_CLASS_NAME}
                 />
               </>
             );
@@ -12164,7 +12091,9 @@ const OrderArea = memo(function OrderArea({
   collapseContentId,
   collapsed,
   loading,
+  focusOrderId,
   onCollapsedChange,
+  onFocusOrderHandled,
   onNavigateToBilling,
   onNavigateToInstruction,
   onOrderCountChange,
@@ -12181,10 +12110,13 @@ const OrderArea = memo(function OrderArea({
   draftWriteDisabled: boolean;
   collapseContentId: string;
   collapsed: boolean;
+  /** An order to reveal and highlight once, e.g. after "오더 차트로 이동" from a work screen. */
+  focusOrderId?: string | null;
   loading: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
+  onFocusOrderHandled?: () => void;
   onNavigateToBilling?: (invoiceId?: string, orderIds?: string[]) => void;
-  onNavigateToInstruction?: (workItemId: string, date: string, queueType: ChartWorkScreenQueueType) => void;
+  onNavigateToInstruction?: (target: ChartInstructionTarget) => void;
   onOrderCountChange?: (count: number) => void;
   onUnconfirmedOrderCountChange?: (count: number) => void;
   orderGroups: ChartOrderGroup[];
@@ -12339,14 +12271,9 @@ const OrderArea = memo(function OrderArea({
   const intendedAssigneeSavingOrderIdsRef = useRef<Set<string>>(new Set());
   const [draftInstruction, setDraftInstruction] = useState<{ orderId: string; text: string } | null>(null);
   const [instructionWorkItemId, setInstructionWorkItemId] = useState<string | null>(null);
-  const [instructionTarget, setInstructionTarget] = useState<ChartInstructionTarget | null>(null);
-  const [instructionNavigationOpen, setInstructionNavigationOpen] = useState(false);
-  const instructionTableRef = useRef<HTMLElement>(null);
-  const openInstructionNavigation = useCallback((target: ChartInstructionTarget, trigger: HTMLElement) => {
-    instructionTableRef.current = trigger.closest('[data-slot="chart-order-table-surface"]');
-    setInstructionTarget(target);
-    setInstructionNavigationOpen(true);
-  }, []);
+  const openInstructionNavigation = useCallback((target: ChartInstructionTarget) => {
+    onNavigateToInstruction?.(target);
+  }, [onNavigateToInstruction]);
   const [confirmedEditId, setConfirmedEditId] = useState<string | null>(null);
   const [orderMutationDraft, setOrderMutationDraft] =
     useState<ChartOrderMutationDraft | null>(null);
@@ -12587,6 +12514,40 @@ const OrderArea = memo(function OrderArea({
   };
   const quickAddedRow = draftRows.find((row) => getChartDraftRowCatalogSourceKey(row) === quickAddedSourceKey);
   const quickAddedHidden = quickAddedRow && !visibleOrderRows.includes(quickAddedRow);
+  // A work screen sends the user here for one order: show it, then highlight it briefly.
+  const [navigationHighlightOrderId, setNavigationHighlightOrderId] = useState<string>();
+  const [handledFocusOrderId, setHandledFocusOrderId] = useState<string | null>(null);
+  if (!focusOrderId && handledFocusOrderId !== null) setHandledFocusOrderId(null);
+  if (focusOrderId && initialOrderReadCompleted && handledFocusOrderId !== focusOrderId) {
+    setHandledFocusOrderId(focusOrderId);
+    const row = draftRows.find((candidate) => candidate.order.id === focusOrderId);
+    if (row) {
+      if (!visibleOrderRows.includes(row)) setOrderFilter("all");
+      const parentOrderId = row.runtimeRow?.rowType === "set_child" ? row.runtimeRow.parentOrderId : undefined;
+      if (parentOrderId && setExpansionOverrides[parentOrderId] === false) {
+        setSetExpansionOverrides((current) => ({ ...current, [parentOrderId]: true }));
+      }
+      setNavigationHighlightOrderId(row.order.id);
+    }
+  }
+  useEffect(() => {
+    if (handledFocusOrderId) onFocusOrderHandled?.();
+  }, [handledFocusOrderId, onFocusOrderHandled]);
+  useEffect(() => {
+    if (navigationHighlightOrderId && collapsed) onCollapsedChange(false);
+  }, [collapsed, navigationHighlightOrderId, onCollapsedChange]);
+  useEffect(() => {
+    if (!navigationHighlightOrderId) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(`[data-testid="chart-order-row-${CSS.escape(navigationHighlightOrderId)}"]`)
+        ?.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    });
+    const timer = window.setTimeout(() => setNavigationHighlightOrderId(undefined), CHART_ORDER_NAVIGATION_HIGHLIGHT_MS);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [navigationHighlightOrderId]);
   const quickAddExistingKeys = useMemo(() => new Set(draftRows.map(getChartDraftRowCatalogSourceKey)), [draftRows]);
   const quickAddConfirmedKeys = useMemo(() => new Set(draftRows.filter(isChartOrderConfirmedRow).map(getChartDraftRowCatalogSourceKey)), [draftRows]);
   const quickAddCandidates = useMemo(() => {
@@ -13691,7 +13652,14 @@ const OrderArea = memo(function OrderArea({
     void refreshBillingSummary();
     toast.success("청구 전 값을 저장했습니다.");
   };
-  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext) => {
+  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean }) => {
+              const previousRow = committedRows.find(item => item.order.id === context.orderId);
+              const notice = getConfirmedOrderSaveNotice({
+                clinicalChanged: saved.clinicalChanged, pendingFinancial: Boolean(context.pendingFinancial),
+                previousTaskStatus: previousRow?.executionTask?.status,
+                previousStatusLabel: previousRow ? getChartOrderStatusLabel(previousRow) : null,
+                assigneeName: previousRow?.executionTask?.assignedToDisplayName,
+              });
               const update = (rows: ChartOrderDraftRow[]) => rows.map(item => item.order.id === context.orderId ? {
                 ...item, detailInputs: context.detailInputs,
                 ...(context.financial ? { billingName: context.financial.billingName, committedBillingName: context.financial.billingName,
@@ -13701,7 +13669,7 @@ const OrderArea = memo(function OrderArea({
               } : item);
               setDraftRows(update); setCommittedRows(update); setConfirmedEditId(null); setSelectedOrderIds(new Set());
               void refreshOrderExecution(); void refreshBillingSummary();
-              toast.success(context.pendingFinancial ? "변경안을 저장했습니다. 수납 담당자 확인을 기다립니다." : "오더 수정을 저장했습니다.");
+              toast.success(notice.title, notice.description ? { description: notice.description } : undefined);
 
   };
   const refreshOrderExecution = async () => {
@@ -15366,7 +15334,7 @@ const OrderArea = memo(function OrderArea({
                   (allVisibleSetsCollapsed ? "세트 모두 펼치기" : "세트 모두 접기")}
               </Button>
             ) : null}
-            {chartId && <OverallInstructionsEditor workspaceId={bundle.encounter.workspaceId} chartId={chartId} disabled={writeDisabled || draftWriteDisabled} />}
+            {chartId && <OverallInstructionsEditor workspaceId={bundle.encounter.workspaceId} chartId={chartId} disabled={writeDisabled || draftWriteDisabled} defaultScope={orderFilter === "all" ? "overall" : orderFilter} />}
             <Button
               type="button"
               variant="outline"
@@ -15457,7 +15425,8 @@ const OrderArea = memo(function OrderArea({
             blockedCancellationOrderIds={blockedCancellationOrderIds}
             chartCompleted={chartCompleted}
             detailOpen={detailOrderId !== null}
-            highlightedOrderId={quickAddedSourceKey === quickAddHighlightedKey ? quickAddedRow?.order.id : undefined}
+            highlightedOrderId={navigationHighlightOrderId ??
+              (quickAddedSourceKey === quickAddHighlightedKey ? quickAddedRow?.order.id : undefined)}
             quickAddOpen={quickAddOpen}
             quickAddSessionActive={(quickAddRequested || quickAddReturn) && !writeDisabled}
             quickAddOrderIds={quickAddOrderIds}
@@ -15579,7 +15548,6 @@ const OrderArea = memo(function OrderArea({
             }
             selectionActionsHidden={
               orderActionDialog !== null ||
-              instructionNavigationOpen ||
               historyOrderId !== null ||
               detailOrderId !== null ||
               bulkOrderMutation !== null ||
@@ -15709,20 +15677,6 @@ const OrderArea = memo(function OrderArea({
         {instructionWorkItemId ? <ChartInstructionDialog key={instructionWorkItemId}
           workspaceId={bundle.encounter.workspaceId} workItemId={instructionWorkItemId}
           onClose={() => setInstructionWorkItemId(null)} onChanged={() => { void refreshOrderExecution(); }} /> : null}
-        {instructionTarget && onNavigateToInstruction ? (
-          <ChartInstructionNavigationDialog
-            open={instructionNavigationOpen}
-            target={instructionTarget}
-            workspaceId={bundle.encounter.workspaceId}
-            encounterId={bundle.encounter.id}
-            actorHeaders={actorHeaders}
-            onClose={() => setInstructionNavigationOpen(false)}
-            onReturnFocus={() => instructionTableRef.current?.querySelector<HTMLElement>(
-              `[data-instruction-order-id="${CSS.escape(instructionTarget.orderId)}"]`,
-            ) ?? null}
-            onNavigate={onNavigateToInstruction}
-          />
-        ) : null}
         {confirmedEditId && mutationChartId && (() => {
           const row = draftRows.find(row => row.order.id === confirmedEditId);
           if (!row) return null;
@@ -16283,6 +16237,14 @@ export function ChartContent({
 
   const searchParams = useSearchParams();
   const orderChartId = searchParams.get("orderChart") === "1" ? searchParams.get("chartId") : null;
+  const focusOrderId = searchParams.get("focusOrderId");
+  // The highlight runs once; drop the request so a reload or tab return does not repeat it.
+  const handleFocusOrderHandled = useCallback(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("focusOrderId")) return;
+    url.searchParams.delete("focusOrderId");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+  }, []);
   const selectedEncounterId = useChartStore(
     (state) => state.selectedEncounterId,
   );
@@ -17586,7 +17548,7 @@ export function ChartContent({
     },
     [activeEncounterId, onNavigateWorkspaceSurface, searchParams, workspaceId],
   );
-  const navigateToInstruction = useCallback((workItemId: string, date: string, queueType: ChartWorkScreenQueueType) => {
+  const navigateToInstruction = useCallback(({ date, queueType, workItemId }: ChartInstructionTarget) => {
     const modulePanel = searchParams.get("modulePanel");
     if (queueType === "lab" || queueType === "imaging") {
       // The lab and imaging screens select a live work item by its prefixed result/study id.
@@ -17601,7 +17563,7 @@ export function ChartContent({
         },
         workspaceId,
       });
-      onNavigateWorkspaceSurface?.(href, queueType);
+      onNavigateWorkspaceSurface?.(href, queueType, { tab: "new" });
       return;
     }
     const href = buildWorkspaceSurfaceRoute({
@@ -17614,7 +17576,7 @@ export function ChartContent({
       },
       workspaceId,
     });
-    onNavigateWorkspaceSurface?.(href, "dispensing");
+    onNavigateWorkspaceSurface?.(href, "dispensing", { tab: "new" });
   }, [onNavigateWorkspaceSurface, searchParams, workspaceId]);
 
   if (!bundle) {
@@ -17712,7 +17674,6 @@ export function ChartContent({
   const chartCheckedInAt =
     effectiveLatestSoap?.clinicalAt ?? currentBundle.encounter.checkedInAt ?? currentBundle.encounter.createdAt;
   const chartDate = getShortDateTime(chartCheckedInAt).split(" ")[0] ?? "-";
-  const chartStartTime = getShortClockTime(chartCheckedInAt);
   const liveHistoryRows =
     !allowMockFallback &&
     chartHistoryScopeMatches &&
@@ -17841,7 +17802,6 @@ export function ChartContent({
                 </Badge>
               </Button>
             ) : undefined}
-            timeLabel="진료 시작 일시"
             encounterId={currentBundle.encounter.id}
             operatingDate={getOperatingDateFromIso(chartCheckedInAt) ?? selectedDate}
             workspaceId={workspaceId}
@@ -17867,7 +17827,6 @@ export function ChartContent({
                 </span>
               </span>
             }
-            startTime={chartStartTime}
             visitLabel={chartHistoryEncounterCount > 1 ? "재진" : "초진"}
             widthAction={<WorkspaceDocumentWidthToggle />}
             pendingIndicator={
@@ -18602,7 +18561,9 @@ export function ChartContent({
               collapseContentId="chart-order-panel-content"
               collapsed={orderPanelCollapsed}
               loading={orderLoading}
+              focusOrderId={focusOrderId}
               onCollapsedChange={setOrderPanelCollapsed}
+              onFocusOrderHandled={handleFocusOrderHandled}
               onNavigateToBilling={navigateToBilling}
               onNavigateToInstruction={onNavigateWorkspaceSurface ? navigateToInstruction : undefined}
               onOrderCountChange={handleCurrentChartOrderCountChange}

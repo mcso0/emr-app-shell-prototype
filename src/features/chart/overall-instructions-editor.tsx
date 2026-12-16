@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { Button } from "@/components/clinical/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CdsAlertsLoaderIcon } from "@/components/cds-icons/alerts-and-status";
 import { Textarea } from "@/components/clinical/textarea";
-import { ClockIcon, ClipboardListIcon } from "@/components/icons";
+import { ClockIcon } from "@/components/icons";
 import { CdsActionsPlusIcon, CdsActionsTrash2Icon, CdsActionsRotateCcwIcon, CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { createOverallInstructionsClient, InstructionRequestError, type OverallInstructionsClient } from "./overall-instructions-client";
 import { instructionScopeSchema, instructionScopeLabels, type InstructionScope, type OverallInstructions, type OverallInstructionsCommand } from "./overall-instructions-contract";
@@ -18,6 +19,7 @@ import { createInstructionDraft, getInstructionChanges, hasUnresolvedEmptyInstru
 import { useChartStore } from "./store";
 import { OverallInstructionsHistoryDialog } from "./overall-instructions-history-dialog";
 import styles from "./overall-instructions.module.css";
+import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
 
 const reasons: Record<string, string> = {
   encounter_read_only: "현재 진료 상태에서는 지시사항을 조회만 할 수 있습니다.",
@@ -26,11 +28,7 @@ const reasons: Record<string, string> = {
 };
 function formatTime(value: string | null) {
   if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
-  const p = (type: string) => parts.find(item => item.type === type)?.value;
-  return `${p("year")}. ${p("month")}. ${p("day")} ${p("hour")}:${p("minute")}`;
+  return formatOrderEventTime(value);
 }
 
 function registerNavigationGuard(guard: () => Promise<boolean>) {
@@ -38,12 +36,20 @@ function registerNavigationGuard(guard: () => Promise<boolean>) {
   return () => { if (useChartStore.getState().flushOverallInstructions === guard) useChartStore.setState({ flushOverallInstructions: undefined }); };
 }
 
-export function OverallInstructionsEditor({ workspaceId, chartId, disabled }: { workspaceId: string; chartId: string; disabled: boolean }) {
+export function OverallInstructionsEditor({ workspaceId, chartId, disabled, defaultScope }: { workspaceId: string; chartId: string; disabled: boolean; defaultScope?: InstructionScope }) {
   const client = useMemo(() => createOverallInstructionsClient(workspaceId, chartId), [workspaceId, chartId]);
-  return <OverallInstructionsDialog key={`${workspaceId}:${chartId}`} client={client} disabled={disabled} registerGuard={registerNavigationGuard} />;
+  return <OverallInstructionsDialog key={`${workspaceId}:${chartId}`} client={client} disabled={disabled} defaultScope={defaultScope} preloadCount registerGuard={registerNavigationGuard} />;
 }
 
-type InstructionsDialogProps = { client: OverallInstructionsClient; disabled?: boolean; registerGuard?: (guard: () => Promise<boolean>) => () => void };
+type InstructionsDialogProps = {
+  client: OverallInstructionsClient;
+  disabled?: boolean;
+  /** Scope a new instruction starts with, e.g. the Plan/Order category being viewed. */
+  defaultScope?: InstructionScope;
+  /** Read the saved instructions once on mount so the toolbar button can show their count. */
+  preloadCount?: boolean;
+  registerGuard?: (guard: () => Promise<boolean>) => () => void;
+};
 
 /** A transport identity owns one mounted chart/workspace session, including its cache. */
 export function OverallInstructionsDialog(props: InstructionsDialogProps) {
@@ -52,21 +58,24 @@ export function OverallInstructionsDialog(props: InstructionsDialogProps) {
   return <OverallInstructionsSession key={session.version} {...props} />;
 }
 
-function ScopeChoice({ scope, available, locked, onSelect, menu = false }: { scope: InstructionScope; available: boolean; locked: boolean; onSelect: () => void; menu?: boolean }) {
-  const [hintOpen, setHintOpen] = useState(false);
-  const label = menu ? instructionScopeLabels[scope] : instructionScopeLabels[scope].replace(/ 지시$/, "");
-  if (available && menu) return <DropdownMenuItem onClick={onSelect}>{label}</DropdownMenuItem>;
-  if (available) return <Button variant="outline" className="w-full" disabled={locked} onClick={onSelect}>{label}</Button>;
-  return <Tooltip open={hintOpen} onOpenChange={(value, details) => setHintOpen(details.reason === "trigger-press" || value)}>
-    <TooltipTrigger render={menu
-      ? <DropdownMenuItem closeOnClick={false} className="opacity-50" aria-disabled="true" onClick={() => setHintOpen(true)} />
-      : <Button variant="outline" className={styles.unavailableScope} aria-disabled="true" onClick={() => setHintOpen(true)} />}>{label}</TooltipTrigger>
-    <TooltipContent>해당 분류의 오더가 없습니다</TooltipContent>
-  </Tooltip>;
+
+/** Count of saved instructions for the toolbar button, read once the chart is shown. */
+function useInstructionCount(client: OverallInstructionsClient, latest: OverallInstructions | null, preload: boolean) {
+  const [loaded, setLoaded] = useState<OverallInstructions | null>(null);
+  useEffect(() => {
+    if (!preload) return;
+    const abort = new AbortController();
+    const read = () => void client.load(abort.signal).then(value => { if (!abort.signal.aborted) setLoaded(value); }).catch(() => undefined);
+    read();
+    window.addEventListener("clair-instructions-changed", read);
+    return () => { abort.abort(); window.removeEventListener("clair-instructions-changed", read); };
+  }, [client, preload]);
+  const document = latest ?? loaded;
+  return document ? document.current.filter(item => !item.deleted && item.instruction.trim()).length : 0;
 }
 
 /** Authoring surface shared by the chart and synthetic interaction stories. */
-function OverallInstructionsSession({ client, disabled = false, registerGuard }: InstructionsDialogProps) {
+function OverallInstructionsSession({ client, disabled = false, defaultScope, preloadCount = false, registerGuard }: InstructionsDialogProps) {
   const [open, setOpen] = useState(false);
   const [document, setDocument] = useState<OverallInstructions | null>(null);
   const [fields, setFields] = useState<InstructionDraft[]>([]);
@@ -89,6 +98,16 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
   const focusScope = useRef<InstructionScope | null>(null);
   const title = useRef<HTMLSpanElement>(null);
   const navigationResolve = useRef<((allow: boolean) => void) | null>(null);
+  // An empty dialog opens straight on one input: the viewed category when it has orders, otherwise 전체.
+  function initialFields(value: OverallInstructions) {
+    const draft = createInstructionDraft(value);
+    if (draft.length || !value.canEdit || disabled) return draft;
+    const start = [defaultScope, "overall" as const, ...instructionScopeSchema.options].find(scope => scope && value.eligibleScopes.includes(scope));
+    if (!start) return draft;
+    focusScope.current = start;
+    return [{ scope: start, text: "" }];
+  }
+  const initialLoadedFields = useEffectEvent(initialFields);
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +115,7 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
     void client.load(abort.signal).then(value => {
       if (abort.signal.aborted) return;
       lastSuccessful.current = value;
-      setDocument(value); setFields(createInstructionDraft(value)); setLoadFailed(false);
+      setDocument(value); setFields(initialLoadedFields(value)); setLoadFailed(false);
     }).catch(failure => {
       if (abort.signal.aborted) return;
       // Explicit loss of read access must also discard the session's cached content.
@@ -119,10 +138,17 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
   const dirty = (document ? getInstructionChanges(document, fields, deleted, false).length > 0 : false) || emptyError || conflicts.length > 0;
   const editable = !!document?.canEdit && !disabled;
   const locked = loading || loadFailed || saving || uncertain || !editable;
-  const choosing = !!document && editable && fields.length === 0 && deleted.length === 0;
   const remainingScopes = instructionScopeSchema.options.filter(scope => !fields.some(field => field.scope === scope) && !deleted.includes(scope));
+  // Categories without orders are left out instead of shown disabled.
   const choices = remainingScopes.filter(scope => document?.eligibleScopes.includes(scope));
-  const showFooter = !!document && !choosing;
+  const showFooter = !!document;
+  const savedScopes = new Set(document?.current.filter(item => !item.deleted && item.instruction).map(item => item.scope) ?? []);
+  const count = useInstructionCount(client, document, preloadCount);
+  function changeScope(from: InstructionScope, to: InstructionScope) {
+    if (locked || !choices.includes(to)) return;
+    focusScope.current = to;
+    setFields(current => current.map(field => field.scope === from ? { ...field, scope: to } : field));
+  }
   useEffect(() => {
     if (!open || !dirty) return;
     const handler = (event: BeforeUnloadEvent) => { event.preventDefault(); };
@@ -144,7 +170,7 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
   }
   function beginOpen() {
     const cached = lastSuccessful.current;
-    setLoading(true); setLoadFailed(false); setSaving(false); setError(null); setDocument(cached); setFields(cached ? createInstructionDraft(cached) : []); setDeleted([]); setConflicts([]); setUncertain(false); setHistory(false); setConfirm(null); pending.current = null; setOpen(true);
+    setLoading(true); setLoadFailed(false); setSaving(false); setError(null); setDocument(cached); setFields(cached ? initialFields(cached) : []); setDeleted([]); setConflicts([]); setUncertain(false); setHistory(false); setConfirm(null); pending.current = null; setOpen(true);
   }
   function finishClose() {
     abortRef.current?.abort();
@@ -211,8 +237,11 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
     setConflicts(current => current.filter(item => item !== scope));
   }
   return <Dialog open={open} onOpenChange={value => value ? beginOpen() : close()}>
-    <DialogTrigger render={<Button variant="outline" size="sm" />}>총괄 지시사항</DialogTrigger>
-    {open && <EmrDialogShell variant="wide-form" title={<span ref={title} tabIndex={-1} className="inline-flex items-center gap-2">총괄 지시사항{loading && document && <span role="status" aria-label="지시사항을 새로 불러오는 중입니다."><CdsAlertsLoaderIcon aria-hidden="true" className="size-4 motion-safe:animate-spin motion-reduce:animate-none" /></span>}</span>}
+    <DialogTrigger render={<Button variant="outline" size="sm" title={count ? `총괄 지시사항 ${count}건` : undefined} />}>
+      총괄 지시사항
+      {count > 0 && <Badge aria-hidden="true" size="count" variant="secondary" className="bg-[var(--clair-color-atomic-black-alpha-4)] font-medium tabular-nums text-[var(--clair-color-atomic-neutral-700)]">{count}</Badge>}
+    </DialogTrigger>
+    {open && <EmrDialogShell variant="form" title={<span ref={title} tabIndex={-1} className="inline-flex items-center gap-2">총괄 지시사항{loading && document && <span role="status" aria-label="지시사항을 새로 불러오는 중입니다."><CdsAlertsLoaderIcon aria-hidden="true" className="size-4 motion-safe:animate-spin motion-reduce:animate-none" /></span>}</span>}
       initialFocus={() => title.current} className={`${styles.dialog} ${showFooter ? "" : styles.withoutFooter}`} headerClassName={styles.header} bodyClassName={styles.body} footerClassName={styles.footer}
       closeAriaLabel="총괄 지시사항 닫기" showCloseButton={!saving && !uncertain}
       footer={showFooter ? <><Button variant="ghost" size="sm" disabled={!document?.history.length || loading || saving} onClick={() => setHistory(true)}><ClockIcon />변경 이력</Button>
@@ -221,14 +250,16 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
       {loading && !document && <div className={styles.loading} role="status" aria-label="지시사항을 불러오는 중입니다."><CdsAlertsLoaderIcon aria-hidden="true" className="size-6 motion-safe:animate-spin motion-reduce:animate-none" /></div>}
       {error && <div className="mb-3 text-sm" role="alert"><p>{error}</p>{loadFailed && <Button variant="outline" size="sm" disabled={loading} onClick={() => { setLoading(true); setLoadFailed(false); setError(null); setRetry(n => n + 1); }}>다시 조회</Button>}</div>}
       {document && !editable && <p className="mb-4 text-sm text-[var(--emr-text-secondary)]">{reasons[document.readOnlyReason ?? "permission_missing"]}</p>}
-      {choosing ? <div className={styles.chooser}><div className={styles.symbol}><ClipboardListIcon className="size-6" /></div><h3>어디에 지시를 작성하시겠습니까?</h3>
-        <TooltipProvider><ScopeChoice scope="overall" available={choices.includes("overall")} locked={locked} onSelect={() => add("overall")} />
-        <div className={styles.scopeGrid}>{instructionScopeSchema.options.filter(scope => scope !== "overall").map(scope => <ScopeChoice key={scope} scope={scope} available={choices.includes(scope)} locked={locked} onSelect={() => add(scope)} />)}</div></TooltipProvider></div> : null}
-      {!choosing && <div className={styles.fields}>{fields.map(field => {
+      {document && <div className={styles.fields}>{fields.map(field => {
         const saved = document?.current.find(item => item.scope === field.scope);
         return <section key={field.scope} className={styles.field} aria-label={instructionScopeLabels[field.scope]}>
-          <div className={styles.fieldHeader}><label htmlFor={`instruction-${field.scope}`}>{instructionScopeLabels[field.scope]}</label>{editable && <Button variant="ghost" size="icon-sm" className="size-6" disabled={locked || !!conflicts.length} aria-label={`${instructionScopeLabels[field.scope]} 입력란 삭제`} onClick={() => field.text || saved?.instruction ? setConfirm(field.scope) : remove(field.scope)}><CdsActionsXIcon className="size-3.5" /></Button>}</div>
-          <Textarea id={`instruction-${field.scope}`} ref={node => { if (node) inputs.current.set(field.scope, node); else inputs.current.delete(field.scope); }} maxLength={5000}
+          <div className={styles.fieldHeader}>{editable && !savedScopes.has(field.scope) && choices.length > 0
+            ? <Select value={field.scope} disabled={locked || !!conflicts.length} onValueChange={value => { if (value) changeScope(field.scope, value as InstructionScope); }}>
+              <SelectTrigger size="sm" aria-label="지시 범위" className="h-6 border-0 bg-transparent px-1 shadow-none"><SelectValue>{(value: InstructionScope) => instructionScopeLabels[value]}</SelectValue></SelectTrigger>
+              <SelectContent>{[field.scope, ...choices].map(scope => <SelectItem key={scope} value={scope}>{instructionScopeLabels[scope]}</SelectItem>)}</SelectContent>
+            </Select>
+            : <label htmlFor={`instruction-${field.scope}`}>{instructionScopeLabels[field.scope]}</label>}{editable && <Button variant="ghost" size="icon-sm" className="size-6" disabled={locked || !!conflicts.length} aria-label={`${instructionScopeLabels[field.scope]} 입력란 삭제`} onClick={() => field.text || saved?.instruction ? setConfirm(field.scope) : remove(field.scope)}><CdsActionsXIcon className="size-3.5" /></Button>}</div>
+          <Textarea id={`instruction-${field.scope}`} aria-label={instructionScopeLabels[field.scope]} ref={node => { if (node) inputs.current.set(field.scope, node); else inputs.current.delete(field.scope); }} maxLength={5000}
             value={field.text} readOnly={!editable || loading || loadFailed} disabled={saving || uncertain || !!conflicts.length} placeholder="지시사항을 입력해 주세요."
             className={styles.input} onChange={event => { if (locked) return; setFields(current => current.map(item => item.scope === field.scope ? { ...item, text: event.target.value } : item)); }} />
           {saved?.legacy && editable && <p className="text-xs text-muted-foreground">적용하면 이 경구제 지시가 모든 조제 오더에 전달됩니다.</p>}
@@ -237,7 +268,7 @@ function OverallInstructionsSession({ client, disabled = false, registerGuard }:
       })}
       {deleted.map(scope => <div key={scope} className={styles.deleted}><CdsActionsTrash2Icon className="size-4" /><span>{instructionScopeLabels[scope]} 삭제 예정</span><Button variant="ghost" size="sm" disabled={locked || !!conflicts.length} onClick={() => undo(scope)}><CdsActionsRotateCcwIcon />되돌리기</Button></div>)}
       {emptyError && <p role="alert" className="text-sm">빈 지시는 적용할 수 없습니다. 저장된 지시를 지우려면 입력란 삭제를 눌러 주세요.</p>}
-      {editable && remainingScopes.length > 0 && <TooltipProvider><DropdownMenu><DropdownMenuTrigger disabled={locked || !!conflicts.length} render={<Button variant="outline" className={styles.add} />}><CdsActionsPlusIcon className="size-4" />지시 추가</DropdownMenuTrigger><DropdownMenuContent>{remainingScopes.map(scope => <ScopeChoice key={scope} scope={scope} available={choices.includes(scope)} locked={locked} onSelect={() => add(scope)} menu />)}</DropdownMenuContent></DropdownMenu></TooltipProvider>}
+      {editable && choices.length > 0 && <DropdownMenu><DropdownMenuTrigger disabled={locked || !!conflicts.length} render={<Button variant="outline" className={styles.add} />}><CdsActionsPlusIcon className="size-4" />지시 추가</DropdownMenuTrigger><DropdownMenuContent>{choices.map(scope => <DropdownMenuItem key={scope} onClick={() => add(scope)}>{instructionScopeLabels[scope]}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
       </div>}
       {!!conflicts.length && <div className="mt-4 space-y-4" role="alert">{conflicts.map(scope => <section key={scope}><h3 className="font-semibold">{instructionScopeLabels[scope]}</h3><p className="text-xs text-muted-foreground">편집 시작 시: {conflictBefore?.current.find(item => item.scope === scope)?.instruction || "작성된 지시 없음"}</p><div className="my-2 grid gap-3 sm:grid-cols-2"><div><h4>내 변경</h4><p className="whitespace-pre-wrap break-words">{deleted.includes(scope) ? "지시 삭제" : fields.find(field => field.scope === scope)?.text}</p></div><div><h4>최신 지시</h4><p className="whitespace-pre-wrap break-words">{document?.current.find(item => item.scope === scope)?.instruction || "지시 삭제됨"}</p></div></div><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => resolve(scope, false)}>내 변경 유지</Button><Button variant="outline" size="sm" onClick={() => resolve(scope, true)}>최신 지시 사용</Button></div></section>)}</div>}
       <Dialog open={confirm !== null} onOpenChange={value => { if (!value) { resolveNavigation(false); setConfirm(null); } }}><EmrConfirmDialogContent finalFocus={() => title.current} title={confirm === "close" ? "작성을 취소하시겠습니까?" : "이 지시를 삭제하시겠습니까?"} description={confirm === "close" ? "적용하지 않은 변경은 저장되지 않습니다." : "저장된 지시는 적용을 눌러야 삭제됩니다."} cancelLabel="계속 작성" confirmLabel={confirm === "close" ? "변경 버리기" : "삭제"} onCancel={() => { resolveNavigation(false); setConfirm(null); }} onConfirm={() => { if (confirm === "close") { resolveNavigation(true); setConfirm(null); finishClose(); } else if (confirm) remove(confirm); }} /></Dialog>

@@ -250,7 +250,10 @@ export function EmrPatientContextBar({
           </div>
         ) : null}
 
-        <div className="relative min-w-0 flex-1">
+        <div
+          data-slot="patient-context-scroll-region"
+          className="relative mr-[var(--clair-spacing-8)] min-w-0 flex-1"
+        >
           <div
             ref={scrollRef}
             className="min-w-0 overflow-x-auto overflow-y-hidden pr-[var(--clair-spacing-32)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -300,9 +303,19 @@ export function EmrPatientContextBar({
               ) : null}
             </div>
           </div>
+          {/* Edge fades show there is more to scroll; wide enough to read as a fade, not a clipped edge. */}
           <div
+            data-slot="patient-context-fade-start"
             className={cn(
-              "pointer-events-none absolute inset-y-0 right-0 w-[var(--clair-spacing-32)] bg-gradient-to-r from-transparent to-[var(--emr-surface-panel)] transition-opacity",
+              "pointer-events-none absolute inset-y-0 left-0 w-[var(--clair-spacing-48)] bg-gradient-to-l from-transparent to-[var(--emr-surface-panel)] transition-opacity",
+              scrollState.canScrollLeft ? "opacity-100" : "opacity-0",
+            )}
+            aria-hidden="true"
+          />
+          <div
+            data-slot="patient-context-fade-end"
+            className={cn(
+              "pointer-events-none absolute inset-y-0 right-0 w-[var(--clair-spacing-64)] bg-gradient-to-r from-transparent to-[var(--emr-surface-panel)] transition-opacity",
               scrollState.canScrollRight ? "opacity-100" : "opacity-0",
             )}
             aria-hidden="true"
@@ -310,9 +323,12 @@ export function EmrPatientContextBar({
         </div>
 
         <div className="flex shrink-0 items-center gap-[var(--clair-spacing-10)]">
-          <div className="flex items-center gap-[var(--clair-spacing-8)]">
+          {/* Each scroll button shows only while it can move the information. Their space stays reserved so
+              the information width and the button positions do not jump when content grows or scrolls. */}
+          <div data-slot="patient-context-scroll-controls" className="flex items-center gap-[var(--clair-spacing-8)]">
             <PatientContextControlButton
               aria-label="환자 정보 처음으로 이동"
+              className={cn(!scrollState.canScrollLeft && "invisible")}
               disabled={!scrollState.canScrollLeft}
               onClick={() => scrollToEdge("start")}
             >
@@ -320,6 +336,7 @@ export function EmrPatientContextBar({
             </PatientContextControlButton>
             <PatientContextControlButton
               aria-label="환자 정보 끝으로 이동"
+              className={cn(!scrollState.canScrollRight && "invisible")}
               disabled={!scrollState.canScrollRight}
               onClick={() => scrollToEdge("end")}
             >

@@ -7,14 +7,11 @@ import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { instructionScopeLabels, type InstructionScope, type OverallInstructions } from "./overall-instructions-contract";
+import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
 
 function formatTime(value: string | null) {
   if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
-  const p = (type: string) => parts.find(item => item.type === type)?.value;
-  return `${p("year")}. ${p("month")}. ${p("day")} ${p("hour")}:${p("minute")}`;
+  return formatOrderEventTime(value);
 }
 
 /** Read-only history surface shared by Plan/Order and performing modules. */

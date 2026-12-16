@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { Transition } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { ModuleDefinition } from "@/types/emr";
+import type { ModuleDefinition, WorkspaceSurfaceNavigationOptions } from "@/types/emr";
 import type { WorkspaceListOption } from "@/features/auth/workspace-display";
 import { getSidePanelNavigationHref, ModuleSidePanelContext } from "@/components/emr/module-side-panel-context";
 import { modules } from "@/modules/registry";
@@ -23,7 +23,7 @@ type ShellMainProps = {
   userSessionId: string | null;
   workspaceId: string;
   workspaceTabRevision?: number;
-  onNavigateModule: (href: string, moduleId: string) => void;
+  onNavigateModule: (href: string, moduleId: string, options?: WorkspaceSurfaceNavigationOptions) => void;
   onSelectWorkspace: (workspace: WorkspaceListOption) => void;
 };
 

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { useAuthClient } from "@/features/auth/auth-client";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { EmrAssigneeCell, EmrAssigneePicker } from "@/components/emr/assignee-picker";
 import {
   EmrDocumentAssigneeChip,
   EmrDocumentAssigneeLabel,
@@ -376,33 +376,40 @@ export function FulfillmentWorkLifecycleAction({
     setAssigneesLoading(true);
     void loadEligibleAssignees().then(setAssignees).catch(() => toast.error("담당자 목록을 불러오지 못했습니다.")).finally(() => setAssigneesLoading(false));
   };
-  const assigneeMenuContent = (
-    <DropdownMenuContent align="end">
-          {assigneesLoading ? <DropdownMenuItem disabled>담당자 불러오는 중</DropdownMenuItem> : assignees.map(person => <DropdownMenuItem key={person.userId} disabled={person.userId === assignedToUserId} onClick={() => {
-            if (status === "requested") void runTransition("assign", { assignedToUserId: person.userId });
-            else { setSelectedAssigneeId(person.userId); setReason(""); setDialogMode("handoff"); }
-          }}>{person.displayName}{person.userId === assignedToUserId ? " · 현재 담당" : ""}</DropdownMenuItem>)}
-          {!assigneesLoading && !assignees.length ? <DropdownMenuItem disabled>변경 가능한 담당자가 없습니다.</DropdownMenuItem> : null}
-    </DropdownMenuContent>
-  );
-  const assigneeLabel = `담당자 ${assignedToDisplayName ?? "지정됨"} 변경`;
+  const selectAssignee = (userId: string | null) => {
+    if (!userId || userId === assignedToUserId) return;
+    if (status === "requested") void runTransition("assign", { assignedToUserId: userId });
+    else { setSelectedAssigneeId(userId); setReason(""); setDialogMode("handoff"); }
+  };
+  const assigneeName = assignedToDisplayName ?? "담당자 지정됨";
   const assignee = assignedToUserId ? (
     isDocument && disabled ? (
-      <EmrDocumentAssigneeChip name={assignedToDisplayName ?? "담당자 지정됨"} />
+      <EmrDocumentAssigneeChip name={assigneeName} />
+    ) : isDocument ? (
+      <EmrAssigneePicker
+        options={assignees}
+        currentUserId={assignedToUserId}
+        actorUserId={actorId}
+        loading={assigneesLoading}
+        disabled={disabled}
+        onOpenChange={(open) => { if (open) loadAssigneeMenu(); }}
+        onSelect={selectAssignee}
+        trigger={<Button type="button" variant="outline" size="sm" className={emrDocumentAssigneeTriggerClassName} disabled={disabled} aria-label={`담당자 ${assigneeName} 변경`}>
+          <EmrDocumentAssigneeLabel name={assigneeName} />
+        </Button>}
+      />
     ) : (
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={isDocument
-            ? <Button type="button" variant="outline" size="sm" className={emrDocumentAssigneeTriggerClassName} disabled={disabled} aria-label={assigneeLabel} />
-            : <Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={assigneeLabel} />}
-          onClick={loadAssigneeMenu}
-        >
-          {isDocument
-            ? <EmrDocumentAssigneeLabel name={assignedToDisplayName ?? "담당자 지정됨"} />
-            : <Avatar size="sm" title={assignedToDisplayName ?? "담당자"}><AvatarFallback>{(assignedToDisplayName ?? "담당").slice(0, 2)}</AvatarFallback></Avatar>}
-        </DropdownMenuTrigger>
-        {assigneeMenuContent}
-      </DropdownMenu>
+      <EmrAssigneeCell
+        name={assignedToDisplayName}
+        label="담당자"
+        options={assignees}
+        currentUserId={assignedToUserId}
+        actorUserId={actorId}
+        loading={assigneesLoading}
+        disabled={disabled}
+        onOpenChange={(open) => { if (open) loadAssigneeMenu(); }}
+        onSelect={selectAssignee}
+      />
     )
   ) : isDocument ? <EmrDocumentAssigneeChip name="미지정" className="text-[var(--emr-text-secondary)]" /> : null;
 

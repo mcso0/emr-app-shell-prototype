@@ -668,7 +668,7 @@ test("layout follow-up: toolbar keeps filter, sort, density, history and the mor
   // Every work screen orders its table header the same way: filter, sort, density, own actions, then the more menu.
   await expect(actions.getByRole("button")).toHaveCount(5);
   await expect(actions.getByRole("button").nth(0)).toHaveText("필터");
-  await expect(actions.getByRole("button").nth(1)).toHaveText("정렬");
+  await expect(actions.getByRole("button").nth(1)).toHaveText("검사 순서");
   await expect(actions.getByRole("button").nth(2)).toHaveText("기본 간격");
   await expect(actions.getByRole("button").nth(3)).toHaveText("수정이력");
   await expect(actions.getByRole("button").nth(4)).toHaveAccessibleName("검사 결과표 더 보기");
@@ -689,7 +689,7 @@ test("layout follow-up: toolbar keeps filter, sort, density, history and the mor
   await page.getByRole("menuitemradio", { name: "항목명 내림차순", exact: true }).click();
   expect(await rowNames()).toEqual([...defaultNames].sort(new Intl.Collator("ko", { numeric: true }).compare).reverse());
   await page.getByTestId("lab-result-sort").click();
-  await page.getByRole("menuitemradio", { name: "기본순", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "검사 순서", exact: true }).click();
   expect(await rowNames()).toEqual(defaultNames);
   // A filter narrows the rows and names itself on the trigger; "전체" brings every row back.
   await page.getByTestId("lab-result-filter").click();

@@ -24,13 +24,16 @@ export type DrawerState = {
   };
 } | null;
 
+/** `tab: "new"` keeps the current tab and opens the target in another tab (or the tab already showing it). */
+export type WorkspaceSurfaceNavigationOptions = { tab?: "current" | "new" };
+
 export type ShellComponentProps = {
   workspaceId: string;
   moduleId: string;
   moduleLabel: string;
   hasContentAside?: boolean;
   hasRightPanel?: boolean;
-  onNavigateWorkspaceSurface?: (href: string, moduleId: string) => void;
+  onNavigateWorkspaceSurface?: (href: string, moduleId: string, options?: WorkspaceSurfaceNavigationOptions) => void;
 };
 
 export type WorkspaceSlotAvailability = {

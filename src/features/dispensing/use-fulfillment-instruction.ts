@@ -219,7 +219,7 @@ export function useFulfillmentInstruction(
     if (!document?.canStart || !isAssignedInstructionRerequest(document) || loading || pending.current) return;
     const selected = selection.current;
     instructionReview.requireReview({
-      label: "업무 시작하기",
+      label: "업무 이어가기",
       restartOrder: document.queueType === "dispensing" ? "조제" : "처치",
       run: async () => {
         if (selection.current === selected && await mutate({ action: "start" })) onSuccess();

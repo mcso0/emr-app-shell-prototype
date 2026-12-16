@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskInstructionOverallRows } from "@/features/fulfillment/components/task-instruction-review";
 import { usePageReadiness } from "@/components/emr/page-loading-boundary";
 
 import { useOrderPrework } from "@/features/fulfillment/use-order-prework";
@@ -34,7 +35,8 @@ import { EmrPatientContextBar } from "@/components/emr/patient-context-bar";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import {
   EmrDocumentAssigneeChip,
-  EmrDocumentHeaderMeta,
+  EmrDocumentInfoBar,
+  type EmrDocumentInfoItem,
   EmrInstructionHeaderStack,
   EmrInstructionHistoryToggle,
   EmrInstructionTitleBar,
@@ -58,7 +60,6 @@ import {
 import { Input } from "@/components/clinical/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/clinical/separator";
 import { OrderWorkTable } from "@/features/dispensing/components/order-work-table";
 import {
   type FulfillmentTransitionOptions,
@@ -75,7 +76,8 @@ import {
   getOrderSetFallbackName,
   groupWorkItemsByOrderSet,
 } from "@/features/fulfillment/order-set-bundle";
-import { getInstructionStatusLabel, hasPendingInstructionRerequest, isPendingFulfillmentRerequest, isWaitingInstruction } from "./instruction-view-model";
+import { createInstructionView, getInstructionStatusLabel, hasPendingInstructionRerequest, isPendingFulfillmentRerequest, isWaitingInstruction } from "./instruction-view-model";
+import { getInstructionRouteGroups } from "./components/instruction-document-table";
 import {
   getFulfillmentOrderDisplayName,
   getPatientHistoryStatus,
@@ -103,6 +105,7 @@ import {
 } from "@/shell/workspace-document-layout";
 import { useLayoutStore } from "@/stores/layout-store";
 import { buildWorkspaceSurfaceRoute } from "@/shell/workspace-surface-route";
+import { buildOrderChartRoute } from "@/features/chart/order-chart-route";
 import {
   getOrderQueueItems,
   getOrderQueueStatuses,
@@ -280,12 +283,6 @@ function getQueueStatusLabel(moduleId: string, item: OrderQueueItem | null) {
       (status) => status.id === item.statusId,
     )?.label ?? item.statusId
   );
-}
-
-function getQueuePatientSummary(item: OrderQueueItem | null) {
-  if (!item) return `${patient.name}(${patient.age}) · 코리...`;
-
-  return `${item.patientName}(${item.patientAge ?? patient.age}) · ${item.patientBreed ?? patient.breed}`;
 }
 
 function getWorkspaceIdFromPath() {
@@ -1353,24 +1350,11 @@ function getDispensingInstructionType(
   return selectedQueueItem?.orderTypeCategory === "treatment" ? "처치" : "조제";
 }
 
-function InstructionPatientSummary({ workspaceId, patientId }: { workspaceId: string; patientId?: string | null }) {
-  // Share the exact profile reader, age calculation and breed/sex labels with
-  // the patient context bar.
-  const { patientItems } = usePatientContextProfileInteractions({ workspaceId, patientId });
-  if (patientItems?.some((item) => item.loading)) {
-    return <span role="status">환자 정보 불러오는 중</span>;
-  }
-  return <span data-testid="instruction-patient-summary" className="block min-w-0 truncate">
-    {patientItems?.map((item) => item.value).join(" · ")}
-  </span>;
-}
-
-function renderInstructionInfoCardValue(value: ReactNode) {
-  if (typeof value === "string" || typeof value === "number") {
-    return <span className="block min-w-0 truncate">{value}</span>;
-  }
-
-  return value;
+// Same "YYYY.MM.DD HH:MM" form as the instruction 요청 일시.
+function formatInstructionInfoDateTime(dateTime: string) {
+  const date = getOperatingDateFromIso(dateTime)?.replaceAll("-", ".");
+  const time = formatOperatingShortTime(dateTime);
+  return date && time !== "-" ? `${date} ${time}` : "미시작";
 }
 
 export function DispensingContentAside({
@@ -1827,18 +1811,22 @@ export function DispensingContent({
   ]);
 
   usePageReadiness(fulfillmentQueue.status === "loading", `${workspaceId}:${selectedDate}:${selectedQueueItemId}`);
+  const focusedWorkItemDatePending = useFocusedWorkItemDate(workspaceId, focusWorkItemId, selectedDate, fulfillmentQueue);
+  usePageReadiness(focusedWorkItemDatePending, `${workspaceId}:focus:${focusWorkItemId}`);
 
   return (
     <DispensingContentBody
       fulfillmentQueue={fulfillmentQueue}
-      onOpenChart={onNavigateWorkspaceSurface ? (encounterId, chartId) => onNavigateWorkspaceSurface(
-        buildWorkspaceSurfaceRoute({
-          moduleId: "treatment",
-          params: chartId ? { encounterId, chartId, orderChart: "1", date: selectedDate } : { encounterId },
-          workspaceId,
-        }),
-        "treatment",
-      ) : undefined}
+      onOpenChart={onNavigateWorkspaceSurface ? (encounterId, chartId, focusOrderId) => chartId
+        ? onNavigateWorkspaceSurface(
+          buildOrderChartRoute({ chartId, date: selectedDate, encounterId, focusOrderId, workspaceId }),
+          "treatment",
+          { tab: "new" },
+        )
+        : onNavigateWorkspaceSurface(
+          buildWorkspaceSurfaceRoute({ moduleId: "treatment", params: { encounterId }, workspaceId }),
+          "treatment",
+        ) : undefined}
       key={selectedQueueItem?.id ?? "default"}
       hasRightPanel={hasRightPanel}
       moduleId={moduleId}
@@ -1850,6 +1838,55 @@ export function DispensingContent({
       selectedQueueItem={selectedQueueItem}
     />
   );
+}
+
+/**
+ * A chart shortcut names the worklist day it expects. When the item is filed under
+ * another day (e.g. its due date), read that one item and move to its day.
+ */
+function useFocusedWorkItemDate(
+  workspaceId: string,
+  focusWorkItemId: string | null,
+  selectedDate: string,
+  queue: Pick<ReturnType<typeof useDispensingFulfillmentQueue>, "status" | "workItems">,
+) {
+  const missing = Boolean(focusWorkItemId && (queue.status === "ready" || queue.status === "empty") &&
+    !queue.workItems.some((item) => item.id === focusWorkItemId));
+  const lookupKey = missing ? `${focusWorkItemId}:${selectedDate}` : "";
+  const [settledLookupKey, setSettledLookupKey] = useState("");
+  useEffect(() => {
+    if (!missing || !focusWorkItemId) return;
+    const abort = new AbortController();
+    void (async () => {
+      try {
+        // This screen serves both queues, and a read names one.
+        const reads = await Promise.all((["dispensing", "treatment"] as const).map(async (queueType) => {
+          const response = await fetch(
+            `/api/workspaces/${encodeURIComponent(workspaceId)}/fulfillment/work-items?queueType=${queueType}&workItemId=${encodeURIComponent(focusWorkItemId)}`,
+            { cache: "no-store", signal: abort.signal, headers: { "x-clair-demo-session-user-id": "user-tech" } },
+          );
+          if (!response.ok) return [];
+          const body: { ok: boolean; workItems?: SharedFulfillmentWorkItem[] } = await response.json();
+          return body.ok ? body.workItems ?? [] : [];
+        }));
+        const item = reads.flat().find((candidate) => candidate.id === focusWorkItemId);
+        // Same day rule as the worklist's server-side date filter.
+        const date = item && (getOperatingDateFromIso(item.dueAt ?? undefined) ?? getOperatingDateFromIso(item.createdAt));
+        if (abort.signal.aborted || !date || date === selectedDate) return;
+        const url = new URL(window.location.href);
+        url.searchParams.set("date", date);
+        // A null state lets the router see the new date.
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      } catch {
+        // The "not found" state stays, with its retry.
+      } finally {
+        if (!abort.signal.aborted) setSettledLookupKey(`${focusWorkItemId}:${selectedDate}`);
+      }
+    })();
+    return () => abort.abort();
+  }, [focusWorkItemId, missing, selectedDate, workspaceId]);
+  /** True while the item's own day is being looked up. */
+  return Boolean(lookupKey) && settledLookupKey !== lookupKey;
 }
 
 function DispensingContentBody({
@@ -1865,7 +1902,7 @@ function DispensingContentBody({
   selectedQueueItem,
 }: DispensingContentBodyProps & {
   focusWorkItemId?: string | null;
-  onOpenChart?: (encounterId: string, chartId?: string) => void;
+  onOpenChart?: (encounterId: string, chartId?: string, focusOrderId?: string) => void;
   fulfillmentQueue: ReturnType<typeof useDispensingFulfillmentQueue>;
 }) {
   const documentLayout = useWorkspaceDocumentLayout();
@@ -2011,10 +2048,27 @@ function DispensingContentBody({
     (total, group) => total + group.rows.length,
     0,
   );
-  const regularOrderCount =
-    tableGroups.find((group) => group.id === "oral")?.rows.length ?? 0;
-  const otherOrderCount =
-    tableGroups.find((group) => group.id === "other")?.rows.length ?? 0;
+  // #9: the instruction document is split into 경구제/기타 by route, not by legacy table groups.
+  const instructionDocument = selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? instruction.document : null;
+  const instructionRouteGroups = useMemo(
+    () => instructionDocument ? getInstructionRouteGroups(createInstructionView(instructionDocument).orders) : null,
+    [instructionDocument],
+  );
+  const countInstructionItems = (tab?: "oral" | "other") => (instructionRouteGroups ?? [])
+    .filter((group) => !tab || group.tab === tab)
+    .reduce((total, group) => total + group.orders.reduce((sum, order) => sum + order.items.length, 0), 0);
+  const allOrderCount = instructionRouteGroups ? countInstructionItems() : totalOrderCount;
+  const regularOrderCount = instructionRouteGroups
+    ? countInstructionItems("oral")
+    : tableGroups.find((group) => group.id === "oral")?.rows.length ?? 0;
+  const otherOrderCount = instructionRouteGroups
+    ? countInstructionItems("other")
+    : tableGroups.find((group) => group.id === "other")?.rows.length ?? 0;
+  // A tab that lost its items (e.g. after a re-request) falls back to 전체.
+  const effectiveOrderGroupFilter: OrderGroupFilter =
+    (orderGroupFilter === "oral" && regularOrderCount === 0) || (orderGroupFilter === "other" && otherOrderCount === 0)
+      ? "all"
+      : orderGroupFilter;
   const visibleTableGroups =
     orderGroupFilter === "all"
       ? tableGroups
@@ -2023,8 +2077,8 @@ function DispensingContentBody({
     {
       value: "all" as const,
       label: "전체",
-      count: totalOrderCount > 0 ? totalOrderCount : undefined,
-      disabled: totalOrderCount === 0,
+      count: allOrderCount > 0 ? allOrderCount : undefined,
+      disabled: allOrderCount === 0,
     },
     {
       value: "oral" as const,
@@ -2056,9 +2110,6 @@ function DispensingContentBody({
   const instructionRequestedAt =
     primaryGroup?.rows[0]?.requestedAt ?? "2026.04.14 10:30";
   const usesInstructionWorkspace = Boolean(selectedFulfillmentWorkItem && !allowLegacyFixtureFallback);
-  const instructionPatientSummary = selectedFulfillmentWorkItem && usesInstructionWorkspace
-    ? <InstructionPatientSummary workspaceId={workspaceId} patientId={selectedFulfillmentWorkItem.patientId} />
-    : getQueuePatientSummary(selectedQueueItem);
   const instructionRequester = selectedQueueItem?.requesterName ?? "이수지";
   const instructionAssignee = instruction.document
     ? instruction.document.mainAssigneeName ?? "미지정"
@@ -2068,34 +2119,20 @@ function DispensingContentBody({
     : selectedQueueItem
       ? selectedQueueStatusLabel
       : primaryStartStatus;
-  const instructionStartedAt = firstStartedAt ? formatOperatingShortTime(firstStartedAt) : selectedQueueItem?.startedAt ?? "미시작";
   const instructionStatusBadge = (
     <EmrStatusBadge label={instructionStartStatus} marker={instructionStartStatus === "일시중지" ? "icon" : "none"} testId="instruction-status-label" />
   );
-  const instructionInfoItems: Array<{ label: string; value: ReactNode }> = [
-    {
-      label: "요청 일시",
-      value: usesInstructionWorkspace ? (
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate">{instructionRequestedAt}</span>
-          {instructionStatusBadge}
-        </span>
-      ) : instructionRequestedAt,
-    },
-    { label: "환자 정보", value: instructionPatientSummary },
+  // Start time sits next to 요청 일시 in the info bar, in the same date+time form; status sits next to the title.
+  const instructionStartedAtLabel = firstStartedAt
+    ? formatInstructionInfoDateTime(firstStartedAt)
+    : selectedQueueItem?.startedAt && selectedQueueItem.startedAt !== "미시작"
+      ? `${instructionRequestedAt.slice(0, 10)} ${selectedQueueItem.startedAt}`
+      : "미시작";
+  const instructionInfoItems: EmrDocumentInfoItem[] = [
+    { label: "요청 일시", value: instructionRequestedAt },
+    { label: `${instructionType} 시작 일시`, value: instructionStartedAtLabel },
     { label: "요청 수의사", value: instructionRequester },
-    ...(!usesInstructionWorkspace ? [
-      { label: `${instructionType} 담당`, value: instructionAssignee },
-      {
-        label: `${instructionType} 시작`,
-        value: (
-          <span className="inline-flex shrink-0 items-center gap-1.5">
-            <span>{instructionStartedAt}</span>
-            {instructionStatusBadge}
-          </span>
-        ),
-      },
-    ] : []),
+    ...(!usesInstructionWorkspace ? [{ label: `${instructionType} 담당`, value: instructionAssignee }] : []),
   ];
   const updateGroup = (
     groupId: string,
@@ -2314,12 +2351,15 @@ function DispensingContentBody({
               />
             }
             badge={
+              <>
+              {instructionStatusBadge}
               <InstructionDocumentOutputMenu
                 workspaceId={workspaceId}
                 controller={instruction}
                 onChanged={fulfillmentQueue.refresh}
                 onOpenChart={onOpenChart && sourceEncounterId && sourceChartId
-                  ? () => onOpenChart(sourceEncounterId, sourceChartId)
+                  ? () => onOpenChart(sourceEncounterId, sourceChartId,
+                    selectedFulfillmentWorkItem?.orderSetOrderId ?? selectedFulfillmentWorkItem?.orderId)
                   : undefined}
                 onCopyLink={() => void copyWorkspaceSurfaceLink({
                   date: selectedDate,
@@ -2332,17 +2372,12 @@ function DispensingContentBody({
                   workspaceId,
                 })}
               />
+              </>
             }
             actions={
               <>
                 {usesInstructionWorkspace ? (
-                  <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                    <EmrDocumentHeaderMeta label={`${instructionType} 시작 일시`} time={instructionStartedAt} />
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
-                      <EmrDocumentAssigneeChip name={instructionAssignee} />
-                    </span>
-                  </div>
+                  <EmrDocumentAssigneeChip name={instructionAssignee} />
                 ) : null}
                 <WorkspaceDocumentWidthToggle />
                 {hasRightPanel && instructionType === "처치" ? (
@@ -2423,38 +2458,16 @@ function DispensingContentBody({
         titleBar={documentLayout ? null : titleBar}
         orderInfo={
           <div className="grid gap-2">
-            <div
-              data-slot="instruction-info-card"
-              className={cn(
-                "grid min-h-[72px] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--emr-document-info-padding-y)]",
-                usesInstructionWorkspace
-                  ? "grid-cols-[minmax(max-content,1fr)_repeat(2,minmax(0,1fr))]"
-                  : "grid-cols-[repeat(4,minmax(0,1fr))_minmax(max-content,1fr)]",
-              )}
-            >
-              {instructionInfoItems.map(({ label, value }) => (
-                <div
-                  key={label}
-                  className="min-w-0 border-r border-[var(--emr-document-info-divider)] px-[var(--clair-spacing-12)] first:pl-0 last:border-r-0 last:pr-0"
-                >
-                  <div className="truncate emr-text-metadata font-medium text-[var(--emr-context-bar-chip-label)]">
-                    {label}
-                  </div>
-                  <div
-                    data-slot="instruction-info-card-value"
-                    className="mt-[var(--clair-spacing-4)] flex min-h-6 min-w-0 items-center overflow-hidden whitespace-nowrap emr-text-dense font-medium text-[var(--emr-context-bar-chip-value)]"
-                  >
-                    {renderInstructionInfoCardValue(value)}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <EmrDocumentInfoBar items={instructionInfoItems} />
+            {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback && instruction.instructionReview
+              ? <TaskInstructionOverallRows controller={instruction.instructionReview} />
+              : null}
           </div>
         }
         filters={
           <EmrInstructionFilterTabs
             aria-label="오더 그룹 필터"
-            value={orderGroupFilter}
+            value={effectiveOrderGroupFilter}
             items={orderGroupFilterItems}
             onValueChange={setOrderGroupFilter}
           />
@@ -2512,7 +2525,7 @@ function DispensingContentBody({
           data-slot="instruction-result-scroll-content"
           className={cn("flex flex-col gap-4 pb-10 pt-3", !documentLayout && "px-4")}
         >
-          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} /> : visibleTableGroups.map((group, section) => {
+          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} routeFilter={effectiveOrderGroupFilter} /> : visibleTableGroups.map((group, section) => {
             const completedCount = group.rows.filter(
               (row) => row.workStatus === "완료",
             ).length;
@@ -2522,12 +2535,11 @@ function DispensingContentBody({
               <EmrOrderGroupSection
                 key={group.id}
                 collapsed={collapsed}
-                count={group.rows.length}
                 label={group.label}
                 title={group.title}
                 meta={
                   <span className="emr-text-metadata font-medium text-muted-foreground">
-                    작업 완료 {completedCount}/{group.rows.length}
+                    {completedCount}/{group.rows.length} 완료
                   </span>
                 }
                 actions={

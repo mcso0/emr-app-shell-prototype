@@ -14,13 +14,13 @@ import {
   groupWorkItemsByOrderSet,
 } from "@/features/fulfillment/order-set-bundle";
 import { useExaminationWorkflow } from "@/features/fulfillment/use-examination-workflow";
-import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
+import { TaskInstructionOverallRows, TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
 import { WorkStatusChangeDialog } from "@/features/fulfillment/components/work-status-change-dialog";
 import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "@/features/fulfillment/work-status-change-notice";
 
 import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components/emr/module-side-panel-context";
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   getCoreRowModel,
   useReactTable,
@@ -43,7 +43,7 @@ import {
   CdsFilesImageIcon,
   CdsFilesMoreHorizontalIcon,
 } from "@/components/cds-icons/files-and-layout";
-import { CdsNavigationArrowDownIcon, CdsNavigationChevronsRightIcon } from "@/components/cds-icons/navigation";
+import { CdsNavigationChevronDownIcon, CdsNavigationChevronsRightIcon } from "@/components/cds-icons/navigation";
 import {
   CdsUtilitiesHistoryIcon,
   CdsUtilitiesSortIcon,
@@ -56,7 +56,7 @@ import {
   EmrInstructionHistoryToggle,
   EmrInstructionOutputMenu,
   EmrInstructionTitleBar,
-  getEmrDocumentHeaderMeta,
+  EmrDocumentInfoBar,
 } from "@/components/emr/instruction-header-stack";
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import {
@@ -101,9 +101,10 @@ import {
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { EmrAssigneeIdentity } from "@/components/emr/assignee-picker";
+import { EmrTableViewChoiceMenu, emrTableHeaderDensityClassName, emrTableHeaderToolClassName } from "@/components/emr/table-view-controls";
 import { Button } from "@/components/clinical/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog } from "@/components/ui/dialog";
@@ -157,10 +158,6 @@ import { useSelectedOperatingDate } from "@/features/work-queue/use-selected-ope
 import { getChartEncounter } from "@/features/chart/data";
 import { readChartLiveEncounterHandoff } from "@/features/chart/live-encounter-handoff";
 import type { EmrTableDensity } from "@/components/emr/table-density";
-import {
-  getPatientDisplayAge,
-  getSpeciesLabel,
-} from "@/features/reception/data";
 import { getAuthRuntimeMode } from "@/lib/supabase/config";
 import { getStatusLabel } from "@/lib/emr-domain/status-labels";
 import { getDemoScenarioFromParams } from "@/lib/emr-domain/demo-scenarios";
@@ -184,6 +181,7 @@ import {
 } from "@/shell/workspace-document-layout";
 import { useLayoutStore } from "@/stores/layout-store";
 import { buildWorkspaceSurfaceRoute } from "@/shell/workspace-surface-route";
+import { buildOrderChartRoute } from "@/features/chart/order-chart-route";
 import type {
   ShellComponentProps,
   WorkspaceSlotAvailabilityProviderProps,
@@ -2525,7 +2523,7 @@ type LabOrderSetMemberSummary = LabResultRowsSummary & { save: LabSaveState };
 /** What an order set's section hands to each of its orders' rows. */
 const labResultFilterLabels = { all: "전체", abnormal: "비정상만", notEntered: "미입력만" };
 type LabResultFilter = keyof typeof labResultFilterLabels;
-const labResultSortLabels = { default: "기본순", ascending: "항목명 오름차순", descending: "항목명 내림차순" };
+const labResultSortLabels = { default: "검사 순서", ascending: "항목명 오름차순", descending: "항목명 내림차순" };
 type LabResultSort = keyof typeof labResultSortLabels;
 /** How a result table is narrowed and ordered on screen. It never changes what is saved. */
 type LabResultView = { filter: LabResultFilter; sort: LabResultSort };
@@ -2546,7 +2544,7 @@ function LabResultViewControls({ disabled, onChange, view }: {
 }) {
   return (
     <>
-      <TableViewChoiceMenu
+      <EmrTableViewChoiceMenu
         label="결과 필터"
         options={(Object.keys(labResultFilterLabels) as LabResultFilter[]).map((value) => ({ label: labResultFilterLabels[value], value }))}
         value={view.filter}
@@ -2555,13 +2553,13 @@ function LabResultViewControls({ disabled, onChange, view }: {
           <EmrTableFilterTrigger
             activeCount={view.filter === "all" ? 0 : 1}
             aria-label={view.filter === "all" ? "필터" : `필터, ${labResultFilterLabels[view.filter]}, 조건 1개 적용 중`}
-            className={tableHeaderToolClassName}
+            className={emrTableHeaderToolClassName}
             data-testid="lab-result-filter"
             disabled={disabled}
           />
         }
       />
-      <TableViewChoiceMenu
+      <EmrTableViewChoiceMenu
         label="항목 정렬"
         options={(Object.keys(labResultSortLabels) as LabResultSort[]).map((value) => ({ label: labResultSortLabels[value], value }))}
         value={view.sort}
@@ -2571,13 +2569,13 @@ function LabResultViewControls({ disabled, onChange, view }: {
             type="button"
             variant="outline"
             size="sm"
-            className={tableHeaderToolClassName}
+            className={emrTableHeaderToolClassName}
             aria-label={`정렬, ${labResultSortLabels[view.sort]}`}
             data-testid="lab-result-sort"
             disabled={disabled}
           >
             <CdsUtilitiesSortIcon aria-hidden="true" />
-            {view.sort === "default" ? "정렬" : labResultSortLabels[view.sort]}
+            {labResultSortLabels[view.sort]}
           </Button>
         }
       />
@@ -2817,7 +2815,7 @@ function LabResultDataTable({
           return <Button type="button" variant="ghost" size="icon-xs" className="ml-1 bg-transparent text-[var(--emr-text-tertiary)] hover:text-[var(--emr-text-primary)] aria-expanded:bg-transparent" aria-expanded={expanded}
             aria-controls={`lab-result-detail-${row.original.id}`} aria-label={`${row.original.analyteName} 검사 소견 ${expanded ? "접기" : "펼치기"}`}
             onClick={() => onExpandedRowChange(expanded ? null : row.original.id)}>
-            <CdsNavigationArrowDownIcon className={cn("!size-3.5", expanded && "rotate-180")} aria-hidden="true" />
+            <CdsNavigationChevronDownIcon className={cn("!size-3.5", expanded && "rotate-180")} aria-hidden="true" />
           </Button>;
         },
       },
@@ -2932,9 +2930,7 @@ function LabResultDataTable({
         meta: { label: "담당자", resize: "none" },
         cell: ({ table }) => {
           const { assigneeName } = table.options.meta as LabResultTableContext;
-          return <Avatar size="sm" title={assigneeName} aria-label={assigneeName}>
-            <AvatarFallback>{assigneeName.slice(0, 2)}</AvatarFallback>
-          </Avatar>;
+          return <EmrAssigneeIdentity name={assigneeName} />;
         },
       },
     ],
@@ -3918,8 +3914,25 @@ function LabOrderSetSiblingResult({ onSheetState, patientId, search, slot, workI
   </>;
 }
 
+/** "오더 차트로 이동": the order's chart in another tab, with the order (or its set) highlighted. */
+function getOpenOrderChart(
+  workItem: Pick<FulfillmentWorkItem, "encounterId" | "orderId" | "orderSetOrderId" | "originChartId"> | undefined,
+  date: string,
+  workspaceId: string,
+  navigate: ShellComponentProps["onNavigateWorkspaceSurface"],
+) {
+  const chartId = workItem?.originChartId;
+  if (!navigate || !workItem || !chartId) return undefined;
+  return () => navigate(
+    buildOrderChartRoute({ chartId, date, encounterId: workItem.encounterId, focusOrderId: workItem.orderSetOrderId ?? workItem.orderId, workspaceId }),
+    "treatment",
+    { tab: "new" },
+  );
+}
+
 export function LabContent({
   hasRightPanel,
+  onNavigateWorkspaceSurface,
   workspaceId,
 }: ShellComponentProps) {
   const documentLayout = useWorkspaceDocumentLayout();
@@ -4273,10 +4286,18 @@ export function LabContent({
     detail?.result.enteredAt ?? detail?.result.receivedAt ??
     displayDetail.result.enteredAt ?? displayDetail.result.receivedAt,
   ) ?? selectedDate;
-  const labHeaderMeta = getEmrDocumentHeaderMeta(
-    "검사 시작 일시",
-    actionWorkItem?.startedAt,
-    displayDetail.order?.requestedAt ?? actionWorkItem?.createdAt,
+  // Start time sits next to 요청 일시 in the info bar, in the same form; status sits next to the title.
+  const labStartedAt = actionWorkItem?.startedAt ? formatShortDateTime(actionWorkItem.startedAt) : "미시작";
+  const labStatusBadge = (
+    <EmrStatusBadge
+      label={actionWorkItem?.pauseReason ? "일시중지" : workflow.assignedRerequest ? "재요청" : getStatusLabel(
+        "labResult",
+        // A set shows its shared queue status, not the first order's.
+        detail?.orderSet ? detail.result.status : displayDetail.result.status,
+      )}
+      marker="none"
+      testId="lab-result-status-label"
+    />
   );
   const labSupportingActions = (
     <>
@@ -4321,17 +4342,20 @@ export function LabContent({
               />
             }
             badge={
-              <EmrInstructionOutputMenu
-                copyLinkLabel="결과지 링크 복사"
-                onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: labLinkDate })}
-              />
+              <>
+                {labStatusBadge}
+                <EmrInstructionOutputMenu
+                  copyLinkLabel="결과지 링크 복사"
+                  onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: labLinkDate })}
+                  onOpenChart={getOpenOrderChart(fulfillmentWorkItem, selectedDate, workspaceId, onNavigateWorkspaceSurface)}
+                />
+              </>
             }
             actions={
               actionWorkItem && !actionWorkItem.pauseReason && !workflow.assignedRerequest ? (
                 <FulfillmentWorkLifecycleAction
                   key={JSON.stringify([actor, actionWorkItem.id, actionWorkItem.taskId, actionWorkItem.taskAttemptNo])}
                   layout="document"
-                  meta={labHeaderMeta}
                   activityLabel="검사"
                   assignedToUserId={actionWorkItem.assignedToUserId}
                   assignedToDisplayName={actionWorkItem.assignedToDisplayName}
@@ -4346,7 +4370,6 @@ export function LabContent({
                 </FulfillmentWorkLifecycleAction>
               ) : (
                 <EmrDocumentHeaderActions
-                  meta={labHeaderMeta}
                   assignee={<EmrDocumentAssigneeChip name={actionWorkItem ? actionWorkItem.assignedToDisplayName ?? "미지정" : assignment.assigneeName} />}
                   primary={actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
                     <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : (
@@ -4378,35 +4401,14 @@ export function LabContent({
         chartAligned={!documentLayout}
         titleBar={documentLayout ? null : titleBar}
         orderInfo={
-          <div data-slot="instruction-info-card" className="grid min-h-[72px] [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))] rounded-lg border border-border bg-card px-4 py-3">
-            {[
-              [
-                "요청 일시",
-                <span
-                  key="requested-at"
-                  className="flex flex-wrap items-center gap-1.5"
-                >
-                  <span>
-                    {formatShortDateTime(displayDetail.order?.requestedAt)}
-                  </span>
-                  <EmrStatusBadge
-                    label={actionWorkItem?.pauseReason ? "일시중지" : workflow.assignedRerequest ? "재요청" : getStatusLabel(
-                      "labResult",
-                      // A set shows its shared queue status, not the first order's.
-                      detail?.orderSet ? detail.result.status : displayDetail.result.status,
-                    )}
-                    marker="none"
-                    testId="lab-result-status-label"
-                  />
-                </span>,
-              ],
-              [
-                "환자 정보",
-                `${displayDetail.patient.name}(${getPatientDisplayAge(displayDetail.patient)}) · ${displayDetail.patient.breed ?? getSpeciesLabel(displayDetail.patient)}`,
-              ],
-              [
-                "요청 수의사",
-                allowDemoContent
+          <div className="grid gap-2">
+          <EmrDocumentInfoBar
+            items={[
+              { label: "요청 일시", value: formatShortDateTime(displayDetail.order?.requestedAt) },
+              { label: "검사 시작 일시", value: labStartedAt },
+              {
+                label: "요청 수의사",
+                value: allowDemoContent
                   ? (getStaffName(displayDetail.order?.requestedByUserId) ??
                     "이수지")
                   : fulfillmentWorkItem?.requesterName ??
@@ -4415,36 +4417,28 @@ export function LabContent({
                       "requestingVetName",
                       "정보 없음",
                     ),
-              ],
-              [
-                "검사 담당",
-                <span key="lab-assignee" aria-live="polite">
-                  {allowDemoContent
-                    ? assignment.assigneeName
-                    : actionWorkItem?.assignedToUserId
-                      ? actionWorkItem.assignedToDisplayName ?? "담당자 지정됨"
-                      : "미지정"}
-                </span>,
-              ],
-              [
-                "수신 장비",
-                displayDetail.equipmentReceipts.find(
+              },
+              {
+                label: "검사 담당",
+                value: (
+                  <span key="lab-assignee" aria-live="polite">
+                    {allowDemoContent
+                      ? assignment.assigneeName
+                      : actionWorkItem?.assignedToUserId
+                        ? actionWorkItem.assignedToDisplayName ?? "담당자 지정됨"
+                        : "미지정"}
+                  </span>
+                ),
+              },
+              {
+                label: "수신 장비",
+                value: displayDetail.equipmentReceipts.find(
                   (receipt) => receipt.status === "matched",
                 )?.equipmentName ?? "미수신",
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label as string}
-                className="min-w-0 border-r border-border px-3 first:pl-0 last:border-r-0 last:pr-0"
-              >
-                <div className="emr-text-metadata font-medium text-muted-foreground">
-                  {label}
-                </div>
-                <div className="mt-1 flex min-h-6 min-w-0 items-center emr-text-dense font-medium text-foreground">
-                  {value}
-                </div>
-              </div>
-            ))}
+              },
+            ]}
+          />
+          <TaskInstructionOverallRows controller={instructionReview} />
           </div>
         }
         filters={
@@ -4460,7 +4454,7 @@ export function LabContent({
 
       <ScrollArea data-slot="lab-result-scroll-area" className="min-h-0 flex-1">
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
           <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="임상병리" />
           {workCancelled ? <div role="status" data-testid="lab-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
             취소된 검사입니다. 결과를 입력할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
@@ -4696,48 +4690,14 @@ type ImagingOrderDetailRow = {
 };
 
 const imagingOrderSortLabels = {
-  default: "기본순",
+  default: "처방순",
   ascending: "검사명 오름차순",
   descending: "검사명 내림차순",
 };
 type ImagingOrderSort = keyof typeof imagingOrderSortLabels;
 const imagingOrderAllStatuses = "all";
 // Every control in a table header is 28px high, as in the 조제/처치 지시서 header.
-const tableHeaderToolClassName = "h-7 min-h-7 gap-1 rounded-[8px] bg-card px-2 py-1 text-xs font-medium leading-4 tracking-[0.3px] shadow-[var(--clair-shadow-xs)] [&_svg]:!size-3";
 const imagingOrderNameCollator = new Intl.Collator("ko", { numeric: true });
-
-/** Radio menu for the table view controls, shaped like the 조제/처치 지시서 filter and sort menus. */
-function TableViewChoiceMenu({
-  label,
-  onChange,
-  options,
-  trigger,
-  value,
-}: {
-  label: string;
-  onChange: (value: string) => void;
-  options: Array<{ label: string; value: string }>;
-  trigger: ReactElement;
-  value: string;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-40">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2">{label}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(String(next))}>
-            {options.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value} closeOnClick className="min-h-8 gap-3 pl-2">
-                {option.label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 /** One row per order: a single order, or every order of a set with its own status and record. */
 function ImagingOrderDetailTable({
@@ -4922,7 +4882,7 @@ function ImagingOrderDetailTable({
         <>
           {showViewControls ? (
             <>
-              <TableViewChoiceMenu
+              <EmrTableViewChoiceMenu
                 label="상태 필터"
                 options={[
                   { label: "전체", value: imagingOrderAllStatuses },
@@ -4934,12 +4894,12 @@ function ImagingOrderDetailTable({
                   <EmrTableFilterTrigger
                     activeCount={activeStatus === imagingOrderAllStatuses ? 0 : 1}
                     aria-label={activeStatus === imagingOrderAllStatuses ? "필터" : `필터, ${activeStatus}, 조건 1개 적용 중`}
-                    className={tableHeaderToolClassName}
+                    className={emrTableHeaderToolClassName}
                     data-testid="imaging-order-filter"
                   />
                 }
               />
-              <TableViewChoiceMenu
+              <EmrTableViewChoiceMenu
                 label="오더 정렬"
                 options={(Object.keys(imagingOrderSortLabels) as ImagingOrderSort[]).map((value) => ({ label: imagingOrderSortLabels[value], value }))}
                 value={activeSort}
@@ -4949,19 +4909,19 @@ function ImagingOrderDetailTable({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className={tableHeaderToolClassName}
+                    className={emrTableHeaderToolClassName}
                     aria-label={`정렬, ${imagingOrderSortLabels[activeSort]}`}
                     data-testid="imaging-order-sort"
                   >
                     <CdsUtilitiesSortIcon aria-hidden="true" />
-                    {activeSort === "default" ? "정렬" : imagingOrderSortLabels[activeSort]}
+                    {imagingOrderSortLabels[activeSort]}
                   </Button>
                 }
               />
             </>
           ) : null}
-          <EmrTableDensitySelector value={density} onValueChange={setDensity} className="h-7 min-h-7 rounded-[8px] px-2 py-1 text-xs leading-4 tracking-[0.3px] [&>svg]:!size-3" />
-          <Button type="button" size="sm" variant="outline" className={tableHeaderToolClassName}>
+          <EmrTableDensitySelector value={density} onValueChange={setDensity} className={emrTableHeaderDensityClassName} />
+          <Button type="button" size="sm" variant="outline" className={emrTableHeaderToolClassName}>
             PACS
           </Button>
           {onCopyLink ? (
@@ -5098,7 +5058,7 @@ function ImagingReadingSections({
   );
 }
 
-export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentProps) {
+export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspaceSurface }: ShellComponentProps) {
   const documentLayout = useWorkspaceDocumentLayout();
   const { rightPanelOpen, setRightPanelOpen } = useLayoutStore();
   const allowDemoContent =
@@ -5387,10 +5347,14 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
     </Button>
   );
 
-  const imagingHeaderMeta = getEmrDocumentHeaderMeta(
-    "판독 시작 일시",
-    actionWorkItem?.startedAt,
-    detail.study.requestedAt ?? actionWorkItem?.createdAt,
+  // Start time sits next to 요청 일시 in the info bar, in the same form; status sits next to the title.
+  const imagingStartedAt = actionWorkItem?.startedAt ? formatShortDateTime(actionWorkItem.startedAt) : "미시작";
+  const imagingStatusBadge = (
+    <EmrStatusBadge
+      label={getStatusLabel("imagingStudy", detail.study.status)}
+      marker="none"
+      testId="imaging-study-status-label"
+    />
   );
   const imagingLeadingActions = (
     <>
@@ -5412,15 +5376,18 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
               />
             }
             badge={
-              <EmrInstructionOutputMenu
-                copyLinkLabel="Order 상세 링크 복사"
-                onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: getOperatingDateFromIso(detail.study.requestedAt) ?? selectedDate })}
-              />
+              <>
+                {imagingStatusBadge}
+                <EmrInstructionOutputMenu
+                  onOpenChart={getOpenOrderChart(fulfillmentWorkItem, selectedDate, workspaceId, onNavigateWorkspaceSurface)}
+                  copyLinkLabel="Order 상세 링크 복사"
+                  onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: getOperatingDateFromIso(detail.study.requestedAt) ?? selectedDate })}
+                />
+              </>
             }
             actions={
               actionWorkItem?.pauseReason || workflow.assignedRerequest || !(orderSet && actionWorkItem) && !fulfillmentWorkItem ? (
                 <EmrDocumentHeaderActions
-                  meta={imagingHeaderMeta}
                   assignee={<EmrDocumentAssigneeChip name={actionWorkItem ? actionWorkItem.assignedToDisplayName ?? "미지정" : assignment.assigneeName} />}
                   primary={actionWorkItem?.pauseReason ? <Button disabled size="sm" variant="outline">오더 수정 중</Button> : workflow.assignedRerequest ?
                     <Button size="sm" disabled={!actionWorkItem?.canManage} onClick={workflow.openRerequestReview}>업무 이어가기</Button> : (
@@ -5444,7 +5411,6 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
               ) : orderSet && actionWorkItem ? (
                 <FulfillmentWorkLifecycleAction
                   layout="document"
-                  meta={imagingHeaderMeta}
                   completeRequiresRecord
                   activityLabel="판독"
                   assignedToUserId={actionWorkItem.assignedToUserId}
@@ -5467,7 +5433,6 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
               ) : fulfillmentWorkItem ? (
                 <FulfillmentExecutionActions
                   layout="document"
-                  meta={imagingHeaderMeta}
                   leading={imagingLeadingActions}
                   workspaceId={fulfillmentWorkItem.workspaceId}
                   workItemId={fulfillmentWorkItem.id}
@@ -5500,51 +5465,32 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
         chartAligned={!documentLayout}
         titleBar={documentLayout ? null : titleBar}
         orderInfo={
-          <div data-slot="instruction-info-card" className="grid min-h-[72px] [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))] rounded-lg border border-border bg-card px-4 py-3">
-            {[
-              [
-                "요청 일시",
-                <span
-                  key="requested-at"
-                  className="flex flex-wrap items-center gap-1.5"
-                >
-                  <span>{formatShortDateTime(detail.study.requestedAt)}</span>
-                  <EmrStatusBadge
-                    label={getStatusLabel("imagingStudy", detail.study.status)}
-                    marker="none"
-                    testId="imaging-study-status-label"
-                  />
-                </span>,
-              ],
-              [
-                "검사",
-                orderSet
+          <div className="grid gap-2">
+          <EmrDocumentInfoBar
+            items={[
+              { label: "요청 일시", value: formatShortDateTime(detail.study.requestedAt) },
+              { label: "판독 시작 일시", value: imagingStartedAt },
+              {
+                label: "검사",
+                value: orderSet
                   ? `${orderSet.name} · 세트 ${orderSet.members.length}건`
                   : detail.order?.displayName ??
                     `${detail.study.modality} ${detail.study.bodyPart}`,
-              ],
-              ["Modality", detail.study.modality],
-              ["촬영 부위", detail.study.bodyPart],
-              ["요청 수의사", requesterName],
-              [
-                "검사 담당",
-                <span key="imaging-assignee" aria-live="polite">
-                  {assigneeName}
-                </span>,
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label as string}
-                className="min-w-0 border-r border-border px-3 first:pl-0 last:border-r-0 last:pr-0"
-              >
-                <div className="emr-text-metadata font-medium text-muted-foreground">
-                  {label}
-                </div>
-                <div className="mt-1 flex min-h-6 min-w-0 items-center emr-text-dense font-medium text-foreground">
-                  {value}
-                </div>
-              </div>
-            ))}
+              },
+              { label: "Modality", value: detail.study.modality },
+              { label: "촬영 부위", value: detail.study.bodyPart },
+              { label: "요청 수의사", value: requesterName },
+              {
+                label: "검사 담당",
+                value: (
+                  <span key="imaging-assignee" aria-live="polite">
+                    {assigneeName}
+                  </span>
+                ),
+              },
+            ]}
+          />
+          <TaskInstructionOverallRows controller={instructionReview} />
           </div>
         }
       />
@@ -5553,7 +5499,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
         className="min-h-0 flex-1"
       >
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
           <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="영상" />
           {workCancelled ? <div role="status" data-testid="imaging-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
             취소된 영상 검사입니다. 판독을 진행할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}

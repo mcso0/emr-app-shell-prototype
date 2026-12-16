@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
-import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
+import { CdsFilesFileTextIcon, CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { DownloadIcon, PrinterIcon } from "@/components/icons";
@@ -17,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatOperatingShortTime } from "@/lib/emr-domain/demo-date";
 import { cn } from "@/lib/utils";
 
 type EmrInstructionHeaderStackProps = {
@@ -114,16 +113,19 @@ export function EmrInstructionHistoryToggle({
 
 /**
  * The document menu uses the supplied actions or the default output placeholders.
- * With `onCopyLink`, the document link item comes first, as in the 조제/처치 지시서 menu.
+ * With `onOpenChart` and `onCopyLink`, those items come first, as in the 조제/처치 지시서 menu.
  */
 export function EmrInstructionOutputMenu({
   children,
   copyLinkLabel = "링크 복사",
   onCopyLink,
+  onOpenChart,
 }: {
   children?: ReactNode;
   copyLinkLabel?: string;
   onCopyLink?: () => void;
+  /** Opens the order's chart in another tab and highlights the order there. */
+  onOpenChart?: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -142,15 +144,19 @@ export function EmrInstructionOutputMenu({
         <CdsFilesMoreHorizontalIcon aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        {onCopyLink ? (
-          <>
-            <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onCopyLink}>
-              <CdsContentLink2Icon aria-hidden="true" />
-              {copyLinkLabel}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
+        {onOpenChart ? (
+          <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onOpenChart}>
+            <CdsFilesFileTextIcon aria-hidden="true" />
+            오더 차트로 이동
+          </DropdownMenuItem>
         ) : null}
+        {onCopyLink ? (
+          <DropdownMenuItem className="h-8 gap-2 text-xs" onClick={onCopyLink}>
+            <CdsContentLink2Icon aria-hidden="true" />
+            {copyLinkLabel}
+          </DropdownMenuItem>
+        ) : null}
+        {onOpenChart || onCopyLink ? <DropdownMenuSeparator /> : null}
         {children ?? (
           <>
             <DropdownMenuItem className="h-8 gap-2 text-xs" disabled>
@@ -168,34 +174,138 @@ export function EmrInstructionOutputMenu({
   );
 }
 
-/**
- * Header time for a work document: the start time once work started, otherwise the request time.
- * Returns null when neither time is known.
- */
-export function getEmrDocumentHeaderMeta(
-  startLabel: string,
-  startedAt?: string | null,
-  requestedAt?: string | null,
-) {
-  const started = startedAt ? formatOperatingShortTime(startedAt) : "-";
-  if (started !== "-") return <EmrDocumentHeaderMeta label={startLabel} time={started} />;
-  const requested = requestedAt ? formatOperatingShortTime(requestedAt) : "-";
-  return requested !== "-" ? <EmrDocumentHeaderMeta label="요청 일시" time={requested} /> : null;
-}
-
 const documentHeaderSeparator = (
   <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
 );
 
-/** "○○ 시작 일시 HH:MM" text shown before the assignee in a document header. */
-export function EmrDocumentHeaderMeta({ label, time }: { label: string; time: string }) {
+/** One labelled value of a work document info bar. */
+export type EmrDocumentInfoItem = {
+  label: string;
+  value: ReactNode;
+};
+
+/**
+ * Info bar under a work document header, shared by 조제/처치, 임상병리, 영상, 수납:
+ * labelled values split by dividers. Times such as 요청 일시 and ○○ 시작 일시 live here, not in the header.
+ */
+export function EmrDocumentInfoBar({
+  items,
+  className,
+  testId,
+}: {
+  items: EmrDocumentInfoItem[];
+  className?: string;
+  testId?: string;
+}) {
   return (
-    <span
-      data-slot="document-header-meta"
-      className="shrink-0 whitespace-nowrap text-[13px] font-medium leading-[18px] text-[var(--emr-text-secondary)]"
+    <div
+      data-slot="instruction-info-card"
+      data-testid={testId}
+      className={cn(
+        "grid min-h-[72px] [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--emr-document-info-padding-y)]",
+        className,
+      )}
     >
-      {label} {time}
-    </span>
+      {items.map(({ label, value }) => (
+        <div
+          key={label}
+          data-slot="instruction-info-card-item"
+          className="min-w-0 border-r border-[var(--emr-document-info-divider)] px-[var(--clair-spacing-12)] first:pl-0 last:border-r-0 last:pr-0"
+        >
+          <div className="truncate emr-text-metadata font-medium text-[var(--emr-context-bar-chip-label)]">{label}</div>
+          <div
+            data-slot="instruction-info-card-value"
+            className="mt-[var(--clair-spacing-4)] flex min-h-6 min-w-0 items-center overflow-hidden whitespace-nowrap emr-text-dense font-medium text-[var(--emr-context-bar-chip-value)]"
+          >
+            {typeof value === "string" || typeof value === "number" ? (
+              <span className="block min-w-0 truncate">{value}</span>
+            ) : (
+              value
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A labelled note line under {@link EmrDocumentInfoBar}, such as 총괄 지시사항.
+ * It is part of the document, not an alert: no dismiss, one line until it is expanded.
+ */
+export function EmrDocumentNoteRow({
+  label,
+  text,
+  badge,
+  meta,
+  actions,
+  expandLabel,
+  className,
+  testId,
+}: {
+  label: ReactNode;
+  text: string;
+  badge?: ReactNode;
+  meta?: ReactNode;
+  actions?: ReactNode;
+  /** Accessible name prefix of the expand toggle, e.g. "총괄 지시사항". */
+  expandLabel: string;
+  className?: string;
+  testId?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const textId = useId();
+  useEffect(() => {
+    const node = textRef.current;
+    if (!node || expanded) return;
+    const update = () => setOverflows(text.includes("\n") || node.scrollWidth > node.clientWidth + 1);
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    update();
+    return () => observer.disconnect();
+  }, [text, expanded]);
+  return (
+    <section
+      data-slot="document-note-row"
+      data-testid={testId}
+      aria-label={typeof label === "string" ? label : undefined}
+      className={cn(
+        "grid grid-cols-[minmax(140px,max-content)_minmax(0,1fr)_auto] items-start gap-x-[var(--clair-spacing-12)] rounded-[var(--emr-document-info-radius)] border border-[var(--emr-document-info-divider)] bg-card px-[var(--emr-document-info-padding-x)] py-[var(--clair-spacing-8)]",
+        className,
+      )}
+    >
+      <div className="flex min-h-6 items-center emr-text-metadata font-medium text-[var(--emr-context-bar-chip-label)]">{label}</div>
+      <p
+        ref={textRef}
+        id={textId}
+        className={cn(
+          "min-w-0 py-[2px] emr-text-dense font-medium text-[var(--emr-context-bar-chip-value)]",
+          expanded ? "whitespace-pre-wrap break-words" : "truncate",
+        )}
+      >
+        {text}
+      </p>
+      <div className="flex min-h-6 shrink-0 items-center gap-[var(--clair-spacing-8)]">
+        {badge}
+        {meta ? <span className="whitespace-nowrap tabular-nums emr-text-metadata text-[var(--emr-text-tertiary)]">{meta}</span> : null}
+        {overflows || expanded ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-expanded={expanded}
+            aria-controls={textId}
+            aria-label={`${expandLabel} ${expanded ? "접기" : "펼치기"}`}
+            onClick={() => setExpanded(value => !value)}
+          >
+            {expanded ? "접기" : "펼치기"}
+          </Button>
+        ) : null}
+        {actions}
+      </div>
+    </section>
   );
 }
 
@@ -229,7 +339,8 @@ export function EmrDocumentAssigneeChip({ name, className }: { name: ReactNode; 
 
 /**
  * Right side of a document header, shared by 차트, 조제/처치, 임상병리, 영상, 수납:
- * `meta | assignee · supporting actions | primary action`.
+ * `assignee · supporting actions | primary action`. Start and request times go in the info bar
+ * ({@link EmrDocumentInfoBar}), not here; `meta` is for short non-time status only.
  */
 export function EmrDocumentHeaderActions({
   assignee,

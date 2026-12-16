@@ -1,15 +1,16 @@
 "use client";
 
-import { Fragment, useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
 import { CdsFilesClockIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsMedicalClipboardCheckIcon, CdsMedicalNotebookTextIcon } from "@/components/cds-icons/medical-and-domain";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
-import { EmrTableCellText } from "@/components/emr/table-primitives";
+import { EmrDataTable } from "@/components/emr/emr-data-table";
+import { EmrTableCellText, EmrTableEmptyValue } from "@/components/emr/table-primitives";
 import { EmrWorkEntrySection as Section, EmrWorkEntrySummary } from "@/components/emr/work-entry-page";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/clinical/separator";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { instructionScopeLabels } from "@/features/chart/overall-instructions-contract";
 import { PatientOrderPrework, type PatientOrderPreworkItem } from "@/features/fulfillment/components/patient-order-prework";
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
@@ -17,8 +18,17 @@ import type { InstructionDocument } from "@/features/fulfillment/instruction-con
 import type { EffectiveInstructions } from "@/features/fulfillment/task-instruction-review-contract";
 import { createInstructionView, formatInstructionValue, getOrderRerequestChanges, hasPendingInstructionRerequest } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
-import { InstructionItemRow, InstructionRowDisclosure, InstructionRowNote } from "./instruction-document-table";
+import {
+  InstructionNoteRow,
+  InstructionRowDisclosure,
+  InstructionRowNote,
+  fitColumnSizing,
+  getInstructionRowProps,
+  useElementWidth,
+  useInstructionRowFocus,
+} from "./instruction-document-table";
 import { InstructionActions } from "./instruction-workspace";
+import { orderFieldLabels } from "@/lib/clinical/order-display-format";
 
 const requestTimeFormat = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
@@ -61,83 +71,117 @@ function StaffValue({ name }: { name: string | null | undefined }) {
   );
 }
 
+type PreworkItem = ReturnType<typeof createInstructionView>["orders"][number]["items"][number];
+
 function PreworkOrderTable({ document, focusedItemId, items, label }: {
   document: InstructionDocument;
   focusedItemId?: string;
-  items: ReturnType<typeof createInstructionView>["orders"][number]["items"];
+  items: PreworkItem[];
   label: string;
 }) {
   const tableId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const availableWidth = useElementWidth(rootRef);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const dispensing = document.queueType === "dispensing";
   const showItemAssignee = document.isSet && document.items.some(item => item.assigneeId !== document.mainAssigneeId);
   const assigneeById = new Map(document.items.map(item => [item.id, item.assigneeName]));
-  const headings = dispensing
-    ? ["항목", "1회 용량", "단위", "복용 주기", "총량", "단위", "투여 경로"]
-    : ["항목", "처치 계획"];
-  if (showItemAssignee) headings.push("항목 담당");
+  useInstructionRowFocus(rootRef, focusedItemId);
+  const noteOf = (item: PreworkItem) => item.note.replace(/^오더별 지시: /, "");
+  const valueColumn = (id: string, header: string, size: number, value: (item: PreworkItem) => string, align?: "right" | "center"): ColumnDef<PreworkItem, unknown> => ({
+    id, size, minSize: Math.min(size, 64), enableResizing: false, header,
+    meta: { label: header, resize: "none", align },
+    cell: ({ row }) => {
+      const text = value(row.original);
+      return !text || text === "—" ? <EmrTableEmptyValue /> : <EmrTableCellText tooltipOnOverflow={dispensing} mode={dispensing ? "one-line" : "always-multiline"}>{text}</EmrTableCellText>;
+    },
+  });
+  const columns: ColumnDef<PreworkItem, unknown>[] = [
+    {
+      id: "disclosure", size: 28, minSize: 28, maxSize: 28, enableResizing: false,
+      header: () => <span className="sr-only">지시</span>,
+      meta: { label: "지시 펼침", resize: "none", align: "center", cellPadding: "none" },
+      cell: ({ row }) => {
+        const item = row.original;
+        if (!noteOf(item)) return null;
+        const expanded = !hidden.has(item.id);
+        return (
+          <InstructionRowDisclosure
+            name={item.name}
+            expanded={expanded}
+            controls={tableId + "-" + item.id}
+            onToggle={() => setHidden(current => {
+              const next = new Set(current);
+              if (!next.delete(item.id)) next.add(item.id);
+              return next;
+            })}
+          />
+        );
+      },
+    },
+    {
+      id: "name", size: dispensing ? 240 : 320, minSize: 160, enableResizing: false, header: "항목",
+      meta: { label: "항목", resize: "none", textMode: "always-multiline", rowHeader: true },
+      cell: ({ row }) => <span className="min-w-0 whitespace-normal font-semibold text-[var(--emr-text-primary)] [overflow-wrap:anywhere]" data-instruction-item-name="">{row.original.name}</span>,
+    },
+    ...(dispensing ? [
+      valueColumn("dose", orderFieldLabels.dose, 80, item => item.dose, "right"),
+      valueColumn("doseUnit", orderFieldLabels.doseUnit, 88, item => item.doseUnit),
+      valueColumn("frequency", orderFieldLabels.frequency, 88, item => item.frequency, "center"),
+      valueColumn("total", orderFieldLabels.totalQuantity, 80, item => item.total, "right"),
+      valueColumn("totalUnit", orderFieldLabels.totalQuantityUnit, 88, item => item.totalUnit),
+      valueColumn("route", orderFieldLabels.route, 88, item => formatInstructionValue("route", item.route)),
+    ] : [
+      valueColumn("plan", "처치 계획", 320, item => item.planSummary || "—"),
+    ]),
+    ...(showItemAssignee ? [valueColumn("assignee", "항목 담당", 96, item => assigneeById.get(item.id) ?? "미지정")] : []),
+  ];
+  const columnSizing = fitColumnSizing(
+    columns.map(column => ({ id: column.id!, size: column.size!, minSize: column.minSize! })),
+    Math.max(0, availableWidth - 16),
+    {},
+    "name",
+  );
+  // TanStack Table owns the prework grid controller.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    columns,
+    data: items,
+    enableSorting: false,
+    enableColumnResizing: false,
+    state: { columnSizing },
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: item => item.id,
+  });
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border" tabIndex={0} role="region" aria-label={"요청된 " + label + " 오더"}>
-      <Table
-        className={dispensing ? "fd-table fd-prework-table" : "fd-table fd-prework-table fd-prework-treatment"}
-        containerClassName="overflow-visible"
-        minWidth={dispensing ? 590 : undefined}
-      >
-        <colgroup>
-          <col className="w-7" />
-          <col className={dispensing ? "w-[28%]" : "w-[41%]"} />
-          {headings.slice(1).map((heading, index) => <col key={heading + index} />)}
-        </colgroup>
-        <TableHeader>
-          <TableRow>
-            <TableHead aria-label="지시 펼침" />
-            {headings.map((heading, index) => <TableHead key={heading + index} scope="col">{heading}</TableHead>)}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map(item => {
-            const note = item.note.replace(/^오더별 지시: /, "");
-            const expanded = Boolean(note) && !hidden.has(item.id);
-            const noteId = tableId + "-" + item.id;
-            const values = dispensing
-              ? [item.dose, item.doseUnit, item.frequency, item.total, item.totalUnit, formatInstructionValue("route", item.route)]
-              : [item.planSummary || "—"];
-            return (
-              <Fragment key={item.id}>
-                <InstructionItemRow focused={item.id === focusedItemId}>
-                  <TableCell>
-                    {note && (
-                      <InstructionRowDisclosure
-                        name={item.name}
-                        expanded={expanded}
-                        controls={noteId}
-                        onToggle={() => setHidden(current => {
-                          const next = new Set(current);
-                          if (!next.delete(item.id)) next.add(item.id);
-                          return next;
-                        })}
-                      />
-                    )}
-                  </TableCell>
-                  <th scope="row" className="fd-prework-item-name">{item.name}</th>
-                  {values.map((value, index) => <TableCell key={index}>{value}</TableCell>)}
-                  {showItemAssignee && <TableCell>{assigneeById.get(item.id) ?? "미지정"}</TableCell>}
-                </InstructionItemRow>
-                {note && (
-                  <TableRow id={noteId} hidden={!expanded} className="fd-info-row">
-                    <TableCell colSpan={headings.length + 1}>
-                      <InstructionRowNote>
-                        <p className="fd-current-instruction">{note}</p>
-                      </InstructionRowNote>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </Fragment>
-            );
-          })}
-        </TableBody>
-      </Table>
+    <div
+      ref={rootRef}
+      className="min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only"
+      role="region"
+      aria-label={"요청된 " + label + " 오더"}
+      data-instruction-table="prework"
+    >
+      <EmrDataTable
+        aria-label={"요청된 " + label + " 오더"}
+        className="table-fixed"
+        containerClassName="rounded-lg bg-[var(--emr-surface-muted)] px-2 pb-2 pt-1 [scrollbar-gutter:auto]!"
+        growLastColumn={false}
+        table={table}
+        viewportMode="content"
+        getRowProps={row => getInstructionRowProps(row.original.id, focusedItemId)}
+        renderAfterRow={row => {
+          const note = noteOf(row.original);
+          if (!note) return null;
+          return (
+            <InstructionNoteRow id={tableId + "-" + row.original.id} hidden={hidden.has(row.original.id)} colSpan={row.getVisibleCells().length}>
+              <InstructionRowNote>
+                <p className="whitespace-pre-wrap">{note}</p>
+              </InstructionRowNote>
+            </InstructionNoteRow>
+          );
+        }}
+      />
     </div>
   );
 }
@@ -169,7 +213,7 @@ function RequestInstructions({ document, label, instructions, onReview }: {
     <>
       <Separator />
       <Section title={label + " 요청 사항"} icon={<CdsMedicalClipboardCheckIcon aria-hidden="true" />}>
-        <div className="flex min-h-[52px] flex-col gap-2 rounded-lg border border-[var(--emr-border-subtle)] bg-[var(--clair-color-atomic-neutral-50)] px-4 py-3 sm:flex-row sm:items-center sm:px-6 sm:py-4">
+        <div className="flex min-h-[52px] flex-col gap-2 rounded-lg border border-[var(--emr-border-subtle)] bg-[var(--emr-surface-0)] px-4 py-3 sm:flex-row sm:items-center sm:px-6 sm:py-4">
           <div className="grid min-w-0 flex-1 gap-2">
             {[...entries].map(([key, entry]) => (
               <div key={key} className="flex min-w-0 items-start gap-2">
@@ -215,7 +259,7 @@ export function DispensingPreworkContext({ controller, focusedItemId, workItem, 
       label={label}
       testId="fulfillment-prework"
       excludeWorkItemIds={document.items.map(item => item.id)}
-      actions={<InstructionActions prework controller={controller} workspaceId={workspaceId} onChanged={onChanged} onEntered={onEntered} onCompletionOpenChange={onCompletionOpenChange} />}
+      actions={<InstructionActions prework patientName={workItem.patientName} controller={controller} workspaceId={workspaceId} onChanged={onChanged} onEntered={onEntered} onCompletionOpenChange={onCompletionOpenChange} />}
     >
       {controller.error && (
         <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
@@ -248,6 +292,7 @@ export function DispensingPreworkContext({ controller, focusedItemId, workItem, 
       </Section>
       {review
         ? <TaskInstructionReview controller={review} renderInstructions={renderInstructions}
+            orderType={document.queueType === "treatment" ? "처치" : "조제"}
             orderChanges={rerequest && document.queueType === "dispensing" ? getOrderRerequestChanges(document, review.reviews) : undefined} />
         : renderInstructions([])}
     </PatientOrderPrework>

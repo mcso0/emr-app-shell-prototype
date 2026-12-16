@@ -822,13 +822,8 @@ export function WorkEntryActionExample() {
         mode="claim"
         scopeKey="demo:claim"
         authorityKey="demo:claim"
-        description="담당을 지정하면 업무가 바로 시작됩니다."
-        context={
-          <>
-            <strong>검사 · 혈청화학 10종</strong>
-            <p>현재 담당: 미지정</p>
-          </>
-        }
+        description="나를 담당자로 지정하고 바로 임상검사를 시작합니다."
+        assignment={{ actorName: "송민재", kind: "임상병리", items: ["혈청화학 10종"], patientName: "콩이" }}
         onConfirm={() => Promise.resolve(true)}
       />
     </div>
@@ -853,13 +848,8 @@ export function WorkEntryPageExample() {
               size="default"
               scopeKey="demo:page"
               authorityKey="demo:page"
-              description="담당을 지정하면 업무가 바로 시작됩니다."
-              context={
-                <>
-                  <strong>조제 · 경구약 3종</strong>
-                  <p>현재 담당: 미지정</p>
-                </>
-              }
+              description="나를 담당자로 지정하고 바로 조제를 시작합니다."
+              assignment={{ actorName: "송민재", kind: "조제", items: ["피모벤단 1.25mg 정", "푸로세미드 10mg 정", "에날라프릴 2.5mg 정"], patientName: "콩이" }}
               onConfirm={() => Promise.resolve(true)}
             />
           </header>

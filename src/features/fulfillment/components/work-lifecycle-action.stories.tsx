@@ -2,7 +2,6 @@ import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { toast } from "sonner";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { EmrDocumentHeaderMeta } from "@/components/emr/instruction-header-stack";
 import { Button } from "@/components/clinical/button";
 import { FulfillmentWorkLifecycleAction } from "./work-lifecycle-action";
 
@@ -109,7 +108,7 @@ export const NoEligibleAssignees: Story = { args: { assignedToUserId: "synthetic
   const trigger = canvasElement.querySelector<HTMLButtonElement>('button[aria-label*="담당자"]');
   if (!trigger) throw new Error("담당자 아바타가 없습니다.");
   await userEvent.click(trigger);
-  await until(() => canvasElement.ownerDocument.body.textContent?.includes("변경 가능한 담당자가 없습니다.") === true, "빈 목록 안내가 없습니다.");
+  await until(() => canvasElement.ownerDocument.body.textContent?.includes("선택 가능한 담당자가 없습니다.") === true, "빈 목록 안내가 없습니다.");
   await userEvent.keyboard("{Escape}");
 } };
 export const FailedReturn: Story = {
@@ -128,10 +127,10 @@ function findButton(canvasElement: HTMLElement, label: string) {
   return button;
 }
 export const DocumentLayoutInProgress: Story = {
-  args: { layout: "document", meta: <EmrDocumentHeaderMeta label="검사 시작 일시" time="11:41" />, children: <Button type="button" variant="outline" size="sm">장비 검사 수신함</Button>, assignedToUserId: "synthetic-assignee", assignedToDisplayName: "합성 담당자", status: "in_progress", completeLabel: "검사 완료" },
-  parameters: { docs: { description: { story: "결과지·지시서 헤더 배치입니다. 시작 일시, 담당자 칩, 보조 버튼 뒤에 완료를 주 액션으로 두고 일시중지·인계·반려는 메뉴에 둡니다. 차트·조제 헤더와 같은 구성입니다." } } },
+  args: { layout: "document", children: <Button type="button" variant="outline" size="sm">장비 검사 수신함</Button>, assignedToUserId: "synthetic-assignee", assignedToDisplayName: "합성 담당자", status: "in_progress", completeLabel: "검사 완료" },
+  parameters: { docs: { description: { story: "결과지·지시서 헤더 배치입니다. 담당자 칩, 보조 버튼 뒤에 완료를 주 액션으로 두고 일시중지·인계·반려는 메뉴에 둡니다. 차트·조제 헤더와 같은 구성입니다. 시작 일시는 헤더가 아니라 아래 정보바(EmrDocumentInfoBar)에 둡니다." } } },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-slot="document-header-meta"]')).toHaveTextContent("검사 시작 일시 11:41");
+    await expect(canvasElement.querySelector('[data-slot="document-header-meta"]')).toBeNull();
     await expect(canvasElement.querySelector('button[aria-label="담당자 합성 담당자 변경"]')).toBeEnabled();
     await userEvent.click(findButton(canvasElement, "검사 완료"));
     await until(() => canvasElement.querySelector("output")?.textContent?.includes('"action":"complete"') === true, "완료 콜백이 없습니다.");

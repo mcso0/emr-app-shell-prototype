@@ -15,6 +15,7 @@ import { useTaskInstructionReview } from "../use-task-instruction-review";
 import { TaskInstructionReview } from "./task-instruction-review";
 import { FulfillmentWorkLifecycleAction } from "./work-lifecycle-action";
 import { markLocalWorkChange } from "../work-status-change-notice";
+import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
 
 const localTimeInput = (iso: string) => {
   const date = new Date(iso);
@@ -173,10 +174,10 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
           </section>
           {context.results.length ? <section className="space-y-2"><h3 className="font-semibold">수행·정정 이력</h3>
             {context.results.map(record => <details key={record.id} className="rounded-lg border p-3" open={record.version === context.results.length}>
-              <summary className="cursor-pointer text-sm">버전 {record.version} · {new Date(record.recordedAt).toLocaleString("ko-KR")}{record.version > 1 ? " · 정정" : " · 최초 기록"}</summary>
+              <summary className="cursor-pointer text-sm">버전 {record.version} · {formatOrderEventTime(record.recordedAt)}{record.version > 1 ? " · 정정" : " · 최초 기록"}</summary>
               <dl className="mt-2 space-y-1 text-sm">{fields.filter(field => record.payload[field.key] !== undefined).map(field =>
                 <div key={field.key}><dt className="text-muted-foreground">{field.label}</dt><dd className="whitespace-pre-wrap">{displayValue(record.payload[field.key])}</dd></div>)}
-                <div><dt>실제 수행 시각</dt><dd>{new Date(record.performedAt).toLocaleString("ko-KR")}</dd></div>
+                <div><dt>실제 수행 시각</dt><dd>{formatOrderEventTime(record.performedAt)}</dd></div>
                 <div><dt>수행자 ID</dt><dd className="break-all">{record.performedByUserId}</dd></div>
                 <div><dt>기록자 ID</dt><dd className="break-all">{record.recordedByUserId}</dd></div>
                 {record.varianceReason ? <div><dt>계획과의 차이 사유</dt><dd>{record.varianceReason}</dd></div> : null}

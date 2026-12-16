@@ -1,13 +1,14 @@
 "use client";
 
-import { useRerequestReviewOnEntry } from "@/features/fulfillment/use-rerequest-review-on-entry";
 
 import { OralInstructionInfobar } from "./oral-instruction-infobar";
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
+import { orderChangeReviewKey, useRerequestReviewOnEntry } from "@/features/fulfillment/use-rerequest-review-on-entry";
 import { EmrContentLoadingState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
 import { useId, useState } from "react";
+import { useAuthClient } from "@/features/auth/auth-client";
 import { Textarea } from "@/components/clinical/textarea";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
@@ -24,9 +25,10 @@ import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { ExecutionResultDialog } from "@/features/fulfillment/components/execution-result-dialog";
 import { instructionCompletionConfirmation } from "@/features/fulfillment/instruction-contract";
 import { cn } from "@/lib/utils";
-import { createInstructionView, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
+import { createInstructionView, formatInstructionHistoryChanges, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
-import { InstructionDocumentTable } from "./instruction-document-table";
+import { InstructionDocumentTable, type InstructionRouteFilter } from "./instruction-document-table";
+import { InstructionRevisionHistoryDialog, collectOrderChangeReasons } from "./instruction-revision-history";
 
 type Props = {
   controller: FulfillmentInstructionController;
@@ -36,6 +38,8 @@ type Props = {
   inDocumentToolbar?: boolean;
   onEntered?: () => void;
   onCompletionOpenChange?: (open: boolean) => void;
+  /** Patient shown in the claim dialog summary. */
+  patientName?: string | null;
 };
 
 const disabledCompletionGroupClass = cn(
@@ -124,21 +128,24 @@ export function InstructionActions(props: Props) {
   />;
 }
 
-function InstructionActionsContent({ controller, onChanged, workspaceId, prework = false, inDocumentToolbar = false, onEntered, onCompletionOpenChange }: Props) {
+function InstructionActionsContent({ controller, onChanged, workspaceId, prework = false, inDocumentToolbar = false, onEntered, onCompletionOpenChange, patientName }: Props) {
+  const { session } = useAuthClient();
+  const actorUserId = session && "userId" in session ? session.userId : null;
+  const actorName = controller.assignees.find((person) => person.userId === actorUserId)?.displayName ?? null;
   const [takeover, setTakeover] = useState(false);
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [reopen, setReopen] = useState(false);
   const document = controller.document;
   const assignedRerequest = !prework && Boolean(document && isAssignedInstructionRerequest(document));
-  const autoReviewKey = assignedRerequest && document?.canStart && !controller.loading
-    ? document.items.filter(item => item.attemptNo > 1 && item.status === "requested").map(item => item.taskId).join(":")
-    : "";
-  useRerequestReviewOnEntry(autoReviewKey, () => controller.openRerequestReview?.(onChanged));
+  const changeKey = orderChangeReviewKey(controller.instructionReview?.reviews ?? []);
+  useRerequestReviewOnEntry(assignedRerequest && document?.canStart && !controller.loading && changeKey ? `${workspaceId}:${changeKey}` : "",
+    () => controller.openRerequestReview?.(onChanged));
 
   if (!document) return null;
   const busy = controller.busy || controller.loading;
-  const completionLabel = document.queueType === "dispensing" ? "조제 완료" : "처치 완료";
+  const workLabel = document.queueType === "dispensing" ? "조제" : "처치";
+  const completionLabel = `${workLabel} 완료`;
   if (document.pauseReason) {
     return <ButtonGroup aria-label={`${completionLabel} 보조 작업`} className={disabledCompletionGroupClass}>
       <Button type="button" size="sm" variant="outline" disabled>
@@ -235,10 +242,17 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
         assigneeName={document.mainAssigneeName}
         busy={busy} error={controller.error}
         description={entryMode === "claim" && claimStartsWork
-          ? "담당을 지정하면 업무가 바로 시작됩니다."
+          ? `나를 담당자로 지정하고 바로 ${workLabel}를 시작합니다.`
           : entryMode === "takeover"
-            ? "담당을 변경하면 업무가 바로 시작됩니다. 변경 사유는 요청 수의사에게 전달됩니다."
+            ? `담당을 변경하고 바로 ${workLabel}를 시작합니다. 변경 사유는 요청 수의사에게 전달됩니다.`
             : undefined}
+        assignment={{
+          from: entryMode === "claim" ? null : document.mainAssigneeName,
+          actorName,
+          kind: workLabel,
+          items: document.items.map((item) => item.name),
+          patientName,
+        }}
         onConfirm={entryMode === "blocked" ? undefined : async (reason) => {
           const intent = entryMode === "claim" ? claimIntent
             : { action: "takeover" as const, startWork: true as const, reason };
@@ -249,18 +263,8 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
           return reviewRequired ? "review_required" : succeeded;
         }}
         onEntered={onEntered}
-      >
-        {entryMode !== "blocked" && (
-          <div className={entryMode === "takeover" ? "mb-4" : undefined}>
-            <p className="break-words text-sm font-medium">
-              {entryMode === "claim" ? "미지정" : document.mainAssigneeName?.trim() || "기존 담당자"} → 나
-            </p>
-            <ul aria-label="대상 오더" className="mt-2 max-h-[min(7rem,20dvh)] list-disc space-y-1 overflow-y-auto pl-5 text-sm text-muted-foreground">
-              {document.items.map((item) => <li key={item.id} className="break-words">{item.name}</li>)}
-            </ul>
-          </div>
-        )}
-      </EmrWorkEntryAction> : null}
+      />
+      : null}
       {!prework && document.canClaim ? (
         <Button size="sm" disabled={busy} onClick={() => void change("claim")}>
           {continuingRerequest && claimStartsWork ? "업무 계속하기" : "담당하기"}
@@ -335,12 +339,15 @@ export function InstructionBody({
   focusedItemId,
   onChanged,
   workspaceId,
-}: Props & { focusedItemId?: string }) {
+  routeFilter,
+}: Props & { focusedItemId?: string; routeFilter?: InstructionRouteFilter }) {
   const [completion, setCompletion] = useState<{ itemId: string; revision: string } | null>(null);
   const [historyItemIds, setHistoryItemIds] = useState<readonly string[] | null | undefined>(
     undefined,
   );
   const [executionHistory, setExecutionHistory] = useState(false);
+  const { session } = useAuthClient();
+  const actorUserId = session && "userId" in session ? session.userId : null;
   const [editInstruction, setEditInstruction] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const document = controller.document;
@@ -386,6 +393,7 @@ export function InstructionBody({
         </EmrInlineAlert>
       )}
       {controller.instructionReview && <TaskInstructionReview controller={controller.instructionReview}
+        overallPlacement="external"
         readOnly={Boolean(document?.pauseReason)}
         orderType={document?.queueType === "treatment" ? "처치" : "조제"}
         orderChanges={document
@@ -396,6 +404,7 @@ export function InstructionBody({
         <InstructionDocumentTable
           {...view}
           focusedItemId={focusedItemId}
+          routeFilter={routeFilter}
           refresh={controller.refresh}
           editSetInstruction={document?.canEditInstruction && !document.finalized && !readOnly
             ? () => setEditInstruction(document.revision) : undefined}
@@ -410,7 +419,8 @@ export function InstructionBody({
               ]),
             ),
           }}
-          eligibleAssignees={controller.assignees.map((item) => item.userId)}
+          eligibleAssignees={controller.assignees}
+          actorUserId={actorUserId}
           history={setHistoryItemIds}
           notify={setNotice}
           act={async (_orderId, action, extra) => {
@@ -443,57 +453,20 @@ export function InstructionBody({
         open={confirmItem !== null && !readOnly}
         onClose={() => setCompletion(null)}
       />
-      <Dialog
+      <InstructionRevisionHistoryDialog
         open={historyItemIds !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setHistoryItemIds(undefined);
-        }}
-      >
-        <EmrDialogShell
-          variant="wide-form"
-          title="수정 이력"
-          description={document?.name}
-        >
-          <ol className="space-y-5">
-            {historyEvents.map(event => (
-              <li key={event.id} className="border-l-2 pl-4 text-sm">
-                <p>
-                  {view?.names[event.actor] ?? "작성자 정보 없음"} ·{" "}
-                  {new Date(event.at).toLocaleString("ko-KR", {
-                    timeZone: "Asia/Seoul",
-                  })}
-                </p>
-                {event.changes.map((field) => (
-                  <p
-                    key={`${field.itemId}:${field.field}`}
-                    className="mt-1 whitespace-pre-wrap text-muted-foreground"
-                  >
-                    {(
-                      {
-                        dose: "1회량",
-                        doseUnit: "단위",
-                        frequency: "횟수",
-                        days: "일수",
-                        total: document?.queueType === "dispensing" ? "요청 조제량" : "총량",
-                        totalUnit: document?.queueType === "dispensing" ? "요청 조제량 단위" : "총량 단위",
-                        route: "경로",
-                        medicationGuide: "복약",
-                        storage: "보관",
-                        note: "지시",
-                        instruction: "공통 지시",
-                      } as Record<string, string>
-                    )[field.field] ?? field.field}
-                    : {field.before || "없음"} → {field.after || "없음"}
-                  </p>
-                ))}
-              </li>
-            ))}
-          </ol>
-          {!historyEvents.length ? (
-            <p className="text-sm text-muted-foreground">수정 이력이 없습니다.</p>
-          ) : null}
-        </EmrDialogShell>
-      </Dialog>
+        onClose={() => setHistoryItemIds(undefined)}
+        orderName={document?.name}
+        orderType={document?.queueType === "treatment" ? "처치" : "조제"}
+        reasons={collectOrderChangeReasons(controller.instructionReview?.reviews ?? [])}
+        events={historyEvents.map(event => ({
+          id: event.id,
+          at: event.at,
+          actorName: view?.names[event.actor] ?? "작성자 정보 없음",
+          changeType: document?.changes.find(change => change.id === event.id)?.changeType,
+          changes: formatInstructionHistoryChanges(event, view?.orders.flatMap(order => order.items) ?? [], document?.queueType ?? "dispensing"),
+        }))}
+      />
       {executionHistory && (
         <InstructionRecords controller={controller} workspaceId={workspaceId} onChanged={onChanged}
           mode="history" onClose={() => setExecutionHistory(false)} />

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTaskInstructionReview } from "./use-task-instruction-review";
-import { useRerequestReviewOnEntry } from "./use-rerequest-review-on-entry";
+import { orderChangeReviewKey, useRerequestReviewOnEntry } from "./use-rerequest-review-on-entry";
 import { isPendingFulfillmentRerequest } from "./rerequest";
 import type { FulfillmentWorkItem, FulfillmentWorkItemAction } from "./server-fulfillment-work-item-core";
 import type { FulfillmentTransitionOptions } from "./components/work-lifecycle-action";
@@ -44,9 +44,10 @@ export function useExaminationWorkflow(workspaceId: string, item: Pick<Fulfillme
   };
   const openRerequestReview = () => {
     if (!assignedRerequest || !item?.canManage || item.pauseReason || loading) return;
-    review.requireReview({ label: "업무 시작하기", restartOrder: item.queueType === "lab" ? "임상병리" : "영상",
+    review.requireReview({ label: "업무 이어가기", restartOrder: item.queueType === "lab" ? "임상병리" : "영상",
       run: () => continueWork("start", { detailedPhase: item.queueType === "lab" ? "inputting" : "interpretation_in_progress" }) });
   };
-  useRerequestReviewOnEntry(enabled && assignedRerequest && item?.canManage && !item.pauseReason && !loading ? `${workspaceId}:${item.taskId}` : "", openRerequestReview);
+  const changeKey = orderChangeReviewKey(review.reviews);
+  useRerequestReviewOnEntry(enabled && assignedRerequest && item?.canManage && !item.pauseReason && !loading && changeKey ? `${workspaceId}:${changeKey}` : "", openRerequestReview);
   return { review, transition, assignedRerequest, openRerequestReview };
 }

@@ -473,8 +473,8 @@ test("global notification bell opens right drawer with badge policy count", asyn
   const drawer = page.getByRole("dialog", { name: "알림" });
   await expect(drawer).toBeVisible();
   await expect(drawer).toContainText("중요 알림 7개 · 안 읽음 9개");
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("안 읽음 9");
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("중요 7");
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("안 읽음 9");
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("중요 7");
   await expect(drawer.getByTestId("global-notification-drawer-list")).toContainText("두부 처방 조제가 완료되었습니다");
   await expect(drawer.getByTestId("global-notification-drawer-list")).toContainText("보리 CBC 검체 재확인을 진행해 주세요");
   await expect(drawer.getByTestId("global-notification-drawer-list")).toContainText("루루 수액 처치가 완료되었습니다");
@@ -483,7 +483,7 @@ test("global notification bell opens right drawer with badge policy count", asyn
   await expect(drawer.locator('[data-testid^="global-notification-row-"]')).toHaveCount(9);
   await expect(page).toHaveURL(/\/w\/clair-demo\/reception\?modulePanel=open/);
 
-  await drawer.getByRole("button", { name: "중요 7" }).click();
+  await drawer.getByRole("radio", { name: "중요 7" }).click();
   await expect(drawer.getByTestId("global-notification-drawer-list")).not.toContainText(
     "두부 처방 조제가 완료되었습니다"
   );
@@ -504,22 +504,21 @@ test("global notification drawer supports read, archive, and restore triage stat
   await urgentRow.getByRole("button", { name: "콩이 CBC 재확인이 필요합니다 읽음 처리" }).click();
 
   await expect(urgentRow).toHaveAttribute("data-notification-state", "read");
-  await expect(urgentRow).toContainText("읽음");
   await expect(drawer).toContainText("중요 알림 6개 · 안 읽음 8개");
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("안 읽음 8");
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("안 읽음 8");
 
   await urgentRow.getByRole("button", { name: "콩이 CBC 재확인이 필요합니다 보관" }).click();
   await expect(drawer.getByTestId("global-notification-drawer-list")).not.toContainText(
     "콩이 CBC 재확인이 필요합니다"
   );
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("보관 2");
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("보관 2");
 
-  await drawer.getByRole("button", { name: "보관 2" }).click();
+  await drawer.getByRole("radio", { name: "보관 2" }).click();
   await expect(urgentRow).toHaveAttribute("data-notification-archived", "true");
   await urgentRow.getByRole("button", { name: "콩이 CBC 재확인이 필요합니다 보관 해제" }).click();
 
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("보관 1");
-  await drawer.getByRole("button", { name: "전체 9" }).click();
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("보관 1");
+  await drawer.getByRole("radio", { name: "전체", exact: true }).click();
   await expect(urgentRow).toHaveAttribute("data-notification-archived", "false");
   await expect(urgentRow).toHaveAttribute("data-notification-state", "read");
 
@@ -537,9 +536,10 @@ test("global notification drawer all-read action clears badge-count notification
   await drawer.getByRole("button", { name: "전체 읽음" }).click();
 
   await expect(drawer).toContainText("중요 알림 0개 · 안 읽음 0개");
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("전체 9");
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("안 읽음 0");
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toContainText("중요 7");
+  await expect(drawer.locator('[data-testid^="global-notification-row-"]')).toHaveCount(9);
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("안 읽음 0");
+  // 중요 counts unread badge notifications, so it matches the cleared bell badge.
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toContainText("중요 0");
   await expect(drawer.getByTestId("global-notification-drawer-list")).toContainText("두부 처방 조제가 완료되었습니다");
   await expect(drawer.getByRole("button", { name: "전체 읽음" })).toBeDisabled();
 
@@ -563,9 +563,8 @@ test("global notification drawer persists API read and archive state for the cur
   const drawer = page.getByRole("dialog", { name: "알림" });
   const urgentRow = drawer.getByTestId(`global-notification-row-${urgentNotificationId}`);
 
-  await expect(drawer.getByTestId("global-notification-state-notice")).toHaveText(
-    "v1 알림의 읽음/보관 상태는 서버 API에 저장됩니다. 다른 브라우저에서도 같은 사용자 상태로 동기화됩니다."
-  );
+  // Internal storage notes are not shown to clinic staff.
+  await expect(drawer.getByTestId("global-notification-state-notice")).toHaveCount(0);
 
   await urgentRow.getByRole("button", { name: "콩이 CBC 재확인이 필요합니다 읽음 처리" }).click();
   await expect
@@ -597,7 +596,7 @@ test("global notification drawer persists API read and archive state for the cur
   await expect(page.getByRole("button", { name: /알림 센터 열기, 중요 알림 6개/ })).toBeVisible();
   await page.getByRole("button", { name: /알림 센터 열기, 중요 알림 6개/ }).click();
 
-  await drawer.getByRole("button", { name: "보관 2" }).click();
+  await drawer.getByRole("radio", { name: "보관 2" }).click();
   await expect(urgentRow).toHaveAttribute("data-notification-state", "read");
   await expect(urgentRow).toHaveAttribute("data-notification-archived", "true");
 });
@@ -670,7 +669,7 @@ test("global notification source action shows fallback detail when source is mis
     "원본 업무 화면을 열 수 없습니다"
   );
   await expect(drawer.getByTestId("global-notification-fallback-detail")).toContainText(
-    "연결된 source entity가 현재 mock fixture에 없습니다"
+    "연결된 업무를 찾을 수 없습니다"
   );
   await expect(drawer.getByTestId("global-notification-fallback-detail")).toContainText(
     "토리 FUJI DRI-CHEM 결과가 도착했습니다"
@@ -691,7 +690,7 @@ test("global notification drawer fits narrow viewport", async ({ page }) => {
   const drawer = page.getByRole("dialog", { name: "알림" });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("button", { name: "알림 닫기" })).toBeVisible();
-  await expect(drawer.getByRole("group", { name: "알림 필터" })).toBeVisible();
+  await expect(drawer.getByRole("radiogroup", { name: "알림 필터" })).toBeVisible();
   await expect(drawer.getByText("콩이 CBC 재확인이 필요합니다")).toBeVisible();
 
   const drawerBox = await drawer.boundingBox();
@@ -1379,7 +1378,7 @@ test("dispensing top completion action completes all child orders", async ({ pag
   const statusBadges = resultContent.locator("[data-testid^='order-status-badge-']:not([data-testid$='-icon'])");
   await expect(statusBadges).toHaveCount(12);
   await expect(statusBadges).toHaveText(Array(12).fill("완료"));
-  await expect(resultContent.getByText("작업 완료 6/6")).toHaveCount(2);
+  await expect(resultContent.getByText("6/6 완료")).toHaveCount(2);
 });
 
 test("dispensing assignee cell changes technician without opening drawer", async ({ page }) => {
@@ -1800,7 +1799,8 @@ test("dispensing queue selection updates existing patient and instruction contex
         };
       }),
     );
-  expect(instructionInfoValueStyles).toHaveLength(5);
+  // 요청 일시 · 조제 시작 일시 · 요청 수의사 · 조제 담당; patient info lives only in the patient bar.
+  expect(instructionInfoValueStyles).toHaveLength(4);
   expect(instructionInfoValueStyles).toEqual(
     instructionInfoValueStyles.map(() => ({
       overflowX: "hidden",
@@ -1811,7 +1811,9 @@ test("dispensing queue selection updates existing patient and instruction contex
   await expect(page.getByTestId("instruction-status-label")).toHaveText("재요청");
   await expect(page.getByTestId("instruction-status-label")).toHaveCSS("background-color", "rgb(255, 250, 240)");
   await expect(page.getByTestId("instruction-status-label").locator("span")).toHaveCount(0);
-  await expect(page.locator("[data-slot='instruction-header-order-info']")).toContainText(/조제 시작\s*10:34\s*재요청/);
+  await expect(page.locator("[data-slot='instruction-header-order-info']")).toContainText(/요청 일시\s*(\d{4}\.\d{2}\.\d{2}) 10:30\s*조제 시작 일시\s*\1 10:34/);
+  // Status sits next to the title, not in the info bar.
+  await expect(page.locator("[data-slot='instruction-header-title-bar']").getByTestId("instruction-status-label")).toHaveText("재요청");
   const selectedQueueCard = page.getByTestId("order-queue-item-dispensing-queue-0");
   await expect(selectedQueueCard).toHaveCSS("padding-top", "8px");
   await expect(selectedQueueCard).toHaveCSS("border-radius", "10px");
@@ -1841,11 +1843,11 @@ test("dispensing queue selection updates existing patient and instruction contex
 
   const orderInfo = page.locator("[data-slot='instruction-header-order-info']");
   await expect(orderInfo).toContainText("2026.04.14 10:42");
-  await expect(orderInfo).toContainText("나비(5세) · 러시안블루");
-  await expect(orderInfo).toContainText(/요청 일시\s*2026.04.14 10:42\s*환자 정보/);
+  await expect(orderInfo).not.toContainText("환자 정보");
+  await expect(orderInfo).toContainText(/요청 일시\s*(\d{4}\.\d{2}\.\d{2}) 10:42\s*처치 시작 일시\s*\1 10:45/);
   await expect(orderInfo).toContainText(/요청 수의사\s*김도윤/);
   await expect(orderInfo).toContainText(/처치 담당\s*송하윤/);
-  await expect(orderInfo).toContainText(/처치 시작\s*10:45\s*진행중/);
+  await expect(titleBar.getByTestId("instruction-status-label")).toHaveText("진행중");
   await expect(page.getByTestId("instruction-status-label")).toHaveCSS("background-color", await resolveCssColor(page, "var(--emr-status-info-bg)"));
 
   const resultContent = page.locator("[data-slot='instruction-result-scroll-content']");

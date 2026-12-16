@@ -17,6 +17,7 @@ import {
 import type {
   ModuleDefinition,
   WorkspaceSlotAvailabilityProviderProps,
+  WorkspaceSurfaceNavigationOptions,
 } from "@/types/emr";
 import { Button } from "@/components/clinical/button";
 import { useLayoutStore } from "@/stores/layout-store";
@@ -26,7 +27,7 @@ import { WorkspaceDocumentLayout } from "@/shell/workspace-document-layout";
 
 type WorkspaceFrameProps = {
   moduleDefinition: ModuleDefinition;
-  onNavigateWorkspaceSurface?: (href: string, moduleId: string) => void;
+  onNavigateWorkspaceSurface?: (href: string, moduleId: string, options?: WorkspaceSurfaceNavigationOptions) => void;
   workspaceId: string;
 };
 

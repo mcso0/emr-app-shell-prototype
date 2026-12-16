@@ -12,6 +12,10 @@ function Example({ saved = false, readOnly = false, legacy = false, mode = "norm
   const client = useMemo(() => createSyntheticInstructionsClient({ saved, readOnly, legacy, mode, eligibleScopes, loadDelayMs }), [saved, readOnly, legacy, mode, eligibleScopes, loadDelayMs]);
   return <OverallInstructionsDialog client={client} />;
 }
+function DefaultScopeExample() {
+  const client = useMemo(() => createSyntheticInstructionsClient({ eligibleScopes: ["overall", "dispensing", "treatment"] }), []);
+  return <OverallInstructionsDialog client={client} defaultScope="dispensing" />;
+}
 const meta = {
   title: "Features/Chart/Overall Instructions", component: Example, tags: ["autodocs"],
   args: { saved: false, readOnly: false, mode: "normal" },
@@ -20,7 +24,7 @@ const meta = {
 } satisfies Meta<typeof Example>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Empty: Story = { parameters: { docs: { description: { story: "Choose a scope, add/remove fields and keep the outer dialog size stable. The initial chooser has no footer or history control." } } } };
+export const Empty: Story = { parameters: { docs: { description: { story: "Opens straight on one input for the default scope (전체 when none is given); only categories with orders can be chosen." } } } };
 export const Saved: Story = { args: { saved: true }, parameters: { docs: { description: { story: "Edit, delete/undo, apply and reopen synthetic instructions; inspect before/after history." } } } };
 export const ReadOnly: Story = { args: { saved: true, readOnly: true }, parameters: { docs: { description: { story: "Read current content/history without edit controls." } } } };
 export const LoadFailure: Story = { args: { mode: "failed-load" }, parameters: { docs: { description: { story: "Load error is separate from empty instructions and offers retry." } } } };
@@ -38,7 +42,7 @@ async function until(check: () => boolean, message: string) {
   throw new Error(message);
 }
 function button(root: ParentNode, text: string) {
-  const result = [...root.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent?.trim() === text);
+  const result = [...root.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent?.trim().replace(/(\D)\d+$/, "$1") === text);
   if (!result) throw new Error(`Missing button: ${text}`);
   return result;
 }
@@ -47,21 +51,14 @@ function enter(node: HTMLTextAreaElement, text: string) {
   node.dispatchEvent(new Event("input", { bubbles: true }));
 }
 export const AuthoringFlow: Story = {
-  parameters: { docs: { description: { story: "Interaction: choose scope, save, reopen and preserve history. Uses the new editor with a synthetic transport." } } },
+  parameters: { docs: { description: { story: "Interaction: write in the first input, save, reopen and preserve history. Uses the new editor with a synthetic transport." } } },
   play: async ({ canvasElement }) => {
     const root = canvasElement.ownerDocument;
     button(canvasElement, "총괄 지시사항").click();
-    await until(() => !!root.querySelector("[role=dialog] h3"), "Scope chooser did not open");
-    await until(() => !root.querySelector("[role=dialog]")!.getAnimations().some(animation => animation.playState === "running"), "Dialog animation did not settle");
-    const before = root.querySelector("[role=dialog]")!.getBoundingClientRect();
-    if (root.querySelector('[data-slot="dialog-footer"]')) throw new Error("Chooser must not reserve a footer");
-    button(root, "전체 오더").click();
     await until(() => !!root.querySelector("textarea"), "Input did not appear");
     const input = root.querySelector<HTMLTextAreaElement>("textarea")!;
     enter(input, "합성 지시 저장 검증");
     await until(() => !button(root, "적용").disabled, "Apply stayed disabled");
-    const after = root.querySelector("[role=dialog]")!.getBoundingClientRect();
-    if (Math.abs(before.height - after.height) > 1 || Math.abs(before.width - after.width) > 1) throw new Error("Dialog resized after adding input");
     button(root, "적용").click();
     await until(() => !root.querySelector("[role=dialog]"), "Successful apply did not close dialog");
     button(canvasElement, "총괄 지시사항").click();
@@ -179,53 +176,31 @@ export const DispensingOnly: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await userEvent.click(within(canvasElement).getByRole("button", { name: "총괄 지시사항" }));
-    await screen.findByRole("heading", { name: "어디에 지시를 작성하시겠습니까?" });
-    const dialog = screen.getByRole("dialog");
-    const scopeNames = instructionScopeSchema.options.map(scope => instructionScopeLabels[scope].replace(/ 지시$/, ""));
-    await expect(within(dialog).getAllByRole("button").filter(node => scopeNames.includes(node.textContent ?? "")).map(node => node.textContent)).toEqual(scopeNames);
-    await expect(dialog.querySelector('[data-slot="dialog-footer"]')).toBeNull();
-    const unavailable = screen.getByRole("button", { name: "진료" });
-    await expect(unavailable).toHaveAttribute("aria-disabled", "true");
-    await waitFor(() => expect(dialog.querySelector("h2 > span")).toHaveFocus());
-    // Keyboard focus and attempted Enter must reveal why the scope cannot be selected.
-    await userEvent.tab();
-    await userEvent.tab();
-    await userEvent.tab();
-    await waitFor(() => expect(unavailable).toHaveFocus());
-    await waitFor(() => expect(screen.getByText("해당 분류의 오더가 없습니다")).toBeVisible());
-    await userEvent.keyboard("{Enter}");
-    await expect(screen.queryByRole("textbox")).toBeNull();
-    await waitFor(() => expect(screen.getByText("해당 분류의 오더가 없습니다")).toBeVisible());
-    await userEvent.hover(unavailable);
-    await waitFor(() => expect(screen.getByText("해당 분류의 오더가 없습니다")).toBeVisible());
-    await userEvent.click(unavailable);
-    await expect(screen.queryByRole("textbox")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "조제" }));
+    // No scope chooser step: the dialog opens on an input, and only categories with orders are offered.
+    await screen.findByRole("textbox");
+    await expect(screen.queryByRole("heading", { name: "어디에 지시를 작성하시겠습니까?" })).toBeNull();
+    await userEvent.click(screen.getByRole("combobox", { name: "지시 범위" }));
+    const options = await screen.findAllByRole("option");
+    await expect(options.map(node => node.textContent)).toEqual(["전체 오더 지시", "조제 지시"]);
+    await userEvent.click(screen.getByRole("option", { name: "조제 지시" }));
     await screen.findByRole("textbox", { name: "조제 지시" });
     await expect(screen.getByRole("button", { name: "변경 이력" })).toBeDisabled();
-    await expect(screen.getByRole("button", { name: "취소" })).toBeVisible();
     await expect(screen.getByRole("button", { name: "적용" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "지시 추가" }));
     const items = await screen.findAllByRole("menuitem");
-    await expect(items.map(node => node.textContent)).toEqual(instructionScopeSchema.options.filter(scope => scope !== "dispensing").map(scope => instructionScopeLabels[scope]));
-    const unavailableItem = screen.getByRole("menuitem", { name: "진료 지시" });
-    await expect(unavailableItem).toHaveAttribute("aria-disabled", "true");
-    await waitFor(() => expect(screen.getByRole("menu")).toBeVisible());
-    await userEvent.keyboard("{Home}");
-    await waitFor(() => expect(items[0]).toHaveFocus());
-    await userEvent.keyboard("{ArrowDown}");
-    await waitFor(() => expect(unavailableItem).toHaveFocus());
-    await waitFor(() => expect(screen.getByText("해당 분류의 오더가 없습니다")).toBeVisible());
-    await userEvent.keyboard("{Enter}");
-    await expect(screen.queryByRole("textbox", { name: "진료 지시" })).toBeNull();
-    await expect(screen.getByRole("menu")).toBeVisible();
+    await expect(items.map(node => node.textContent)).toEqual([instructionScopeLabels.overall]);
     await userEvent.keyboard("{Escape}");
-    if (screen.queryByRole("menu")) await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    await userEvent.click(screen.getByRole("button", { name: "조제 지시 입력란 삭제" }));
-    await screen.findByRole("heading", { name: "어디에 지시를 작성하시겠습니까?" });
-    await expect(screen.getByRole("dialog").querySelector('[data-slot="dialog-footer"]')).toBeNull();
-    await expect(screen.getByRole("button", { name: "진료" })).toHaveAttribute("aria-disabled", "true");
+    await expect(instructionScopeSchema.options.length).toBeGreaterThan(2);
+  },
+};
+
+export const OpensOnViewedCategory: Story = {
+  render: () => <DefaultScopeExample />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "총괄 지시사항" }));
+    await screen.findByRole("textbox", { name: "조제 지시" });
   },
 };
 
@@ -239,7 +214,7 @@ export const FirstLoadSpinner: Story = {
     await expect(status.textContent).toBe("");
     await expect(status.querySelector("svg")).not.toBeNull();
     await expect(screen.getByRole("dialog").querySelector('[data-slot="dialog-footer"]')).toBeNull();
-    await screen.findByRole("heading", { name: "어디에 지시를 작성하시겠습니까?" });
+    await screen.findByRole("textbox");
   },
 };
 
@@ -305,8 +280,9 @@ export const CachedReopenRefresh: Story = {
     await waitFor(() => expect(screen.getByRole("textbox")).not.toHaveAttribute("readonly"), { timeout: 2000 });
     await expect(screen.getByRole("textbox")).toHaveValue("서버에서 갱신한 합성 최신 지시");
     await userEvent.click(screen.getByRole("button", { name: "지시 추가" }));
-    await expect(await screen.findByRole("menuitem", { name: "조제 지시" })).toHaveAttribute("aria-disabled", "true");
-    await expect(screen.getByRole("menuitem", { name: "처치 지시" })).not.toHaveAttribute("aria-disabled", "true");
+    // Refreshed eligibility: categories without orders are left out of the menu.
+    await screen.findByRole("menuitem", { name: "처치 지시" });
+    await expect(screen.queryByRole("menuitem", { name: "조제 지시" })).toBeNull();
     await userEvent.keyboard("{Escape}");
     enter(screen.getByRole("textbox") as HTMLTextAreaElement, "다시 저장한 합성 지시");
     await waitFor(() => expect(screen.getByRole("button", { name: "적용" })).toBeEnabled());

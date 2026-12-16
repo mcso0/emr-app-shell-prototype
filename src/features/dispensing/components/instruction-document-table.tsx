@@ -1,56 +1,54 @@
 "use client";
 
-import { formatInstructionValue } from "../instruction-view-model";
-
-import React, { useEffect, useState, useRef, useLayoutEffect } from "react";
-import { CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
-import { CircleCloseFillIcon } from "@/components/icons";
-import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
-import { EmrTableCellText, EmrTableColumnResizeHandle } from "@/components/emr/table-primitives";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/clinical/button";
-import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef,
+  type ColumnSizingState,
+  type Row,
+  type Updater,
+} from "@tanstack/react-table";
+import { CdsAlertsInfoIcon } from "@/components/cds-icons/alerts-and-status";
+import { CdsActionsCheckIcon } from "@/components/cds-icons/actions-and-controls";
+import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
+import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
+import { CdsUtilitiesHistoryIcon, CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
+import { Button } from "@/components/clinical/button";
+import { Separator } from "@/components/clinical/separator";
+import { EmrDataTable } from "@/components/emr/emr-data-table";
+import { EmrOrderGroupSection } from "@/components/emr/order-group-section";
+import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
+import type { EmrTableDensity } from "@/components/emr/table-density";
+import { EmrTableDensitySelector } from "@/components/emr/table-density-selector";
+import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
+import { EmrTableCellText, EmrTableEmptyValue } from "@/components/emr/table-primitives";
+import {
+  EmrTableViewChoiceMenu,
+  emrTableHeaderDensityClassName,
+  emrTableHeaderToolClassName,
+} from "@/components/emr/table-view-controls";
+import { EmrAssigneeCell, EmrAssigneeIdentity, type EmrAssigneeOption } from "@/components/emr/assignee-picker";
+import { orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
-  DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuCheckboxItem,
   DropdownMenuItem,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-} from "@/components/ui/tooltip";
-import type {
-  InstructionViewOrder as Order,
-  InstructionViewItem as Item,
-  InstructionViewEvent as FlowEvent,
-  InstructionViewAction as Action,
+  formatInstructionValue,
+  type InstructionViewAction as Action,
+  type InstructionViewEvent as FlowEvent,
+  type InstructionViewItem as Item,
+  type InstructionViewOrder as Order,
 } from "../instruction-view-model";
-import "./instruction-document.css";
-import icons from "./instruction-icons.json";
-const Icon = ({ name }: { name: string }) => (
-  <span
-    aria-hidden="true"
-    className="fd-icon"
-    dangerouslySetInnerHTML={{ __html: icons[name as keyof typeof icons] }}
-  />
-);
+
+/** Row disclosure shared by the instruction and prework tables: the same chevron as the lab result rows. */
 export function InstructionRowDisclosure({ name, expanded, onToggle, controls }: {
   name: string;
   expanded: boolean;
@@ -59,55 +57,126 @@ export function InstructionRowDisclosure({ name, expanded, onToggle, controls }:
 }) {
   return (
     <Button
+      type="button"
       variant="ghost"
-      className="fd-row-arrow"
+      size="icon-xs"
+      className="ml-1 bg-transparent text-[var(--emr-text-tertiary)] hover:text-[var(--emr-text-primary)] aria-expanded:bg-transparent"
+      data-row-interactive="true"
       aria-label={name + (expanded ? " 지시 접기" : " 지시 펼치기")}
       aria-expanded={expanded}
       aria-controls={controls}
       onClick={onToggle}
     >
-      <span className={expanded ? "fd-row-glyph" : "fd-row-glyph fd-rotate"}>
-        <Icon name="row-arrow" />
-      </span>
+      <CdsNavigationChevronDownIcon className={cn("!size-3.5 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
     </Button>
   );
 }
 
-export function InstructionItemRow({ focused, ...props }: React.ComponentProps<typeof TableRow> & { focused: boolean }) {
-  const rowRef = useRef<HTMLTableRowElement>(null);
-  const { hidden } = usePagePortalVisibility();
-  useEffect(() => {
-    if (!focused || hidden) return;
-    const frame = requestAnimationFrame(() => {
-      const row = rowRef.current;
-      row?.focus({ preventScroll: true });
-      row?.scrollIntoView({ block: "center", inline: "nearest" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [focused, hidden]);
-
-  return <TableRow {...props} ref={rowRef} tabIndex={focused ? -1 : undefined} data-instruction-target={focused || undefined} />;
-}
-
-export function InstructionRowNote({ children, modified = false }: {
-  children: React.ReactNode;
-  modified?: boolean;
-}) {
+/** The note under an expanded row. Only information the table row does not already show belongs here. */
+export function InstructionRowNote({ children }: { children: React.ReactNode }) {
   return (
-    <div className={modified ? "fd-info fd-info-modified" : "fd-info"}>
-      <Icon name={modified ? "info-modified" : "info"} />
-      <div className="fd-detail-content">{children}</div>
+    <div className="flex items-start gap-2 rounded-md bg-[var(--emr-surface-muted)] p-3 text-[13px] font-medium leading-[18px] text-[var(--emr-text-primary)]">
+      <CdsAlertsInfoIcon className="mt-0.5 size-3 shrink-0 text-[var(--emr-text-tertiary)]" aria-hidden="true" />
+      <div className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }
 
+/** Full-width row that holds an {@link InstructionRowNote} below its item row. */
+export function InstructionNoteRow({ id, colSpan, hidden, children }: {
+  id?: string;
+  colSpan: number;
+  hidden?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <TableRow id={id} hidden={hidden} data-instruction-note-row="" className="border-0 bg-[var(--emr-table-data-row-surface)] hover:bg-[var(--emr-table-data-row-surface)] [&[hidden]]:hidden">
+      <TableCell colSpan={colSpan} className="whitespace-normal px-7 pb-2.5 pt-0">
+        {children}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+/** Focuses and centres the row a link points at, once the page is visible. */
+export function useInstructionRowFocus(rootRef: React.RefObject<HTMLElement | null>, focusedItemId?: string) {
+  const { hidden } = usePagePortalVisibility();
+  useEffect(() => {
+    if (!focusedItemId || hidden) return;
+    const frame = requestAnimationFrame(() => {
+      const row = rootRef.current?.querySelector<HTMLElement>(`tr[data-item="${CSS.escape(focusedItemId)}"]`);
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "center", inline: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusedItemId, hidden, rootRef]);
+}
+
+/** Row props that make a linked row focusable and outline it. */
+export function getInstructionRowProps(itemId: string, focusedItemId?: string) {
+  const focused = itemId === focusedItemId;
+  return {
+    "data-item": itemId,
+    "data-instruction-target": focused || undefined,
+    tabIndex: focused ? -1 : undefined,
+    className: "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]",
+  } as Omit<React.ComponentProps<typeof TableRow>, "children">;
+}
+
+/** Tracks an element's content width so a table can fit its columns without a scrollbar. */
+export function useElementWidth(ref: React.RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => setWidth(Math.floor(element.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
+
+/**
+ * Fits columns to the available width: shrinks them toward their minimum in proportion when the
+ * table is narrower, and gives any spare width to `growId` when it is wider.
+ */
+export function fitColumnSizing(
+  columns: { id: string; size: number; minSize: number }[],
+  availableWidth: number,
+  fixed: ColumnSizingState = {},
+  growId?: string,
+): ColumnSizingState {
+  const fixedWidth = columns.reduce((total, column) => total + (fixed[column.id] ?? 0), 0);
+  const flexible = columns.filter((column) => fixed[column.id] === undefined);
+  const preferred = flexible.reduce((total, column) => total + column.size, 0);
+  const minimum = flexible.reduce((total, column) => total + column.minSize, 0);
+  const room = availableWidth - fixedWidth;
+  if (!availableWidth) return { ...fixed };
+  if (room >= preferred) {
+    const grow = flexible.find((column) => column.id === growId);
+    return grow ? { ...fixed, [grow.id]: grow.size + Math.floor(room - preferred) } : { ...fixed };
+  }
+  const ratio = preferred === minimum ? 0 : Math.max(0, (room - minimum) / (preferred - minimum));
+  return {
+    ...Object.fromEntries(flexible.map((column) => [
+      column.id,
+      Math.floor(column.minSize + (column.size - column.minSize) * ratio),
+    ])),
+    ...fixed,
+  };
+}
+
 const orderGroupLabels = {
-  added: "추가된 오더",
-  modified: "수정된 오더",
-  existing: "기존 오더",
-  completed: "완료 오더",
-  cancelled: "취소된 오더",
+  added: "새로 추가",
+  modified: "수정됨",
+  existing: "변경 없음",
+  completed: "완료",
+  cancelled: "취소됨",
 };
+/** Groups that mean the order changed since it was requested. */
+const changeGroups = new Set<OrderGroup>(["added", "modified", "cancelled"]);
 type OrderGroup = keyof typeof orderGroupLabels;
 
 function getOrderGroup(item: Item): OrderGroup {
@@ -118,16 +187,22 @@ function getOrderGroup(item: Item): OrderGroup {
 
 type InstructionFilter = "all" | OrderGroup;
 
-const orderGroupChipColors: Record<OrderGroup, string> = {
-  added: "var(--clair-color-atomic-blue-400)",
-  modified: "var(--clair-color-atomic-orange-400)",
-  existing: "var(--clair-color-atomic-gray-500)",
-  completed: "var(--clair-color-atomic-green-400)",
-  cancelled: "var(--clair-color-atomic-red-400)",
+/** Order group markers use the shared status tones, not local colors. */
+const orderGroupMarkerClassName: Record<OrderGroup, string> = {
+  added: "bg-[var(--emr-status-info-text)]",
+  modified: "bg-[var(--emr-status-warning-text)]",
+  existing: "bg-[var(--emr-text-disabled)]",
+  completed: "bg-[var(--emr-status-success-text)]",
+  cancelled: "bg-[var(--emr-status-danger-text)]",
 };
 
+function OrderGroupMarker({ group }: { group: OrderGroup }) {
+  return <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[2px]", orderGroupMarkerClassName[group])} />;
+}
+
 const sortLabels = {
-  default: "기본순",
+  default: "처방순",
+  pending: "작업 안 한 것 먼저",
   ascending: "오더명 오름차순",
   descending: "오더명 내림차순",
 };
@@ -141,6 +216,10 @@ function matchesFilter(item: Item, filter: InstructionFilter) {
 
 function sortItems(items: Item[], sort: InstructionSort) {
   if (sort === "default") return items;
+  if (sort === "pending") {
+    // Unfinished items first; each half keeps the prescription order.
+    return [...items].sort((left, right) => Number(left.status === "completed") - Number(right.status === "completed"));
+  }
   const direction = sort === "ascending" ? 1 : -1;
   return [...items].sort((left, right) => {
     if (!left.name || !right.name) return Number(!left.name) - Number(!right.name);
@@ -148,151 +227,75 @@ function sortItems(items: Item[], sort: InstructionSort) {
   });
 }
 
-function InstructionOrderGroupFilter({
-  items,
-  trigger,
-  value,
-  onChange,
-}: {
-  items: Item[];
-  trigger: React.ReactElement;
-  value: InstructionFilter;
-  onChange: (value: OrderGroup) => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent
-        align="end"
-        sideOffset={6}
-        className="w-[201px] min-w-0 max-w-(--available-width) rounded-[var(--clair-radius-md)] border border-border bg-[var(--clair-color-atomic-common-100)] shadow-[var(--clair-shadow-md)] ring-0"
-      >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex h-8 items-center px-2 leading-4 tracking-[0.3px] text-[var(--clair-color-atomic-neutral-600)]">
-            오더 그룹 필터
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as OrderGroup)}>
-            {(Object.keys(orderGroupLabels) as OrderGroup[]).map((option) => (
-              <DropdownMenuRadioItem
-                key={option}
-                value={option}
-                closeOnClick
-                className="fd-order-filter-option h-8 gap-2 rounded-[var(--clair-radius-sm)] px-2 py-1.5 font-medium leading-5 tracking-[0.196px] text-[var(--clair-color-atomic-neutral-900)] opacity-80"
-              >
-                <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 shrink-0 rounded-[var(--clair-radius-xs)]"
-                    style={{ backgroundColor: orderGroupChipColors[option] }}
-                  />
-                  <span className="truncate">{orderGroupLabels[option]}</span>
-                  <Badge
-                    aria-hidden="true"
-                    variant="secondary"
-                    className="min-w-5 rounded-[var(--clair-radius-atomic-6)] border-0 bg-[var(--clair-color-atomic-black-alpha-4)] px-1.5 leading-4 tracking-[0.3px] text-[var(--clair-color-atomic-gray-900)] tabular-nums"
-                  >
-                    {items.filter((item) => matchesFilter(item, option)).length}
-                  </Badge>
-                </span>
-                <span aria-hidden="true" className="fd-order-filter-check size-4 shrink-0" />
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+const EMPTY = "—";
+const isEmpty = (value: unknown) => value === undefined || value === null || value === "" || value === EMPTY;
+
+/** Unit columns fit their longest label, measured from the rendered cells, so a unit is never clipped. */
+const UNIT_CELL_INSET = 22;
+const UNIT_COLUMN_MIN = 64;
+function measureTextWidth(element: Element) {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect().width;
 }
 
-function InstructionChoiceMenu<T extends string>({
-  label,
-  trigger,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  trigger: React.ReactElement;
-  options: Record<T, string>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-40">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2">{label}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
-            {(Object.keys(options) as T[]).map((option) => (
-              <DropdownMenuRadioItem key={option} value={option} closeOnClick className="min-h-8 gap-3 pl-2">
-                {options[option]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+function measureColumnContent(root: HTMLElement, columnId: string) {
+  const texts = root.querySelectorAll<HTMLElement>(
+    `td[data-column-id="${columnId}"] [data-emr-cell-text-mode], th[data-column-id="${columnId}"] [data-emr-table-content]`,
   );
+  return Math.max(UNIT_COLUMN_MIN, ...Array.from(texts, (text) => Math.ceil(measureTextWidth(text)) + UNIT_CELL_INSET));
 }
 
-function getItemColumnWidth(handle: HTMLButtonElement) {
-  return handle.closest("tr")?.querySelector(".fd-col-1")?.getBoundingClientRect().width;
+function useUnitColumnWidths(rootRef: React.RefObject<HTMLElement | null>, orders: Order[]) {
+  const [widths, setWidths] = useState({ dose: 88, total: 96 });
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const next = { dose: measureColumnContent(root, "doseUnit"), total: measureColumnContent(root, "totalUnit") };
+      setWidths((current) => current.dose === next.dose && current.total === next.total ? current : next);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    return () => { active = false; };
+  }, [orders, rootRef]);
+  return widths;
 }
 
-function InstructionItemResizeHandle({ onResize }: {
-  onResize: (width: number | undefined) => void;
-}) {
-  const drag = useRef<{ pointerId: number; x: number; width: number } | null>(null);
-  const [isResizing, setIsResizing] = useState(false);
-  const resizeTo = (width: number) => onResize(Math.min(520, Math.max(120, Math.round(width))));
+export type InstructionRouteFilter = "all" | "oral" | "other";
 
-  return (
-    <EmrTableColumnResizeHandle
-      aria-label="항목 컬럼 너비 조절"
-      className="left-1/2 right-auto -translate-x-1/2 before:left-1/2 before:top-1.5 before:h-3 before:-translate-x-1/2"
-      isResizing={isResizing}
-      onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return;
-        const width = getItemColumnWidth(event.currentTarget);
-        if (width === undefined) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { pointerId: event.pointerId, x: event.clientX, width };
-        setIsResizing(true);
-      }}
-      onPointerMove={(event) => {
-        const start = drag.current;
-        if (start?.pointerId !== event.pointerId) return;
-        resizeTo(start.width + event.clientX - start.x);
-      }}
-      onLostPointerCapture={(event) => {
-        if (drag.current?.pointerId !== event.pointerId) return;
-        drag.current = null;
-        setIsResizing(false);
-      }}
-      onDoubleClick={() => onResize(undefined)}
-      onKeyDown={(event) => {
-        if (event.key === "Home") {
-          event.preventDefault();
-          onResize(undefined);
-          return;
-        }
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        const width = getItemColumnWidth(event.currentTarget);
-        if (width === undefined) return;
-        event.preventDefault();
-        const step = event.shiftKey ? 24 : 8;
-        resizeTo(width + (event.key === "ArrowRight" ? step : -step));
-      }}
-    />
-  );
+const instructionRoutes = [
+  { route: "PO", title: "경구제 오더 그룹", tab: "oral" },
+  { route: "other", title: "기타 오더 그룹", tab: "other" },
+  { route: "treatment", title: "처치 오더 그룹", tab: "other" },
+] as const;
+
+/** Splits the document into route groups: 경구제 (PO), 기타 조제, 처치. The 경구제/기타 tabs count these. */
+export function getInstructionRouteGroups(orders: Order[]) {
+  return instructionRoutes.map(({ route, title, tab }) => ({
+    route,
+    title,
+    tab,
+    orders: orders
+      .filter((o) => (route === "treatment" ? o.kind === "처치" : o.kind === "조제"))
+      .map((o) => ({
+        ...o,
+        items: o.items.filter((i) => route === "treatment" || (route === "PO" ? i.route === "PO" : i.route !== "PO")),
+      }))
+      .filter((o) => o.items.length),
+  })).filter((group) => group.orders.length);
 }
 
 type Props = {
   orders: Order[];
+  routeFilter?: InstructionRouteFilter;
   events: FlowEvent[];
   names: Record<string, string>;
-  eligibleAssignees: string[];
+  eligibleAssignees: readonly EmrAssigneeOption[];
+  /** Signed-in user, listed first in the assignee picker. */
+  actorUserId?: string | null;
   busy?: boolean;
   focusedItemId?: string;
   openExecutionHistory?: () => void;
@@ -302,79 +305,74 @@ type Props = {
   history: (itemIds: readonly string[] | null) => void;
   notify: (message: string) => void;
 };
+
 export function InstructionDocumentTable(p: Props) {
-  const documentRef = useRef<HTMLDivElement>(null);
-  function resizeItemColumn(width: number | undefined) {
-    const style = documentRef.current?.style;
-    if (width === undefined) {
-      style?.removeProperty("--fd-item-column-resized-width");
-    } else {
-      style?.setProperty("--fd-item-column-resized-width", `${width}px`);
-    }
-  }
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The item column width is shared by every dispensing table on the document.
+  const [itemColumnWidth, setItemColumnWidth] = useState<number>();
+  const unitWidths = useUnitColumnWidths(rootRef, p.orders);
+  useInstructionRowFocus(rootRef, p.focusedItemId);
 
   return (
     <TooltipProvider delay={200}>
-      <div className="figma-document" ref={documentRef}>
-        {[
-          ["PO", "경구제 오더 그룹"],
-          ["other", "기타 오더 그룹"],
-          ["treatment", "처치 오더 그룹"],
-        ].map(([route, title]) => {
-          const orders = p.orders
-            .filter((o) =>
-              route === "treatment" ? o.kind === "처치" : o.kind === "조제",
-            )
-            .map((o) => ({
-              ...o,
-              items: o.items.filter(
-                (i) =>
-                  route === "treatment" ||
-                  (route === "PO" ? i.route === "PO" : i.route !== "PO"),
-              ),
-            }))
-            .filter((o) => o.items.length);
-          return orders.length ? (
-            <React.Fragment key={route}>
-              <div className="fd-group-label">{title}</div>
-              {orders.map((o) => (
-                <OrderCard key={o.id} {...p} order={o} onItemColumnResize={resizeItemColumn} />
+      <div ref={rootRef} className="flex w-full min-w-0 flex-col gap-4" data-instruction-document="">
+        {(() => {
+          const groups = getInstructionRouteGroups(p.orders)
+            .filter((group) => !p.routeFilter || p.routeFilter === "all" || group.tab === p.routeFilter);
+          // #10①: the group label only separates groups; with one group on screen the tab already names it.
+          const showGroupLabel = groups.length > 1;
+          return groups.map(({ route, title, orders }) => (
+            <div key={route} className="flex flex-col gap-2" data-instruction-route-group={route}>
+              {orders.map((o, index) => (
+                <OrderCard
+                  key={o.id}
+                  {...p}
+                  order={o}
+                  groupLabel={showGroupLabel && index === 0 ? title : undefined}
+                  itemColumnWidth={itemColumnWidth}
+                  onItemColumnWidthChange={setItemColumnWidth}
+                  unitWidths={unitWidths}
+                />
               ))}
-            </React.Fragment>
-          ) : null;
-        })}
+            </div>
+          ));
+        })()}
       </div>
     </TooltipProvider>
   );
 }
-function OrderCard({
-  order: o,
-  act,
-  history,
-  notify,
-  events,
-  names,
-  eligibleAssignees,
-  busy,
-  focusedItemId,
-  openExecutionHistory,
-  editSetInstruction,
-  refresh,
-  onItemColumnResize,
-}: Props & { order: Order; onItemColumnResize: (width: number | undefined) => void }) {
-  const readOnly = o.status === "completed";
-  const [collapsed, setCollapsed] = useState(false),
-    [density, setDensity] = useState(40),
-    [sort, setSort] = useState<InstructionSort>("default"),
-    [filter, setFilter] = useState<InstructionFilter>("all"),
-    [hidden, setHidden] = useState<string[]>([]);
+
+type CardContext = Props & {
+  order: Order;
+  groupLabel?: string;
+  itemColumnWidth?: number;
+  onItemColumnWidthChange: (width: number | undefined) => void;
+  unitWidths: { dose: number; total: number };
+};
+
+function OrderCard(props: CardContext) {
+  const { order: o, history, notify, events, busy, editSetInstruction, groupLabel } = props;
+  const [collapsed, setCollapsed] = useState(false);
+  const [density, setDensity] = useState<EmrTableDensity>("standard");
+  const [sort, setSort] = useState<InstructionSort>("default");
+  const [filter, setFilter] = useState<InstructionFilter>("all");
+  const [hiddenNotes, setHiddenNotes] = useState<string[]>([]);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const visibleItems = filter === "all" ? o.items : o.items.filter((item) => matchesFilter(item, filter));
-  const historyItemIds = o.items.map(item => item.id);
+  const historyItemIds = o.items.map((item) => item.id);
   if (o.set) historyItemIds.push(o.id);
-  const showHistory = events.some(event =>
-    event.orderId === o.id && event.changes.some(change => historyItemIds.includes(change.itemId)),
+  const showHistory = events.some((event) =>
+    event.orderId === o.id && event.changes.some((change) => historyItemIds.includes(change.itemId)),
   );
+  const completedCount = o.items.filter((i) => i.status === "completed").length;
+  // #10②: the card is named for the bundle; item names live in the table.
+  const title = o.set ? o.name : `개별 오더 ${o.items.length}건`;
+  const single = o.items.length === 1;
+  // #10③④: status subheadings appear only when something changed, and never for a single item.
+  const showSections = !single && o.items.some((item) => changeGroups.has(getOrderGroup(item)));
+
+  const toggleNote = (id: string, expanded: boolean) =>
+    setHiddenNotes((ids) => expanded ? [...ids, id] : ids.filter((value) => value !== id));
 
   function clearFilter() {
     setFilter("all");
@@ -388,10 +386,7 @@ function OrderCard({
           ? `${location.origin}${location.pathname}#instruction-${encodeURIComponent(o.id)}`
           : [
               o.name,
-              ...o.items.map(
-                (i) =>
-                  `${i.name}\t${i.dose} ${i.doseUnit}\t${i.frequency}\t${i.total} ${i.totalUnit}\t${i.note}`,
-              ),
+              ...o.items.map((i) => `${i.name}\t${i.dose} ${i.doseUnit}\t${i.frequency}\t${i.total} ${i.totalUnit}\t${i.note}`),
             ].join("\n"),
       );
       notify(link ? "오더 링크를 복사했습니다." : "오더 내용을 복사했습니다.");
@@ -399,289 +394,116 @@ function OrderCard({
       notify("복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.");
     }
   }
-  const root = useRef<HTMLElement>(null);
-  const [compact, setCompact] = useState<string[]>([]);
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const unitLabels = element.querySelectorAll<HTMLElement>("[data-fd-unit]");
-    const measure = () => {
-      const unitWidths = { dose: 0, total: 0 };
-      unitLabels.forEach((label) => {
-        const column = label.dataset.fdUnit === "dose" ? "dose" : "total";
-        const cell = getComputedStyle(label.parentElement!);
-        const width = label.getBoundingClientRect().width
-          + parseFloat(cell.paddingLeft) + parseFloat(cell.paddingRight);
-        unitWidths[column] = Math.max(unitWidths[column], Math.ceil(width));
-      });
-      element.style.setProperty("--fd-dose-unit-width", `${unitWidths.dose}px`);
-      element.style.setProperty("--fd-total-unit-width", `${unitWidths.total}px`);
 
-      const fields = new Set<string>();
-      element
-        .querySelectorAll<HTMLElement>(".fd-change-measure")
-        .forEach((n) => {
-          const cell = n.closest("td");
-          if (!cell) return;
-          const c = getComputedStyle(cell);
-          const badgePadding = n.dataset.field === "frequency"
-            ? 2 * parseFloat(c.getPropertyValue("--fd-frequency-change-padding-inline"))
-            : 0;
-          const available =
-            cell.clientWidth -
-            parseFloat(c.paddingLeft) -
-            parseFloat(c.paddingRight) -
-            badgePadding;
-          if (n.getBoundingClientRect().width > available)
-            fields.add(n.dataset.field!);
-        });
-      const next = [...fields].sort();
-      setCompact((old) => (old.join() === next.join() ? old : next));
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    unitLabels.forEach((label) => observer.observe(label));
-    element
-      .querySelectorAll(".fd-change-measure,td[data-label]")
-      .forEach((n) => observer.observe(n));
-    measure();
-    return () => observer.disconnect();
-  }, [o.items, density, collapsed, filter]);
-  const totalLabel = o.kind === "조제" ? "요청 조제량" : "총 용량";
-  const fieldLabels: Record<string, string> = {
-    dose: "1회 용량",
-    doseUnit: "용량 단위",
-    total: totalLabel,
-    totalUnit: o.kind === "조제" ? "요청 조제량 단위" : "총량 단위",
-    frequency: o.kind === "처치" ? "수행 주기" : "복용 주기",
-    days: "일수",
-    route: "투여 경로",
-    medicationGuide: "복약지도",
-    storage: "보관",
-    note: "지시사항",
-  };
-  const changedFields = (i: Item) =>
-    Object.keys(fieldLabels).filter(
-      (k) =>
-        i.previous?.[k as keyof Item] !== undefined &&
-        String(i.previous[k as keyof Item]) !== String(i[k as keyof Item]),
-    );
-  const value = (i: Item, k: keyof Item) => {
-    const current = formatInstructionValue(k, i[k]);
-    if (!changedFields(i).includes(k)) return current;
-    const before = formatInstructionValue(k, i.previous?.[k]);
-    const recent = [...events]
-      .reverse()
-      .find(
-        (e) =>
-          e.orderId === o.id &&
-          e.changes?.some((c) => c.itemId === i.id && c.field === k),
-      );
-    const inline = ["dose", "total", "frequency"].includes(k);
-    return (
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <button
-              type="button"
-              className={`fd-change-value ${inline ? "fd-change-numeric" : ""}`}
-              aria-label={`${fieldLabels[k]} ${current}, 변경 내용 보기`}
-              onClick={() => setHidden((s) => s.filter((id) => id !== i.id))}
-            />
-          }
-        >
-          {inline && (
-            <span
-              className="fd-change-measure"
-              aria-hidden="true"
-              data-field={k}
-            >
-              {before} → {current}
-            </span>
-          )}
-          {inline && !compact.includes(k) && (
-            <span className="fd-before">{before} → </span>
-          )}
-          <span className="fd-after">{current}</span>
-        </TooltipTrigger>
-        <TooltipContent className="fd-change-tooltip">
-          <div>
-            <div>
-              {fieldLabels[k]}: {before} → {current}
-            </div>
-            {recent ? (
-              <small>
-                {names[recent.actor] || recent.actor} ·{" "}
-                {new Date(recent.at).toLocaleString("ko-KR", {
-                  timeZone: "Asia/Seoul",
-                  month: "long",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: false,
-                })}
-              </small>
-            ) : (
-              <small>변경 시각 기록 없음</small>
-            )}
-          </div>
-        </TooltipContent>
-      </Tooltip>
-    );
-  };
   return (
-    <section
-      ref={root}
+    <div
       id={`instruction-${o.id}`}
-      className={`fd-card ${o.set ? "fd-card-set" : "fd-card-single"}`}
+      className="scroll-mt-4"
+      data-instruction-card={o.set ? "set" : "single"}
       data-dispensing={o.kind === "조제" || undefined}
-      style={{ "--fd-row-height": `${density}px` } as React.CSSProperties}
     >
-      <header className="fd-toolbar">
-        <Button
-          variant="ghost"
-          className="fd-collapse"
-          aria-label={`${o.name} ${collapsed ? "펼치기" : "접기"}`}
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed((v) => !v)}
-        >
-          <span className={`fd-collapse-glyph ${collapsed ? "fd-rotate" : ""}`}>
-            <Icon name="section-arrow" />
+      <EmrOrderGroupSection
+        title={title}
+        label={groupLabel}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((value) => !value)}
+        meta={
+          <span className="emr-text-metadata whitespace-nowrap font-medium text-muted-foreground" data-instruction-progress="">
+            {completedCount}/{o.items.length} 완료
           </span>
-        </Button>
-        <div className="fd-title">
-          <strong>{o.set ? o.name : o.items[0].name}</strong>
-          <span className="fd-count">{o.items.length}</span>
-        </div>
-        <span className="fd-progress">
-          {o.items.filter((i) => i.status === "completed").length}/
-          {o.items.length} 작업완료
-        </span>
-        <div className="grow" />
-        <div className="fd-filter-control" data-active={filter !== "all" || undefined}>
-          <InstructionOrderGroupFilter
-            items={o.items}
-            value={filter}
-            onChange={setFilter}
-            trigger={
-              <EmrTableFilterTrigger
-                ref={filterTriggerRef}
-                activeCount={filter === "all" ? 0 : 1}
-                aria-label={filter === "all" ? "필터" : `필터, ${orderGroupLabels[filter]}, 조건 1개 적용 중`}
-                className="fd-tool fd-choice"
-              />
-            }
-          />
-          {filter !== "all" && (
-            <Tooltip>
-              <TooltipTrigger
+        }
+        actions={
+          <>
+            {!single && <>
+            <EmrTableViewChoiceMenu
+              label="오더 그룹 필터"
+              value={filter}
+              onChange={(next) => setFilter(next as InstructionFilter)}
+              options={[
+                { value: "all", label: <span className="flex items-center justify-between gap-3">전체<OrderGroupCount count={o.items.length} /></span> },
+                ...(Object.keys(orderGroupLabels) as OrderGroup[]).map((group) => ({
+                  value: group,
+                  disabled: !o.items.some((item) => matchesFilter(item, group)),
+                  label: (
+                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <OrderGroupMarker group={group} />
+                      <span className="truncate">{orderGroupLabels[group]}</span>
+                      <OrderGroupCount count={o.items.filter((item) => matchesFilter(item, group)).length} />
+                    </span>
+                  ),
+                })),
+              ]}
+              trigger={
+                <EmrTableFilterTrigger
+                  ref={filterTriggerRef}
+                  activeCount={filter === "all" ? 0 : 1}
+                  aria-label={filter === "all" ? "필터" : `필터, ${orderGroupLabels[filter]}, 조건 1개 적용 중`}
+                  className={emrTableHeaderToolClassName}
+                  data-testid="instruction-order-filter"
+                />
+              }
+            />
+            <EmrTableViewChoiceMenu
+              label="오더 정렬"
+              value={sort}
+              onChange={(next) => setSort(next as InstructionSort)}
+              options={(Object.keys(sortLabels) as InstructionSort[]).map((value) => ({ value, label: sortLabels[value] }))}
+              trigger={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={emrTableHeaderToolClassName}
+                  aria-label={`정렬, ${sortLabels[sort]}`}
+                  data-testid="instruction-order-sort"
+                >
+                  <CdsUtilitiesSortIcon aria-hidden="true" />
+                  {sortLabels[sort]}
+                </Button>
+              }
+            />
+            </>}
+            <EmrTableDensitySelector value={density} onValueChange={setDensity} className={emrTableHeaderDensityClassName} />
+            {showHistory && (
+              <>
+                <Separator orientation="vertical" className="my-1.5" data-instruction-history-divider="" />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={emrTableHeaderToolClassName}
+                  data-testid="instruction-order-history"
+                  onClick={() => history(o.kind === "조제" ? historyItemIds : null)}
+                >
+                  <CdsUtilitiesHistoryIcon aria-hidden="true" />
+                  수정이력
+                </Button>
+              </>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger
                 render={
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className="fd-filter-clear"
-                    aria-label="필터 해제"
-                    onClick={clearFilter}
+                    className="size-7 rounded-[8px] text-[var(--emr-text-secondary)]"
+                    aria-label={`${o.name} 더 보기`}
                   />
                 }
               >
-                <CircleCloseFillIcon className="size-3.5" aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent>필터 해제</TooltipContent>
-            </Tooltip>
-          )}
-        </div>
-        <InstructionChoiceMenu
-          label="오더 정렬"
-          options={sortLabels}
-          value={sort}
-          onChange={setSort}
-          trigger={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="fd-tool fd-choice"
-              data-sort-active={sort !== "default" || undefined}
-              aria-label={`정렬, ${sortLabels[sort]}`}
-            >
-              <CdsUtilitiesSortIcon size={14} aria-hidden="true" />
-              <span className="fd-button-label">{sort === "default" ? "정렬" : sortLabels[sort]}</span>
-            </Button>
-          }
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button variant="outline" className="fd-tool fd-density" />}
-          >
-            <span className="fd-button-label">
-              {density === 40
-                ? "기본 간격"
-                : density === 36
-                  ? "좁은 간격"
-                  : "넓은 간격"}
-            </span>
-            <Icon name="density" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {[
-              [36, "좁은 간격"],
-              [40, "기본 간격"],
-              [52, "넓은 간격"],
-            ].map(([n, l]) => (
-              <DropdownMenuCheckboxItem
-                key={n}
-                checked={density === n}
-                onCheckedChange={() => setDensity(Number(n))}
-              >
-                {l}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {showHistory && (
-          <>
-            <span className="fd-toolbar-divider">
-              <Icon name="toolbar-divider" />
-            </span>
-            <Button
-              variant="outline"
-              className="fd-tool fd-history"
-              onClick={() => history(o.kind === "조제" ? historyItemIds : null)}
-            >
-              <Icon name="history" />
-              <span className="fd-button-label">수정이력</span>
-            </Button>
+                <CdsFilesMoreHorizontalIcon aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {editSetInstruction && <DropdownMenuItem disabled={busy} onClick={editSetInstruction}>{o.set ? "세트 공통 지시 수정" : "오더 지시 수정"}</DropdownMenuItem>}
+                <DropdownMenuItem onClick={() => copy(false)}>내용 복사</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copy(true)}>링크 복사</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                className="fd-more"
-                aria-label={`${o.name} 더 보기`}
-              />
-            }
-          >
-            <Icon name="more" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {openExecutionHistory && <DropdownMenuItem disabled={busy || !o.items.some((item) => item.hasResult)} onClick={openExecutionHistory}>수행기록</DropdownMenuItem>}
-            {editSetInstruction && <DropdownMenuItem disabled={busy} onClick={editSetInstruction}>{o.set ? "세트 공통 지시 수정" : "오더 지시 수정"}</DropdownMenuItem>}
-            {refresh && <DropdownMenuItem onClick={refresh}>지시서 새로고침</DropdownMenuItem>}
-            <DropdownMenuItem onClick={() => copy(false)}>
-              내용 복사
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => copy(true)}>
-              링크 복사
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
-      {!collapsed && (
-        <div className="fd-sections">
+        }
+      >
+        <div className="flex flex-col gap-3">
           <p className="sr-only" role="status">
             {filter === "all" ? "전체" : orderGroupLabels[filter]} · {visibleItems.length}개 항목 · {sortLabels[sort]}
           </p>
@@ -693,295 +515,420 @@ function OrderCard({
               </Button>
             </div>
           )}
-          {Object.entries(orderGroupLabels).map(([key, title]) => {
-            const rows = sortItems(visibleItems.filter((item) => getOrderGroup(item) === key), sort);
+          {showSections ? (Object.keys(orderGroupLabels) as OrderGroup[]).map((group) => {
+            const rows = sortItems(visibleItems.filter((item) => getOrderGroup(item) === group), sort);
             if (!rows.length) return null;
             return (
-              <section key={key} className={`fd-section fd-${key}`}>
-                <div className="fd-section-heading">
-                  <span className="fd-status">
-                    <i />
-                  </span>
-                  <span>{title}</span>
-                  <span className="fd-count">{rows.length}</span>
+              <section key={group} data-instruction-section={group} aria-label={orderGroupLabels[group]}>
+                <div className="flex h-10 items-center gap-1.5 px-1 text-sm font-medium leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
+                  <span className="flex size-6 items-center justify-center"><OrderGroupMarker group={group} /></span>
+                  <span>{orderGroupLabels[group]}</span>
+                  <OrderGroupCount count={rows.length} />
                 </div>
-                <div className="fd-table-surface">
-                  <Table
-                    className="fd-table"
-                    containerClassName="fd-table-container"
-                  >
-                    <colgroup>
-                      {[
-                        28, 280, 21, 0, 0, 88, 0, 0, 21, 72, 72, 21, 88, 88,
-                        28,
-                      ].map((w, n) => (
-                        <col key={n} style={w ? { width: w } : undefined} />
-                      ))}
-                    </colgroup>
-                    <TableHeader>
-                      <TableRow>
-                        {[
-                          "",
-                          "항목",
-                          "",
-                          "1회 용량",
-                          "단위",
-                          o.kind === "처치" ? "수행 주기" : "복용 주기",
-                          totalLabel,
-                          "단위",
-                          "",
-                          "복약지도",
-                          "보관",
-                          "",
-                          "담당자",
-                          "작업 여부",
-                          "",
-                        ].map((text, n) => (
-                          <TableHead key={n} className={`fd-col-${n}${n === 2 && o.kind === "조제" ? " relative" : ""}`}>
-                            {n === 2 && o.kind === "조제" ? (
-                              <InstructionItemResizeHandle onResize={onItemColumnResize} />
-                            ) : [2, 8, 11].includes(n) ? (
-                              <Icon name="cell-divider" />
-                            ) : n === 4 || n === 7 ? (
-                              <span data-fd-unit={n === 4 ? "dose" : "total"}>{text}</span>
-                            ) : (
-                              text
-                            )}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rows.map((i) => {
-                        const locked =
-                          ["cancelled", "returned"].includes(i.status) ||
-                          o.status === "cancelled";
-                        const changes = changedFields(i);
-                        const hasDetails =
-                          Boolean(i.note || i.setInstruction) || changes.length > 0;
-                        const expanded = hasDetails && !hidden.includes(i.id);
-                        return (
-                          <React.Fragment key={i.id}>
-                            <InstructionItemRow data-item={i.id} focused={i.id === focusedItemId}>
-                              <TableCell>
-                                {hasDetails && (
-                                  <InstructionRowDisclosure
-                                    name={i.name}
-                                    expanded={expanded}
-                                    onToggle={() => setHidden((items) =>
-                                      expanded ? [...items, i.id] : items.filter((id) => id !== i.id),
-                                    )}
-                                  />
-                                )}
-                              </TableCell>
-                              <TableCell className="fd-name">
-                                <EmrTableCellText tooltipOnOverflow>
-                                  {i.name}
-                                </EmrTableCellText>
-                              </TableCell>
-                              <TableCell>
-                                <Icon name="cell-divider" />
-                              </TableCell>
-                              <TableCell
-                                data-label="1회 용량"
-                                className="fd-number"
-                              >
-                                {value(i, "dose")}
-                              </TableCell>
-                              <TableCell data-label="단위">
-                                <span data-fd-unit="dose">{value(i, "doseUnit")}</span>
-                              </TableCell>
-                              <TableCell
-                                data-label={
-                                  o.kind === "처치" ? "수행 주기" : "복용 주기"
-                                }
-                                className="fd-center fd-frequency-cell"
-                              >
-                                <span
-                                  className={`fd-frequency ${changedFields(i).includes("frequency") && !compact.includes("frequency") ? "fd-frequency-changed" : ""}`}
-                                >
-                                  {value(i, "frequency")}
-                                </span>
-                              </TableCell>
-                              <TableCell
-                                data-label={totalLabel}
-                                className="fd-number"
-                              >
-                                {value(i, "total")}
-                              </TableCell>
-                              <TableCell data-label="단위">
-                                <span data-fd-unit="total">{value(i, "totalUnit")}</span>
-                              </TableCell>
-                              <TableCell>
-                                <Icon name="cell-divider" />
-                              </TableCell>
-                              <TableCell
-                                data-label="복약지도"
-                                className="fd-center"
-                              >
-                                {value(i, "medicationGuide")}
-                              </TableCell>
-                              <TableCell
-                                data-label="보관"
-                                className="fd-center"
-                              >
-                                {value(i, "storage")}
-                              </TableCell>
-                              <TableCell>
-                                <Icon name="cell-divider" />
-                              </TableCell>
-                              <TableCell
-                                data-label="담당자"
-                                className="fd-center"
-                              >
-                                {locked ? (
-                                  <div
-                                    className="fd-assignee fd-assignee-readonly"
-                                    aria-label={`${i.id} 담당자 (취소된 오더)`}
-                                  >
-                                    {i.assignees.length
-                                      ? i.assignees.slice(0, 1).map((id) => (
-                                          <Avatar size="sm" key={id}>
-                                            <AvatarFallback>
-                                              {(names[id] || "미지정")[0]}
-                                            </AvatarFallback>
-                                          </Avatar>
-                                        ))
-                                      : "—"}
-                                  </div>
-                                ) : (
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger
-                                      render={
-                                        <Button
-                                          variant="ghost"
-                                          className="fd-assignee"
-                                          aria-label={`${i.name} 담당 선택`}
-                                          disabled={busy || readOnly || !i.canAssign}
-                                        />
-                                      }
-                                    >
-                                      {i.assignees.length
-                                        ? i.assignees.slice(0, 1).map((id) => (
-                                            <Avatar size="sm" key={id}>
-                                              <AvatarFallback>
-                                                {(names[id] || "미지정")[0]}
-                                              </AvatarFallback>
-                                            </Avatar>
-                                          ))
-                                        : "—"}
-                                      <Icon name="assignee-arrow" />
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                      {eligibleAssignees.map((id) => (
-                                        <DropdownMenuCheckboxItem
-                                          key={id}
-                                          checked={i.assignees.includes(id)}
-                                          disabled={
-                                            busy ||
-                                            readOnly ||
-                                            !i.canAssign ||
-                                            i.assignees.includes(id)
-                                          }
-                                          closeOnClick={true}
-                                          onCheckedChange={() =>
-                                            act(o.id, "assign", {
-                                              itemId: i.id,
-                                              assignees: [id],
-                                            })
-                                          }
-                                        >
-                                          {names[id]}
-                                        </DropdownMenuCheckboxItem>
-                                      ))}
-                                      <DropdownMenuItem
-                                        disabled={busy || !events.some((event) => event.changes.some((change) => change.itemId === i.id))}
-                                        onClick={() => history([i.id])}
-                                      >
-                                        이 오더 이력
-                                      </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                )}
-                              </TableCell>
-                              <TableCell className="fd-center">
-                                <Button
-                                  variant="outline"
-                                  className={`fd-complete ${i.status === "completed" ? "is-complete" : ""}`}
-                                  aria-label={`${i.name} 완료`}
-                                  aria-pressed={i.status === "completed"}
-                                  disabled={busy || readOnly || i.status === "completed" || !i.canComplete}
-                                  onClick={() =>
-                                    act(o.id, "complete", {
-                                      itemId: i.id,
-                                    })
-                                  }
-                                >
-                                  <Icon
-                                    name={
-                                      i.status === "completed"
-                                        ? "check-completed"
-                                        : i.status === "cancelled"
-                                          ? "check-cancelled"
-                                          : "check"
-                                    }
-                                  />
-                                  <span className="fd-button-label">완료</span>
-                                </Button>
-                              </TableCell>
-                              <TableCell />
-                            </InstructionItemRow>
-                            {expanded && (
-                              <TableRow className="fd-info-row">
-                                <TableCell colSpan={15}>
-                                  <InstructionRowNote modified={changes.length > 0}>
-                                    {i.setInstruction && <p className="fd-current-instruction mb-1">{i.setInstruction}</p>}
-                                    {changes.length > 0 && (
-                                      <ul className="fd-change-details">
-                                        {changes.map((k) => (
-                                          <li key={k}>
-                                            <span>{fieldLabels[k]}: </span>
-                                            <span className="fd-before">
-                                              {formatInstructionValue(
-                                                k,
-                                                i.previous?.[k as keyof Item],
-                                              )}{" "}
-                                              →{" "}
-                                            </span>
-                                            {k === "note" ? (
-                                              value(i, "note")
-                                            ) : (
-                                              <span className="fd-after">
-                                                {formatInstructionValue(
-                                                  k,
-                                                  i[k as keyof Item],
-                                                )}
-                                              </span>
-                                            )}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
-                                    {i.note && !changes.includes("note") && (
-                                      <div className="fd-current-instruction">
-                                        {value(i, "note")}
-                                      </div>
-                                    )}
-                                  </InstructionRowNote>
-                                </TableCell>
-                              </TableRow>
-                            )}
-                          </React.Fragment>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                <InstructionItemTable {...props} rows={rows} density={density} hiddenNotes={hiddenNotes} onToggleNote={toggleNote} />
               </section>
             );
-          })}
+          }) : visibleItems.length > 0 && (
+            <section data-instruction-section="all">
+              <InstructionItemTable
+                {...props}
+                rows={sortItems(
+                  (Object.keys(orderGroupLabels) as OrderGroup[]).flatMap((group) => visibleItems.filter((item) => getOrderGroup(item) === group)),
+                  sort,
+                )}
+                density={density}
+                hiddenNotes={hiddenNotes}
+                onToggleNote={toggleNote}
+              />
+            </section>
+          )}
         </div>
+      </EmrOrderGroupSection>
+    </div>
+  );
+}
+
+function OrderGroupCount({ count }: { count: number }) {
+  return (
+    <Badge variant="secondary" aria-hidden="true" className="emr-text-status h-5 min-w-5 rounded-md px-1 font-medium tabular-nums text-[var(--emr-text-tertiary)]">
+      {count}
+    </Badge>
+  );
+}
+
+type TableContext = CardContext & {
+  readOnly: boolean;
+  fieldLabels: Record<string, string>;
+  changedFields: (item: Item) => string[];
+  hiddenNotes: string[];
+  onToggleNote: (id: string, expanded: boolean) => void;
+};
+
+function getTableContext(table: { options: { meta?: unknown } }) {
+  return table.options.meta as TableContext;
+}
+
+/** Fields shown as table columns. A change to one of them is shown in the cell, not repeated in the note row. */
+const tableFields = new Set(["dose", "doseUnit", "frequency", "total", "totalUnit", "medicationGuide", "storage"]);
+
+function hasNote(item: Item, changes: string[]) {
+  return Boolean(item.note || item.setInstruction) || changes.some((field) => !tableFields.has(field));
+}
+
+function ChangedValue({ item, field, context }: { item: Item; field: keyof Item; context: TableContext }) {
+  const current = formatInstructionValue(field, item[field]);
+  const before = formatInstructionValue(field, item.previous?.[field]);
+  const recent = [...context.events]
+    .reverse()
+    .find((event) => event.orderId === context.order.id && event.changes?.some((change) => change.itemId === item.id && change.field === field));
+  const inline = ["dose", "total", "frequency"].includes(field);
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            data-row-interactive="true"
+            data-instruction-change={field}
+            className="inline max-w-full cursor-help whitespace-nowrap rounded-[3px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]"
+            aria-label={`${context.fieldLabels[field]} ${current}, 변경 내용 보기`}
+          />
+        }
+      >
+        {inline && <span className="text-[var(--emr-text-tertiary)]">{before} → </span>}
+        <span className="text-[var(--emr-status-warning-text)]">{current}</span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-[340px] whitespace-normal leading-relaxed [overflow-wrap:anywhere]">
+        <div>
+          <div>{context.fieldLabels[field]}: {before} → {current}</div>
+          <small className="mt-1 block opacity-75">
+            {recent
+              ? `${context.names[recent.actor] || recent.actor} · ${new Date(recent.at).toLocaleString("ko-KR", {
+                  timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+                })}`
+              : "변경 시각 기록 없음"}
+          </small>
+        </div>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function InstructionValue({ item, field, context }: { item: Item; field: keyof Item; context: TableContext }) {
+  if (context.changedFields(item).includes(field)) return <ChangedValue item={item} field={field} context={context} />;
+  const value = formatInstructionValue(field, item[field]);
+  if (isEmpty(value)) return <EmrTableEmptyValue />;
+  return <EmrTableCellText tooltipOnOverflow>{value}</EmrTableCellText>;
+}
+
+function FrequencyValue({ item, context }: { item: Item; context: TableContext }) {
+  const value = formatInstructionValue("frequency", item.frequency);
+  if (isEmpty(value) && !context.changedFields(item).includes("frequency")) return <EmrTableEmptyValue />;
+  return (
+    <Badge
+      variant="secondary"
+      className="h-[22px] min-w-9 shrink-0 rounded-md px-1.5 text-xs font-medium leading-4 tracking-[0.3px] text-[var(--emr-text-primary)]"
+      data-instruction-frequency=""
+    >
+      <InstructionValue item={item} field="frequency" context={context} />
+    </Badge>
+  );
+}
+
+function AssigneeCell({ item, context }: { item: Item; context: TableContext }) {
+  const { order: o, names, busy, readOnly, eligibleAssignees, actorUserId, act } = context;
+  const locked = ["cancelled", "returned"].includes(item.status) || o.status === "cancelled";
+  const name = item.assignees[0] ? names[item.assignees[0]] : null;
+  if (locked) {
+    return <EmrAssigneeIdentity name={name} label={`${item.name} 담당자 (취소된 오더)`} />;
+  }
+  return (
+    <EmrAssigneeCell
+      name={name}
+      label={`${item.name} 담당자`}
+      options={eligibleAssignees}
+      currentUserId={item.assignees[0] ?? null}
+      actorUserId={actorUserId}
+      disabled={busy || readOnly || !item.canAssign}
+      onSelect={(id) => {
+        if (id) act(o.id, "assign", { itemId: item.id, assignees: [id] });
+      }}
+    />
+  );
+}
+
+function CompleteCell({ item, context }: { item: Item; context: TableContext }) {
+  const completed = item.status === "completed";
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="xs"
+      className={cn(
+        "h-6 gap-1 rounded-lg px-2 shadow-[var(--clair-shadow-xs)]",
+        completed && "border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)] disabled:opacity-100",
       )}
-    </section>
+      data-row-interactive="true"
+      aria-label={`${item.name} 완료`}
+      aria-pressed={completed}
+      disabled={context.busy || context.readOnly || completed || !item.canComplete}
+      onClick={() => context.act(context.order.id, "complete", { itemId: item.id })}
+    >
+      <CdsActionsCheckIcon aria-hidden="true" />
+      완료
+    </Button>
+  );
+}
+
+function NoteContent({ item, context }: { item: Item; context: TableContext }) {
+  const noteChanges = context.changedFields(item).filter((field) => !tableFields.has(field));
+  return (
+    <InstructionRowNote>
+      {item.setInstruction && <p className="mb-1 whitespace-pre-wrap">{item.setInstruction}</p>}
+      {noteChanges.map((field) => (
+        <p
+          key={field}
+          className="whitespace-pre-wrap rounded-sm bg-[var(--emr-status-warning-bg)] px-1 text-[var(--emr-status-warning-text)]"
+          data-instruction-note-change={field}
+        >
+          <span>{context.fieldLabels[field]}: </span>
+          <span className="text-[var(--emr-text-tertiary)]">{formatInstructionValue(field, item.previous?.[field as keyof Item])} → </span>
+          {field === "note"
+            ? <ChangedValue item={item} field="note" context={context} />
+            : formatInstructionValue(field, item[field as keyof Item])}
+        </p>
+      ))}
+      {item.note && !noteChanges.includes("note") && (
+        <p className="whitespace-pre-wrap">
+          {item.note}
+          {(() => {
+            // Rule based: the memo was written before a frequency or days change
+            // and has not been edited since, so its wording may be out of date.
+            const changes = context.changedFields(item);
+            const stale = (["frequency", "days"] as const).filter((field) => changes.includes(field));
+            return stale.length ? (
+              <Badge variant="outline" size="sm" className="ml-2 align-middle" data-testid="instruction-note-stale">
+                {stale.map((field) => field === "frequency" ? orderFieldLabels.frequency : orderFieldLabels.days).join("·")} 변경 전 메모
+              </Badge>
+            ) : null;
+          })()}
+        </p>
+      )}
+    </InstructionRowNote>
+  );
+}
+
+const ITEM_COLUMN_DEFAULT = 280;
+
+/**
+ * Short vertical rules before 1회 용량, 복약지도 and 담당자 keep the information groups
+ * (item · dose and quantity · guidance · work) apart, as the approved instruction design does.
+ */
+const instructionGroupDividerClassName = [
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:relative",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:absolute",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:left-0",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:top-1/2",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:h-3",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:w-px",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:-translate-y-1/2",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:bg-[var(--emr-border-default)]",
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:content-['']",
+].join(" ");
+
+function InstructionItemTable(props: CardContext & {
+  rows: Item[];
+  density: EmrTableDensity;
+  hiddenNotes: string[];
+  onToggleNote: (id: string, expanded: boolean) => void;
+}) {
+  const { order: o, rows, density, unitWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId } = props;
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const availableWidth = useElementWidth(surfaceRef);
+  const totalLabel = o.kind === "조제" ? "요청 조제량" : "총 용량";
+  const totalUnitLabel = o.kind === "조제" ? "조제량 단위" : "총량 단위";
+  const frequencyLabel = o.kind === "처치" ? "수행 주기" : "복용 주기";
+  const fieldLabels: Record<string, string> = useMemo(() => ({
+    dose: "1회 용량",
+    doseUnit: "용량 단위",
+    total: totalLabel,
+    totalUnit: totalUnitLabel,
+    frequency: frequencyLabel,
+    days: "일수",
+    route: "투여 경로",
+    // 복용 시점 (식전·식후) is a different field from the guardian memo shown in the expanded row.
+    medicationGuide: orderFieldLabels.medicationGuide,
+    storage: "보관",
+    note: "지시사항",
+  }), [frequencyLabel, totalLabel, totalUnitLabel]);
+  const changedFields = (item: Item) =>
+    Object.keys(fieldLabels).filter((field) =>
+      item.previous?.[field as keyof Item] !== undefined &&
+      String(item.previous[field as keyof Item]) !== String(item[field as keyof Item]));
+
+  const columns = useMemo<ColumnDef<Item, unknown>[]>(() => [
+    {
+      id: "disclosure",
+      size: 28, minSize: 28, maxSize: 28,
+      enableResizing: false,
+      header: () => <span className="sr-only">지시</span>,
+      meta: { label: "지시 펼치기", resize: "none", align: "center", cellPadding: "none" },
+      cell: ({ row, table }) => {
+        const context = getTableContext(table);
+        const item = row.original;
+        if (!hasNote(item, context.changedFields(item))) return null;
+        const expanded = !context.hiddenNotes.includes(item.id);
+        return <InstructionRowDisclosure name={item.name} expanded={expanded} onToggle={() => context.onToggleNote(item.id, expanded)} />;
+      },
+    },
+    {
+      id: "name",
+      size: ITEM_COLUMN_DEFAULT, minSize: 120, maxSize: 520,
+      enableResizing: o.kind === "조제",
+      header: "항목",
+      meta: { label: "항목", resize: o.kind === "조제" ? "data-column" : "none", resetSize: ITEM_COLUMN_DEFAULT, rowHeader: true },
+      cell: ({ row }) => (
+        <EmrTableCellText tooltipOnOverflow className="text-[var(--emr-text-primary)]" fullText={row.original.name}>
+          {row.original.name}
+        </EmrTableCellText>
+      ),
+    },
+    {
+      id: "dose",
+      size: 88, minSize: 64,
+      enableResizing: false,
+      header: "1회 용량",
+      meta: { label: "1회 용량", resize: "none", align: "right" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="dose" context={getTableContext(table)} />,
+    },
+    {
+      id: "doseUnit",
+      size: unitWidths.dose, minSize: unitWidths.dose,
+      enableResizing: false,
+      header: "용량 단위",
+      meta: { label: "용량 단위", resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="doseUnit" context={getTableContext(table)} />,
+    },
+    {
+      id: "frequency",
+      size: 96, minSize: 80,
+      enableResizing: false,
+      header: frequencyLabel,
+      meta: { label: frequencyLabel, resize: "none", align: "center" },
+      cell: ({ row, table }) => <FrequencyValue item={row.original} context={getTableContext(table)} />,
+    },
+    {
+      id: "total",
+      size: 104, minSize: 96,
+      enableResizing: false,
+      header: totalLabel,
+      meta: { label: totalLabel, resize: "none", align: "right" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="total" context={getTableContext(table)} />,
+    },
+    {
+      id: "totalUnit",
+      size: unitWidths.total, minSize: unitWidths.total,
+      enableResizing: false,
+      header: totalUnitLabel,
+      meta: { label: totalUnitLabel, resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="totalUnit" context={getTableContext(table)} />,
+    },
+    {
+      id: "medicationGuide",
+      size: 88, minSize: 72,
+      enableResizing: false,
+      header: orderFieldLabels.medicationGuide,
+      meta: { label: orderFieldLabels.medicationGuide, resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="medicationGuide" context={getTableContext(table)} />,
+    },
+    {
+      id: "storage",
+      size: 88, minSize: 72,
+      enableResizing: false,
+      header: "보관",
+      meta: { label: "보관", resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="storage" context={getTableContext(table)} />,
+    },
+    {
+      id: "assignee",
+      size: 80, minSize: 72,
+      enableResizing: false,
+      header: "담당자",
+      meta: { label: "담당자", resize: "none" },
+      cell: ({ row, table }) => <AssigneeCell item={row.original} context={getTableContext(table)} />,
+    },
+    {
+      id: "complete",
+      size: 88, minSize: 80,
+      enableResizing: false,
+      header: "작업 여부",
+      meta: { label: "작업 여부", resize: "none" },
+      cell: ({ row, table }) => <CompleteCell item={row.original} context={getTableContext(table)} />,
+    },
+  ], [frequencyLabel, o.kind, totalLabel, totalUnitLabel, unitWidths.dose, unitWidths.total]);
+
+  const columnSizing = useMemo(() => fitColumnSizing(
+    columns.map((column) => ({ id: column.id!, size: column.size!, minSize: column.minSize! })),
+    // The surface keeps 8px of inline padding on each side.
+    Math.max(0, availableWidth - 16),
+    o.kind === "조제" && itemColumnWidth !== undefined ? { name: itemColumnWidth } : {},
+    o.kind === "조제" && itemColumnWidth !== undefined ? "complete" : "name",
+  ), [availableWidth, columns, itemColumnWidth, o.kind]);
+
+  // TanStack Table owns the instruction grid controller.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    columns,
+    data: rows,
+    enableSorting: false,
+    enableColumnResizing: o.kind === "조제",
+    columnResizeMode: "onChange",
+    state: { columnSizing },
+    onColumnSizingChange: (updater: Updater<ColumnSizingState>) => {
+      const next = typeof updater === "function" ? updater(columnSizing) : updater;
+      if (next.name === undefined) return;
+      onItemColumnWidthChange(next.name === ITEM_COLUMN_DEFAULT ? undefined : Math.round(next.name));
+    },
+    meta: {
+      ...props,
+      readOnly: o.status === "completed",
+      fieldLabels,
+      changedFields,
+    } satisfies TableContext,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (row) => row.id,
+  });
+  const context = getTableContext(table);
+
+  return (
+    <div
+      ref={surfaceRef}
+      className={cn(
+        "min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
+        instructionGroupDividerClassName,
+      )}
+      data-instruction-table=""
+    >
+      <EmrDataTable
+        aria-label={`${o.set ? o.name : o.items[0].name} ${totalLabel === "요청 조제량" ? "조제" : "처치"} 지시`}
+        className="table-fixed"
+        containerClassName="rounded-lg bg-[var(--emr-surface-muted)] px-2 pb-2 pt-1 [scrollbar-gutter:auto]!"
+        density={density}
+        growLastColumn={false}
+        overscrollAxes="horizontal"
+        table={table}
+        viewportMode="content"
+        getRowProps={(row: Row<Item>) => getInstructionRowProps(row.original.id, focusedItemId)}
+        renderAfterRow={(row: Row<Item>) => {
+          const item = row.original;
+          if (!hasNote(item, changedFields(item)) || context.hiddenNotes.includes(item.id)) return null;
+          return (
+            <InstructionNoteRow colSpan={row.getVisibleCells().length}>
+              <NoteContent item={item} context={context} />
+            </InstructionNoteRow>
+          );
+        }}
+      />
+    </div>
   );
 }
