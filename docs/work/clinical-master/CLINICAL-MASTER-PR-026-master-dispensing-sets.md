@@ -123,3 +123,11 @@ v4 species fix (prepared 2026-12-16, owner approved the product list):
 - The apply script checks the payload md5, then after applying: every set species has a fitting default member and no single-species set holds another species' product.
 - Hosted dry run passed (rolled back with `pr026_dry_run_ok`, 14 sets).
 - Migration `20261216140000_order_set_species_gate_all_dispensing`: the species gate covers every dispensing leaf, not only profile-backed ones, so a cat does not get the new dog Metacam (no dispensing profile).
+
+Set save still failing after the species fix (found 2026-12-16 21:55 KST):
+
+- Hosted Postgres log: every chart set save since `20261216130000` ends at commit with `order_set_snapshot_items_invalid` from `private.clair_b3_assert_set_child_lineage` (line 367). The set parent stays `미입력` with no children. This affects every set, lab sets included; no set row has been saved since 12/7, so it went unnoticed.
+- Cause: the species fix added `speciesCompatible` to each expanded item (40 keys). The draft/confirm save stores expanded items verbatim as `applied_snapshot.items`, and the lineage trigger accepts exactly the 39 known item keys.
+- Fix `20261216150000_order_set_species_flag_preview_only`: emit `speciesCompatible` only for `p_operation = 'preview'` (the add-order dialog). Saved snapshots keep the schemaVersion 1 shape. No client change.
+- Hosted rehearsal (one DO block, rolled back): with the patched function, `clair_save_chart_order_draft_for_chart` for 콩이 (dog) saved `알레르기성 외이염 조제 세트` (2 children) and `발치 후 조제 세트` (3 of 4 children, the cat-only product left out) as drafts with filled detail inputs, and `set constraints all immediate` passed. Preview still returns 40 keys.
+- Pending: owner approval to apply the migration to the hosted DB and merge.
