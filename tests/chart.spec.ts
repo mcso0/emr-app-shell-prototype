@@ -7929,7 +7929,7 @@ for (const [queueType, label, waiting] of [
   ["treatment", "처치", false],
   ["treatment", "처치", true],
 ] as const) {
-  test(`Plan/Order confirms navigation to the exact ${queueType} instruction item (${waiting ? "waiting" : "started"})`, async ({ page }) => {
+  test(`Plan/Order opens the exact ${queueType} instruction item in its own tab (${waiting ? "waiting" : "started"})`, async ({ page }) => {
     const workspaceId = "clair-demo";
     const name = waiting
       ? `합성 ${label} 세트의 오더명이 길어도 버튼과 전체 이름을 확인할 수 있는지 검증하는 대상 오더`
@@ -7972,8 +7972,6 @@ for (const [queueType, label, waiting] of [
     }));
     const exactReads: (string | null)[] = [];
     const writes: string[] = [];
-    let denied = !waiting;
-    let pendingRead: Promise<void> | undefined;
     // Put the started target below the viewport so visibility depends on scrolling.
     const precedingItems = waiting ? [sibling] : [
       sibling,
@@ -8003,11 +8001,7 @@ for (const [queueType, label, waiting] of [
     await page.route("**/fulfillment/work-items?*", async route => {
       const params = new URL(route.request().url()).searchParams;
       const targetId = params.get("workItemId");
-      if (targetId) {
-        exactReads.push(targetId);
-        if (denied) return route.fulfill({ status: 403, json: { ok: false } });
-        await pendingRead;
-      }
+      if (targetId) exactReads.push(targetId);
       const matches = params.get("queueType") === queueType &&
         (!params.has("date") || params.get("date") === "2026-05-03");
       return route.fulfill({ json: { ok: true, workItems: matches ? workItems.filter(row => !targetId || row.id === targetId) : [] } });
@@ -8050,44 +8044,15 @@ for (const [queueType, label, waiting] of [
     await expect(page.locator('[data-slot="tooltip-content"]').filter({ hasText: name })).toBeVisible();
     await shortcut.click();
     await openInstruction.click();
-    const dialog = page.getByRole("dialog", { name: `${label} 지시서로 이동하시겠습니까?` });
-    await expect(dialog).toContainText(name);
-    expect(await dialog.getByText(name, { exact: true }).evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await expect(page).toHaveURL(/\/treatment\?/);
-    expect(exactReads).toEqual([]);
-    await dialog.getByRole("button", { name: "취소", exact: true }).click();
-    await expect(dialog).toBeHidden();
-    await expect(shortcut).toBeFocused();
-    await page.keyboard.press("Enter");
-    await openInstruction.click();
-    const confirm = dialog.getByRole("button", { name: "지시서로 이동", exact: true });
-    if (denied) {
-      await confirm.click();
-      await expect(dialog.getByRole("alert")).toHaveText("이 지시서를 볼 권한이 없습니다.");
-      await expect(page).toHaveURL(/\/treatment\?/);
-      denied = false;
-    } else {
-      let releaseRead!: () => void;
-      pendingRead = new Promise(resolve => { releaseRead = resolve; });
-      try {
-        await confirm.click();
-        await expect(dialog.getByRole("button", { name: "확인 중" })).toBeDisabled();
-        await expect.poll(() => exactReads).toEqual([workItemId]);
-        await dialog.getByRole("button", { name: "취소", exact: true }).click();
-        await expect(dialog).toBeHidden();
-      } finally {
-        releaseRead();
-        pendingRead = undefined;
-      }
-      await expect(page).toHaveURL(/\/treatment\?/);
-      await expect(shortcut).toBeFocused();
-      await shortcut.press("Enter");
-      await openInstruction.click();
-    }
-    await confirm.click();
+    // No confirmation step: the instruction opens in its own tab and the chart tab stays.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).toHaveURL(/\/dispensing\?date=2026-05-03/);
     expect(new URL(page.url()).searchParams.get("workItemId")).toBe(workItemId);
-    expect(exactReads).toEqual([workItemId, workItemId]);
+    // The chart guesses the day from the task; this item is due on another day, so an exact read finds it.
+    expect(exactReads).toContain(workItemId);
+    const workspaceTabs = page.getByRole("tablist", { name: "열린 업무 탭" });
+    await expect(workspaceTabs.getByRole("tab", { name: /진료\/차트/ })).toHaveCount(1);
+    await expect(workspaceTabs.getByRole("tab", { name: /조제\/처치/ })).toHaveAttribute("aria-selected", "true");
     const target = page.locator('tr[data-instruction-target="true"]');
     await expect(target).toHaveCount(1);
     await expect(target).toContainText(name);
@@ -8114,6 +8079,20 @@ for (const [queueType, label, waiting] of [
     }
   });
 }
+
+test("chart reveals and briefly highlights the order a work screen opened it for", async ({ page }) => {
+  await page.goto(kongScenarioUrl);
+  const cbcRow = page.locator('[data-testid^="chart-order-row-"]').filter({ hasText: "CBC 검사" }).first();
+  await expect(cbcRow).toBeVisible({ timeout: 15_000 });
+  const orderId = (await cbcRow.getAttribute("data-testid"))!.replace("chart-order-row-", "");
+  await page.goto(`${kongScenarioUrl}&focusOrderId=${encodeURIComponent(orderId)}`);
+  const row = page.getByTestId(`chart-order-row-${orderId}`);
+  await expect(row).toHaveAttribute("style", /--emr-table-row-state-surface/, { timeout: 15_000 });
+  await expect(row).toBeInViewport();
+  // The highlight runs once: the request leaves the URL, and the row returns to normal.
+  await expect(page).not.toHaveURL(/focusOrderId=/);
+  await expect(row).not.toHaveAttribute("style", /--emr-table-row-state-surface/, { timeout: 5_000 });
+});
 
 test("chart order review counts selected roots, matches scoped row charges, and cancels without a mutation", async ({ page }) => {
   await page.goto(kongScenarioUrl);

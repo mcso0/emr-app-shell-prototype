@@ -107,6 +107,10 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     expect(soapQuery.get("encounterId")).toBe(encounterId);
     expect(soapQuery.get("chartId")).toBe(originChartId);
     await expect(page).toHaveURL(new RegExp(`/treatment\\?.*chartId=${originChartId}`));
+    // The chart opens in its own tab, so the instruction tab stays open behind it.
+    const workspaceTabs = page.getByRole("tablist", { name: "열린 업무 탭" });
+    await expect(workspaceTabs.getByRole("tab", { name: /진료\/차트/ })).toHaveAttribute("aria-selected", "true");
+    await expect(workspaceTabs.getByRole("tab", { name: /조제\/처치/ })).toHaveCount(1);
 
     if (queueType === "treatment") {
       sourceChartAvailable = false;

@@ -184,6 +184,7 @@ import {
 } from "@/shell/workspace-document-layout";
 import { useLayoutStore } from "@/stores/layout-store";
 import { buildWorkspaceSurfaceRoute } from "@/shell/workspace-surface-route";
+import { buildOrderChartRoute } from "@/features/chart/order-chart-route";
 import type {
   ShellComponentProps,
   WorkspaceSlotAvailabilityProviderProps,
@@ -3918,8 +3919,25 @@ function LabOrderSetSiblingResult({ onSheetState, patientId, search, slot, workI
   </>;
 }
 
+/** "오더 차트로 이동": the order's chart in another tab, with the order (or its set) highlighted. */
+function getOpenOrderChart(
+  workItem: Pick<FulfillmentWorkItem, "encounterId" | "orderId" | "orderSetOrderId" | "originChartId"> | undefined,
+  date: string,
+  workspaceId: string,
+  navigate: ShellComponentProps["onNavigateWorkspaceSurface"],
+) {
+  const chartId = workItem?.originChartId;
+  if (!navigate || !workItem || !chartId) return undefined;
+  return () => navigate(
+    buildOrderChartRoute({ chartId, date, encounterId: workItem.encounterId, focusOrderId: workItem.orderSetOrderId ?? workItem.orderId, workspaceId }),
+    "treatment",
+    { tab: "new" },
+  );
+}
+
 export function LabContent({
   hasRightPanel,
+  onNavigateWorkspaceSurface,
   workspaceId,
 }: ShellComponentProps) {
   const documentLayout = useWorkspaceDocumentLayout();
@@ -4324,6 +4342,7 @@ export function LabContent({
               <EmrInstructionOutputMenu
                 copyLinkLabel="결과지 링크 복사"
                 onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: labLinkDate })}
+                onOpenChart={getOpenOrderChart(fulfillmentWorkItem, selectedDate, workspaceId, onNavigateWorkspaceSurface)}
               />
             }
             actions={
@@ -5098,7 +5117,7 @@ function ImagingReadingSections({
   );
 }
 
-export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentProps) {
+export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspaceSurface }: ShellComponentProps) {
   const documentLayout = useWorkspaceDocumentLayout();
   const { rightPanelOpen, setRightPanelOpen } = useLayoutStore();
   const allowDemoContent =
@@ -5413,6 +5432,7 @@ export function ImagingContent({ workspaceId, hasRightPanel }: ShellComponentPro
             }
             badge={
               <EmrInstructionOutputMenu
+                onOpenChart={getOpenOrderChart(fulfillmentWorkItem, selectedDate, workspaceId, onNavigateWorkspaceSurface)}
                 copyLinkLabel="Order 상세 링크 복사"
                 onCopyLink={() => void copyWorkspaceSurfaceLink({ ...orderLink, date: getOperatingDateFromIso(detail.study.requestedAt) ?? selectedDate })}
               />

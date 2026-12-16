@@ -116,7 +116,7 @@ import {
 import { EmrConfirmDialogContent } from "@/components/emr/confirm-dialog-content";
 import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { ChartOrderConfirmationBadge, ChartOrderWorkStatus, ChartOrderWorkStatusMenuContext, type ChartOrderWorkStatusMenu, type ChartOrderWorkStatusMenuItem } from "./components/chart-order-status";
-import { ChartInstructionNavigationDialog, getChartWorkScreenQueueType, type ChartInstructionTarget, type ChartWorkScreenQueueType } from "./components/chart-instruction-navigation-dialog";
+import { getChartWorkScreenQueueType, type ChartInstructionTarget } from "./components/chart-work-screen-navigation";
 import { chartOrderConfirmationRank, formatPlanOrderTableUnit, getChartOrderConfirmationState, getChartOrderProjectedLineTotal, getChartOrderWorkPresentation, isChartOrderPresentationConfirmed, sortChartOrderGroups } from "./chart-order-table-presentation";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrPopoverShell } from "@/components/emr/popover-shell";
@@ -7988,6 +7988,8 @@ type ChartOrderSetChildMotion = "enter" | "exit";
 // Match --motion-panel-enter/--motion-panel-exit, which the setChild animations use.
 const CHART_ORDER_SET_CHILD_ENTER_MS = 160;
 const CHART_ORDER_SET_CHILD_EXIT_MS = 120;
+// How long an order opened from a work screen stays highlighted, like the quick-add highlight.
+const CHART_ORDER_NAVIGATION_HIGHLIGHT_MS = 2000;
 
 function ChartOrderSetChildCount({
   childRows,
@@ -8103,7 +8105,7 @@ function ChartOrderTable({
   executionTasks: ChartOrderExecutionTask[];
   instructionOrderIds: Set<string>;
   onOpenInstruction: (orderId: string) => void;
-  onOpenInstructionNavigation?: (target: ChartInstructionTarget, trigger: HTMLElement) => void;
+  onOpenInstructionNavigation?: (target: ChartInstructionTarget) => void;
   workScreenQueuesByTaskId: ReadonlyMap<string, ChartOrderQueueProjection>;
   onEditDraftInstruction: (orderId: string) => void;
   hasAnyRows: boolean;
@@ -8431,13 +8433,16 @@ function ChartOrderTable({
       items.push({
         key: "open-work-screen",
         label: queueType === "lab" || queueType === "imaging" ? "결과지 보러가기" : "지시서 보러가기",
-        onSelect: (trigger) => onOpenInstructionNavigation({
-          orderId: order.id,
-          orderName: order.displayName,
-          queueType,
-          taskId: queue.taskId,
-          workItemId: queue.workItemId,
-        }, trigger),
+        onSelect: () => {
+          // The worklist files a work item under the day it was created, which is when its task was created.
+          const taskCreatedAt = executionTasks.find((candidate) => candidate.taskId === queue.taskId)?.createdAt;
+          onOpenInstructionNavigation({
+            date: getOperatingDateFromIso(taskCreatedAt),
+            orderId: order.id,
+            queueType,
+            workItemId: queue.workItemId,
+          });
+        },
       });
     }
     if (!cancelled && taskOpen && task) {
@@ -12164,7 +12169,9 @@ const OrderArea = memo(function OrderArea({
   collapseContentId,
   collapsed,
   loading,
+  focusOrderId,
   onCollapsedChange,
+  onFocusOrderHandled,
   onNavigateToBilling,
   onNavigateToInstruction,
   onOrderCountChange,
@@ -12181,10 +12188,13 @@ const OrderArea = memo(function OrderArea({
   draftWriteDisabled: boolean;
   collapseContentId: string;
   collapsed: boolean;
+  /** An order to reveal and highlight once, e.g. after "오더 차트로 이동" from a work screen. */
+  focusOrderId?: string | null;
   loading: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
+  onFocusOrderHandled?: () => void;
   onNavigateToBilling?: (invoiceId?: string, orderIds?: string[]) => void;
-  onNavigateToInstruction?: (workItemId: string, date: string, queueType: ChartWorkScreenQueueType) => void;
+  onNavigateToInstruction?: (target: ChartInstructionTarget) => void;
   onOrderCountChange?: (count: number) => void;
   onUnconfirmedOrderCountChange?: (count: number) => void;
   orderGroups: ChartOrderGroup[];
@@ -12339,14 +12349,9 @@ const OrderArea = memo(function OrderArea({
   const intendedAssigneeSavingOrderIdsRef = useRef<Set<string>>(new Set());
   const [draftInstruction, setDraftInstruction] = useState<{ orderId: string; text: string } | null>(null);
   const [instructionWorkItemId, setInstructionWorkItemId] = useState<string | null>(null);
-  const [instructionTarget, setInstructionTarget] = useState<ChartInstructionTarget | null>(null);
-  const [instructionNavigationOpen, setInstructionNavigationOpen] = useState(false);
-  const instructionTableRef = useRef<HTMLElement>(null);
-  const openInstructionNavigation = useCallback((target: ChartInstructionTarget, trigger: HTMLElement) => {
-    instructionTableRef.current = trigger.closest('[data-slot="chart-order-table-surface"]');
-    setInstructionTarget(target);
-    setInstructionNavigationOpen(true);
-  }, []);
+  const openInstructionNavigation = useCallback((target: ChartInstructionTarget) => {
+    onNavigateToInstruction?.(target);
+  }, [onNavigateToInstruction]);
   const [confirmedEditId, setConfirmedEditId] = useState<string | null>(null);
   const [orderMutationDraft, setOrderMutationDraft] =
     useState<ChartOrderMutationDraft | null>(null);
@@ -12587,6 +12592,40 @@ const OrderArea = memo(function OrderArea({
   };
   const quickAddedRow = draftRows.find((row) => getChartDraftRowCatalogSourceKey(row) === quickAddedSourceKey);
   const quickAddedHidden = quickAddedRow && !visibleOrderRows.includes(quickAddedRow);
+  // A work screen sends the user here for one order: show it, then highlight it briefly.
+  const [navigationHighlightOrderId, setNavigationHighlightOrderId] = useState<string>();
+  const [handledFocusOrderId, setHandledFocusOrderId] = useState<string | null>(null);
+  if (!focusOrderId && handledFocusOrderId !== null) setHandledFocusOrderId(null);
+  if (focusOrderId && initialOrderReadCompleted && handledFocusOrderId !== focusOrderId) {
+    setHandledFocusOrderId(focusOrderId);
+    const row = draftRows.find((candidate) => candidate.order.id === focusOrderId);
+    if (row) {
+      if (!visibleOrderRows.includes(row)) setOrderFilter("all");
+      const parentOrderId = row.runtimeRow?.rowType === "set_child" ? row.runtimeRow.parentOrderId : undefined;
+      if (parentOrderId && setExpansionOverrides[parentOrderId] === false) {
+        setSetExpansionOverrides((current) => ({ ...current, [parentOrderId]: true }));
+      }
+      setNavigationHighlightOrderId(row.order.id);
+    }
+  }
+  useEffect(() => {
+    if (handledFocusOrderId) onFocusOrderHandled?.();
+  }, [handledFocusOrderId, onFocusOrderHandled]);
+  useEffect(() => {
+    if (navigationHighlightOrderId && collapsed) onCollapsedChange(false);
+  }, [collapsed, navigationHighlightOrderId, onCollapsedChange]);
+  useEffect(() => {
+    if (!navigationHighlightOrderId) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(`[data-testid="chart-order-row-${CSS.escape(navigationHighlightOrderId)}"]`)
+        ?.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    });
+    const timer = window.setTimeout(() => setNavigationHighlightOrderId(undefined), CHART_ORDER_NAVIGATION_HIGHLIGHT_MS);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [navigationHighlightOrderId]);
   const quickAddExistingKeys = useMemo(() => new Set(draftRows.map(getChartDraftRowCatalogSourceKey)), [draftRows]);
   const quickAddConfirmedKeys = useMemo(() => new Set(draftRows.filter(isChartOrderConfirmedRow).map(getChartDraftRowCatalogSourceKey)), [draftRows]);
   const quickAddCandidates = useMemo(() => {
@@ -15457,7 +15496,8 @@ const OrderArea = memo(function OrderArea({
             blockedCancellationOrderIds={blockedCancellationOrderIds}
             chartCompleted={chartCompleted}
             detailOpen={detailOrderId !== null}
-            highlightedOrderId={quickAddedSourceKey === quickAddHighlightedKey ? quickAddedRow?.order.id : undefined}
+            highlightedOrderId={navigationHighlightOrderId ??
+              (quickAddedSourceKey === quickAddHighlightedKey ? quickAddedRow?.order.id : undefined)}
             quickAddOpen={quickAddOpen}
             quickAddSessionActive={(quickAddRequested || quickAddReturn) && !writeDisabled}
             quickAddOrderIds={quickAddOrderIds}
@@ -15579,7 +15619,6 @@ const OrderArea = memo(function OrderArea({
             }
             selectionActionsHidden={
               orderActionDialog !== null ||
-              instructionNavigationOpen ||
               historyOrderId !== null ||
               detailOrderId !== null ||
               bulkOrderMutation !== null ||
@@ -15709,20 +15748,6 @@ const OrderArea = memo(function OrderArea({
         {instructionWorkItemId ? <ChartInstructionDialog key={instructionWorkItemId}
           workspaceId={bundle.encounter.workspaceId} workItemId={instructionWorkItemId}
           onClose={() => setInstructionWorkItemId(null)} onChanged={() => { void refreshOrderExecution(); }} /> : null}
-        {instructionTarget && onNavigateToInstruction ? (
-          <ChartInstructionNavigationDialog
-            open={instructionNavigationOpen}
-            target={instructionTarget}
-            workspaceId={bundle.encounter.workspaceId}
-            encounterId={bundle.encounter.id}
-            actorHeaders={actorHeaders}
-            onClose={() => setInstructionNavigationOpen(false)}
-            onReturnFocus={() => instructionTableRef.current?.querySelector<HTMLElement>(
-              `[data-instruction-order-id="${CSS.escape(instructionTarget.orderId)}"]`,
-            ) ?? null}
-            onNavigate={onNavigateToInstruction}
-          />
-        ) : null}
         {confirmedEditId && mutationChartId && (() => {
           const row = draftRows.find(row => row.order.id === confirmedEditId);
           if (!row) return null;
@@ -16283,6 +16308,14 @@ export function ChartContent({
 
   const searchParams = useSearchParams();
   const orderChartId = searchParams.get("orderChart") === "1" ? searchParams.get("chartId") : null;
+  const focusOrderId = searchParams.get("focusOrderId");
+  // The highlight runs once; drop the request so a reload or tab return does not repeat it.
+  const handleFocusOrderHandled = useCallback(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("focusOrderId")) return;
+    url.searchParams.delete("focusOrderId");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+  }, []);
   const selectedEncounterId = useChartStore(
     (state) => state.selectedEncounterId,
   );
@@ -17586,7 +17619,7 @@ export function ChartContent({
     },
     [activeEncounterId, onNavigateWorkspaceSurface, searchParams, workspaceId],
   );
-  const navigateToInstruction = useCallback((workItemId: string, date: string, queueType: ChartWorkScreenQueueType) => {
+  const navigateToInstruction = useCallback(({ date, queueType, workItemId }: ChartInstructionTarget) => {
     const modulePanel = searchParams.get("modulePanel");
     if (queueType === "lab" || queueType === "imaging") {
       // The lab and imaging screens select a live work item by its prefixed result/study id.
@@ -17601,7 +17634,7 @@ export function ChartContent({
         },
         workspaceId,
       });
-      onNavigateWorkspaceSurface?.(href, queueType);
+      onNavigateWorkspaceSurface?.(href, queueType, { tab: "new" });
       return;
     }
     const href = buildWorkspaceSurfaceRoute({
@@ -17614,7 +17647,7 @@ export function ChartContent({
       },
       workspaceId,
     });
-    onNavigateWorkspaceSurface?.(href, "dispensing");
+    onNavigateWorkspaceSurface?.(href, "dispensing", { tab: "new" });
   }, [onNavigateWorkspaceSurface, searchParams, workspaceId]);
 
   if (!bundle) {
@@ -18602,7 +18635,9 @@ export function ChartContent({
               collapseContentId="chart-order-panel-content"
               collapsed={orderPanelCollapsed}
               loading={orderLoading}
+              focusOrderId={focusOrderId}
               onCollapsedChange={setOrderPanelCollapsed}
+              onFocusOrderHandled={handleFocusOrderHandled}
               onNavigateToBilling={navigateToBilling}
               onNavigateToInstruction={onNavigateWorkspaceSurface ? navigateToInstruction : undefined}
               onOrderCountChange={handleCurrentChartOrderCountChange}
