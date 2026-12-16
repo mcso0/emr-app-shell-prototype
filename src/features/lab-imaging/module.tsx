@@ -103,7 +103,7 @@ import { copyWorkspaceSurfaceLink } from "@/components/emr/copy-link-button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmrTableFilterTrigger } from "@/components/emr/table-filter-trigger";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { EmrAssigneeIdentity } from "@/components/emr/assignee-picker";
 import { Button } from "@/components/clinical/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog } from "@/components/ui/dialog";
@@ -2928,9 +2928,7 @@ function LabResultDataTable({
         meta: { label: "담당자", resize: "none" },
         cell: ({ table }) => {
           const { assigneeName } = table.options.meta as LabResultTableContext;
-          return <Avatar size="sm" title={assigneeName} aria-label={assigneeName}>
-            <AvatarFallback>{assigneeName.slice(0, 2)}</AvatarFallback>
-          </Avatar>;
+          return <EmrAssigneeIdentity name={assigneeName} />;
         },
       },
     ],

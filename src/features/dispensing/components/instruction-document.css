@@ -92,8 +92,7 @@
   box-shadow: none;
 }
 .fd-collapse .fd-icon,
-.fd-row-arrow .fd-icon,
-.fd-assignee > .fd-icon {
+.fd-row-arrow .fd-icon {
   width: 14px;
   height: 14px;
 }
@@ -285,26 +284,6 @@
   display: block;
   transform: rotate(180deg);
 }
-.fd-table .fd-assignee {
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  gap: 8px;
-  margin: auto;
-}
-.fd-assignee [data-slot="avatar"] {
-  width: 24px;
-  height: 24px;
-  border: 1px solid #e5e5e5;
-}
-.fd-assignee [data-slot="avatar-fallback"] {
-  background: #f5f5f5;
-  font-size: 10px;
-  color: #262626;
-}
-.fd-assignee [data-slot="avatar"] + [data-slot="avatar"] {
-  margin-left: -14px;
-}
 .fd-table .fd-complete {
   height: 24px;
   min-height: 0;
@@ -403,16 +382,6 @@
   padding-top: 0;
   padding-bottom: 0;
 }
-.fd-assignee-readonly {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  height: 28px;
-}
-.fd-assignee-readonly [data-slot="avatar"] + [data-slot="avatar"] {
-  margin-left: -5px;
-}
 
 /* Figma text-spec alignment; retain reviewed geometry and 12px info padding. */
 .fd-group-label {
@@ -448,10 +417,6 @@
 }
 .fd-frequency {
   line-height: 16px;
-}
-.fd-assignee [data-slot="avatar-fallback"] {
-  color: #0a0a0a;
-  line-height: 14px;
 }
 .fd-before {
   color: #737373;
@@ -563,9 +528,6 @@
 .fd-info {
   letter-spacing: 0.019em;
 }
-.fd-assignee [data-slot="avatar-fallback"] {
-  letter-spacing: 0.031em;
-}
 .fd-table td.fd-name,
 .fd-table td:nth-child(5),
 .fd-table td:nth-child(8) {
@@ -582,23 +544,6 @@
 .fd-table td:nth-child(13) {
   padding: 0 0 0 10px !important;
   text-align: left;
-}
-.fd-table td:nth-child(13) .fd-assignee {
-  display: inline-flex;
-  justify-content: flex-start;
-  gap: 4px;
-  height: 24px;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-}
-.fd-table td:nth-child(13) .fd-assignee > .fd-icon {
-  width: 24px;
-  height: 24px;
-}
-.fd-table td:nth-child(13) .fd-assignee > .fd-icon > svg {
-  width: 14px !important;
-  height: 14px !important;
 }
 .fd-table td:nth-child(14) {
   padding: 0 !important;

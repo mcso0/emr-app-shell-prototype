@@ -30,7 +30,7 @@ export const Unassigned: Story = { play: async ({ canvasElement }) => {
  const canvas = within(canvasElement);
  await userEvent.click(canvas.getByRole("button", { name: "담당하기" }));
  await expect(canvas.findByRole("button", { name: "검사 시작" })).resolves.toBeEnabled();
- await expect(canvas.getByRole("button", { name: /담당자.*변경/ })).toBeEnabled();
+ await expect(canvas.getByRole("button", { name: /^담당자 / })).toBeEnabled();
 } };
 export const Assigned: Story = { args: { initialOwner: "synthetic-a" } };
 export const OtherOwner: Story = { args: { initialOwner: "synthetic-b", canManage: false }, play: async ({ canvasElement }) => {

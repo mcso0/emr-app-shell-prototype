@@ -216,7 +216,7 @@ export function DispensingPreworkContext({ controller, focusedItemId, workItem, 
       label={label}
       testId="fulfillment-prework"
       excludeWorkItemIds={document.items.map(item => item.id)}
-      actions={<InstructionActions prework controller={controller} workspaceId={workspaceId} onChanged={onChanged} onEntered={onEntered} onCompletionOpenChange={onCompletionOpenChange} />}
+      actions={<InstructionActions prework patientName={workItem.patientName} controller={controller} workspaceId={workspaceId} onChanged={onChanged} onEntered={onEntered} onCompletionOpenChange={onCompletionOpenChange} />}
     >
       {controller.error && (
         <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
