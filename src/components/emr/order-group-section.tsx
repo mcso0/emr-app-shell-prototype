@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
-import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
+import { CdsNavigationArrowDownIcon } from "@/components/cds-icons/navigation";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { Badge } from "@/components/ui/badge";
 import { getCollapseTransitions } from "@/lib/motion";
@@ -62,16 +62,18 @@ export function EmrOrderGroupSection({
           <div className="flex min-w-0 items-center gap-2">
             <EmrIconButton
               type="button"
+              className="text-[var(--emr-text-primary)]"
               aria-expanded={!collapsed}
               aria-label={collapsed ? `${accessibleTitle} 펼치기` : `${accessibleTitle} 접기`}
               onClick={onToggle}
             >
               <motion.span
                 className="flex shrink-0 items-center justify-center"
-                animate={{ rotate: collapsed ? -90 : 0 }}
+                // Filled caret as in the original instruction document: ▼ open, ▲ collapsed.
+                animate={{ rotate: collapsed ? 180 : 0 }}
                 transition={collapseChromeTransition}
               >
-                <CdsNavigationChevronDownIcon />
+                <CdsNavigationArrowDownIcon className="size-3.5" />
               </motion.span>
             </EmrIconButton>
             <div className="flex min-w-0 items-center gap-2.5">

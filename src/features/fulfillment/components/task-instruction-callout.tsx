@@ -6,7 +6,7 @@ import { Button } from "@/components/clinical/button";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrDocumentNoteRow } from "@/components/emr/instruction-header-stack";
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
-import { CdsContentEditIcon } from "@/components/cds-icons/content-and-editor";
+import { CdsAlertsInfoIcon } from "@/components/cds-icons/alerts-and-status";
 import { CdsUtilitiesHistoryIcon } from "@/components/cds-icons/utilities-and-misc";
 import { OverallInstructionsHistoryDialog } from "@/features/chart/overall-instructions-history-dialog";
 import { createOverallInstructionsClient, InstructionRequestError } from "@/features/chart/overall-instructions-client";
@@ -40,11 +40,11 @@ function TaskInstructionHistory({ workspaceId, chartId, onClose, onReview }: { w
 
 type InstructionEntry = EffectiveInstructions["entries"][number];
 
-/** "총괄 지시사항 (조제)" wherever an overall instruction is named. */
+/** "조제 지시사항" wherever an overall instruction is named. */
 export function overallInstructionLabel(entry: Pick<InstructionEntry, "scope" | "legacy">) {
   if (entry.legacy) return "경구제 지시";
   const scope = entry.scope === "overall" ? "전체" : instructionScopeLabels[entry.scope].replace(/ 지시$/, "");
-  return `총괄 지시사항 (${scope})`;
+  return `${scope} 지시사항`;
 }
 
 function sameInstruction(a: InstructionEntry, b: InstructionEntry) {
@@ -54,7 +54,8 @@ function sameInstruction(a: InstructionEntry, b: InstructionEntry) {
 function instructionStatus(entry: InstructionEntry, review: TaskInstructionReview | undefined) {
   if (!review?.requiresAcknowledgement) return null;
   const previous = review.previous?.entries.find(item => sameInstruction(item, entry));
-  if (!previous || previous.deleted) return "새 지시";
+  // A first instruction needs no badge: the line itself is the news.
+  if (!previous || previous.deleted) return null;
   return previous.instruction !== entry.instruction ? "변경됨" : null;
 }
 
@@ -92,7 +93,8 @@ export function TaskOverallInstructionRows({ reviews, workspaceId, onReview }: {
       return <EmrDocumentNoteRow key={`${key}:${entry.revision}`} testId="overall-instruction-row" label={label} text={entry.instruction} expandLabel={label}
         badge={status ? <Badge variant="secondary" size="sm">{status}</Badge> : undefined}
         meta={formatOrderEventMeta(entry.actorName, entry.createdAt) || undefined}
-        actions={workspaceId && !entry.legacy ? <Button type="button" variant="ghost" size="icon-xs" aria-label={`${label} 변경 이력`}
+        // History only helps once the instruction has an earlier revision to compare with.
+        actions={workspaceId && !entry.legacy && entry.revision > 1 ? <Button type="button" variant="ghost" size="icon-xs" aria-label={`${label} 변경 이력`}
           aria-haspopup="dialog" className="text-[var(--emr-text-secondary)]" onClick={() => setHistoryChart(chartId)}>
           <CdsUtilitiesHistoryIcon aria-hidden="true" />
         </Button> : undefined} />;
@@ -159,10 +161,10 @@ export function TaskOrderChangeAlert({ changes, orderType, dismissKey }: {
   const visible = expanded ? changes : changes.slice(0, VISIBLE_CHANGES);
   const hiddenCount = changes.length - visible.length;
   return <EmrInlineAlert severity="neutral" testId="order-change-alert" aria-label={`${orderType} 오더가 수정되었습니다`}
-    icon={<CdsContentEditIcon className="size-4" />}
+    icon={<CdsAlertsInfoIcon />}
     title={<span className="flex flex-wrap items-baseline gap-x-2">
       <span>{orderType} 오더가 수정되었습니다</span>
-      {meta && <span className="emr-text-metadata font-normal text-[var(--emr-text-tertiary)]">수정 {meta}</span>}
+      {meta && <span className="emr-text-metadata font-normal text-[var(--emr-text-tertiary)]">{meta} 수정</span>}
     </span>}
     dismissAction={<Button type="button" variant="ghost" size="icon-sm" aria-label="수정 알림 닫기"
       onClick={() => { setHiddenForPage(true); rememberDismissed(dismissKey); }}>
@@ -170,11 +172,14 @@ export function TaskOrderChangeAlert({ changes, orderType, dismissKey }: {
     </Button>}>
     <ul className="mt-1 grid gap-1.5">
       {visible.map(change => <li key={change.id} data-slot="order-change-item" className="grid gap-1">
-        <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          {change.orderName && <span className="font-semibold text-[var(--emr-text-primary)]">{change.orderName}</span>}
-          {change.fields.length ? <OrderChangeFieldInline fields={change.fields} /> : change.note && <span className="whitespace-pre-wrap break-words">{change.note}</span>}
-        </p>
-        <OrderChangeReason reason={change.reason} className="w-fit max-w-full bg-card py-1" />
+        <div className="flex min-w-0 items-baseline gap-2">
+          <Badge variant="outline" size="sm">내용</Badge>
+          <div data-slot="order-change-content" className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            {change.orderName && <span className="text-[var(--emr-text-primary)]">{change.orderName}</span>}
+            {change.fields.length ? <OrderChangeFieldInline fields={change.fields} /> : change.note && <span className="whitespace-pre-wrap break-words">{change.note}</span>}
+          </div>
+        </div>
+        <OrderChangeReason reason={change.reason} layout="badge" />
       </li>)}
     </ul>
     {(hiddenCount > 0 || expanded) && changes.length > VISIBLE_CHANGES && <Button type="button" variant="ghost" size="xs" className="mt-1 -ml-2"

@@ -8,14 +8,14 @@ import type { OralInstruction } from "@/features/chart/chart-oral-instruction-co
 export function OralInstructionInfobar({ instruction }: { instruction: OralInstruction }) {
   const [hiddenRevision, setHiddenRevision] = useState<number | null>(null);
   if (!instruction.instruction.trim()) return null;
-  if (hiddenRevision === instruction.revision) return <Button size="sm" variant="ghost" onClick={() => setHiddenRevision(null)}>경구제 전체 지시사항 보기</Button>;
+  if (hiddenRevision === instruction.revision) return <Button className="self-start" size="sm" variant="ghost" onClick={() => setHiddenRevision(null)}>경구제 전체 지시사항 보기</Button>;
   return (
     <EmrInlineAlert
       role="complementary"
       aria-label="경구제 전체 지시사항"
       severity="neutral"
       layout="icon-box"
-      className="mb-4 items-start rounded-xl"
+      className="items-start rounded-xl"
       title="경구제 전체 지시사항"
       dismissAction={
         <Button className="size-8 shrink-0 self-start p-0" variant="ghost" aria-label="경구제 전체 지시사항 숨기기" onClick={() => setHiddenRevision(instruction.revision)}>
