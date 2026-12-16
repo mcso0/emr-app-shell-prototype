@@ -1833,6 +1833,8 @@ function mapChartDraftRpcError(message: string) {
     "invalid_removed_order_ids",
     "order_removal_unavailable",
     "order_removal_has_downstream_artifacts",
+    "order_set_member_species_incompatible",
+    "clinical_master_dispensing_species_incompatible",
     "order_set_member_unavailable",
     "order_set_composition_review_required",
     "order_set_price_unset",

@@ -11068,6 +11068,9 @@ function getChartOrderPersistenceErrorMessage(error?: string) {
       return "가격 범위를 확인해 주세요.";
     case "order_set_price_unset":
       return "가격이 설정되지 않은 오더는 저장할 수 없습니다.";
+    case "order_set_member_species_incompatible":
+    case "clinical_master_dispensing_species_incompatible":
+      return "환자 종에 맞지 않는 약이 포함되어 있습니다. 해당 약을 빼고 다시 저장해 주세요.";
     case "order_set_member_unavailable":
     case "order_set_composition_review_required":
     case "catalog_revision_requires_refresh":
@@ -11883,6 +11886,7 @@ function ChartOrderSetConfigurationDialog({
         selected: item.selected,
         quantity: String(item.quantity),
         quantitySource: item.quantitySource,
+        speciesExcludedLabel: getSetPreviewItemSpeciesExcludedLabel(item),
         displayName:
           typeof item.appliedSnapshot?.appliedDisplayName === "string"
             ? item.appliedSnapshot.appliedDisplayName
@@ -11960,7 +11964,9 @@ function ChartOrderSetConfigurationDialog({
                     candidateItem.revisionItemId === previewItem.revisionItemId,
                 );
                 if (!item) return null;
-                const quantityDisabled = item.quantitySource === "fixed_one";
+                const speciesExcluded = Boolean(item.speciesExcludedLabel);
+                const quantityDisabled =
+                  item.quantitySource === "fixed_one" || speciesExcluded;
 
                 return (
                   <div
@@ -11970,7 +11976,7 @@ function ChartOrderSetConfigurationDialog({
                     <EmrTableCheckbox
                       aria-label={`${item.displayName} 구성 선택`}
                       checked={item.selected}
-                      disabled={loading}
+                      disabled={loading || speciesExcluded}
                       onCheckedChange={(checked) =>
                         setItems((current) =>
                           current.map((currentItem) =>
@@ -11986,7 +11992,8 @@ function ChartOrderSetConfigurationDialog({
                         {item.displayName}
                       </div>
                       <div className="emr-text-metadata text-muted-foreground">
-                        {quantityDisabled ? "고정 1회" : "적용 수량 입력 가능"}
+                        {item.speciesExcludedLabel ??
+                          (quantityDisabled ? "고정 1회" : "적용 수량 입력 가능")}
                       </div>
                     </div>
                     <Input
@@ -12076,7 +12083,21 @@ type ChartOrderSetPreviewItemState = {
   quantitySource: ChartOrderSetPreviewItem["quantitySource"];
   revisionItemId: string;
   selected: boolean;
+  speciesExcludedLabel?: string;
 };
+
+function getSetPreviewItemSpeciesExcludedLabel(item: ChartOrderSetPreviewItem) {
+  if (item.speciesCompatible !== false) return undefined;
+  const species = item.appliedSnapshot?.targetSpecies;
+  const list = Array.isArray(species) ? species : [];
+  const label =
+    list.length === 1 && list[0] === "cat"
+      ? "고양이 전용 제품"
+      : list.length === 1 && list[0] === "dog"
+        ? "개 전용 제품"
+        : "환자 종에 맞지 않는 제품";
+  return `${label} · 이 환자에게는 제외됩니다`;
+}
 
 const applyEncounterOrderDrafts = applyPersistedOrderDrafts;
 const applyEncounterOrderActions = applyPersistedOrderActions;

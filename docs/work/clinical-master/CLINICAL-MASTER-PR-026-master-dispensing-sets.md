@@ -106,3 +106,11 @@ Hosted run 2026-12-16 (owner approved each step in the thread):
 - Result: 47 active `조제` sets in Cheongdam, all listed by `clair_list_order_catalog_chart_search_v2`. 43 catalog rows now have `clinical_use_allowed`.
 - Left as is: older pending `changed` master updates for the 41 orders (as after the 2026-09-06 rebind).
 - Open: set 47 `당뇨 관리` has insulin only; owner has not confirmed.
+
+Species bug found 2026-12-16 (chart save failed for a dog with `발치 후 조제 세트`):
+
+- 16 of the 47 sets contain a member whose product is licensed for the other species only (for example Metaxx chewable for cats in `발치 후`, Cerenia tablets for dogs in `급성 구토`). Set publish and apply only checked set species, not member species.
+- Set preview did not gate members by species, but the order row trigger raises `clinical_master_dispensing_species_incompatible`, so the whole chart draft save failed and the set stayed `미입력` with no children.
+- Fix `20261216130000_order_set_species_compatible_leaves`: set expansion leaves master dispensing members that do not fit the patient's species unselected, rejects an explicit selection with `order_set_member_species_incompatible`, and reports `speciesCompatible` per item. The chart set dialog disables those items and names the product's species.
+- 8 affected sets are single-species (개 고혈압, 개 식욕부진, 개 정기 구충, 고양이 만성 신장병, 고양이 식욕부진, 고양이 정기 구충, 연부조직 수술 후 퇴원, 판막질환 B2); 8 are dog-and-cat sets, which the fix makes usable.
+- Owner decision (12/16): in the single-species sets, replace the product with one licensed for the right species. Pending: product choice and a new set release.
