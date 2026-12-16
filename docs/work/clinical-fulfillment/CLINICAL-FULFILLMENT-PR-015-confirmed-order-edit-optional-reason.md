@@ -43,5 +43,5 @@ A clinical change (dose, frequency, days, ...) required a reason of 3-500 charac
 
 ## Remaining
 
-- Hosted database apply needs owner approval right before it is applied. The app change must ship together with or after the migration: before it, a clinical edit with no reason fails with `invalid_input`.
+- Hosted demo database: applied 2026-12-16 ~17:10 KST with owner approval (Supabase migration name `confirmed_order_edit_optional_reason`, same SQL without the `begin`/`commit` lines). Drift guards matched. Read-back confirmed both functions patched and only `order_task_events_reason_v4_check` present. The current app still requires a reason, so nothing changes for users until this PR ships.
 - Other #34 items (impact notice, sticky change summary, live total recalculation, discard confirmation, label hierarchy) and #35 ③-⑪ are outside this item.
