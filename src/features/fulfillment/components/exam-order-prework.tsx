@@ -27,10 +27,10 @@ export function ExamOrderPrework({ workItem, review, busy, error, onConfirm, onE
     actions={<EmrWorkEntryAction scopeKey={`${workItem.workspaceId}:${workItem.id}:${workItem.taskId}`} authorityKey={`${workItem.rowRevision}:${workItem.canManage}:${workItem.assignedToUserId}:${workItem.pauseReason}`}
       size="default"
       menuAction={{ label: "오더 링크 복사", triggerLabel: "오더 메뉴 열기", onSelect: onCopyOrderLink }}
-      description={workItem.pauseReason ? "오더 수정이 끝난 뒤 다시 진행해 주세요." : !owns ? "담당을 지정하면 업무가 바로 시작됩니다." : undefined}
+      description={workItem.pauseReason ? "오더 수정이 끝난 뒤 다시 진행해 주세요." : !owns ? `나를 담당자로 지정하고 바로 ${label}를 시작합니다.` : undefined}
       mode={workItem.pauseReason ? "blocked" : owns ? "start" : workItem.canManage && !workItem.assignedToUserId ? "claim" : "blocked"}
       assigneeName={workItem.assignedToDisplayName} busy={busy} error={error} onConfirm={onConfirm} onEntered={onEntered}
-      context={<><strong>{label} · {name}</strong><p>현재 담당: {workItem.assignedToDisplayName ?? "미지정"}</p></>} /> }>
+      assignment={{ from: workItem.assignedToDisplayName, kind: workItem.queueType === "lab" ? "임상병리" : "영상", items: orders.map(order => order.name), patientName: workItem.patientName }} /> }>
     <TaskInstructionReview controller={review} orderType={workItem.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(workItem.pauseReason)} />
     <EmrWorkEntrySection title="요청 정보"><EmrWorkEntrySummary items={[
       ["요청 일시", workItem.createdAt ? new Date(workItem.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "—"],

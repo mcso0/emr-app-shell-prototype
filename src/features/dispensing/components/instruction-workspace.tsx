@@ -8,6 +8,7 @@ import { EmrContentLoadingState } from "@/components/emr/empty-state";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrSidePanelStateIcon } from "@/components/emr/side-panel-state-icon";
 import { useId, useState } from "react";
+import { useAuthClient } from "@/features/auth/auth-client";
 import { Textarea } from "@/components/clinical/textarea";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
@@ -36,6 +37,8 @@ type Props = {
   inDocumentToolbar?: boolean;
   onEntered?: () => void;
   onCompletionOpenChange?: (open: boolean) => void;
+  /** Patient shown in the claim dialog summary. */
+  patientName?: string | null;
 };
 
 const disabledCompletionGroupClass = cn(
@@ -124,7 +127,10 @@ export function InstructionActions(props: Props) {
   />;
 }
 
-function InstructionActionsContent({ controller, onChanged, workspaceId, prework = false, inDocumentToolbar = false, onEntered, onCompletionOpenChange }: Props) {
+function InstructionActionsContent({ controller, onChanged, workspaceId, prework = false, inDocumentToolbar = false, onEntered, onCompletionOpenChange, patientName }: Props) {
+  const { session } = useAuthClient();
+  const actorUserId = session && "userId" in session ? session.userId : null;
+  const actorName = controller.assignees.find((person) => person.userId === actorUserId)?.displayName ?? null;
   const [takeover, setTakeover] = useState(false);
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -138,7 +144,8 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
 
   if (!document) return null;
   const busy = controller.busy || controller.loading;
-  const completionLabel = document.queueType === "dispensing" ? "조제 완료" : "처치 완료";
+  const workLabel = document.queueType === "dispensing" ? "조제" : "처치";
+  const completionLabel = `${workLabel} 완료`;
   if (document.pauseReason) {
     return <ButtonGroup aria-label={`${completionLabel} 보조 작업`} className={disabledCompletionGroupClass}>
       <Button type="button" size="sm" variant="outline" disabled>
@@ -235,10 +242,17 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
         assigneeName={document.mainAssigneeName}
         busy={busy} error={controller.error}
         description={entryMode === "claim" && claimStartsWork
-          ? "담당을 지정하면 업무가 바로 시작됩니다."
+          ? `나를 담당자로 지정하고 바로 ${workLabel}를 시작합니다.`
           : entryMode === "takeover"
-            ? "담당을 변경하면 업무가 바로 시작됩니다. 변경 사유는 요청 수의사에게 전달됩니다."
+            ? `담당을 변경하고 바로 ${workLabel}를 시작합니다. 변경 사유는 요청 수의사에게 전달됩니다.`
             : undefined}
+        assignment={{
+          from: entryMode === "claim" ? null : document.mainAssigneeName,
+          actorName,
+          kind: workLabel,
+          items: document.items.map((item) => item.name),
+          patientName,
+        }}
         onConfirm={entryMode === "blocked" ? undefined : async (reason) => {
           const intent = entryMode === "claim" ? claimIntent
             : { action: "takeover" as const, startWork: true as const, reason };
@@ -249,18 +263,8 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
           return reviewRequired ? "review_required" : succeeded;
         }}
         onEntered={onEntered}
-      >
-        {entryMode !== "blocked" && (
-          <div className={entryMode === "takeover" ? "mb-4" : undefined}>
-            <p className="break-words text-sm font-medium">
-              {entryMode === "claim" ? "미지정" : document.mainAssigneeName?.trim() || "기존 담당자"} → 나
-            </p>
-            <ul aria-label="대상 오더" className="mt-2 max-h-[min(7rem,20dvh)] list-disc space-y-1 overflow-y-auto pl-5 text-sm text-muted-foreground">
-              {document.items.map((item) => <li key={item.id} className="break-words">{item.name}</li>)}
-            </ul>
-          </div>
-        )}
-      </EmrWorkEntryAction> : null}
+      />
+      : null}
       {!prework && document.canClaim ? (
         <Button size="sm" disabled={busy} onClick={() => void change("claim")}>
           {continuingRerequest && claimStartsWork ? "업무 계속하기" : "담당하기"}
@@ -341,6 +345,8 @@ export function InstructionBody({
     undefined,
   );
   const [executionHistory, setExecutionHistory] = useState(false);
+  const { session } = useAuthClient();
+  const actorUserId = session && "userId" in session ? session.userId : null;
   const [editInstruction, setEditInstruction] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const document = controller.document;
@@ -410,7 +416,8 @@ export function InstructionBody({
               ]),
             ),
           }}
-          eligibleAssignees={controller.assignees.map((item) => item.userId)}
+          eligibleAssignees={controller.assignees}
+          actorUserId={actorUserId}
           history={setHistoryItemIds}
           notify={setNotice}
           act={async (_orderId, action, extra) => {

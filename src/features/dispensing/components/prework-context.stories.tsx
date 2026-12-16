@@ -354,7 +354,7 @@ export const Unassigned: Story = {
     ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "담당하기" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await waitFor(() => expect(dialog.getByText("미지정 → 나")).toBeVisible());
+    await waitFor(() => expect(dialog.getAllByRole("definition")[0]).toHaveTextContent(/^미지정 → .*나\)?$/));
     await expect(within(dialog.getByRole("list", { name: "대상 오더" })).getAllByRole("listitem")).toHaveLength(2);
     await userEvent.click(dialog.getByRole("button", { name: "담당하기" }));
     await canvas.findByRole("heading", { name: "지시서 작업 화면" });
@@ -457,7 +457,7 @@ export const TakeoverRetry: Story = {
     const dialog = within(
       await body.findByRole("dialog", { name: "담당자를 변경하시겠습니까?" }),
     );
-    await waitFor(() => expect(dialog.getByText("합성 기존 담당자 → 나")).toBeVisible());
+    await waitFor(() => expect(dialog.getAllByRole("definition")[0]).toHaveTextContent(/^합성 기존 담당자 → .*나\)?$/));
     const confirm = dialog.getByRole("button", { name: "담당 변경" });
     await expect(confirm).toBeDisabled();
     await userEvent.type(

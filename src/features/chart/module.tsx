@@ -104,7 +104,7 @@ import {
 } from "@/components/cds-icons/files-and-layout";
 import { CdsContentEdit2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsMedicalChartSearchIcon } from "@/components/cds-icons/medical-and-domain";
-import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
+import { EmrAssigneeCell, EmrAssigneeIdentity } from "@/components/emr/assignee-picker";
 import {
   EmrContentAsideHeader,
   EmrContentAsidePanel,
@@ -146,7 +146,6 @@ import {
 } from "@/components/emr/row-action-menu";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/clinical/checkbox";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import {
@@ -6686,60 +6685,6 @@ function ChartOrderEmptyValue({
   );
 }
 
-function ChartOrderAvatar({
-  name,
-  unknownIcon = false,
-}: {
-  name: string;
-  unknownIcon?: boolean;
-}) {
-  return (
-    <Avatar
-      className="after:border-[var(--clair-color-atomic-black-alpha-6)]"
-      size="sm"
-    >
-      <AvatarFallback className="!bg-[var(--clair-color-atomic-neutral-100)] !text-[10px] !leading-[14px] font-medium !text-[var(--clair-color-atomic-neutral-900)]">
-        {name === "미지정" && unknownIcon ? (
-          <CdsPeopleUserIcon aria-hidden="true" className="size-4" />
-        ) : name === "미기록" || name === "미지정" ? (
-          "-"
-        ) : (
-          name.slice(0, 1)
-        )}
-      </AvatarFallback>
-    </Avatar>
-  );
-}
-
-function ChartOrderIdentityAvatar({
-  label,
-  name,
-}: {
-  label: string;
-  name: string;
-}) {
-  const tooltipId = useId();
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            aria-describedby={tooltipId}
-            aria-label={`${name} ${label}`}
-            className="inline-flex size-6 items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            tabIndex={0}
-          />
-        }
-      >
-        <ChartOrderAvatar name={name} unknownIcon={label === "업무 담당"} />
-      </TooltipTrigger>
-      <TooltipContent id={tooltipId} role="tooltip">
-        {name}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 function getChartOrderDestinationModule(row: ChartOrderDraftRow) {
   const destination =
     row.executionTask?.destinationModule ??
@@ -8507,6 +8452,8 @@ function ChartOrderTable({
 
     onSort(nextSort.id as ChartOrderSortKey);
   };
+  const { session: actorSession } = useAuthClient();
+  const actorUserId = actorSession && "userId" in actorSession ? actorSession.userId : null;
   const columns = useMemo<ColumnDef<ChartOrderDraftRow, unknown>[]>(
     () => {
       const getAdjustmentDraft = (row: ChartOrderDraftRow) =>
@@ -9491,7 +9438,7 @@ function ChartOrderTable({
           const assignee = inheritedOwner
             ? getChartOrderAssignee(setParent, intendedAssigneeOptionsByOrderId[setParent.order.id] ?? [])
             : getChartOrderAssignee(row.original, options);
-          if (inheritedOwner && assignee) return <ChartOrderIdentityAvatar name={assignee.name} label="업무 담당" />;
+          if (inheritedOwner && assignee) return <EmrAssigneeIdentity name={assignee.id ? assignee.name : null} label="업무 담당" />;
           if (!assignee) return <ChartOrderEmptyValue fullText="담당자 데이터 없음" />;
           const confirmed = isChartOrderConfirmedRow(row.original);
           if (!confirmed) {
@@ -9500,74 +9447,30 @@ function ChartOrderTable({
             const savingAssignee = intendedAssigneeSavingOrderIds.has(orderId);
             const persisted = Boolean(row.original.runtimeRow);
             return (
-              <Select
-                value={assignee.id ?? "__unassigned__"}
-                disabled={writeDisabled || !persisted || savingAssignee}
+              <EmrAssigneeCell
+                name={assignee.id ? assignee.name : null}
+                label={`${row.original.order.displayName} 담당자`}
+                options={options}
+                currentUserId={assignee.id}
+                actorUserId={actorUserId}
+                allowUnassigned
+                loading={loadingAssignees}
+                pending={savingAssignee}
+                disabled={writeDisabled || !persisted}
+                disabledReason={persisted ? undefined : "오더 저장 후 지정할 수 있습니다."}
                 onOpenChange={(open) => {
                   if (open && persisted) {
-                    editableCallbacksRef.current.onLoadIntendedAssignees(
-                      orderId,
-                    );
+                    editableCallbacksRef.current.onLoadIntendedAssignees(orderId);
                   }
                 }}
-                onValueChange={(value) => {
-                  const nextAssignee =
-                    value === "__unassigned__" ? null : value;
-                  if (nextAssignee !== assignee.id) {
-                    editableCallbacksRef.current.onSaveIntendedAssignee(
-                      orderId,
-                      nextAssignee,
-                    );
-                  }
+                onSelect={(nextAssignee) => {
+                  editableCallbacksRef.current.onSaveIntendedAssignee(orderId, nextAssignee);
                 }}
-              >
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <SelectTrigger
-                        aria-busy={savingAssignee}
-                        aria-label={`${row.original.order.displayName} 담당자`}
-                        className="!h-6 !w-6 !min-w-6 !rounded-full !border-0 !bg-transparent !p-0 !shadow-none [&>svg]:hidden"
-                        data-row-interactive="true"
-                        title={persisted ? undefined : "오더 저장 후 지정할 수 있습니다."}
-                      >
-                        <SelectValue>
-                          <ChartOrderAvatar name={assignee.name} unknownIcon />
-                        </SelectValue>
-                      </SelectTrigger>
-                    }
-                  />
-                  <TooltipContent role="tooltip">
-                    {savingAssignee
-                      ? "저장 중"
-                      : persisted
-                        ? assignee.name
-                        : "오더 저장 후 지정할 수 있습니다."}
-                  </TooltipContent>
-                </Tooltip>
-                <SelectContent>
-                  <SelectItem value="__unassigned__">미지정</SelectItem>
-                  {options.map((candidate) => (
-                    <SelectItem key={candidate.userId} value={candidate.userId}>
-                      {candidate.displayName}
-                      {candidate.title ? ` · ${candidate.title}` : ""}
-                    </SelectItem>
-                  ))}
-                  {loadingAssignees ? (
-                    <SelectItem value="__loading__" disabled>
-                      담당자 불러오는 중
-                    </SelectItem>
-                  ) : options.length === 0 ? (
-                    <SelectItem value="__empty__" disabled>
-                      선택 가능한 담당자 없음
-                    </SelectItem>
-                  ) : null}
-                </SelectContent>
-              </Select>
+              />
             );
           }
           return (
-            <ChartOrderIdentityAvatar label="업무 담당" name={assignee.name} />
+            <EmrAssigneeIdentity label="업무 담당" name={assignee.id ? assignee.name : null} />
           );
         },
         meta: {
@@ -9591,7 +9494,7 @@ function ChartOrderTable({
             resolveChartOrderRequester(row.original.runtimeRow, row.original.order.requestedByUserId, getChartStaffName).name;
 
           return (
-            <ChartOrderIdentityAvatar label="요청 수의사" name={requestedBy} />
+            <EmrAssigneeIdentity label="요청 수의사" name={requestedBy} />
           );
         },
         meta: {
@@ -9612,6 +9515,7 @@ function ChartOrderTable({
       intendedAssigneeLoadingOrderIds,
       intendedAssigneeOptionsByOrderId,
       intendedAssigneeSavingOrderIds,
+      actorUserId,
       prebillingSavingOrderIds,
       orderTableMaxSize,
       writeDisabled,

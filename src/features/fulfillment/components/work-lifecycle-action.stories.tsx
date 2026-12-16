@@ -109,7 +109,7 @@ export const NoEligibleAssignees: Story = { args: { assignedToUserId: "synthetic
   const trigger = canvasElement.querySelector<HTMLButtonElement>('button[aria-label*="담당자"]');
   if (!trigger) throw new Error("담당자 아바타가 없습니다.");
   await userEvent.click(trigger);
-  await until(() => canvasElement.ownerDocument.body.textContent?.includes("변경 가능한 담당자가 없습니다.") === true, "빈 목록 안내가 없습니다.");
+  await until(() => canvasElement.ownerDocument.body.textContent?.includes("선택 가능한 담당자가 없습니다.") === true, "빈 목록 안내가 없습니다.");
   await userEvent.keyboard("{Escape}");
 } };
 export const FailedReturn: Story = {

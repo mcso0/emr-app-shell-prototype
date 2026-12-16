@@ -161,7 +161,7 @@ for (const screen of screens) {
         if (screen.module === "dispensing") {
           const choose = awaitingClaim
             ? page.getByRole("button", { name: "담당하기", exact: true })
-            : page.getByRole("button", { name: "합성 업무 담당 선택", exact: true });
+            : page.getByRole("button", { name: "합성 업무 담당자 합성 현재 담당자", exact: true });
           await expect.poll(() => reads.length).toBe(1);
           expect(await choose.evaluateAll(buttons => buttons.every(button =>
             button.matches(":disabled, [aria-disabled=true]"),
@@ -183,10 +183,9 @@ for (const screen of screens) {
             return;
           }
           await choose.click();
-          const current = page.getByRole("menuitemcheckbox", { name: "합성 현재 담당자", exact: true });
-          await expect(current).toBeChecked();
-          await expect(current).toBeDisabled();
-          await expect(page.getByRole("menuitemcheckbox", { name: "합성 다음 담당자", exact: true })).toBeEnabled();
+          const picker = page.getByTestId("emr-assignee-picker");
+          await expect(picker.getByRole("option", { name: "합성 현재 담당자(나)", exact: true })).toHaveAttribute("aria-current", "true");
+          await expect(picker.getByRole("option", { name: "합성 다음 담당자", exact: true })).toBeEnabled();
           await page.keyboard.press("Escape");
           expect(mutations).toEqual([]);
           return;
@@ -196,13 +195,15 @@ for (const screen of screens) {
           await page.getByRole("button", { name: "담당자 합성 현재 담당자 변경", exact: true }).click();
         };
         await openCandidates();
-        await expect(page.getByRole("menuitem", { name: "담당자 불러오는 중", exact: true })).toBeDisabled();
+        await expect(page.getByTestId("emr-assignee-picker").getByRole("status")).toHaveText("담당자 불러오는 중");
         await expect.poll(() => reads.length).toBe(1);
         releaseCandidates?.();
-        await expect(page.getByRole("menuitem", { name: "합성 현재 담당자 · 현재 담당", exact: true })).toBeDisabled();
-        await expect(page.getByRole("menuitem", { name: "합성 다음 담당자", exact: true })).toBeEnabled();
+        const picker = page.getByTestId("emr-assignee-picker");
+        // The signed-in synthetic user is listed first as "(나)"; the current assignee is marked, not disabled.
+        await expect(picker.getByRole("option", { name: "합성 현재 담당자(나)", exact: true })).toHaveAttribute("aria-current", "true");
+        await expect(picker.getByRole("option", { name: "합성 다음 담당자 · 합성 직책", exact: true })).toBeEnabled();
         if (status === "in_progress") {
-          await page.getByRole("menuitem", { name: "합성 다음 담당자", exact: true }).click();
+          await picker.getByRole("option", { name: "합성 다음 담당자 · 합성 직책", exact: true }).click();
           const dialog = page.getByRole("dialog", { name: `${screen.activity} ${action}`, exact: true });
           await expect(dialog.getByRole("combobox", { name: "인계할 담당자" })).toContainText("합성 다음 담당자");
           await dialog.getByRole("textbox", { name: "인계 사유", exact: true }).fill("합성 테스트 인계");
@@ -213,7 +214,7 @@ for (const screen of screens) {
         }
         await openCandidates();
         await expect(page.getByText("담당자 목록을 불러오지 못했습니다.", { exact: true })).toBeVisible();
-        await expect(page.getByRole("menuitem", { name: "변경 가능한 담당자가 없습니다.", exact: true })).toBeDisabled();
+        await expect(page.getByTestId("emr-assignee-picker")).toContainText("선택 가능한 담당자가 없습니다.");
         expect(mutations).toEqual([]);
       } finally {
         releaseCandidates?.();

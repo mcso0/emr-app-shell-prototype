@@ -316,7 +316,7 @@ test("completed dispensing is read-only and reopening a single order can be retr
 
   const row = page.getByRole("row").filter({ hasText: "합성 품목 1" });
   await expect(row.getByRole("button", { name: "합성 품목 1 완료", exact: true })).toBeDisabled();
-  await expect(row.getByRole("button", { name: "합성 품목 1 담당 선택" })).toBeDisabled();
+  await expect(row.getByRole("button", { name: /^합성 품목 1 담당자 / })).toBeDisabled();
   const filter = page.getByRole("button", { name: "필터", exact: true }).last();
   await filter.click();
   await page.getByRole("menuitemradio", { name: "기존 오더", exact: true }).click();
@@ -462,8 +462,8 @@ test("claim assigns and starts before opening the instruction", async ({ page })
   await page.setViewportSize({ width: 1624, height: 1000 });
   await page.getByRole("button", { name: "담당하기", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "이 업무를 담당하시겠습니까?" });
-  await expect(dialog.getByText("미지정 → 나", { exact: true })).toBeVisible();
-  await expect(dialog.getByRole("list", { name: "대상 오더" }).getByRole("listitem")).toHaveText(["합성 품목 1"]);
+  await expect(dialog.getByRole("definition").first()).toHaveText("미지정 → 나");
+  await expect(dialog.getByRole("definition").nth(1)).toHaveText(/조제\s*합성 품목 1/);
   await expect(dialog.getByText("현재 담당:", { exact: false })).toHaveCount(0);
   await dialog.getByRole("button", { name: "담당하기", exact: true }).click();
   await expect(page.getByTestId("fulfillment-prework")).toHaveCount(0);
@@ -773,7 +773,7 @@ test("takeover requires a reason, retains it on failure and retries one command"
   const { actions, assignmentWrites } = await install(page, { owner: "other", set: true, failAssignment: true, requester: false });
   await page.getByRole("button", { name: "담당하기", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "담당자를 변경하시겠습니까?" });
-  await expect(dialog.getByText("합성 기존 담당자 → 나", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("definition").first()).toHaveText("합성 기존 담당자 → 나");
   await expect(dialog.getByRole("list", { name: "대상 오더" }).getByRole("listitem")).toHaveText(["합성 품목 1", "합성 품목 2"]);
   const confirm = dialog.getByRole("button", { name: "담당 변경", exact: true });
   await expect(confirm).toBeDisabled();
@@ -1006,7 +1006,7 @@ test("takeover conflict refreshes the owner and keeps the reason until a new com
   await dialog.getByLabel("담당 변경 사유").fill("교대 인계");
   const confirm = dialog.getByRole("button", { name: "담당 변경", exact: true });
   await confirm.click();
-  await expect(dialog.getByText("합성 새 담당자 → 나", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("definition").first()).toHaveText("합성 새 담당자 → 나");
   await expect(dialog.getByRole("alert")).toContainText("업무 내용이나 담당자가 변경");
   await expect(confirm).toBeDisabled();
   await expect(dialog.getByLabel("담당 변경 사유")).toHaveValue("교대 인계");
@@ -1056,8 +1056,8 @@ for (const owner of [undefined, "mine", "other"] as const) {
     if (owner === "mine") {
       await expect(dialog).toHaveCount(0);
     } else {
-      await expect(dialog.getByText(owner === "other" ? "합성 기존 담당자 → 나" : "미지정 → 나", { exact: true })).toBeVisible();
-      await expect(dialog.getByRole("list", { name: "대상 오더" }).getByRole("listitem")).toHaveText(["합성 품목 1"]);
+      await expect(dialog.getByRole("definition").first()).toHaveText(owner === "other" ? "합성 기존 담당자 → 나" : "미지정 → 나");
+      await expect(dialog.getByRole("definition").nth(1)).toContainText("합성 품목 1");
       if (owner === "other") await dialog.getByLabel("담당 변경 사유").fill("합성 교대 사유");
       await dialog.getByRole("button", { name: owner === "other" ? "담당 변경" : "담당하기", exact: true }).click();
     }

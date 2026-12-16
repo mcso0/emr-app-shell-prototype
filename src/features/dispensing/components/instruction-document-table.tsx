@@ -10,7 +10,7 @@ import { EmrTableCellText, EmrTableColumnResizeHandle } from "@/components/emr/t
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { EmrAssigneeCell, EmrAssigneeIdentity, type EmrAssigneeOption } from "@/components/emr/assignee-picker";
 import {
   Table,
   TableHeader,
@@ -292,7 +292,9 @@ type Props = {
   orders: Order[];
   events: FlowEvent[];
   names: Record<string, string>;
-  eligibleAssignees: string[];
+  eligibleAssignees: readonly EmrAssigneeOption[];
+  /** Signed-in user, listed first in the assignee picker. */
+  actorUserId?: string | null;
   busy?: boolean;
   focusedItemId?: string;
   openExecutionHistory?: () => void;
@@ -355,6 +357,7 @@ function OrderCard({
   events,
   names,
   eligibleAssignees,
+  actorUserId,
   busy,
   focusedItemId,
   openExecutionHistory,
@@ -835,73 +838,26 @@ function OrderCard({
                                 className="fd-center"
                               >
                                 {locked ? (
-                                  <div
-                                    className="fd-assignee fd-assignee-readonly"
-                                    aria-label={`${i.id} 담당자 (취소된 오더)`}
-                                  >
-                                    {i.assignees.length
-                                      ? i.assignees.slice(0, 1).map((id) => (
-                                          <Avatar size="sm" key={id}>
-                                            <AvatarFallback>
-                                              {(names[id] || "미지정")[0]}
-                                            </AvatarFallback>
-                                          </Avatar>
-                                        ))
-                                      : "—"}
-                                  </div>
+                                  <EmrAssigneeIdentity
+                                    name={i.assignees[0] ? names[i.assignees[0]] : null}
+                                    label={`${i.name} 담당자 (취소된 오더)`}
+                                  />
                                 ) : (
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger
-                                      render={
-                                        <Button
-                                          variant="ghost"
-                                          className="fd-assignee"
-                                          aria-label={`${i.name} 담당 선택`}
-                                          disabled={busy || readOnly || !i.canAssign}
-                                        />
-                                      }
-                                    >
-                                      {i.assignees.length
-                                        ? i.assignees.slice(0, 1).map((id) => (
-                                            <Avatar size="sm" key={id}>
-                                              <AvatarFallback>
-                                                {(names[id] || "미지정")[0]}
-                                              </AvatarFallback>
-                                            </Avatar>
-                                          ))
-                                        : "—"}
-                                      <Icon name="assignee-arrow" />
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                      {eligibleAssignees.map((id) => (
-                                        <DropdownMenuCheckboxItem
-                                          key={id}
-                                          checked={i.assignees.includes(id)}
-                                          disabled={
-                                            busy ||
-                                            readOnly ||
-                                            !i.canAssign ||
-                                            i.assignees.includes(id)
-                                          }
-                                          closeOnClick={true}
-                                          onCheckedChange={() =>
-                                            act(o.id, "assign", {
-                                              itemId: i.id,
-                                              assignees: [id],
-                                            })
-                                          }
-                                        >
-                                          {names[id]}
-                                        </DropdownMenuCheckboxItem>
-                                      ))}
-                                      <DropdownMenuItem
-                                        disabled={busy || !events.some((event) => event.changes.some((change) => change.itemId === i.id))}
-                                        onClick={() => history([i.id])}
-                                      >
-                                        이 오더 이력
-                                      </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
+                                  <EmrAssigneeCell
+                                    name={i.assignees[0] ? names[i.assignees[0]] : null}
+                                    label={`${i.name} 담당자`}
+                                    options={eligibleAssignees}
+                                    currentUserId={i.assignees[0] ?? null}
+                                    actorUserId={actorUserId}
+                                    disabled={busy || readOnly || !i.canAssign}
+                                    onSelect={(id) => {
+                                      if (id)
+                                        act(o.id, "assign", {
+                                          itemId: i.id,
+                                          assignees: [id],
+                                        });
+                                    }}
+                                  />
                                 )}
                               </TableCell>
                               <TableCell className="fd-center">
