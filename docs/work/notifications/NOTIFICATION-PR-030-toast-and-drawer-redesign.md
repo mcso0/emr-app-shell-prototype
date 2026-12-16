@@ -33,13 +33,17 @@ applying it to the shared Supabase project needs separate owner approval.
   Read/archive are icon buttons shown on row hover or focus.
 - Fallback copy no longer exposes internal terms (mock fixture, source entity).
 
-## Migration (not applied)
+## Migration (applied 2026-12-16 with owner approval)
 
-`supabase/migrations/20261216090000_notification_self_and_importance.sql`:
+`supabase/migrations/20261216100000_notification_self_and_importance.sql`:
 no notification to the actor of the change; completion/unassignment are not
 important and not badge-counted; overall instruction title says 추가/변경/삭제
 by revision history, preview is the order name, action is "지시서 보기".
-Anchors were checked against a local Postgres with stub tables.
+Anchors were checked against a local Postgres with stub tables. Applied to the
+shared Supabase project on 2026-12-16 after owner approval (history row
+20261216100000; 20261216090000 was already used by the dispensing sets
+migration, so this file was renumbered). Rollback reverses the same text
+patches and deletes the history row.
 
 ## Verification
 
