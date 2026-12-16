@@ -12,7 +12,7 @@ import { getDispenseRequestUnit } from "../dispense-request-quantity";
 import { convertDispensingDose, equivalentDispensingQuantity } from "../dispensing-unit-conversion";
 import { formatOrderFrequency, formatOrderUnit, getOrderFieldLabel } from "@/lib/clinical/order-display-format";
 import type { PlanOrderAuthorityConfig } from "../plan-order-authority-domain";
-import { formatOrderFinancialValue, orderFinancialLabels, confirmedOrderContextSchema, confirmedOrderEditSchema, confirmedOrderErrors, type ConfirmedOrderClinicalType, type ConfirmedOrderContext, type ConfirmedOrderEditSession, type OrderFinancialValues } from "../confirmed-order-edit-contract";
+import { formatOrderFinancialValue, orderFinancialLabels, confirmedOrderContextSchema, confirmedOrderEditSchema, confirmedOrderErrors, confirmedOrderShortReasonMessage, type ConfirmedOrderClinicalType, type ConfirmedOrderContext, type ConfirmedOrderEditSession, type OrderFinancialValues } from "../confirmed-order-edit-contract";
 
 const dispenseQuantityFields = [
   "doseBasis", "dose", "doseUnit", "frequency", "durationDays",
@@ -54,7 +54,7 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
     dispenseUnit?: ReactNode;
     dispenseMemos?: ReactNode;
   };
-  onClose: () => void; onSaved: (context: ConfirmedOrderContext) => void;
+  onClose: () => void; onSaved: (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean }) => void;
 }) {
   const [context, setContext] = useState<ConfirmedOrderContext | null>(null);
   const [inputs, setInputs] = useState<Record<string, unknown>>({});
@@ -183,8 +183,10 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
   const manualQuantityValid = quantityValue !== null && Number.isFinite(quantityValue) && quantityValue > 0;
   const needsQuantityConfirmation = mode === "manual" && quantityInputsChanged && confirmedQuantity !== confirmationKey;
   const invalidManualQuantity = clinicalType === "dispensing" && mode === "manual" && !manualQuantityValid;
+  const trimmedReasonLength = reason.trim().length;
+  const reasonTooShort = trimmedReasonLength > 0 && trimmedReasonLength < 3;
   const saveDisabled = busy || closing || loading || !context || !changed || conflict || (clinicalChanged && (
-    reason.trim().length < 3 || needsQuantityConfirmation || invalidManualQuantity
+    reasonTooShort || needsQuantityConfirmation || invalidManualQuantity
   ));
   const outputs = context?.calculationOutputs ?? {};
   const requestUnit = formatPlanOrderTableUnit(getDispenseRequestUnit(outputs) ?? dispensingAuthority?.dispenseUnit);
@@ -238,7 +240,7 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
         throw new Error(body.error ?? "unavailable");
       }
       if (session) session.held = false;
-      onSaved(result.data);
+      onSaved(result.data, { clinicalChanged });
     } catch (cause) { if (current === generation.current) setError(confirmedOrderErrors[cause instanceof Error ? cause.message : "unavailable"] ?? confirmedOrderErrors.unavailable); }
     finally { pending.current = false; if (current === generation.current) setBusy(false); }
   };
@@ -361,9 +363,11 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
             {context.billingStage === "requested" && <p className="mt-2">수납 담당자가 확인하기 전에는 기존 청구금액을 유지합니다.</p>}
             {context.taskStatus === "complete" && clinicalChanged && <p className="mt-2">새 작업을 요청합니다. 수행기록만 바로잡으려면 지시서의 기록 정정을 이용해 주세요.</p>}
           </section>}
-          {changed && <label className="grid gap-1.5 text-sm">수정 사유 {clinicalChanged ? "(필수)" : "(선택 입력)"}
-            <Textarea required={clinicalChanged} maxLength={500} value={reason} disabled={busy}
-              onChange={e => setReason(e.target.value)} placeholder={clinicalChanged ? "3자 이상 입력해 주세요." : undefined} />
+          {changed && <label className="grid gap-1.5 text-sm">수정 사유 (선택 입력)
+            <Textarea maxLength={500} value={reason} disabled={busy}
+              onChange={e => setReason(e.target.value)} placeholder={clinicalChanged ? "적으면 담당자에게 변경 내용과 함께 전달됩니다." : undefined}
+              aria-invalid={clinicalChanged && reasonTooShort ? true : undefined} />
+            {clinicalChanged && reasonTooShort && <span className="text-xs text-muted-foreground">{confirmedOrderShortReasonMessage}</span>}
           </label>}
         </div>
       </div>}

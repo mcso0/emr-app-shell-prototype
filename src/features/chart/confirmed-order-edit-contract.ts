@@ -26,6 +26,7 @@ export const confirmedOrderEditSessionSchema = z.object({
 }).strict();
 export type ConfirmedOrderEditSession = z.infer<typeof confirmedOrderEditSessionSchema>;
 
+export const confirmedOrderShortReasonMessage = "사유를 적으려면 3자 이상 입력해 주세요.";
 export const confirmedOrderEditSchema = z.object({
   editSessionId: z.uuid().optional(),
   orderId: z.uuid(), chartId: z.uuid(), commandId: z.uuid(), expectedVersion: z.string().min(1).max(100),
@@ -33,8 +34,9 @@ export const confirmedOrderEditSchema = z.object({
     actualDispenseMode: z.enum(["automatic", "manual"]), actualDispenseQuantity: z.number().finite().positive().optional(),
   }).strict().optional(),
   financial: orderFinancialValuesSchema.partial().optional(),
+  // Optional (승욱 12/16). A clinical change accepts no reason, or 3-500 chars as the database does.
   reason: z.string().trim().max(500),
-}).strict().refine(v => !v.clinical || v.reason.length >= 3, { path: ["reason"], message: "업무 수정 사유는 3자 이상 입력해 주세요." });
+}).strict().refine(v => !v.clinical || v.reason.length === 0 || v.reason.length >= 3, { path: ["reason"], message: confirmedOrderShortReasonMessage });
 export const confirmedOrderContextSchema = z.object({
   orderId: z.uuid(), chartId: z.uuid(), version: z.string(), detailInputs: z.record(z.string(), z.unknown()),
   calculationOutputs: z.record(z.string(), z.unknown()),

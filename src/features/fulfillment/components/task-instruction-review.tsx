@@ -39,8 +39,8 @@ function OrderChangeContent({ change, orderType }: { change: OrderRerequestChang
         </tr>)}</tbody>
       </table>
     </div>
-    <dl className="mt-4 flex gap-3 text-sm"><dt className="shrink-0 font-medium">변경 사유</dt>
-      <dd className="min-w-0 whitespace-pre-wrap break-words">{change.reason}</dd></dl>
+    {change.reason?.trim() ? <dl className="mt-4 flex gap-3 text-sm"><dt className="shrink-0 font-medium">변경 사유</dt>
+      <dd className="min-w-0 whitespace-pre-wrap break-words">{change.reason}</dd></dl> : null}
   </>;
 }
 
