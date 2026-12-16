@@ -156,7 +156,9 @@ async function openChartOrderDetail(page: Page, orderName: string) {
     .filter({ has: page.getByText(orderName, { exact: true }) })
     .first();
   await row.hover();
-  await row.getByRole("button", { name: `${orderName} 상세` }).click();
+  // Detail lives in the row's more menu, beside the edit (pencil) action.
+  await row.getByRole("button", { name: `${orderName} 더보기` }).click();
+  await page.getByRole("menuitem", { name: /^(오더 상세|오더 상세·수정|세트 상세)$/ }).click();
   const detail = page.getByRole("dialog", { name: `${orderName} 상세` });
   await expect(detail).toBeVisible();
   return detail;
@@ -8042,6 +8044,25 @@ for (const [queueType, label, waiting] of [
     await expect(nameText).toHaveCSS("text-overflow", "ellipsis");
     await nameText.hover();
     await expect(page.locator('[data-slot="tooltip-content"]').filter({ hasText: name })).toBeVisible();
+    // Hovering a confirmed row shows two borderless 28px actions: edit and more (detail is in more).
+    const rowActions = row.locator('[data-emr-data-table-row-overlay-actions="true"]');
+    const actionNames = await rowActions.getByRole("button").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")));
+    expect(actionNames).toEqual([`${name} 수정`, `${name} 더보기`]);
+    for (const action of await rowActions.getByRole("button").all()) {
+      expect(await action.evaluate(element => {
+        const { width, height } = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const borderless = style.borderTopWidth === "0px" || style.borderTopColor === "rgba(0, 0, 0, 0)";
+        const shadowless = style.boxShadow === "none" || !/rgba?\((?!0, 0, 0, 0\))/.test(style.boxShadow);
+        return [width, height, borderless, shadowless];
+      })).toEqual([28, 28, true, true]);
+    }
+    await rowActions.getByRole("button", { name: `${name} 더보기` }).hover();
+    await expect(page.locator('[data-slot="tooltip-content"]').filter({ hasText: /^더보기$/ })).toBeVisible();
+    await rowActions.getByRole("button", { name: `${name} 더보기` }).click();
+    await expect(page.getByRole("menuitem").first()).toHaveText("오더 상세");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
     await shortcut.click();
     await openInstruction.click();
     // No confirmation step: the instruction opens in its own tab and the chart tab stays.
@@ -8539,7 +8560,7 @@ test("chart order table edits quantity, commits draft changes, and deletes rows"
   );
 });
 
-test("chart row actions keep three Figma slots without replacing checkbox selection", async ({
+test("chart row actions keep three slots without replacing checkbox selection", async ({
   page,
 }) => {
   await page.goto(kongScenarioUrl);
@@ -8554,9 +8575,10 @@ test("chart row actions keep three Figma slots without replacing checkbox select
   const draftActionButtons = draftActions.locator(
     "[data-emr-data-table-row-overlay-actions='true'] button",
   );
-  await expect(draftActions).toHaveCSS("width", "114px");
+  // Three borderless 28px slots on a draft row (확정, 후보 삭제, 더보기).
+  await expect(draftActions).toHaveCSS("width", "126px");
   await expect(draftActionButtons).toHaveCount(3);
-  await expect(draftActionButtons.first()).toHaveCSS("width", "24px");
+  await expect(draftActionButtons.first()).toHaveCSS("width", "28px");
 
   await draftActions.getByRole("button", { name: "CBC 검사 확정" }).click();
   const confirmationDialog = page.getByRole("dialog", {

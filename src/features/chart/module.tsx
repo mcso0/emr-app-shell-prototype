@@ -76,6 +76,7 @@ import {
   type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactElement,
   type ReactNode,
   type SetStateAction,
 } from "react";
@@ -103,7 +104,6 @@ import {
   CdsFilesMoreHorizontalIcon,
 } from "@/components/cds-icons/files-and-layout";
 import { CdsContentEdit2Icon } from "@/components/cds-icons/content-and-editor";
-import { CdsMedicalChartSearchIcon } from "@/components/cds-icons/medical-and-domain";
 import { CdsPeopleUserIcon } from "@/components/cds-icons/people-and-places";
 import {
   EmrContentAsideHeader,
@@ -7984,6 +7984,32 @@ function ChartOrderDisabledAction({
   );
 }
 
+/** An icon-only row action names itself on hover and focus; a disabled one explains why. */
+function ChartOrderRowAction({
+  children,
+  label,
+  reason,
+}: {
+  children: ReactElement;
+  label: string;
+  reason?: string;
+}) {
+  if (reason) return <ChartOrderDisabledAction reason={reason}>{children}</ChartOrderDisabledAction>;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+// Row actions: borderless 28px targets with 16px icons, like the header icon buttons.
+const CHART_ORDER_ROW_ACTION_CLASS_NAME =
+  "size-7 text-[var(--emr-text-secondary)] disabled:opacity-50";
+const CHART_ORDER_ROW_MENU_TRIGGER_CLASS_NAME =
+  "size-7 shrink-0 border-0 bg-transparent p-0 text-[var(--emr-text-secondary)] shadow-none hover:bg-[var(--emr-state-hover)] hover:text-[var(--emr-text-primary)] data-popup-open:bg-[var(--emr-state-selected)] data-popup-open:text-[var(--emr-text-primary)] [&_svg]:size-4";
+
 type ChartOrderSetChildMotion = "enter" | "exit";
 // Match --motion-panel-enter/--motion-panel-exit, which the setChild animations use.
 const CHART_ORDER_SET_CHILD_ENTER_MS = 160;
@@ -9775,7 +9801,7 @@ function ChartOrderTable({
           getRowOverlayAriaLabel={(row) =>
             `${row.original.order.displayName} 행 작업`
           }
-          rowOverlayWidth={114}
+          rowOverlayWidth={126}
           renderRowOverlay={({ row }) => {
             const orderRow = row.original;
             const { order } = orderRow;
@@ -9786,8 +9812,6 @@ function ChartOrderTable({
             const included = isChartOrderSetChildIncluded(orderRow);
             const primaryEditAction = getPrimaryEditAction(orderRow);
             const repeatRequestAvailable = canRepeatRequest(orderRow);
-            const iconClassName =
-              "size-6 border border-[var(--clair-color-atomic-neutral-200)] bg-[var(--emr-surface-floating)] shadow-[var(--clair-shadow-xs)] disabled:bg-[rgba(255,255,255,0.04)] disabled:shadow-none disabled:opacity-50 [&_svg]:size-[14px]";
 
             if (!confirmed) {
               if (pendingRemoval) return null;
@@ -9811,28 +9835,30 @@ function ChartOrderTable({
                     : undefined;
               return (
                 <>
-                  <ChartOrderDisabledAction reason={confirmationReason}>
+                  <ChartOrderRowAction label="확정" reason={confirmationReason}>
                     <EmrIconButton
                       aria-label={`${order.displayName} 확정`}
-                      className={iconClassName}
+                      className={CHART_ORDER_ROW_ACTION_CLASS_NAME}
                       disabled={Boolean(confirmationReason)}
+                      iconSize="md"
                       onClick={(event) => onConfirmOrder(order.id, event.currentTarget)}
                       type="button"
                     >
                       <CdsActionsCheckIcon aria-hidden="true" />
                     </EmrIconButton>
-                  </ChartOrderDisabledAction>
-                  <ChartOrderDisabledAction reason={deletionReason}>
+                  </ChartOrderRowAction>
+                  <ChartOrderRowAction label="후보 삭제" reason={deletionReason}>
                     <EmrIconButton
                       aria-label={`${order.displayName} 후보 삭제`}
-                      className={cn(iconClassName, "text-destructive")}
+                      className={cn(CHART_ORDER_ROW_ACTION_CLASS_NAME, "text-destructive hover:text-destructive")}
                       disabled={Boolean(deletionReason)}
+                      iconSize="md"
                       onClick={() => onDeleteOrder(order.id)}
                       type="button"
                     >
                       <CdsActionsTrash2Icon aria-hidden="true" />
                     </EmrIconButton>
-                  </ChartOrderDisabledAction>
+                  </ChartOrderRowAction>
                   <EmrRowActionMenu
                     ariaLabel={`${order.displayName} 더보기`}
                     density="compact"
@@ -9856,7 +9882,8 @@ function ChartOrderTable({
                       },
                     ]}
                     testId={`chart-order-more-${order.id}`}
-                    triggerClassName={iconClassName}
+                    tooltip="더보기"
+                    triggerClassName={CHART_ORDER_ROW_MENU_TRIGGER_CLASS_NAME}
                   />
                 </>
               );
@@ -9877,19 +9904,12 @@ function ChartOrderTable({
                     : undefined;
             return (
               <>
-                <EmrIconButton
-                  aria-label={`${order.displayName} 상세`}
-                  className={iconClassName}
-                  onClick={() => openDetail(order.id)}
-                  type="button"
-                >
-                  <CdsMedicalChartSearchIcon aria-hidden="true" />
-                </EmrIconButton>
-                <ChartOrderDisabledAction reason={editReason}>
+                <ChartOrderRowAction label="수정" reason={editReason}>
                   <EmrIconButton
                     aria-label={`${order.displayName} 수정`}
-                    className={iconClassName}
+                    className={CHART_ORDER_ROW_ACTION_CLASS_NAME}
                     disabled={Boolean(editReason)}
+                    iconSize="md"
                     onClick={() =>
                       primaryEditAction &&
                       onOpenMutation(order.id, usesConfirmedEditor ? "edit" : primaryEditAction)
@@ -9898,11 +9918,16 @@ function ChartOrderTable({
                   >
                     <CdsContentEdit2Icon aria-hidden="true" />
                   </EmrIconButton>
-                </ChartOrderDisabledAction>
+                </ChartOrderRowAction>
                 <EmrRowActionMenu
                   ariaLabel={`${order.displayName} 더보기`}
                   density="compact"
                   items={[
+                    {
+                      key: "detail",
+                      label: setParent ? "세트 상세" : "오더 상세",
+                      onSelect: () => openDetail(order.id),
+                    },
                     ...(instructionOrderIds.has(order.id) ? [{
                       key: "instruction", label: "지시서·완료",
                       onSelect: () => onOpenInstruction(order.id),
@@ -9937,7 +9962,8 @@ function ChartOrderTable({
                       : []),
                   ]}
                   testId={`chart-order-more-${order.id}`}
-                  triggerClassName={iconClassName}
+                  tooltip="더보기"
+                  triggerClassName={CHART_ORDER_ROW_MENU_TRIGGER_CLASS_NAME}
                 />
               </>
             );

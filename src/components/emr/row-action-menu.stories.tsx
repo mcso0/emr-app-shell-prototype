@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { EmrRowActionMenu } from "./row-action-menu";
 
 import { CustomerDataTable } from "@/features/customer/components/customer-data-table";
 import { createCustomerPatientColumns, createCustomerGuardianColumns } from "@/features/customer/components/customer-table-columns";
@@ -216,4 +217,33 @@ export const CompactUnavailable: Story = {
   render: () => <StaffWorkMenuExample unavailable />,
   parameters: { docs: { description: { story: "실제 카드의 navigationAvailable=false, href=null 조건으로 업무 보러가기가 비활성인 compact 메뉴입니다. 선택해도 확인창과 이동 콜백이 실행되지 않습니다." } } },
   play: async ({ canvasElement }) => verifyWorkMenu(canvasElement, true),
+};
+export const ChartRowMoreWithTooltip: Story = {
+  render: () => (
+    <div className="flex h-40 items-start justify-end p-6">
+      {/* Same props as the 진료/차트 Plan/Order row overlay; detail sits first in the menu. */}
+      <EmrRowActionMenu
+        ariaLabel="합성 오더 더보기"
+        density="compact"
+        items={[
+          { key: "detail", label: "오더 상세" },
+          { key: "history", label: "이력" },
+          { key: "cancel", label: "취소", variant: "destructive" },
+        ]}
+        tooltip="더보기"
+        triggerClassName="size-7 shrink-0 border-0 bg-transparent p-0 text-[var(--emr-text-secondary)] shadow-none hover:bg-[var(--emr-state-hover)] hover:text-[var(--emr-text-primary)] data-popup-open:bg-[var(--emr-state-selected)] data-popup-open:text-[var(--emr-text-primary)] [&_svg]:size-4"
+      />
+    </div>
+  ),
+  parameters: { docs: { description: { story: "진료/차트 Plan/Order 행 호버 시 보이는 ⋯ 버튼입니다. 테두리 없는 28px 버튼, 16px 아이콘, 툴팁 \"더보기\". 상세는 메뉴 첫 항목입니다." } } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement), body = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole("button", { name: "합성 오더 더보기" });
+    await userEvent.hover(trigger);
+    await expect(await body.findByText("더보기")).toBeVisible();
+    await expect(trigger).toHaveStyle({ width: "28px", height: "28px" });
+    await userEvent.click(trigger);
+    await expect((await body.findAllByRole("menuitem"))[0]).toHaveAccessibleName("오더 상세");
+    await userEvent.keyboard("{Escape}");
+  },
 };

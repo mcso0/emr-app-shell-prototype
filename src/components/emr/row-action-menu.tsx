@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export type EmrRowActionMenuDensity = "default" | "compact";
@@ -30,6 +31,8 @@ export type EmrRowActionMenuProps = {
   density?: EmrRowActionMenuDensity;
   items: EmrRowActionMenuItem[];
   testId?: string;
+  /** Shown on hover and focus of the icon-only trigger, e.g. "더보기". */
+  tooltip?: ReactNode;
   triggerClassName?: string;
 };
 
@@ -42,28 +45,37 @@ export function EmrRowActionMenu({
   density = "default",
   items,
   testId,
+  tooltip,
   triggerClassName,
 }: EmrRowActionMenuProps) {
   const compact = density === "compact";
+  const trigger = (
+    <DropdownMenuTrigger
+      render={
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-xs"
+          className={cn(triggerClassName ?? defaultRowActionMenuTriggerClassName)}
+          aria-label={ariaLabel}
+          data-testid={testId}
+        />
+      }
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <CdsFilesMoreHorizontalIcon aria-hidden="true" />
+    </DropdownMenuTrigger>
+  );
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-xs"
-            className={cn(triggerClassName ?? defaultRowActionMenuTriggerClassName)}
-            aria-label={ariaLabel}
-            data-testid={testId}
-          />
-        }
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
-      >
-        <CdsFilesMoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
+      {tooltip ? (
+        <Tooltip>
+          <TooltipTrigger render={trigger} />
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
+      ) : trigger}
       <DropdownMenuContent
         align="end"
         className={cn(compact ? "w-40" : "w-52", contentClassName)}
