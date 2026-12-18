@@ -702,7 +702,7 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
       size="xs"
       className={cn(
         "h-6 gap-1 rounded-lg px-2 shadow-[var(--clair-shadow-xs)]",
-        completed && "border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)] disabled:opacity-100",
+        completed && "border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] text-[var(--emr-status-success-text)] disabled:opacity-100",
       )}
       data-row-interactive="true"
       aria-label={`${item.name} 완료`}
