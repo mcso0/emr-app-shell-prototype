@@ -190,8 +190,8 @@ const orderGroupLabels = {
   completed: "완료",
   cancelled: "취소됨",
 };
-/** Groups that mean the order changed since it was requested. */
-const changeGroups = new Set<OrderGroup>(["added", "modified", "cancelled"]);
+/** Groups that split a card into status subheadings: a change since the request, or a completed row. */
+const sectionGroups = new Set<OrderGroup>(["added", "modified", "cancelled", "completed"]);
 type OrderGroup = keyof typeof orderGroupLabels;
 
 function getOrderGroup(item: Item): OrderGroup {
@@ -387,8 +387,8 @@ function OrderCard(props: CardContext) {
   // #10②: the card is named for the bundle; item names live in the table.
   const title = o.set ? o.name : `개별 오더 ${o.items.length}건`;
   const single = o.items.length === 1;
-  // #10③④: status subheadings appear only when something changed, and never for a single item.
-  const showSections = !single && o.items.some((item) => changeGroups.has(getOrderGroup(item)));
+  // #10③④: status subheadings appear once a row is added, modified, cancelled or completed, never for a single item.
+  const showSections = !single && o.items.some((item) => sectionGroups.has(getOrderGroup(item)));
 
   const toggleNote = (id: string, expanded: boolean) =>
     setHiddenNotes((ids) => expanded ? [...ids, id] : ids.filter((value) => value !== id));
