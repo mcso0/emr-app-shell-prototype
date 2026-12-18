@@ -207,9 +207,18 @@ export const SetInstruction: Story = {
     await userEvent.click(
       within(body.getByRole("dialog")).getByRole("button", { name: "완료" }),
     );
-    await expect(
-      canvas.getByRole("button", { name: "합성 품목 A 완료" }),
-    ).toBeDisabled();
+    // A completed row button stays pressable and reopens only that item.
+    const completedA = canvas.getByRole("button", { name: "합성 품목 A 완료" });
+    await expect(completedA).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(completedA);
+    const rowReopen = within(await body.findByRole("dialog", { name: "합성 품목 A 완료를 취소하시겠습니까?" }));
+    await expect(rowReopen.getByText("이 항목만 진행중으로 돌아갑니다.")).toBeVisible();
+    await userEvent.click(rowReopen.getByRole("button", { name: "완료 취소" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toHaveAttribute("aria-pressed", "false"));
+    await userEvent.click(canvas.getByRole("button", { name: "합성 품목 A 완료" }));
+    await waitFor(() => expect(body.getByRole("dialog")).toBeVisible());
+    await userEvent.click(within(body.getByRole("dialog")).getByRole("button", { name: "완료" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toHaveAttribute("aria-pressed", "true"));
     const completion = within(canvas.getByRole("group", { name: "조제 완료 보조 작업" }));
     await expect(completion.getByRole("button", { name: "조제 완료" })).toBeEnabled();
     await userEvent.click(completion.getByRole("button", { name: "업무 상태 변경" }));
@@ -218,7 +227,7 @@ export const SetInstruction: Story = {
     await userEvent.click(reopen.getByRole("radio", { name: "합성 품목 A" }));
     await userEvent.click(reopen.getByRole("button", { name: "진행 중으로 변경" }));
     await expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "합성 완료 품목 완료" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "합성 완료 품목 완료" })).toHaveAttribute("aria-pressed", "true");
     await waitFor(() =>
       expect(body.queryByRole("dialog")).not.toBeInTheDocument(),
     );
@@ -269,7 +278,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   const groups = [
     ["새로 추가", ["합성 대기"]],
     ["수정됨", ["합성 수정"]],
-    ["변경 없음", original],
+    ["대기", original],
     ["완료", ["합성 완료"]],
     ["취소됨", ["합성 취소", "합성 반려"]],
   ] as const;
@@ -306,8 +315,8 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   await expect(canvas.getByText("1/8 완료")).toBeVisible();
 
   await userEvent.click(canvas.getByRole("button", { name: /^필터,/ }));
-  await clickMenuOption("변경 없음");
-  const activeFilter = canvas.getByRole("button", { name: "필터, 변경 없음, 조건 1개 적용 중" });
+  await clickMenuOption("대기");
+  const activeFilter = canvas.getByRole("button", { name: "필터, 대기, 조건 1개 적용 중" });
 
   for (const [label, order] of [
     ["오더명 오름차순", ["합성 가", "합성 나", "합성 다"]],
@@ -321,7 +330,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
     await waitFor(() => expect(visibleNames()).toEqual(order));
   }
   await userEvent.click(activeFilter);
-  const selectedGroup = await body.findByRole("menuitemradio", { name: "변경 없음", checked: true });
+  const selectedGroup = await body.findByRole("menuitemradio", { name: "대기", checked: true });
   await expect(selectedGroup).toHaveAttribute("aria-checked", "true");
   await clickMenuOption("전체");
   await waitFor(() => expect(visibleNames()).toEqual(allNames));
@@ -500,12 +509,15 @@ export const CommonInstruction: Story = {
     await expect(
       canvas.getAllByText("변경된 공통 지시", { exact: true })[0],
     ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "합성 품목 A 완료" }),
-    ).toBeDisabled();
-    await expect(
-      canvas.getByRole("button", { name: "합성 품목 B 완료" }),
-    ).toBeDisabled();
+    // After the whole task is completed the row buttons stay pressed; pressing one offers to reopen that item and the task.
+    const completedA = canvas.getByRole("button", { name: "합성 품목 A 완료" });
+    await expect(completedA).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("button", { name: "합성 품목 B 완료" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(completedA);
+    const rowReopen = within(await body.findByRole("dialog", { name: "합성 품목 A 완료를 취소하시겠습니까?" }));
+    await expect(rowReopen.getByText("이 항목과 조제 업무가 진행중으로 돌아갑니다.")).toBeVisible();
+    await userEvent.click(rowReopen.getByRole("button", { name: "닫기" }));
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
   },
 };
 

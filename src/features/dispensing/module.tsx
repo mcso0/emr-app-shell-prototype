@@ -151,7 +151,7 @@ type FulfillmentQueueType = "dispensing" | "treatment";
 type FulfillmentTransitionCommand =
   | FulfillmentWorkItemAction
   | ({ action: FulfillmentWorkItemAction } & FulfillmentTransitionOptions);
-type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "orderSetName" | "orderSetOrderId" | "orderSortOrder" | "pauseReason" | "pauseUntil"> & {
+type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "instructionFinalized" | "orderSetName" | "orderSetOrderId" | "orderSortOrder" | "pauseReason" | "pauseUntil"> & {
   assignedToDisplayName?: string | null;
   canManage?: boolean;
   assignedToUserId?: string | null;
@@ -493,12 +493,14 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
     if (active?.key !== cacheKey || active.resource.isDisposed()) return;
     const items = new Map(document.items.map((item) => [item.taskId, item]));
     const current = latestSnapshot.current;
-    let changed = false;
+    let changed = rememberOpenSetTasks(document);
     const workItems = current.workItems.map((workItem) => {
       const next = workItem.taskId ? items.get(workItem.taskId) : undefined;
-      if (!next || (next.status === workItem.status && next.assigneeId === (workItem.assignedToUserId ?? null))) return workItem;
+      if (!next) return workItem;
+      const finalized = document.isSet ? document.finalized : workItem.instructionFinalized;
+      if (next.status === workItem.status && next.assigneeId === (workItem.assignedToUserId ?? null) && finalized === workItem.instructionFinalized) return workItem;
       changed = true;
-      return { ...workItem, status: next.status, assignedToUserId: next.assigneeId };
+      return { ...workItem, status: next.status, assignedToUserId: next.assigneeId, instructionFinalized: finalized };
     });
     if (changed) active.resource.publish({ ...current, workItems });
   }, [cacheKey]);
@@ -727,12 +729,35 @@ function createLiveQueueItem(workItem: FulfillmentWorkItem): OrderQueueItem {
   };
 }
 
-/** Queue group of a set card: finished only when every open order is, and anything needing attention shows first. */
+/**
+ * Tasks of sets whose 지시서 was seen with every item done but the task itself still open.
+ * Used only for rows whose queue read carries no finalized state (the instruction was never saved).
+ */
+const openSetTaskIds = new Set<string>();
+
+/** Returns true when the remembered state of these tasks changed. */
+function rememberOpenSetTasks(document: InstructionDocument) {
+  const open = document.isSet && !document.finalized;
+  let changed = false;
+  for (const item of document.items) {
+    if (open === openSetTaskIds.has(item.taskId)) continue;
+    changed = true;
+    if (open) openSetTaskIds.add(item.taskId);
+    else openSetTaskIds.delete(item.taskId);
+  }
+  return changed;
+}
+
+/** Queue group of a set card: finished only when the set task is, and anything needing attention shows first. */
 function getOrderSetQueueStatusId(members: FulfillmentWorkItem[]) {
   const all = members.map((member) => mapFulfillmentToQueueStatusId(member, "waiting"));
   const open = all.filter((statusId) => statusId !== "canceled");
   if (!open.length) return "canceled";
-  if (open.every((statusId) => statusId === "completed")) return "completed";
+  if (open.every((statusId) => statusId === "completed")) {
+    // Every item is done, but 조제 완료 / 처치 완료 was not pressed yet: the card stays in progress like the 지시서.
+    return members.some((member) => member.instructionFinalized === false
+      || (member.instructionFinalized == null && member.taskId && openSetTaskIds.has(member.taskId))) ? "inProgress" : "completed";
+  }
   if (open.includes("reRequested")) return "reRequested";
   if (members.some((member) => member.pauseReason)) return "paused";
   if (open.includes("inProgress") || open.includes("completed")) return "inProgress";
@@ -1971,6 +1996,11 @@ function DispensingContentBody({
     instructionRevisionKey,
     fulfillmentQueue.applyInstructionDocument,
   );
+  // A loaded 지시서 tells the queue whether its set task is still open (see openSetTaskIds).
+  const applyInstructionDocument = fulfillmentQueue.applyInstructionDocument;
+  useEffect(() => {
+    if (instruction.document) applyInstructionDocument(instruction.document);
+  }, [applyInstructionDocument, instruction.document]);
   const { session: actorSession } = useAuthClient();
   const actor = useSharedReadActorScope(actorSession);
   // A set card is one unit: cancelled only once every order is cancelled.

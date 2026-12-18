@@ -12,7 +12,7 @@ import { useAuthClient } from "@/features/auth/auth-client";
 import { Textarea } from "@/components/clinical/textarea";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
-import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
+import { CdsActionsCheckCircleIcon, CdsActionsCheckIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesFileTextIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
@@ -23,7 +23,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmrWorkEntryAction, EmrWorkEntryTrigger } from "@/components/emr/work-entry-action";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { ExecutionResultDialog } from "@/features/fulfillment/components/execution-result-dialog";
-import { instructionCompletionConfirmation } from "@/features/fulfillment/instruction-contract";
+import { instructionCompletionConfirmation, isInstructionAwaitingFinalCompletion, isLastOpenInstructionItem } from "@/features/fulfillment/instruction-contract";
 import { cn } from "@/lib/utils";
 import { createInstructionView, formatInstructionHistoryChanges, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
@@ -63,17 +63,30 @@ function CompletionFlow({ controller, itemId, onClose, onChanged }: Props & { it
   const confirmation = instructionCompletionConfirmation(document, itemId);
   const busy = controller.busy || controller.loading;
   const canComplete = !document.finalized && (itemId ? document.items.some((item) => item.id === itemId && item.canComplete) : document.canCompleteAll);
+  // The last open item of a set offers to finish the whole task in the same step.
+  const lastItem = isLastOpenInstructionItem(document, itemId);
+  const workLabel = document.queueType === "treatment" ? "처치" : "조제";
+  const run = async (command: { action: "complete"; itemId: string } | { action: "complete_all" }) => {
+    if (await controller.mutate(command)) {
+      onClose(); onChanged();
+    }
+  };
   return (
     <Dialog open onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
       <EmrDialogShell
-        title={confirmation.title}
-        description={confirmation.description}
-        secondaryAction={<Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>}
-        primaryAction={<Button pending={controller.busy} disabled={busy || !canComplete} onClick={async () => {
-          if (await controller.mutate(itemId ? { action: "complete", itemId } : { action: "complete_all" })) {
-            onClose(); onChanged();
-          }
-        }}>{controller.busy ? "저장 중" : "완료"}</Button>}
+        title={lastItem ? `마지막 항목입니다. ${workLabel}를 완료하시겠습니까?` : confirmation.title}
+        description={lastItem
+          ? `${workLabel} 완료를 누르면 이 항목과 ${workLabel} 업무가 함께 완료됩니다. 검수나 포장이 남았다면 이 항목만 완료해 주세요.`
+          : confirmation.description}
+        secondaryAction={lastItem && itemId ? (
+          <>
+            <Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>
+            <Button variant="outline" disabled={busy || !canComplete} onClick={() => run({ action: "complete", itemId })}>이 항목만 완료</Button>
+          </>
+        ) : <Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>}
+        primaryAction={<Button pending={controller.busy} disabled={busy || !canComplete} onClick={() => run(lastItem || !itemId ? { action: "complete_all" } : { action: "complete", itemId })}>
+          {controller.busy ? "저장 중" : lastItem ? `${workLabel} 완료` : "완료"}
+        </Button>}
       >
         {controller.error && <p role="alert" className="text-sm text-destructive">{controller.error}</p>}
       </EmrDialogShell>
@@ -81,29 +94,35 @@ function CompletionFlow({ controller, itemId, onClose, onChanged }: Props & { it
   );
 }
 
-function ReopenConfirmation({ controller, onChanged, onClose }: Props & { onClose: () => void }) {
+function ReopenConfirmation({ controller, onChanged, onClose, initialItemId }: Props & { onClose: () => void; initialItemId?: string }) {
   const document = controller.document!;
   const items = document.items.filter(item => item.status === "completed" && item.canReopen);
   const labelId = useId();
   const [revision] = useState(document.revision);
-  const [itemId, setItemId] = useState(items.length === 1 ? items[0].id : "");
+  const [itemId, setItemId] = useState(initialItemId ?? (items.length === 1 ? items[0].id : ""));
   const stale = revision !== document.revision;
   const busy = controller.busy || controller.loading;
   const canSubmit = !busy && !stale && items.some(item => item.id === itemId);
   const canClose = !busy || Boolean(controller.error);
+  // Opened from a row: the dialog speaks about that one item only and offers no other choice.
+  const rowItem = initialItemId ? items.find(item => item.id === initialItemId) : undefined;
 
   return <Dialog open onOpenChange={open => { if (!open && canClose) onClose(); }}>
-    <EmrDialogShell title="진행 중으로 변경하시겠습니까?"
-      description={document.isSet ? "선택한 항목만 다시 진행합니다. 기존 수행기록은 유지됩니다." : "기존 수행기록은 유지됩니다."}
+    <EmrDialogShell title={rowItem ? `${rowItem.name} 완료를 취소하시겠습니까?` : "진행 중으로 변경하시겠습니까?"}
+      description={rowItem
+        ? document.finalized
+          ? `이 항목과 ${document.queueType === "treatment" ? "처치" : "조제"} 업무가 진행중으로 돌아갑니다.`
+          : "이 항목만 진행중으로 돌아갑니다."
+        : document.isSet ? "선택한 항목만 다시 진행합니다. 기존 수행기록은 유지됩니다." : "기존 수행기록은 유지됩니다."}
       showCloseButton={canClose}
-      secondaryAction={<Button variant="outline" disabled={!canClose} onClick={onClose}>취소</Button>}
+      secondaryAction={<Button variant="outline" disabled={!canClose} onClick={onClose}>{rowItem ? "닫기" : "취소"}</Button>}
       primaryAction={<Button pending={controller.busy} disabled={!canSubmit} onClick={async () => {
         if (await controller.mutate({ action: "reopen", itemId }, onClose)) {
           onClose();
           onChanged();
         }
-      }}>{controller.busy ? "저장 중" : "진행 중으로 변경"}</Button>}>
-      {document.isSet ? (
+      }}>{controller.busy ? "저장 중" : rowItem ? "완료 취소" : "진행 중으로 변경"}</Button>}>
+      {document.isSet && !rowItem ? (
         <RadioGroup aria-label="다시 진행할 항목" value={itemId} disabled={busy || stale}
           onValueChange={value => setItemId(String(value))}
           className="max-h-[min(12rem,30dvh)] overflow-y-auto p-1">
@@ -113,7 +132,7 @@ function ReopenConfirmation({ controller, onChanged, onClose }: Props & { onClos
             </RadioGroupItem>
           ))}
         </RadioGroup>
-      ) : <p className="break-words text-sm font-medium">{document.name}</p>}
+      ) : rowItem ? null : <p className="break-words text-sm font-medium">{document.name}</p>}
       {(stale || controller.error) && <p role="alert" className="mt-3 text-sm text-destructive">
         {stale ? "업무 상태가 변경되었습니다. 창을 닫고 최신 상태를 확인해 주세요." : controller.error}
       </p>}
@@ -205,7 +224,7 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
     <DropdownMenu>
       <DropdownMenuTrigger render={splitCompletion || separateStatus ? (
         <Button type="button" size="icon-sm" variant={splitCompletion && primaryCompletion ? "default" : "ghost"}
-          className={splitCompletion ? "rounded-r-lg" : undefined} aria-label="업무 상태 변경" disabled={busy} />
+          className={splitCompletion ? "rounded-r-lg" : document.finalized ? "text-[var(--emr-status-success-text)] hover:bg-[var(--emr-status-success-hover-bg)]" : undefined} aria-label="업무 상태 변경" disabled={busy} />
       ) : (
         <Button type="button" size="icon-sm" variant="outline" aria-label="업무 상태 변경" disabled={busy} />
       )}>
@@ -317,12 +336,24 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
         </Button>
       )) : null}
       {!splitCompletion && (separateStatus && statusMenu ? (
-        <ButtonGroup aria-label="업무 상태" className="shrink-0 items-center rounded-md border border-border bg-card">
-          <span className="flex items-center px-2 text-sm">{getInstructionStatusLabel(document)}</span>
-          <ButtonGroupSeparator className="border-border" />
+        // A finished task reads as a status, in the success tone the completed row buttons use.
+        <ButtonGroup aria-label="업무 상태" data-finalized={document.finalized || undefined}
+          className={cn("shrink-0 items-center rounded-md border",
+            document.finalized
+              ? "border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] text-[var(--emr-status-success-text)]"
+              : "border-border bg-card")}>
+          <span className="flex items-center gap-1 px-2 text-sm">
+            {document.finalized ? <CdsActionsCheckIcon className="size-4" aria-hidden="true" /> : null}
+            {getInstructionStatusLabel(document)}
+          </span>
+          <ButtonGroupSeparator className={document.finalized ? "border-[var(--emr-status-success-border)]" : "border-border"} />
           {statusMenu}
         </ButtonGroup>
-      ) : document.finalized ? <span className="text-sm">완료</span> : statusMenu)}
+      ) : document.finalized ? (
+        <span className="flex h-7 items-center gap-1 rounded-md border border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] px-2 text-sm text-[var(--emr-status-success-text)]">
+          <CdsActionsCheckIcon className="size-4" aria-hidden="true" />완료
+        </span>
+      ) : statusMenu)}
       {reopen && <ReopenConfirmation controller={controller} workspaceId={workspaceId} onChanged={onChanged} onClose={() => setReopen(false)} />}
       <CompletionConfirmation
         controller={controller}
@@ -349,6 +380,7 @@ export function InstructionBody({
   onRouteFilterChange?: (filter: InstructionRouteFilter) => void;
 }) {
   const [completion, setCompletion] = useState<{ itemId: string; revision: string } | null>(null);
+  const [reopenItemId, setReopenItemId] = useState<string | null>(null);
   const [historyItemIds, setHistoryItemIds] = useState<readonly string[] | null | undefined>(
     undefined,
   );
@@ -412,6 +444,13 @@ export function InstructionBody({
           지시서는 볼 수 있습니다. 수정이 끝나면 업무를 이어갈 수 있습니다.
         </EmrInlineAlert>
       )}
+      {document && !readOnly && isInstructionAwaitingFinalCompletion(document) && (
+        <EmrInlineAlert
+          severity="info"
+          testId="instruction-awaiting-final-completion"
+          title={`모든 항목이 완료되었습니다. ${document.queueType === "treatment" ? "처치" : "조제"} 완료를 눌러 업무를 마쳐 주세요.`}
+        />
+      )}
       {controller.instructionReview && <TaskInstructionReview controller={controller.instructionReview}
         overallPlacement="external"
         readOnly={Boolean(document?.pauseReason)}
@@ -447,8 +486,13 @@ export function InstructionBody({
           history={setHistoryItemIds}
           notify={setNotice}
           act={async (_orderId, action, extra) => {
-            if (!extra?.itemId || !document || document.finalized || readOnly || controller.busy || controller.loading) return;
+            if (!extra?.itemId || !document || readOnly || controller.busy || controller.loading) return;
             const item = document.items.find(item => item.id === extra.itemId);
+            if (action === "reopen") {
+              if (item?.canReopen && item.status === "completed") setReopenItemId(item.id);
+              return;
+            }
+            if (document.finalized) return;
             if (action === "complete") {
               if (item?.canComplete && item.status !== "completed") setCompletion({ itemId: item.id, revision: document.revision });
               return;
@@ -476,6 +520,16 @@ export function InstructionBody({
         open={confirmItem !== null && !readOnly}
         onClose={() => setCompletion(null)}
       />
+      {reopenItemId && document && (
+        <ReopenConfirmation
+          key={reopenItemId}
+          controller={controller}
+          workspaceId={workspaceId}
+          onChanged={onChanged}
+          initialItemId={reopenItemId}
+          onClose={() => setReopenItemId(null)}
+        />
+      )}
       <InstructionRevisionHistoryDialog
         open={historyItemIds !== undefined}
         onClose={() => setHistoryItemIds(undefined)}

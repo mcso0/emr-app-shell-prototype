@@ -144,6 +144,22 @@ export function instructionCompletionConfirmation(
   };
 }
 
+const finishedItemStatuses = ["completed", "cancelled", "returned"];
+
+/** True when a set has no item left to work on but the task itself is still open. */
+export function isInstructionAwaitingFinalCompletion(document: InstructionDocument) {
+  return document.isSet && !document.finalized
+    && document.items.some((item) => item.status === "completed")
+    && document.items.every((item) => finishedItemStatuses.includes(item.status));
+}
+
+/** True when completing this item leaves a set with nothing else to work on. */
+export function isLastOpenInstructionItem(document: InstructionDocument, itemId?: string) {
+  if (!itemId || !document.isSet || document.finalized || !document.canCompleteAll) return false;
+  const open = document.items.filter((item) => !finishedItemStatuses.includes(item.status));
+  return open.length === 1 && open[0].id === itemId;
+}
+
 export const instructionErrorMessages: Record<string, string> = {
   order_work_on_hold: "수의사가 오더를 수정 중입니다. 수정이 끝난 뒤 다시 시도해 주세요.",
   instruction_ack_required: "최신 지시사항을 확인한 뒤 다시 시도해 주세요.",

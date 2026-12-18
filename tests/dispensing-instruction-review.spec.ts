@@ -327,7 +327,14 @@ test("completed dispensing is read-only and reopening a single order can be retr
   await expect(page.getByTestId("instruction-status-label")).toHaveText("완료");
 
   const row = page.getByRole("row").filter({ hasText: "합성 품목 1" });
-  await expect(row.getByRole("button", { name: "합성 품목 1 완료", exact: true })).toBeDisabled();
+  // The completed row button stays pressable: it reopens that one item.
+  const completedButton = row.getByRole("button", { name: "합성 품목 1 완료", exact: true });
+  await expect(completedButton).toHaveAttribute("aria-pressed", "true");
+  await completedButton.click();
+  const rowReopen = page.getByRole("dialog", { name: "합성 품목 1 완료를 취소하시겠습니까?" });
+  await expect(rowReopen).toContainText("이 항목과 조제 업무가 진행중으로 돌아갑니다.");
+  await rowReopen.getByRole("button", { name: "닫기", exact: true }).first().click();
+  await expect(rowReopen).not.toBeVisible();
   await expect(row.getByRole("button", { name: /^합성 품목 1 담당자 / })).toBeDisabled();
   // Each route group holds one item here: a one-item card has no filter, sort or status subheadings (#10④⑤).
   const card = page.locator("[data-instruction-card]").filter({ has: row });

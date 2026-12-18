@@ -16,6 +16,7 @@ import { CdsNavigationArrowDropDownIcon } from "@/components/cds-icons/navigatio
 import { CdsUtilitiesHistoryIcon, CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
 import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/clinical/separator";
+import { StateIcon, type StateIconState } from "@/components/clinical/state-icon";
 import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { EmrOrderGroupSection } from "@/components/emr/order-group-section";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
@@ -186,12 +187,12 @@ export function fitColumnSizing(
 const orderGroupLabels = {
   added: "새로 추가",
   modified: "수정됨",
-  existing: "변경 없음",
+  existing: "대기",
   completed: "완료",
   cancelled: "취소됨",
 };
-/** Groups that mean the order changed since it was requested. */
-const changeGroups = new Set<OrderGroup>(["added", "modified", "cancelled"]);
+/** Groups that split a card into status subheadings: a change since the request, or a completed row. */
+const sectionGroups = new Set<OrderGroup>(["added", "modified", "cancelled", "completed"]);
 type OrderGroup = keyof typeof orderGroupLabels;
 
 function getOrderGroup(item: Item): OrderGroup {
@@ -202,17 +203,17 @@ function getOrderGroup(item: Item): OrderGroup {
 
 type InstructionFilter = "all" | OrderGroup;
 
-/** Order group markers use the shared status tones, not local colors. */
-const orderGroupMarkerClassName: Record<OrderGroup, string> = {
-  added: "bg-[var(--emr-status-info-text)]",
-  modified: "bg-[var(--emr-status-warning-text)]",
-  existing: "bg-[var(--emr-text-disabled)]",
-  completed: "bg-[var(--emr-status-success-text)]",
-  cancelled: "bg-[var(--emr-status-danger-text)]",
+/** Order group markers are the shared state icons, the same ones the queue and the chart use. */
+const orderGroupState: Record<OrderGroup, StateIconState> = {
+  added: "request",
+  modified: "rework",
+  existing: "to-do",
+  completed: "done",
+  cancelled: "cancel",
 };
 
 function OrderGroupMarker({ group }: { group: OrderGroup }) {
-  return <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[2px]", orderGroupMarkerClassName[group])} />;
+  return <StateIcon state={orderGroupState[group]} />;
 }
 
 const sortLabels = {
@@ -387,8 +388,8 @@ function OrderCard(props: CardContext) {
   // #10②: the card is named for the bundle; item names live in the table.
   const title = o.set ? o.name : `개별 오더 ${o.items.length}건`;
   const single = o.items.length === 1;
-  // #10③④: status subheadings appear only when something changed, and never for a single item.
-  const showSections = !single && o.items.some((item) => changeGroups.has(getOrderGroup(item)));
+  // #10③④: status subheadings appear once a row is added, modified, cancelled or completed, never for a single item.
+  const showSections = !single && o.items.some((item) => sectionGroups.has(getOrderGroup(item)));
 
   const toggleNote = (id: string, expanded: boolean) =>
     setHiddenNotes((ids) => expanded ? [...ids, id] : ids.filter((value) => value !== id));
@@ -544,9 +545,11 @@ function OrderCard(props: CardContext) {
             if (!rows.length) return null;
             return (
               <section key={group} data-instruction-section={group} aria-label={orderGroupLabels[group]}>
-                <div className="flex h-10 items-center gap-1.5 px-1 text-sm font-medium leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
-                  <span className="flex size-6 items-center justify-center"><OrderGroupMarker group={group} /></span>
-                  <span>{orderGroupLabels[group]}</span>
+                <div className="flex h-10 items-center gap-2 px-1 text-sm font-medium leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
+                  <span className="flex items-center gap-1.5">
+                    <OrderGroupMarker group={group} />
+                    <span>{orderGroupLabels[group]}</span>
+                  </span>
                   <OrderGroupCount count={rows.length} />
                 </div>
                 <InstructionItemTable {...props} rows={rows} density={density} hiddenNotes={hiddenNotes} onToggleNote={toggleNote} />
@@ -699,13 +702,14 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
       size="xs"
       className={cn(
         "h-6 gap-1 rounded-lg px-2 shadow-[var(--clair-shadow-xs)]",
-        completed && "border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)] disabled:opacity-100",
+        completed && "border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] text-[var(--emr-status-success-text)] hover:bg-[var(--emr-status-success-hover-bg)] disabled:opacity-100",
       )}
       data-row-interactive="true"
       aria-label={`${item.name} 완료`}
       aria-pressed={completed}
-      disabled={context.busy || context.readOnly || completed || !item.canComplete}
-      onClick={() => context.act(context.order.id, "complete", { itemId: item.id })}
+      // A completed item stays pressable when it can go back in progress; the workspace asks before it does.
+      disabled={context.busy || (completed ? !item.canReopen : context.readOnly || !item.canComplete)}
+      onClick={() => context.act(context.order.id, completed ? "reopen" : "complete", { itemId: item.id })}
     >
       <CdsActionsCheckIcon aria-hidden="true" />
       완료
