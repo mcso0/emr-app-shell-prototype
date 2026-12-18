@@ -110,7 +110,9 @@ function ReopenConfirmation({ controller, onChanged, onClose, initialItemId }: P
   return <Dialog open onOpenChange={open => { if (!open && canClose) onClose(); }}>
     <EmrDialogShell title={rowItem ? `${rowItem.name} 완료를 취소하시겠습니까?` : "진행 중으로 변경하시겠습니까?"}
       description={rowItem
-        ? "이 항목만 진행중으로 돌아갑니다."
+        ? document.finalized
+          ? `이 항목과 ${document.queueType === "treatment" ? "처치" : "조제"} 업무가 진행중으로 돌아갑니다.`
+          : "이 항목만 진행중으로 돌아갑니다."
         : document.isSet ? "선택한 항목만 다시 진행합니다. 기존 수행기록은 유지됩니다." : "기존 수행기록은 유지됩니다."}
       showCloseButton={canClose}
       secondaryAction={<Button variant="outline" disabled={!canClose} onClick={onClose}>{rowItem ? "닫기" : "취소"}</Button>}
