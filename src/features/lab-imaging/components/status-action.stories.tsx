@@ -47,7 +47,7 @@ export const ActiveKeyboardComplete: Story = {
     await until(() => canvasElement.querySelector("output")?.textContent === "complete" && canvasElement.querySelector<HTMLButtonElement>("button")?.disabled === true, "완료 콜백과 비활성 완료 표시가 없습니다.");
   },
 };
-export const Completed: Story = { args: { status: "completed" }, parameters: { docs: { description: { story: "완료 상태는 비활성 버튼으로 표시합니다." } } }, play: async ({ canvasElement }) => { if (!canvasElement.querySelector<HTMLButtonElement>("button")?.disabled) throw new Error("완료 상태가 비활성화되지 않았습니다."); } };
+export const Completed: Story = { args: { status: "completed" }, parameters: { docs: { description: { story: "완료 상태는 조제·처치와 같은 초록 완료 표시(EmrCompletedStatusButton)로 보이며 누를 수 없습니다." } } }, play: async ({ canvasElement }) => { if (!canvasElement.querySelector<HTMLButtonElement>("button")?.disabled) throw new Error("완료 상태가 비활성화되지 않았습니다."); } };
 export const ActiveCancelAssignment: Story = {
   args: { status: "in_progress" },
   parameters: { docs: { description: { story: "진행 메뉴에서 담당취소를 선택하면 콜백과 요청 상태가 반영됩니다." } } },

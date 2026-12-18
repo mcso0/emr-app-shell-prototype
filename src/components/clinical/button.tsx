@@ -17,6 +17,9 @@ const buttonVariants = cva(
         ghost: "text-fg hover:bg-state-hover aria-expanded:bg-state-hover",
         destructive:
           "border-status-danger-border bg-status-danger text-status-danger-fg hover:bg-status-danger-hover aria-expanded:bg-status-danger-hover",
+        // A finished work state shown as a control: the completed row button and the "완료" header status.
+        success:
+          "border-status-success-border bg-status-success text-status-success-fg hover:bg-status-success-hover aria-expanded:bg-status-success-hover",
       },
       size: {
         // 16px icons sit 6px from the label, 12px icons sit 4px from it.

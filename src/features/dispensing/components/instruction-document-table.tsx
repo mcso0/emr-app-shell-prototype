@@ -17,6 +17,7 @@ import { CdsUtilitiesHistoryIcon, CdsUtilitiesSortIcon } from "@/components/cds-
 import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/clinical/separator";
 import { StateIcon, type StateIconState } from "@/components/clinical/state-icon";
+import { EmrStatusGroupTitle } from "@/components/emr/status-group-title";
 import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { EmrOrderGroupSection } from "@/components/emr/order-group-section";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
@@ -545,12 +546,8 @@ function OrderCard(props: CardContext) {
             if (!rows.length) return null;
             return (
               <section key={group} data-instruction-section={group} aria-label={orderGroupLabels[group]}>
-                <div className="flex h-10 items-center gap-2 px-1 text-sm font-medium leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
-                  <span className="flex items-center gap-1.5">
-                    <OrderGroupMarker group={group} />
-                    <span>{orderGroupLabels[group]}</span>
-                  </span>
-                  <OrderGroupCount count={rows.length} />
+                <div className="flex h-10 items-center px-1 text-sm leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
+                  <EmrStatusGroupTitle state={orderGroupState[group]} label={orderGroupLabels[group]} count={rows.length} countVariant="badge" />
                 </div>
                 <InstructionItemTable {...props} rows={rows} density={density} hiddenNotes={hiddenNotes} onToggleNote={toggleNote} />
               </section>
@@ -698,12 +695,10 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
   return (
     <Button
       type="button"
-      variant="outline"
+      // A completed row uses the shared success button, the same green as the 완료 header status.
+      variant={completed ? "success" : "outline"}
       size="xs"
-      className={cn(
-        "h-6 gap-1 rounded-lg px-2 shadow-[var(--clair-shadow-xs)]",
-        completed && "border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] text-[var(--emr-status-success-text)] hover:bg-[var(--emr-status-success-hover-bg)] disabled:opacity-100",
-      )}
+      className={cn("h-6 gap-1 rounded-lg px-2 shadow-[var(--clair-shadow-xs)]", completed && "disabled:opacity-100")}
       data-row-interactive="true"
       aria-label={`${item.name} 완료`}
       aria-pressed={completed}

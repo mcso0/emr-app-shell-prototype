@@ -7,6 +7,7 @@ const variants = [
   { label: "secondary", value: "secondary" },
   { label: "ghost", value: "ghost" },
   { label: "destructive", value: "destructive" },
+  { label: "success", value: "success" },
 ] as const;
 
 const textSizes = [
@@ -36,6 +37,7 @@ const forcedHoverClasses = {
   secondary: "bg-state-active",
   ghost: "bg-state-hover",
   destructive: "bg-status-danger-hover",
+  success: "bg-status-success-hover",
 } as const;
 
 function stateClass(
