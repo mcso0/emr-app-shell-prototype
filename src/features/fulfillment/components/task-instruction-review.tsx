@@ -54,17 +54,21 @@ const uniqueByVersion = (items: readonly Review[]) => items.filter((item, index)
 /**
  * Shared by real task callers and synthetic interaction stories.
  *
- * Order changes show as a gray inline alert. Overall instructions are document
- * content: with `overallPlacement="external"` the caller shows them under the info
- * bar with {@link TaskOverallInstructionRows}; otherwise they render here.
+ * Order changes show as a gray inline alert. Its "수정된 오더 보기" calls
+ * `onShowOrderChanges` with the changed task (or order) ids, so the screen can open
+ * and highlight those rows; a caller without rows to show opens the change dialog.
+ * Overall instructions are document content: with `overallPlacement="external"` the
+ * caller shows them under the info bar with {@link TaskOverallInstructionRows};
+ * otherwise they render here.
  */
-export function TaskInstructionReview({ controller, renderInstructions, orderChanges, orderType = "조제", readOnly = false, overallPlacement = "inline" }: {
+export function TaskInstructionReview({ controller, renderInstructions, orderChanges, orderType = "조제", readOnly = false, overallPlacement = "inline", onShowOrderChanges }: {
   controller: TaskInstructionReviewController;
   renderInstructions?: (documents: EffectiveInstructions[]) => ReactNode;
   orderChanges?: ReadonlyMap<string, OrderRerequestChange | null>;
   orderType?: InstructionOrderLabel;
   readOnly?: boolean;
   overallPlacement?: "inline" | "external";
+  onShowOrderChanges?: (targetIds: readonly string[]) => void;
 }) {
   const visible = controller.reviews.filter(item => item.current?.entries.length);
   const unique = uniqueByVersion(visible);
@@ -82,7 +86,8 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
     {controller.error && !controller.open && <div role="alert" className="flex items-center justify-between gap-3 emr-text-dense"><p>{controller.error}</p><Button size="sm" variant="outline" onClick={() => void controller.refresh()}>다시 확인</Button></div>}
     {renderInstructions ? renderInstructions(unique.map(item => item.current!)) : <>
       {overallPlacement === "inline" && <TaskOverallInstructionRows reviews={unique} workspaceId={controller.workspaceId} onReview={controller.show} />}
-      <TaskOrderChangeAlert key={dismissKey} changes={alertChanges} orderType={orderType} dismissKey={`${controller.workspaceId ?? ""}:${dismissKey}`} />
+      <TaskOrderChangeAlert key={dismissKey} changes={alertChanges} orderType={orderType} dismissKey={`${controller.workspaceId ?? ""}:${dismissKey}`}
+        onShow={onShowOrderChanges ?? (() => controller.show())} />
     </>}
     <Dialog open={controller.open} onOpenChange={open => { if (!open) controller.close(); }}>
       <EmrDialogShell title={title}

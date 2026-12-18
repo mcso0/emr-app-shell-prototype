@@ -266,11 +266,10 @@ export const DispensingRerequest: Story = {
   args: { scenario: "dispensing-rerequest" },
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const banner = await canvas.findByRole("status", { name: "조제 오더가 수정되었습니다" });
-    await expect(banner).toHaveTextContent("합성 조제 오더 A");
-    await expect(banner).toHaveTextContent("요청 조제량 6 APPL→에서 9 APPL");
-    await expect(banner).toHaveTextContent("사유합성 복용 주기 조정");
-    await expect(within(banner).queryByRole("button", { name: "변경 내용 보기" })).not.toBeInTheDocument();
+    const banner = await canvas.findByRole("status", { name: "수정된 조제 오더 1건이 있습니다" });
+    // The banner only announces the change; fields and reason stay in the dialog.
+    await expect(banner).not.toHaveTextContent("요청 조제량");
+    await expect(banner).not.toHaveTextContent("합성 복용 주기 조정");
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
     const review = within(await body.findByRole("dialog", { name: "조제 오더 변경 확인" }));
     const fields = review.getByLabelText("조제 오더 변경 내용");
@@ -279,8 +278,15 @@ export const DispensingRerequest: Story = {
     await expect(review.getByText(/합성 수행 기록/)).toBeVisible();
     await expect(review.getByRole("button", { name: "변경·남은 작업 범위 확인" })).toBeVisible();
     await userEvent.click(review.getByRole("button", { name: /^닫기$/ }));
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
     await expect(fixture.posts).toBe(0);
-    await userEvent.click(within(banner).getByRole("button", { name: "수정 알림 닫기" }));
-    await waitFor(() => expect(canvas.queryByRole("status", { name: "조제 오더가 수정되었습니다" })).not.toBeInTheDocument());
+    // A caller with no rows to reveal opens the same change dialog from the banner.
+    await userEvent.click(within(banner).getByRole("button", { name: "수정된 오더 보기" }));
+    const reopened = await body.findByRole("dialog", { name: "조제 오더 변경 확인" });
+    await waitFor(() => expect(reopened).toBeVisible());
+    await userEvent.click(body.getByRole("button", { name: /^닫기$/ }));
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(within(banner).getByRole("button", { name: "변경 알림 닫기" }));
+    await waitFor(() => expect(canvas.queryByRole("status", { name: "수정된 조제 오더 1건이 있습니다" })).not.toBeInTheDocument());
   },
 };

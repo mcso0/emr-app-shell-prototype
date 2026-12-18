@@ -72,7 +72,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
@@ -416,6 +415,7 @@ import type {
 } from "@/features/chart/server-order-actual-dispense-core";
 import type { FulfillmentEligibleAssignee } from "@/features/fulfillment/server-fulfillment-assignee-core";
 import { formatOrderFrequency, formatOrderUnit } from "@/lib/clinical/order-display-format";
+import { ORDER_NAVIGATION_HIGHLIGHT_MS, orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
 import {
   calculatePlanOrderCharge,
   getPlanOrderSelectableUnits,
@@ -7951,8 +7951,6 @@ type ChartOrderSetChildMotion = "enter" | "exit";
 // Match --motion-panel-enter/--motion-panel-exit, which the setChild animations use.
 const CHART_ORDER_SET_CHILD_ENTER_MS = 160;
 const CHART_ORDER_SET_CHILD_EXIT_MS = 120;
-// How long an order opened from a work screen stays highlighted, like the quick-add highlight.
-const CHART_ORDER_NAVIGATION_HIGHLIGHT_MS = 2000;
 
 function ChartOrderSetChildCount({
   childRows,
@@ -10002,7 +10000,7 @@ function ChartOrderTable({
                 }[setChildMotionByParentId[row.original.runtimeRow.parentOrderId] ?? ""],
             ),
             style: row.original.order.id === highlightedOrderId && !invalidOrderIds.has(row.original.order.id)
-              ? { "--emr-table-row-state-surface": "var(--emr-status-info-bg)" } as CSSProperties
+              ? orderNavigationHighlightStyle
               : undefined,
             "data-dirty": isChartOrderDraftRowDirty(row.original)
               ? "true"
@@ -12564,7 +12562,7 @@ const OrderArea = memo(function OrderArea({
       document.querySelector<HTMLElement>(`[data-testid="chart-order-row-${CSS.escape(navigationHighlightOrderId)}"]`)
         ?.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
     });
-    const timer = window.setTimeout(() => setNavigationHighlightOrderId(undefined), CHART_ORDER_NAVIGATION_HIGHLIGHT_MS);
+    const timer = window.setTimeout(() => setNavigationHighlightOrderId(undefined), ORDER_NAVIGATION_HIGHLIGHT_MS);
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);

@@ -622,14 +622,12 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     // Entering again for the same change does not reopen it.
     await page.reload();
     await card.click();
-    const banner = page.getByRole("status", { name: dispensing ? "조제 오더가 수정되었습니다" : "처치 오더가 수정되었습니다" });
+    const banner = page.getByRole("status", { name: dispensing ? "수정된 조제 오더 1건이 있습니다" : "수정된 처치 오더 1건이 있습니다" });
     await expect(banner).toBeVisible();
     await expect(restart).toHaveCount(0);
-    if (!dispensing) {
-      await expect(banner).toContainText("변경 전 합성 처치");
-      await expect(banner).toContainText("수정된 합성 처치");
-      await expect(banner).toContainText("합성 처치 방법 조정");
-    }
+    // #13: the banner only announces the change; the row, the dialog and the history carry the details.
+    await expect(banner).not.toContainText("수정된 합성 처치");
+    await expect(banner).not.toContainText(dispensing ? "합성 복용 주기 조정" : "합성 처치 방법 조정");
     const toggle = page.getByTestId("patient-queue-view-toggle");
     await expect(toggle).toBeEnabled();
     if (await toggle.getAttribute("aria-pressed") !== "true") await toggle.click();
@@ -661,10 +659,8 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     const review = restart;
     const confirmLabel = "변경 확인";
     if (dispensing) {
-      await expect(banner).toContainText("합성 품목 1");
-      await expect(banner).toContainText(/빈도 BID→에서 TID/);
-      await expect(banner).toContainText(/요청 조제량 6 APPL→에서 9 APPL/);
-      await expect(banner).toContainText("합성 복용 주기 조정");
+      // The changed fields and reason are in the change dialog, not repeated in the banner.
+      await expect(banner).not.toContainText("요청 조제량");
       await expect(banner.getByRole("button", { name: "변경 내용 보기" })).toHaveCount(0);
       expect(acknowledgementVersions).toEqual([]);
     }
@@ -762,12 +758,19 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     expect(actions).toEqual(failAssignment ? ["start", "unassign", "claim", "claim"] : ["start", "unassign", "claim"]);
     expect(assignmentWrites[0]).toEqual(expect.objectContaining({ action: "claim", startWork: true }));
 
+    // "수정된 오더 보기" opens the changed row and highlights it briefly, like the chart's "오더 차트로 이동".
+    const changedRow = page.locator(`tr[data-item="${id}"]`);
+    await banner.getByRole("button", { name: "수정된 오더 보기" }).click();
+    await expect(changedRow).toHaveAttribute("data-order-change-highlight", "");
+    await expect(changedRow).toBeInViewport();
+    await expect(changedRow).not.toHaveAttribute("data-order-change-highlight", { timeout: 4_000 });
+
     if (dispensing) {
       mismatch = true;
       await page.reload();
       // An unmatched revision falls back to the server's change note in the same alert.
-      const unmatched = page.getByRole("status", { name: "조제 오더가 수정되었습니다" });
-      await expect(unmatched.getByText(/합성 복용 주기 조정/)).toBeVisible();
+      const unmatched = page.getByRole("status", { name: "수정된 조제 오더 1건이 있습니다" });
+      await expect(unmatched).toBeVisible();
       await expect(unmatched).not.toContainText("요청 조제량");
     }
   });
