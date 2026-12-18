@@ -4999,72 +4999,72 @@ function SoapPanel({
         open={systemPickerOpen}
         onOpenChange={handleSystemPickerOpenChange}
       >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>S/O 추가</DialogTitle>
-            <DialogDescription>
-              추가할 진단계통을 선택해주세요. 여러 개 선택할 수 있습니다.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="relative">
-            <CdsActionsSearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              autoFocus
-              aria-label="진단계통 검색"
-              className="pl-9"
-              placeholder="진단계통 검색"
-              value={systemSearch}
-              onChange={(event) => setSystemSearch(event.target.value)}
-            />
-          </div>
-          <div
-            aria-label="진단계통 선택"
-            className="max-h-72 overflow-y-auto rounded-lg border border-[var(--emr-border-default)]"
-            role="group"
-          >
-            {filteredDiagnosisSystems.length ? filteredDiagnosisSystems.map((system) => {
-              const systemId = system.systemId ?? system.id;
-              const alreadyExists = existingSystemIds.has(systemId);
-              const selected = selectedSystemIds.includes(systemId);
-              return (
-                <div
-                  key={systemId}
-                  className="flex min-h-11 items-center gap-3 border-b border-[var(--emr-border-default)] px-3 last:border-b-0"
-                >
-                  <Checkbox
-                    aria-label={`${system.name} 진단계통`}
-                    checked={selected}
-                    disabled={alreadyExists || !canAddSystemScopes}
-                    onCheckedChange={(checked) => {
-                      setSelectedSystemIds((current) => checked
-                        ? current.includes(systemId) ? current : [...current, systemId]
-                        : current.filter((id) => id !== systemId));
-                    }}
-                  />
-                  <span className="min-w-0 flex-1 truncate emr-text-body">{system.name}</span>
-                  {alreadyExists ? (
-                    <span className="shrink-0 emr-text-metadata text-muted-foreground">이미 추가됨</span>
-                  ) : null}
-                </div>
-              );
-            }) : (
-              <p className="px-3 py-8 text-center emr-text-body text-muted-foreground">
-                {diagnosisCatalogStatus === "loading"
-                  ? "진단계통을 불러오는 중입니다."
-                  : "검색 결과가 없습니다."}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => handleSystemPickerOpenChange(false)}>취소</Button>
+        <EmrDialogShell
+          variant="form"
+          title="S/O 추가"
+          description="추가할 진단계통을 선택해주세요. 여러 개 선택할 수 있습니다."
+          secondaryAction={<Button variant="outline" onClick={() => handleSystemPickerOpenChange(false)}>취소</Button>}
+          primaryAction={
             <Button
               disabled={!canAddSystemScopes || selectedSystemIds.length === 0}
               onClick={addSelectedSystemScopes}
             >
               추가{selectedSystemIds.length ? ` (${selectedSystemIds.length})` : ""}
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          }
+        >
+          <div className="grid gap-3">
+            <div className="relative">
+              <CdsActionsSearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                autoFocus
+                aria-label="진단계통 검색"
+                className="pl-9"
+                placeholder="진단계통 검색"
+                value={systemSearch}
+                onChange={(event) => setSystemSearch(event.target.value)}
+              />
+            </div>
+            <div
+              aria-label="진단계통 선택"
+              className="max-h-72 overflow-y-auto rounded-lg border border-[var(--emr-border-default)]"
+              role="group"
+            >
+              {filteredDiagnosisSystems.length ? filteredDiagnosisSystems.map((system) => {
+                const systemId = system.systemId ?? system.id;
+                const alreadyExists = existingSystemIds.has(systemId);
+                const selected = selectedSystemIds.includes(systemId);
+                return (
+                  <div
+                    key={systemId}
+                    className="flex min-h-11 items-center gap-3 border-b border-[var(--emr-border-default)] px-3 last:border-b-0"
+                  >
+                    <Checkbox
+                      aria-label={`${system.name} 진단계통`}
+                      checked={selected}
+                      disabled={alreadyExists || !canAddSystemScopes}
+                      onCheckedChange={(checked) => {
+                        setSelectedSystemIds((current) => checked
+                          ? current.includes(systemId) ? current : [...current, systemId]
+                          : current.filter((id) => id !== systemId));
+                      }}
+                    />
+                    <span className="min-w-0 flex-1 truncate emr-text-body">{system.name}</span>
+                    {alreadyExists ? (
+                      <span className="shrink-0 emr-text-metadata text-muted-foreground">이미 추가됨</span>
+                    ) : null}
+                  </div>
+                );
+              }) : (
+                <p className="px-3 py-8 text-center emr-text-body text-muted-foreground">
+                  {diagnosisCatalogStatus === "loading"
+                    ? "진단계통을 불러오는 중입니다."
+                    : "검색 결과가 없습니다."}
+                </p>
+              )}
+            </div>
+          </div>
+        </EmrDialogShell>
       </Dialog>
     </section>
   );
@@ -10722,7 +10722,7 @@ function ChartOrderMutationDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[min(88vh,760px)] max-w-2xl overflow-hidden p-0">
+      <DialogContent className="max-h-[min(88vh,760px)] overflow-hidden p-0 sm:max-w-[720px]">
         <DialogHeader className="border-b border-[var(--emr-border-default)] px-5 py-4 pr-12">
           <DialogTitle>
             {row.order.displayName} · {chartOrderMutationLabels[draft.action]}
@@ -11960,7 +11960,7 @@ function ChartOrderSetConfigurationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-0 p-0" finalFocus={onReturnFocus}>
+      <DialogContent className="gap-0 p-0 sm:max-w-[720px]" finalFocus={onReturnFocus}>
         <DialogHeader className="border-b px-5 py-4">
           <DialogTitle>{title} 구성 선택</DialogTitle>
           <DialogDescription>
@@ -15869,7 +15869,7 @@ const OrderArea = memo(function OrderArea({
         />
         <Dialog open={selectedBillingOrderIds.length > 0} onOpenChange={open => { if (!open && !billingRequestPendingRef.current) setSelectedBillingOrderIds([]); }}>
           {selectedBillingOrderIds.length > 0 ? (
-            <EmrDialogShell variant="confirm" title="선택 오더 수납 청구" description="선택한 확정 오더만 수납 청구합니다." showCloseButton={!billingRequesting}
+            <EmrDialogShell variant="form" title="선택 오더 수납 청구" description="선택한 확정 오더만 수납 청구합니다." showCloseButton={!billingRequesting}
               secondaryAction={<Button variant="outline" disabled={billingRequesting} onClick={() => setSelectedBillingOrderIds([])}>취소</Button>}
               primaryAction={<Button pending={billingRequesting} disabled={orderRequestDisabled || billingRequesting || (selectedUnfinishedOrders.length > 0 && !billingUnfinishedAcknowledged)} onClick={() => void commitSelectedBilling()}>{billingRequesting ? "요청 중" : "수납 청구"}</Button>}>
               <p className="rounded-md border bg-muted p-3 text-sm">
@@ -18024,7 +18024,7 @@ export function ChartContent({
         }}
       >
         <EmrDialogShell
-          variant="confirm"
+          variant="form"
           title={callDialogTitle}
           description="진료실을 선택해 환자를 호출하면 즉시 진료가 시작됩니다."
           primaryAction={
@@ -18288,7 +18288,7 @@ export function ChartContent({
         }}
       >
         <EmrDialogShell
-          variant="confirm"
+          variant="form"
           title="진료 취소"
           description="진료 업무를 종료합니다. 복구하면 다시 대기 상태로 돌아갑니다."
           primaryAction={
@@ -18357,7 +18357,7 @@ export function ChartContent({
         }}
       >
         <EmrDialogShell
-          variant="confirm"
+          variant="form"
           title="차트를 진행중으로 되돌립니다"
           description="완료 당시의 내용은 수정 이력에 남습니다."
           primaryAction={

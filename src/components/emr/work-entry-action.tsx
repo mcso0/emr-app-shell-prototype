@@ -143,7 +143,7 @@ function WorkEntryAction({ mode, authorityKey, assigneeName, context, assignment
   return <>
     <EmrWorkEntryTrigger label={label} size={size} disabled={saving} onClick={open} menuAction={menuAction} />
     <Dialog open={openedAuthority !== null} onOpenChange={(open) => { if (!open) close(); }}>
-      <EmrDialogShell variant="confirm"
+      <EmrDialogShell variant={mode === "takeover" ? "form" : "confirm"}
         title={mode === "start" ? "업무를 시작하시겠습니까?" : mode === "takeover" ? "담당자를 변경하시겠습니까?" : mode === "blocked" ? "담당 상태를 확인해 주세요" : "이 업무를 담당하시겠습니까?"}
         description={description ?? (mode === "start" ? "현재 담당자로 업무를 진행합니다." : mode === "takeover" ? `${assigneeName ?? "다른 담당자"}님이 담당하는 업무입니다. 변경 사유는 요청 수의사에게 전달됩니다.` : mode === "blocked" ? (assigneeName ? `${assigneeName}의 담당 변경 또는 인계가 필요합니다.` : "이 업무의 담당 권한을 확인해 주세요.") : "나를 담당자로 지정하고 업무 화면을 엽니다. 실제 업무는 아직 시작하지 않습니다.")}
         secondaryAction={<Button variant="outline" disabled={saving} onClick={close}>{mode === "blocked" ? "닫기" : "취소"}</Button>}

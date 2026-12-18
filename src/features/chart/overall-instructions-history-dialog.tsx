@@ -27,7 +27,7 @@ export function OverallInstructionsHistoryDialog({ open, onOpenChange, history, 
   const scopeId = useId();
   const [historyScope, setHistoryScope] = useState<InstructionScope | "all">("all");
   return (
-      <Dialog open={open} onOpenChange={onOpenChange}><EmrDialogShell title="변경 이력" variant="wide-form" className="sm:max-w-[840px]" secondaryAction={<>{onViewSnapshots && <Button variant="ghost" onClick={onViewSnapshots}>요청·완료 당시 기록</Button>}<Button variant="outline" onClick={() => onOpenChange(false)}>닫기</Button></>}>
+      <Dialog open={open} onOpenChange={onOpenChange}><EmrDialogShell title="변경 이력" variant="wide-form" secondaryAction={<>{onViewSnapshots && <Button variant="ghost" onClick={onViewSnapshots}>요청·완료 당시 기록</Button>}<Button variant="outline" onClick={() => onOpenChange(false)}>닫기</Button></>}>
         <label className="sr-only" htmlFor={scopeId}>지시 범위</label><select id={scopeId} className="mb-4 rounded-md border bg-background p-2" value={historyScope} onChange={event => setHistoryScope(event.target.value as InstructionScope | "all")}><option value="all">전체 범위</option>{[...new Set(history.map(item => item.scope))].map(scope => <option key={scope} value={scope}>{instructionScopeLabels[scope]}</option>)}</select>
         {loading && (history.length ? <p role="status">변경 이력을 갱신하는 중입니다.</p> : <InstructionHistoryLoading />)}
         {error && <div role="alert"><p>{error}</p>{onRetry && <Button variant="outline" size="sm" onClick={onRetry}>다시 조회</Button>}</div>}

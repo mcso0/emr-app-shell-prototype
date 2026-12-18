@@ -14,14 +14,8 @@ import {
 } from "@/components/emr/instruction-header-stack";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { EmrDialogShell } from "@/components/emr/dialog-shell";
+import { Dialog } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -426,65 +420,69 @@ export function FulfillmentWorkLifecycleAction({
         </>
       )}
       <Dialog open={dialogMode !== null} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {dialogMode === "return"
-                ? `${activityLabel} 업무 반려`
-                : dialogMode === "handoff"
-                  ? `${activityLabel} 담당 인계`
-                  : `${activityLabel} 담당 변경`}
-            </DialogTitle>
-            <DialogDescription>
-              {dialogMode === "return"
-                ? "반려 사유는 오더 이력에 남고, 수의사가 수정하거나 재요청하기 전까지 청구가 보류됩니다."
-                : "이 업무를 수행할 권한이 있는 활성 직원만 선택할 수 있습니다."}
-            </DialogDescription>
-          </DialogHeader>
-          {assigneeMode ? (
-            <Select
-              disabled={disabled || assigneesLoading || submitting}
-              value={selectedAssigneeId}
-              onValueChange={(value) => setSelectedAssigneeId(value ?? "")}
-            >
-              <SelectTrigger aria-label="인계할 담당자">
-                <SelectValue
-                  placeholder={assigneesLoading ? "담당자 불러오는 중" : "담당자 선택"}
-                >{selectedAssigneeId ? assignees.find(person => person.userId === selectedAssigneeId)?.displayName ?? "담당자 정보 확인 중" : undefined}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {assignees.filter(assignee => assignee.userId !== assignedToUserId).map((assignee) => (
-                  <SelectItem key={assignee.userId} value={assignee.userId}>
-                    {assignee.displayName}
-                    {assignee.title ? ` · ${assignee.title}` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
-          {reasonRequired ? (
-            <Textarea
-              aria-label={dialogMode === "return" ? "반려 사유" : "인계 사유"}
-              disabled={disabled}
-              maxLength={500}
-              placeholder={
-                dialogMode === "return"
-                  ? "수정하거나 다시 확인해야 할 내용을 입력해 주세요."
-                  : "담당자를 변경하는 이유를 입력해 주세요."
-              }
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          ) : null}
-          <DialogFooter>
+        <EmrDialogShell
+          variant="form"
+          title={
+            dialogMode === "return"
+              ? `${activityLabel} 업무 반려`
+              : dialogMode === "handoff"
+                ? `${activityLabel} 담당 인계`
+                : `${activityLabel} 담당 변경`
+          }
+          description={
+            dialogMode === "return"
+              ? "반려 사유는 오더 이력에 남고, 수의사가 수정하거나 재요청하기 전까지 청구가 보류됩니다."
+              : "이 업무를 수행할 권한이 있는 활성 직원만 선택할 수 있습니다."
+          }
+          secondaryAction={
             <Button disabled={submitting} onClick={closeDialog} type="button" variant="outline">
               취소
             </Button>
+          }
+          primaryAction={
             <Button disabled={submitDisabled} onClick={() => void submitDialog()} type="button">
               {dialogMode === "return" ? "반려" : "저장"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          }
+        >
+          <div className="grid gap-3">
+            {assigneeMode ? (
+              <Select
+                disabled={disabled || assigneesLoading || submitting}
+                value={selectedAssigneeId}
+                onValueChange={(value) => setSelectedAssigneeId(value ?? "")}
+              >
+                <SelectTrigger aria-label="인계할 담당자">
+                  <SelectValue
+                    placeholder={assigneesLoading ? "담당자 불러오는 중" : "담당자 선택"}
+                  >{selectedAssigneeId ? assignees.find(person => person.userId === selectedAssigneeId)?.displayName ?? "담당자 정보 확인 중" : undefined}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {assignees.filter(assignee => assignee.userId !== assignedToUserId).map((assignee) => (
+                    <SelectItem key={assignee.userId} value={assignee.userId}>
+                      {assignee.displayName}
+                      {assignee.title ? ` · ${assignee.title}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+            {reasonRequired ? (
+              <Textarea
+                aria-label={dialogMode === "return" ? "반려 사유" : "인계 사유"}
+                disabled={disabled}
+                maxLength={500}
+                placeholder={
+                  dialogMode === "return"
+                    ? "수정하거나 다시 확인해야 할 내용을 입력해 주세요."
+                    : "담당자를 변경하는 이유를 입력해 주세요."
+                }
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            ) : null}
+          </div>
+        </EmrDialogShell>
       </Dialog>
     </>
   );

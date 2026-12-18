@@ -8,15 +8,8 @@ import { EmrRowActionMenu } from "@/components/emr/row-action-menu";
 import { EmrProfilePanelState } from "@/components/emr/profile-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { EmrDialogShell } from "@/components/emr/dialog-shell";
+import { Dialog, DialogClose } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export type ProfileWorkCategory = "lab" | "imaging" | "procedure" | "other";
@@ -267,24 +260,23 @@ export function WorkNavigationDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>업무 화면으로 이동하시겠습니까?</DialogTitle>
-          <DialogDescription>
-            {item
-              ? [item.patientName, item.guardianName, item.title]
-                  .filter(Boolean)
-                  .join(" · ") + " 업무 화면을 엽니다."
-              : "선택한 업무 화면을 엽니다."}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>취소</DialogClose>
+      <EmrDialogShell
+        variant="confirm"
+        title="업무 화면으로 이동하시겠습니까?"
+        description={
+          item
+            ? [item.patientName, item.guardianName, item.title]
+                .filter(Boolean)
+                .join(" · ") + " 업무 화면을 엽니다."
+            : "선택한 업무 화면을 엽니다."
+        }
+        secondaryAction={<DialogClose render={<Button type="button" variant="outline" />}>취소</DialogClose>}
+        primaryAction={
           <Button type="button" disabled={!item} onClick={() => item && onConfirm(item)}>
             이동
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        }
+      />
     </Dialog>
   );
 }

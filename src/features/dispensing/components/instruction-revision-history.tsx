@@ -111,7 +111,7 @@ export function InstructionRevisionHistoryDialog({ open, onClose, orderName, ord
     </div>
   </article>;
   return <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
-    <EmrDialogShell variant="form" className="sm:max-w-[560px]" title="수정 이력" description={orderName}
+    <EmrDialogShell variant="form" title="수정 이력" description={orderName}
       secondaryAction={<Button variant="outline" onClick={onClose}>닫기</Button>}>
       {groups.length > 1 ? <div className="grid gap-4">
         {groups.map(group => <EmrContentHistoryGroup key={group.date} label={group.date} count={group.events.length}>

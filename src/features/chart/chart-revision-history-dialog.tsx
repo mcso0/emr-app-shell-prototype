@@ -70,7 +70,7 @@ export function ChartRevisionHistoryDialog({ open, onOpenChange, revisions }: {
   const expandedId = selectedId ?? revisions[0]?.id ?? null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <EmrDialogShell title="수정 이력" variant="wide-form" className="sm:max-w-[840px]"
+      <EmrDialogShell title="수정 이력" variant="wide-form"
         secondaryAction={<Button variant="outline" onClick={() => onOpenChange(false)}>닫기</Button>}>
         {revisions.map((revision) => (
           <ChartRevisionEntry key={revision.id} revision={revision} expanded={revision.id === expandedId}
