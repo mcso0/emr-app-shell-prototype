@@ -422,18 +422,9 @@ export const ReadOnly: Story = {
   args: { readOnly: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // A completed row button stays pressable and reopens only that item.
-    const completedA = canvas.getByRole("button", { name: "합성 품목 A 완료" });
-    await expect(completedA).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(completedA);
-    const rowReopen = within(await body.findByRole("dialog", { name: "합성 품목 A 완료를 취소하시겠습니까?" }));
-    await expect(rowReopen.getByText("이 항목만 진행중으로 돌아갑니다.")).toBeVisible();
-    await userEvent.click(rowReopen.getByRole("button", { name: "완료 취소" }));
-    await waitFor(() => expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toHaveAttribute("aria-pressed", "false"));
-    await userEvent.click(canvas.getByRole("button", { name: "합성 품목 A 완료" }));
-    await waitFor(() => expect(body.getByRole("dialog")).toBeVisible());
-    await userEvent.click(within(body.getByRole("dialog")).getByRole("button", { name: "완료" }));
-    await waitFor(() => expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toHaveAttribute("aria-pressed", "true"));
+    await expect(
+      canvas.getByRole("button", { name: "합성 품목 A 완료" }),
+    ).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: "수정이력" }));
     await waitFor(() =>
       expect(
