@@ -108,7 +108,8 @@ function ReopenConfirmation({ controller, onChanged, onClose, initialItemId }: P
   const rowItem = initialItemId ? items.find(item => item.id === initialItemId) : undefined;
 
   return <Dialog open onOpenChange={open => { if (!open && canClose) onClose(); }}>
-    <EmrDialogShell title={rowItem ? `${rowItem.name} 완료를 취소하시겠습니까?` : "진행 중으로 변경하시겠습니까?"}
+    <EmrDialogShell variant={document.isSet && !rowItem ? "form" : "confirm"}
+      title={rowItem ? `${rowItem.name} 완료를 취소하시겠습니까?` : "진행 중으로 변경하시겠습니까?"}
       description={rowItem
         ? document.finalized
           ? `이 항목과 ${document.queueType === "treatment" ? "처치" : "조제"} 업무가 진행중으로 돌아갑니다.`
@@ -292,7 +293,7 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
       ) : null}
       {!prework && document.canTakeover ? <Button size="sm" disabled={busy} onClick={() => setTakeover(true)}>담당하기</Button> : null}
       <Dialog open={takeover} onOpenChange={(open) => { if (!busy) setTakeover(open); }}>
-        <EmrDialogShell title="담당자를 변경하시겠습니까?"
+        <EmrDialogShell variant="form" title="담당자를 변경하시겠습니까?"
           description={`해당 업무는 ${document.mainAssigneeName ?? "다른 담당자"}님이 담당자로 지정된 업무입니다. 담당을 변경하고 ${continuingRerequest ? "업무를 이어갑니다." : "바로 업무를 시작합니다."} 요청 수의사에게 사유가 전달됩니다.`}
           secondaryAction={<Button variant="outline" disabled={busy} onClick={() => setTakeover(false)}>취소</Button>}
           primaryAction={<Button pending={controller.busy} disabled={busy || !reason.trim() || !document.canTakeover} onClick={async () => {
@@ -566,6 +567,7 @@ function InstructionEdit({ controller, onChanged, onClose, completed = false }: 
   const stale = revision !== document.revision || document.finalized !== completed;
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
     <EmrDialogShell
+      variant="form"
       title={document.isSet ? "세트 공통 지시 수정" : "오더 지시 수정"}
       description="완료 상태는 유지됩니다."
       secondaryAction={<Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>}
@@ -599,7 +601,7 @@ function InstructionRecords({ controller, workspaceId, onChanged, onClose, mode 
     onOpenChange={open => { if (!open) setItemId(null); }}
     onSaved={async () => { controller.refresh(); onChanged(); }}
   /> : <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <EmrDialogShell title={mode === "amend" ? "수행기록 정정" : "수행기록"} description={document?.name}>
+    <EmrDialogShell variant="form" title={mode === "amend" ? "수행기록 정정" : "수행기록"} description={document?.name}>
       <ul className="space-y-2">
         {items.map(item => <li key={item.id}>
           <Button variant="ghost" disabled={busy} onClick={() => setItemId(item.id)}>{item.name}</Button>

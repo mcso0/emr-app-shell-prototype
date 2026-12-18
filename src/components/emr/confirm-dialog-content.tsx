@@ -79,7 +79,7 @@ export function EmrConfirmDialogContent({
             {title}
           </DialogTitle>
         </div>
-        <DialogDescription className="mt-0 leading-5 text-[var(--emr-text-tertiary)]">
+        <DialogDescription className="mt-0 break-keep leading-5 text-[var(--emr-text-tertiary)]">
           {description}
         </DialogDescription>
       </DialogHeader>

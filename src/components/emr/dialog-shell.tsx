@@ -134,12 +134,13 @@ export function EmrDialogShell({
       className={cn(layout.contentClassName, className)}
     >
       <DialogHeader className={cn(layout.headerClassName, headerClassName)}>
-        <div className="min-w-0 pr-10">
-          <DialogTitle className="emr-text-dialog-title font-semibold text-[var(--emr-text-primary)]">
+        <div className="min-w-0">
+          {/* Only the title keeps clear of the close button; the note below uses the full width. */}
+          <DialogTitle className="emr-text-dialog-title pr-10 font-semibold text-[var(--emr-text-primary)]">
             {title}
           </DialogTitle>
           {description ? (
-            <DialogDescription className="mt-2 leading-5 text-[var(--emr-text-tertiary)]">
+            <DialogDescription className="mt-2 break-keep leading-5 text-[var(--emr-text-tertiary)]">
               {description}
             </DialogDescription>
           ) : null}
