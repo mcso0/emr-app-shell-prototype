@@ -386,6 +386,11 @@ export const HistoryShowsChangedCells: Story = {
     await expect(changedNotes[0]).not.toHaveTextContent("오더별 지시");
     await expect(changedNotes[0].closest("td")).toHaveTextContent("오더별 지시: 합성 지시사항입니다.");
     await expect(canvas.getByRole("button", { name: "보호자 전달 메모 식후 바로 먹여 주세요., 변경 내용 보기" })).toBeVisible();
+    // A changed line reads like a changed cell: no band behind it, the old value in gray.
+    for (const line of canvasElement.querySelectorAll<HTMLElement>("[data-instruction-note-change]")) {
+      await expect(getComputedStyle(line).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      await expect(getComputedStyle(line.firstElementChild!).color).not.toBe(getComputedStyle(line.children[1]).color);
+    }
     await userEvent.click(canvas.getByRole("button", { name: "수정이력" }));
     const dialog = await body.findByRole("dialog", { name: "수정 이력" });
     const events = within(dialog).getAllByTestId("instruction-revision-event");
