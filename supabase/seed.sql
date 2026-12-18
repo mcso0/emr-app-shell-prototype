@@ -1253,40 +1253,6 @@ select private.clair_seed_order_set_compatibility_projection(
   private.clair_b2_deterministic_uuid('seed',array['clair-demo','den194-set-mango-wellness-compact','2026-08-19']::text[])
 );
 
-insert into public.soap_notes (
-  id,
-  workspace_id,
-  encounter_id,
-  author_user_id,
-  subjective,
-  objective,
-  assessment,
-  plan,
-  status,
-  autosaved_at
-)
-values (
-  '29200000-0000-4000-8000-000000000001',
-  'clair-demo',
-  '26000000-0000-4000-8000-000000000001',
-  '00000000-0000-4000-8000-000000000002',
-  'Synthetic subjective note for DEN-68.',
-  'Synthetic objective note for DEN-68.',
-  'Synthetic assessment note for DEN-68.',
-  'Synthetic plan note for DEN-68.',
-  'autosaved',
-  now()
-)
-on conflict (id) do update
-set
-  subjective = excluded.subjective,
-  objective = excluded.objective,
-  assessment = excluded.assessment,
-  plan = excluded.plan,
-  status = excluded.status,
-  autosaved_at = excluded.autosaved_at,
-  updated_at = now();
-
 insert into public.diagnoses (
   id,
   workspace_id,
@@ -1410,6 +1376,43 @@ set
   confirmed_at = excluded.confirmed_at,
   instruction = excluded.instruction,
   sort_order = excluded.sort_order,
+  updated_at = now();
+
+-- Write the chart note after its orders. These synthetic orders are legacy
+-- chart-less rows; 20260908211856 rejects a new chart-less order once the
+-- encounter has a chart.
+insert into public.soap_notes (
+  id,
+  workspace_id,
+  encounter_id,
+  author_user_id,
+  subjective,
+  objective,
+  assessment,
+  plan,
+  status,
+  autosaved_at
+)
+values (
+  '29200000-0000-4000-8000-000000000001',
+  'clair-demo',
+  '26000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000002',
+  'Synthetic subjective note for DEN-68.',
+  'Synthetic objective note for DEN-68.',
+  'Synthetic assessment note for DEN-68.',
+  'Synthetic plan note for DEN-68.',
+  'autosaved',
+  now()
+)
+on conflict (id) do update
+set
+  subjective = excluded.subjective,
+  objective = excluded.objective,
+  assessment = excluded.assessment,
+  plan = excluded.plan,
+  status = excluded.status,
+  autosaved_at = excluded.autosaved_at,
   updated_at = now();
 
 insert into public.invoices (
@@ -2298,36 +2301,6 @@ set
   effective_from = excluded.effective_from,
   effective_to = excluded.effective_to;
 
-insert into public.soap_notes (
-  id,
-  workspace_id,
-  encounter_id,
-  author_user_id,
-  subjective,
-  objective,
-  assessment,
-  plan,
-  status,
-  autosaved_at,
-  signed_at
-)
-values
-  ('19429200-0000-4000-8000-000000000001', 'clair-demo', '19426000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005', 'DEN-194 synthetic kong-vomit subjective.', 'DEN-194 synthetic dehydration objective.', 'DEN-194 synthetic gastroenteritis assessment.', 'DEN-194 synthetic lab/imaging/treatment/dispensing plan.', 'signed', '2026-05-21T09:50:00+09:00', '2026-05-21T10:05:00+09:00'),
-  ('19429200-0000-4000-8000-000000000002', 'clair-demo', '19426000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'DEN-194 synthetic urinary cat subjective.', 'DEN-194 synthetic bladder discomfort objective.', 'DEN-194 synthetic lower urinary tract assessment.', 'DEN-194 synthetic urinalysis and x-ray plan.', 'signed', '2026-05-21T10:35:00+09:00', '2026-05-21T10:50:00+09:00'),
-  ('19429200-0000-4000-8000-000000000003', 'clair-demo', '19426000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000005', 'DEN-194 synthetic allergy revisit subjective.', 'DEN-194 synthetic skin redness objective.', 'DEN-194 synthetic dermatitis assessment.', 'DEN-194 synthetic cytology/treatment/dispensing plan.', 'signed', '2026-05-21T11:15:00+09:00', '2026-05-21T11:25:00+09:00'),
-  ('19429200-0000-4000-8000-000000000004', 'clair-demo', '19426000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000006', 'DEN-194 synthetic wellness subjective.', 'DEN-194 synthetic normal exam objective.', 'DEN-194 synthetic preventive care assessment.', 'DEN-194 synthetic vaccine and next appointment plan.', 'signed', '2026-05-21T13:40:00+09:00', '2026-05-21T13:50:00+09:00'),
-  ('19429200-0000-4000-8000-000000000005', 'clair-demo', '19426000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000006', 'DEN-194 synthetic patella consult subjective.', 'DEN-194 synthetic gait objective.', 'DEN-194 synthetic patella/rehab assessment.', 'DEN-194 synthetic x-ray and rehab plan.', 'signed', '2026-05-21T14:45:00+09:00', '2026-05-21T15:00:00+09:00')
-on conflict (id) do update
-set
-  subjective = excluded.subjective,
-  objective = excluded.objective,
-  assessment = excluded.assessment,
-  plan = excluded.plan,
-  status = excluded.status,
-  autosaved_at = excluded.autosaved_at,
-  signed_at = excluded.signed_at,
-  updated_at = now();
-
 insert into public.diagnoses (
   id,
   workspace_id,
@@ -2401,22 +2374,21 @@ insert into public.orders (
   confirmed_by_user_id,
   confirmed_at,
   due_at,
-  current_assignee_user_id,
   instruction,
   sort_order
 )
 values
-  ('19429500-0000-4000-8000-000000000001', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000001', 'lab', 'DEN-194 CBC kong-vomit', 'DEN-194 CBC kong-vomit billing', 'ready_for_billing', 'completed', 'high', 1, 35000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:45:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:47:00+09:00', '2026-05-21T10:05:00+09:00', '00000000-0000-4000-8000-000000000007', 'DEN-194 synthetic CBC result WBC 21.4 marker.', 1),
-  ('19429500-0000-4000-8000-000000000002', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000002', 'imaging', 'DEN-194 abdomen ultrasound kong-vomit', 'DEN-194 abdomen ultrasound billing', 'ready_for_billing', 'completed', 'high', 1, 65000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:46:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:48:00+09:00', '2026-05-21T10:10:00+09:00', '00000000-0000-4000-8000-000000000008', 'DEN-194 synthetic imaging result abdomen marker.', 2),
-  ('19429500-0000-4000-8000-000000000003', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000003', 'treatment', 'DEN-194 fluid therapy kong-vomit', 'DEN-194 fluid therapy billing', 'ready_for_billing', 'completed', 'normal', 1, 28000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:47:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:49:00+09:00', '2026-05-21T10:12:00+09:00', '00000000-0000-4000-8000-000000000009', 'DEN-194 synthetic treatment completion marker.', 3),
-  ('19429500-0000-4000-8000-000000000004', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000004', 'dispensing', 'DEN-194 maropitant dispensing kong-vomit', 'DEN-194 maropitant dispensing billing', 'ready_for_billing', 'completed', 'normal', 1, 28500.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:48:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:50:00+09:00', '2026-05-21T10:15:00+09:00', '00000000-0000-4000-8000-000000000009', 'DEN-194 synthetic dispensing completion marker.', 4),
-  ('19429500-0000-4000-8000-000000000005', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429400-0000-4000-8000-000000000002', '19429000-0000-4000-8000-000000000005', 'lab', 'DEN-194 urinalysis nabi-urinary', 'DEN-194 urinalysis billing', 'ready_for_billing', 'completed', 'normal', 1, 30000.00, '00000000-0000-4000-8000-000000000002', '2026-05-21T10:25:00+09:00', '00000000-0000-4000-8000-000000000002', '2026-05-21T10:27:00+09:00', '2026-05-21T10:45:00+09:00', '00000000-0000-4000-8000-000000000007', 'DEN-194 synthetic urinalysis result marker.', 1),
-  ('19429500-0000-4000-8000-000000000006', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429400-0000-4000-8000-000000000002', '19429000-0000-4000-8000-000000000006', 'imaging', 'DEN-194 urinary x-ray nabi-urinary', 'DEN-194 urinary x-ray billing', 'ready_for_billing', 'completed', 'normal', 1, 55000.00, '00000000-0000-4000-8000-000000000002', '2026-05-21T10:28:00+09:00', '00000000-0000-4000-8000-000000000002', '2026-05-21T10:30:00+09:00', '2026-05-21T10:50:00+09:00', '00000000-0000-4000-8000-000000000008', 'DEN-194 synthetic x-ray result marker.', 2),
-  ('19429500-0000-4000-8000-000000000007', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429400-0000-4000-8000-000000000003', '19429000-0000-4000-8000-000000000007', 'treatment', 'DEN-194 ear cleaning bori-allergy', 'DEN-194 ear cleaning billing', 'ready_for_billing', 'completed', 'normal', 1, 22000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T11:18:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T11:20:00+09:00', '2026-05-21T11:30:00+09:00', '00000000-0000-4000-8000-000000000009', 'DEN-194 synthetic allergy treatment result marker.', 1),
-  ('19429500-0000-4000-8000-000000000008', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429400-0000-4000-8000-000000000003', '19429000-0000-4000-8000-000000000004', 'dispensing', 'DEN-194 allergy medication bori-allergy', 'DEN-194 allergy medication billing', 'ready_for_billing', 'completed', 'normal', 1, 28500.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T11:19:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T11:21:00+09:00', '2026-05-21T11:32:00+09:00', '00000000-0000-4000-8000-000000000009', 'DEN-194 synthetic dispensing result marker.', 2),
-  ('19429500-0000-4000-8000-000000000009', 'clair-demo', '19426000-0000-4000-8000-000000000004', '19429400-0000-4000-8000-000000000004', '19429000-0000-4000-8000-000000000008', 'treatment', 'DEN-194 wellness vaccine mango', 'DEN-194 wellness vaccine billing', 'ready_for_billing', 'completed', 'low', 1, 45000.00, '00000000-0000-4000-8000-000000000006', '2026-05-21T13:38:00+09:00', '00000000-0000-4000-8000-000000000006', '2026-05-21T13:40:00+09:00', '2026-05-21T13:50:00+09:00', '00000000-0000-4000-8000-000000000009', 'DEN-194 synthetic vaccine completion marker.', 1),
-  ('19429500-0000-4000-8000-000000000010', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429400-0000-4000-8000-000000000005', '19429000-0000-4000-8000-000000000006', 'imaging', 'DEN-194 patella x-ray choco', 'DEN-194 patella x-ray billing', 'ready_for_billing', 'completed', 'normal', 1, 55000.00, '00000000-0000-4000-8000-000000000006', '2026-05-21T14:40:00+09:00', '00000000-0000-4000-8000-000000000006', '2026-05-21T14:42:00+09:00', '2026-05-21T15:00:00+09:00', '00000000-0000-4000-8000-000000000008', 'DEN-194 synthetic patella x-ray result marker.', 1),
-  ('19429500-0000-4000-8000-000000000011', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429400-0000-4000-8000-000000000005', '19429000-0000-4000-8000-000000000009', 'treatment', 'DEN-194 rehab plan choco', 'DEN-194 rehab plan billing', 'confirmed', 'pending', 'normal', 1, 60000.00, '00000000-0000-4000-8000-000000000006', '2026-05-21T14:41:00+09:00', '00000000-0000-4000-8000-000000000006', '2026-05-21T14:43:00+09:00', '2026-05-21T15:20:00+09:00', '00000000-0000-4000-8000-000000000009', 'DEN-194 synthetic rehab treatment pending marker.', 2)
+  ('19429500-0000-4000-8000-000000000001', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000001', 'lab', 'DEN-194 CBC kong-vomit', 'DEN-194 CBC kong-vomit billing', 'ready_for_billing', 'completed', 'high', 1, 35000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:45:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:47:00+09:00', '2026-05-21T10:05:00+09:00', 'DEN-194 synthetic CBC result WBC 21.4 marker.', 1),
+  ('19429500-0000-4000-8000-000000000002', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000002', 'imaging', 'DEN-194 abdomen ultrasound kong-vomit', 'DEN-194 abdomen ultrasound billing', 'ready_for_billing', 'completed', 'high', 1, 65000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:46:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:48:00+09:00', '2026-05-21T10:10:00+09:00', 'DEN-194 synthetic imaging result abdomen marker.', 2),
+  ('19429500-0000-4000-8000-000000000003', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000003', 'treatment', 'DEN-194 fluid therapy kong-vomit', 'DEN-194 fluid therapy billing', 'ready_for_billing', 'completed', 'normal', 1, 28000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:47:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:49:00+09:00', '2026-05-21T10:12:00+09:00', 'DEN-194 synthetic treatment completion marker.', 3),
+  ('19429500-0000-4000-8000-000000000004', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429400-0000-4000-8000-000000000001', '19429000-0000-4000-8000-000000000004', 'dispensing', 'DEN-194 maropitant dispensing kong-vomit', 'DEN-194 maropitant dispensing billing', 'ready_for_billing', 'completed', 'normal', 1, 28500.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T09:48:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:50:00+09:00', '2026-05-21T10:15:00+09:00', 'DEN-194 synthetic dispensing completion marker.', 4),
+  ('19429500-0000-4000-8000-000000000005', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429400-0000-4000-8000-000000000002', '19429000-0000-4000-8000-000000000005', 'lab', 'DEN-194 urinalysis nabi-urinary', 'DEN-194 urinalysis billing', 'ready_for_billing', 'completed', 'normal', 1, 30000.00, '00000000-0000-4000-8000-000000000002', '2026-05-21T10:25:00+09:00', '00000000-0000-4000-8000-000000000002', '2026-05-21T10:27:00+09:00', '2026-05-21T10:45:00+09:00', 'DEN-194 synthetic urinalysis result marker.', 1),
+  ('19429500-0000-4000-8000-000000000006', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429400-0000-4000-8000-000000000002', '19429000-0000-4000-8000-000000000006', 'imaging', 'DEN-194 urinary x-ray nabi-urinary', 'DEN-194 urinary x-ray billing', 'ready_for_billing', 'completed', 'normal', 1, 55000.00, '00000000-0000-4000-8000-000000000002', '2026-05-21T10:28:00+09:00', '00000000-0000-4000-8000-000000000002', '2026-05-21T10:30:00+09:00', '2026-05-21T10:50:00+09:00', 'DEN-194 synthetic x-ray result marker.', 2),
+  ('19429500-0000-4000-8000-000000000007', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429400-0000-4000-8000-000000000003', '19429000-0000-4000-8000-000000000007', 'treatment', 'DEN-194 ear cleaning bori-allergy', 'DEN-194 ear cleaning billing', 'ready_for_billing', 'completed', 'normal', 1, 22000.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T11:18:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T11:20:00+09:00', '2026-05-21T11:30:00+09:00', 'DEN-194 synthetic allergy treatment result marker.', 1),
+  ('19429500-0000-4000-8000-000000000008', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429400-0000-4000-8000-000000000003', '19429000-0000-4000-8000-000000000004', 'dispensing', 'DEN-194 allergy medication bori-allergy', 'DEN-194 allergy medication billing', 'ready_for_billing', 'completed', 'normal', 1, 28500.00, '00000000-0000-4000-8000-000000000005', '2026-05-21T11:19:00+09:00', '00000000-0000-4000-8000-000000000005', '2026-05-21T11:21:00+09:00', '2026-05-21T11:32:00+09:00', 'DEN-194 synthetic dispensing result marker.', 2),
+  ('19429500-0000-4000-8000-000000000009', 'clair-demo', '19426000-0000-4000-8000-000000000004', '19429400-0000-4000-8000-000000000004', '19429000-0000-4000-8000-000000000008', 'treatment', 'DEN-194 wellness vaccine mango', 'DEN-194 wellness vaccine billing', 'ready_for_billing', 'completed', 'low', 1, 45000.00, '00000000-0000-4000-8000-000000000006', '2026-05-21T13:38:00+09:00', '00000000-0000-4000-8000-000000000006', '2026-05-21T13:40:00+09:00', '2026-05-21T13:50:00+09:00', 'DEN-194 synthetic vaccine completion marker.', 1),
+  ('19429500-0000-4000-8000-000000000010', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429400-0000-4000-8000-000000000005', '19429000-0000-4000-8000-000000000006', 'imaging', 'DEN-194 patella x-ray choco', 'DEN-194 patella x-ray billing', 'ready_for_billing', 'completed', 'normal', 1, 55000.00, '00000000-0000-4000-8000-000000000006', '2026-05-21T14:40:00+09:00', '00000000-0000-4000-8000-000000000006', '2026-05-21T14:42:00+09:00', '2026-05-21T15:00:00+09:00', 'DEN-194 synthetic patella x-ray result marker.', 1),
+  ('19429500-0000-4000-8000-000000000011', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429400-0000-4000-8000-000000000005', '19429000-0000-4000-8000-000000000009', 'treatment', 'DEN-194 rehab plan choco', 'DEN-194 rehab plan billing', 'confirmed', 'pending', 'normal', 1, 60000.00, '00000000-0000-4000-8000-000000000006', '2026-05-21T14:41:00+09:00', '00000000-0000-4000-8000-000000000006', '2026-05-21T14:43:00+09:00', '2026-05-21T15:20:00+09:00', 'DEN-194 synthetic rehab treatment pending marker.', 2)
 on conflict (id) do update
 set
   order_group_id = excluded.order_group_id,
@@ -2431,13 +2403,47 @@ set
   confirmed_by_user_id = excluded.confirmed_by_user_id,
   confirmed_at = excluded.confirmed_at,
   due_at = excluded.due_at,
-  current_assignee_user_id = excluded.current_assignee_user_id,
   instruction = excluded.instruction,
   sort_order = excluded.sort_order,
   updated_at = now();
 
+-- Write the chart note after its orders. These synthetic orders are legacy
+-- chart-less rows; 20260908211856 rejects a new chart-less order once the
+-- encounter has a chart.
+insert into public.soap_notes (
+  id,
+  workspace_id,
+  encounter_id,
+  author_user_id,
+  subjective,
+  objective,
+  assessment,
+  plan,
+  status,
+  autosaved_at,
+  signed_at
+)
+values
+  ('19429200-0000-4000-8000-000000000001', 'clair-demo', '19426000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005', 'DEN-194 synthetic kong-vomit subjective.', 'DEN-194 synthetic dehydration objective.', 'DEN-194 synthetic gastroenteritis assessment.', 'DEN-194 synthetic lab/imaging/treatment/dispensing plan.', 'signed', '2026-05-21T09:50:00+09:00', '2026-05-21T10:05:00+09:00'),
+  ('19429200-0000-4000-8000-000000000002', 'clair-demo', '19426000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'DEN-194 synthetic urinary cat subjective.', 'DEN-194 synthetic bladder discomfort objective.', 'DEN-194 synthetic lower urinary tract assessment.', 'DEN-194 synthetic urinalysis and x-ray plan.', 'signed', '2026-05-21T10:35:00+09:00', '2026-05-21T10:50:00+09:00'),
+  ('19429200-0000-4000-8000-000000000003', 'clair-demo', '19426000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000005', 'DEN-194 synthetic allergy revisit subjective.', 'DEN-194 synthetic skin redness objective.', 'DEN-194 synthetic dermatitis assessment.', 'DEN-194 synthetic cytology/treatment/dispensing plan.', 'signed', '2026-05-21T11:15:00+09:00', '2026-05-21T11:25:00+09:00'),
+  ('19429200-0000-4000-8000-000000000004', 'clair-demo', '19426000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000006', 'DEN-194 synthetic wellness subjective.', 'DEN-194 synthetic normal exam objective.', 'DEN-194 synthetic preventive care assessment.', 'DEN-194 synthetic vaccine and next appointment plan.', 'signed', '2026-05-21T13:40:00+09:00', '2026-05-21T13:50:00+09:00'),
+  ('19429200-0000-4000-8000-000000000005', 'clair-demo', '19426000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000006', 'DEN-194 synthetic patella consult subjective.', 'DEN-194 synthetic gait objective.', 'DEN-194 synthetic patella/rehab assessment.', 'DEN-194 synthetic x-ray and rehab plan.', 'signed', '2026-05-21T14:45:00+09:00', '2026-05-21T15:00:00+09:00')
+on conflict (id) do update
+set
+  subjective = excluded.subjective,
+  objective = excluded.objective,
+  assessment = excluded.assessment,
+  plan = excluded.plan,
+  status = excluded.status,
+  autosaved_at = excluded.autosaved_at,
+  signed_at = excluded.signed_at,
+  updated_at = now();
+
 -- DEMO-DB-PR-003: fulfillment work item seed foundation.
 -- Direct seed rows keep reset/readback deterministic; the RPC uses now() for completed timestamps.
+-- Assignment provenance follows the 20260903003949 backfill: the requester
+-- assigned the work when it was created.
 insert into public.order_fulfillment_work_items (
   id,
   workspace_id,
@@ -2449,6 +2455,8 @@ insert into public.order_fulfillment_work_items (
   priority,
   requested_by_user_id,
   assigned_to_user_id,
+  assigned_by_user_id,
+  assigned_at,
   due_at,
   completed_at,
   reason,
@@ -2457,17 +2465,17 @@ insert into public.order_fulfillment_work_items (
   updated_at
 )
 values
-  ('19431000-0000-4000-8000-000000000001', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000001', 'lab', 'lab', 'completed', 'high', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000007', '2026-05-21T10:05:00+09:00', '2026-05-21T10:02:00+09:00', 'DEN-194 synthetic CBC result entered.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 CBC kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000001","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic CBC result WBC 21.4 marker.","detail":{"orderType":"lab","priority":"high","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:47:00+09:00', '2026-05-21T10:02:00+09:00'),
-  ('19431000-0000-4000-8000-000000000002', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000002', 'imaging', 'imaging', 'completed', 'high', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000008', '2026-05-21T10:10:00+09:00', '2026-05-21T10:08:00+09:00', 'DEN-194 synthetic abdomen ultrasound result entered.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 abdomen ultrasound kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000002","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic imaging result abdomen marker.","detail":{"orderType":"imaging","priority":"high","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:48:00+09:00', '2026-05-21T10:08:00+09:00'),
-  ('19431000-0000-4000-8000-000000000003', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000003', 'treatment', 'treatment', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '2026-05-21T10:12:00+09:00', '2026-05-21T10:12:00+09:00', 'DEN-194 synthetic fluid therapy completed.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 fluid therapy kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000003","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic treatment completion marker.","detail":{"orderType":"treatment","priority":"normal","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:49:00+09:00', '2026-05-21T10:12:00+09:00'),
-  ('19431000-0000-4000-8000-000000000004', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000004', 'dispensing', 'dispensing', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '2026-05-21T10:15:00+09:00', '2026-05-21T10:15:00+09:00', 'DEN-194 synthetic maropitant dispensing completed.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 maropitant dispensing kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000004","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic dispensing completion marker.","detail":{"orderType":"dispensing","priority":"normal","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:50:00+09:00', '2026-05-21T10:15:00+09:00'),
-  ('19431000-0000-4000-8000-000000000005', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429500-0000-4000-8000-000000000005', 'lab', 'lab', 'completed', 'normal', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000007', '2026-05-21T10:45:00+09:00', '2026-05-21T10:45:00+09:00', 'DEN-194 synthetic urinalysis result entered.', '{"patientName":"Nabi Synthetic","guardianName":"DEN-194 Guardian 02","orderDisplayName":"DEN-194 urinalysis nabi-urinary","serviceItemId":"19429000-0000-4000-8000-000000000005","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic urinalysis result marker.","detail":{"orderType":"lab","priority":"normal","scenarioCode":"nabi-urinary","synthetic":true}}'::jsonb, '2026-05-21T10:27:00+09:00', '2026-05-21T10:45:00+09:00'),
-  ('19431000-0000-4000-8000-000000000006', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429500-0000-4000-8000-000000000006', 'imaging', 'imaging', 'completed', 'normal', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000008', '2026-05-21T10:50:00+09:00', '2026-05-21T10:50:00+09:00', 'DEN-194 synthetic urinary x-ray result entered.', '{"patientName":"Nabi Synthetic","guardianName":"DEN-194 Guardian 02","orderDisplayName":"DEN-194 urinary x-ray nabi-urinary","serviceItemId":"19429000-0000-4000-8000-000000000006","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic x-ray result marker.","detail":{"orderType":"imaging","priority":"normal","scenarioCode":"nabi-urinary","synthetic":true}}'::jsonb, '2026-05-21T10:30:00+09:00', '2026-05-21T10:50:00+09:00'),
-  ('19431000-0000-4000-8000-000000000007', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429500-0000-4000-8000-000000000007', 'treatment', 'treatment', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '2026-05-21T11:30:00+09:00', '2026-05-21T11:30:00+09:00', 'DEN-194 synthetic ear cleaning completed.', '{"patientName":"Bori Synthetic","guardianName":"DEN-194 Guardian 03","orderDisplayName":"DEN-194 ear cleaning bori-allergy","serviceItemId":"19429000-0000-4000-8000-000000000007","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic allergy treatment result marker.","detail":{"orderType":"treatment","priority":"normal","scenarioCode":"bori-allergy","synthetic":true}}'::jsonb, '2026-05-21T11:20:00+09:00', '2026-05-21T11:30:00+09:00'),
-  ('19431000-0000-4000-8000-000000000008', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429500-0000-4000-8000-000000000008', 'dispensing', 'dispensing', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '2026-05-21T11:32:00+09:00', '2026-05-21T11:32:00+09:00', 'DEN-194 synthetic allergy medication dispensing completed.', '{"patientName":"Bori Synthetic","guardianName":"DEN-194 Guardian 03","orderDisplayName":"DEN-194 allergy medication bori-allergy","serviceItemId":"19429000-0000-4000-8000-000000000004","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic dispensing result marker.","detail":{"orderType":"dispensing","priority":"normal","scenarioCode":"bori-allergy","synthetic":true}}'::jsonb, '2026-05-21T11:21:00+09:00', '2026-05-21T11:32:00+09:00'),
-  ('19431000-0000-4000-8000-000000000009', 'clair-demo', '19426000-0000-4000-8000-000000000004', '19429500-0000-4000-8000-000000000009', 'treatment', 'treatment', 'completed', 'low', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000009', '2026-05-21T13:50:00+09:00', '2026-05-21T13:50:00+09:00', 'DEN-194 synthetic wellness vaccine completed.', '{"patientName":"Mango Synthetic","guardianName":"DEN-194 Guardian 04","orderDisplayName":"DEN-194 wellness vaccine mango","serviceItemId":"19429000-0000-4000-8000-000000000008","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic vaccine completion marker.","detail":{"orderType":"treatment","priority":"low","scenarioCode":"mango-wellness","synthetic":true}}'::jsonb, '2026-05-21T13:40:00+09:00', '2026-05-21T13:50:00+09:00'),
-  ('19431000-0000-4000-8000-000000000010', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429500-0000-4000-8000-000000000010', 'imaging', 'imaging', 'completed', 'normal', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000008', '2026-05-21T15:00:00+09:00', '2026-05-21T15:00:00+09:00', 'DEN-194 synthetic patella x-ray result entered.', '{"patientName":"Choco Synthetic","guardianName":"DEN-194 Guardian 05","orderDisplayName":"DEN-194 patella x-ray choco","serviceItemId":"19429000-0000-4000-8000-000000000006","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic patella x-ray result marker.","detail":{"orderType":"imaging","priority":"normal","scenarioCode":"choco-rehab","synthetic":true}}'::jsonb, '2026-05-21T14:42:00+09:00', '2026-05-21T15:00:00+09:00'),
-  ('19431000-0000-4000-8000-000000000011', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429500-0000-4000-8000-000000000011', 'treatment', 'treatment', 'in_progress', 'normal', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000009', '2026-05-21T15:20:00+09:00', null, 'DEN-194 synthetic rehab work remains in queue.', '{"patientName":"Choco Synthetic","guardianName":"DEN-194 Guardian 05","orderDisplayName":"DEN-194 rehab plan choco","serviceItemId":"19429000-0000-4000-8000-000000000009","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic rehab treatment pending marker.","detail":{"orderType":"treatment","priority":"normal","scenarioCode":"choco-rehab","synthetic":true}}'::jsonb, '2026-05-21T14:43:00+09:00', '2026-05-21T15:05:00+09:00')
+  ('19431000-0000-4000-8000-000000000001', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000001', 'lab', 'lab', 'completed', 'high', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:47:00+09:00', '2026-05-21T10:05:00+09:00', '2026-05-21T10:02:00+09:00', 'DEN-194 synthetic CBC result entered.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 CBC kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000001","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic CBC result WBC 21.4 marker.","detail":{"orderType":"lab","priority":"high","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:47:00+09:00', '2026-05-21T10:02:00+09:00'),
+  ('19431000-0000-4000-8000-000000000002', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000002', 'imaging', 'imaging', 'completed', 'high', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:48:00+09:00', '2026-05-21T10:10:00+09:00', '2026-05-21T10:08:00+09:00', 'DEN-194 synthetic abdomen ultrasound result entered.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 abdomen ultrasound kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000002","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic imaging result abdomen marker.","detail":{"orderType":"imaging","priority":"high","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:48:00+09:00', '2026-05-21T10:08:00+09:00'),
+  ('19431000-0000-4000-8000-000000000003', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000003', 'treatment', 'treatment', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:49:00+09:00', '2026-05-21T10:12:00+09:00', '2026-05-21T10:12:00+09:00', 'DEN-194 synthetic fluid therapy completed.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 fluid therapy kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000003","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic treatment completion marker.","detail":{"orderType":"treatment","priority":"normal","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:49:00+09:00', '2026-05-21T10:12:00+09:00'),
+  ('19431000-0000-4000-8000-000000000004', 'clair-demo', '19426000-0000-4000-8000-000000000001', '19429500-0000-4000-8000-000000000004', 'dispensing', 'dispensing', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000005', '2026-05-21T09:50:00+09:00', '2026-05-21T10:15:00+09:00', '2026-05-21T10:15:00+09:00', 'DEN-194 synthetic maropitant dispensing completed.', '{"patientName":"Kong Synthetic","guardianName":"DEN-194 Guardian 01","orderDisplayName":"DEN-194 maropitant dispensing kong-vomit","serviceItemId":"19429000-0000-4000-8000-000000000004","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic dispensing completion marker.","detail":{"orderType":"dispensing","priority":"normal","scenarioCode":"kong-vomit","synthetic":true}}'::jsonb, '2026-05-21T09:50:00+09:00', '2026-05-21T10:15:00+09:00'),
+  ('19431000-0000-4000-8000-000000000005', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429500-0000-4000-8000-000000000005', 'lab', 'lab', 'completed', 'normal', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000002', '2026-05-21T10:27:00+09:00', '2026-05-21T10:45:00+09:00', '2026-05-21T10:45:00+09:00', 'DEN-194 synthetic urinalysis result entered.', '{"patientName":"Nabi Synthetic","guardianName":"DEN-194 Guardian 02","orderDisplayName":"DEN-194 urinalysis nabi-urinary","serviceItemId":"19429000-0000-4000-8000-000000000005","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic urinalysis result marker.","detail":{"orderType":"lab","priority":"normal","scenarioCode":"nabi-urinary","synthetic":true}}'::jsonb, '2026-05-21T10:27:00+09:00', '2026-05-21T10:45:00+09:00'),
+  ('19431000-0000-4000-8000-000000000006', 'clair-demo', '19426000-0000-4000-8000-000000000002', '19429500-0000-4000-8000-000000000006', 'imaging', 'imaging', 'completed', 'normal', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000002', '2026-05-21T10:30:00+09:00', '2026-05-21T10:50:00+09:00', '2026-05-21T10:50:00+09:00', 'DEN-194 synthetic urinary x-ray result entered.', '{"patientName":"Nabi Synthetic","guardianName":"DEN-194 Guardian 02","orderDisplayName":"DEN-194 urinary x-ray nabi-urinary","serviceItemId":"19429000-0000-4000-8000-000000000006","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic x-ray result marker.","detail":{"orderType":"imaging","priority":"normal","scenarioCode":"nabi-urinary","synthetic":true}}'::jsonb, '2026-05-21T10:30:00+09:00', '2026-05-21T10:50:00+09:00'),
+  ('19431000-0000-4000-8000-000000000007', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429500-0000-4000-8000-000000000007', 'treatment', 'treatment', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000005', '2026-05-21T11:20:00+09:00', '2026-05-21T11:30:00+09:00', '2026-05-21T11:30:00+09:00', 'DEN-194 synthetic ear cleaning completed.', '{"patientName":"Bori Synthetic","guardianName":"DEN-194 Guardian 03","orderDisplayName":"DEN-194 ear cleaning bori-allergy","serviceItemId":"19429000-0000-4000-8000-000000000007","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic allergy treatment result marker.","detail":{"orderType":"treatment","priority":"normal","scenarioCode":"bori-allergy","synthetic":true}}'::jsonb, '2026-05-21T11:20:00+09:00', '2026-05-21T11:30:00+09:00'),
+  ('19431000-0000-4000-8000-000000000008', 'clair-demo', '19426000-0000-4000-8000-000000000003', '19429500-0000-4000-8000-000000000008', 'dispensing', 'dispensing', 'completed', 'normal', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000005', '2026-05-21T11:21:00+09:00', '2026-05-21T11:32:00+09:00', '2026-05-21T11:32:00+09:00', 'DEN-194 synthetic allergy medication dispensing completed.', '{"patientName":"Bori Synthetic","guardianName":"DEN-194 Guardian 03","orderDisplayName":"DEN-194 allergy medication bori-allergy","serviceItemId":"19429000-0000-4000-8000-000000000004","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic dispensing result marker.","detail":{"orderType":"dispensing","priority":"normal","scenarioCode":"bori-allergy","synthetic":true}}'::jsonb, '2026-05-21T11:21:00+09:00', '2026-05-21T11:32:00+09:00'),
+  ('19431000-0000-4000-8000-000000000009', 'clair-demo', '19426000-0000-4000-8000-000000000004', '19429500-0000-4000-8000-000000000009', 'treatment', 'treatment', 'completed', 'low', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000006', '2026-05-21T13:40:00+09:00', '2026-05-21T13:50:00+09:00', '2026-05-21T13:50:00+09:00', 'DEN-194 synthetic wellness vaccine completed.', '{"patientName":"Mango Synthetic","guardianName":"DEN-194 Guardian 04","orderDisplayName":"DEN-194 wellness vaccine mango","serviceItemId":"19429000-0000-4000-8000-000000000008","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic vaccine completion marker.","detail":{"orderType":"treatment","priority":"low","scenarioCode":"mango-wellness","synthetic":true}}'::jsonb, '2026-05-21T13:40:00+09:00', '2026-05-21T13:50:00+09:00'),
+  ('19431000-0000-4000-8000-000000000010', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429500-0000-4000-8000-000000000010', 'imaging', 'imaging', 'completed', 'normal', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000006', '2026-05-21T14:42:00+09:00', '2026-05-21T15:00:00+09:00', '2026-05-21T15:00:00+09:00', 'DEN-194 synthetic patella x-ray result entered.', '{"patientName":"Choco Synthetic","guardianName":"DEN-194 Guardian 05","orderDisplayName":"DEN-194 patella x-ray choco","serviceItemId":"19429000-0000-4000-8000-000000000006","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic patella x-ray result marker.","detail":{"orderType":"imaging","priority":"normal","scenarioCode":"choco-rehab","synthetic":true}}'::jsonb, '2026-05-21T14:42:00+09:00', '2026-05-21T15:00:00+09:00'),
+  ('19431000-0000-4000-8000-000000000011', 'clair-demo', '19426000-0000-4000-8000-000000000005', '19429500-0000-4000-8000-000000000011', 'treatment', 'treatment', 'in_progress', 'normal', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000006', '2026-05-21T14:43:00+09:00', '2026-05-21T15:20:00+09:00', null, 'DEN-194 synthetic rehab work remains in queue.', '{"patientName":"Choco Synthetic","guardianName":"DEN-194 Guardian 05","orderDisplayName":"DEN-194 rehab plan choco","serviceItemId":"19429000-0000-4000-8000-000000000009","billingReflectionEnabled":true,"instruction":"DEN-194 synthetic rehab treatment pending marker.","detail":{"orderType":"treatment","priority":"normal","scenarioCode":"choco-rehab","synthetic":true}}'::jsonb, '2026-05-21T14:43:00+09:00', '2026-05-21T15:05:00+09:00')
 on conflict (workspace_id, order_id) do update
 set
   id = excluded.id,
@@ -2486,6 +2494,27 @@ set
   source_snapshot = excluded.source_snapshot,
   created_at = excluded.created_at,
   updated_at = excluded.updated_at;
+
+-- Record each order's assignee after its work item exists, like orders that
+-- predate 20261102100000. Its insert trigger would otherwise log an assignment
+-- event for a task these legacy rows do not have.
+update public.orders orders
+set current_assignee_user_id = assignee.user_id::uuid
+from (values
+  ('19429500-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000007'),
+  ('19429500-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000008'),
+  ('19429500-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000009'),
+  ('19429500-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000009'),
+  ('19429500-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000007'),
+  ('19429500-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000008'),
+  ('19429500-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000009'),
+  ('19429500-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000009'),
+  ('19429500-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000009'),
+  ('19429500-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000008'),
+  ('19429500-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000009')
+) assignee(order_id, user_id)
+where orders.workspace_id = 'clair-demo'
+  and orders.id = assignee.order_id::uuid;
 
 insert into public.order_events (
   id,
