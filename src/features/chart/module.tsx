@@ -13185,7 +13185,7 @@ const OrderArea = memo(function OrderArea({
     setCatalogSelectionQueue([]);
     resetSetConfiguration();
     if (remainingRows.length) {
-      if (skippedSetName) toast.info(`${skippedSetName} 세트는 건너뛰었어요`);
+      if (skippedSetName) toast.info(`${skippedSetName} 세트는 건너뛰었습니다`);
       window.setTimeout(() => processCatalogSelection(remainingRows), 0);
       return;
     }
