@@ -28,9 +28,10 @@ export function useExaminationWorkflow(workspaceId: string, item: Pick<Fulfillme
   };
   const continueWork = async (action: FulfillmentWorkItemAction, options?: FulfillmentTransitionOptions) => {
     try {
-      if (await execute(action, options)) return;
+      if (await execute(action, options)) return true;
     } catch { /* Keep the queue unchanged and offer another explicit attempt. */ }
     toast.error("업무를 시작하지 못했습니다. 최신 상태를 확인하고 다시 시도해 주세요.");
+    return false;
   };
   const transition = async (action: FulfillmentWorkItemAction, options?: FulfillmentTransitionOptions) => {
     if (!item || item.pauseReason) return false;
@@ -38,7 +39,8 @@ export function useExaminationWorkflow(workspaceId: string, item: Pick<Fulfillme
       const continuation = pendingRerequest && action === "claim" ? {
         label: "확인하고 업무 시작", run: () => continueWork(action, options),
       } : undefined;
-      if (!await review.check(undefined, continuation)) return "review_required" as const;
+      // Answer from the reviews already read; the server refuses unacknowledged work.
+      if (!await review.check(undefined, continuation, { preferLoaded: true })) return "review_required" as const;
     }
     return execute(action, options);
   };

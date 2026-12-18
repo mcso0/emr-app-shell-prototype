@@ -107,7 +107,7 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
         primaryAction={!readOnly && (controller.restartOrder || selected.some(item => item.requiresAcknowledgement)) && (
           <Button pending={controller.busy} disabled={controller.busy || controller.loadingRestart || !selected.length}
             onClick={() => void confirm()}>
-            {controller.busy ? "확인 중" : controller.continuationLabel ?? confirmLabel}
+            {controller.continuing ? "진행 중" : controller.busy ? "확인 중" : controller.continuationLabel ?? confirmLabel}
           </Button>
         )}>
         {controller.loadingRestart && <p className="emr-text-dense text-[var(--emr-text-tertiary)]" role="status">변경 내용을 불러오는 중입니다.</p>}

@@ -22,7 +22,7 @@ const dispensingDocument: InstructionDocument = {
 };
 type Scenario = "dispensing-rerequest" | "history-normal" | "multiline" | "normal" | "conflict" | "deleted" | "read-failure" | "late-response" | "legacy-history" | "history-denied" | "history-failure" | "history-late" | "history-wrong-chart";
 function createFixture(scenario: Scenario) {
-  let revision = scenario.includes("history") ? 2 : 1, posts = 0, failed = scenario === "read-failure", held = scenario === "late-response";
+  let revision = scenario.includes("history") ? 2 : 1, posts = 0, reads = 0, failed = scenario === "read-failure", held = scenario === "late-response";
   let release: (() => void) | undefined;
   let historyFailed = scenario === "history-failure", holdHistory = scenario === "history-late";
   const acknowledgements = new Set<string>();
@@ -76,6 +76,7 @@ function createFixture(scenario: Scenario) {
         acknowledgements.add(String(revision));
         return Response.json({ ok: true, reviews: [review(body.taskId)] });
       }
+      reads++;
       if (failed) return Response.json({ ok: false }, { status: 503 });
       const ids = (url.searchParams.get("taskIds") ?? "").split(",");
       const reviews = ids.map(review);
@@ -86,15 +87,21 @@ function createFixture(scenario: Scenario) {
     globalThis.fetch = intercept;
     return () => { release?.(); if (globalThis.fetch === intercept) globalThis.fetch = original; };
   };
-  return { install, get posts() { return posts; }, advance: () => { revision++; }, recover: () => { failed = false; release?.(); } };
+  return { install, get posts() { return posts; }, get reads() { return reads; }, advance: () => { revision++; }, recover: () => { failed = false; release?.(); } };
 }
 let fixture: ReturnType<typeof createFixture>;
+let continuationGate: { promise: Promise<void>; release: () => void } | undefined;
+const holdContinuation = () => { let release = () => {}; const promise = new Promise<void>(resolve => { release = resolve; }); continuationGate = { promise, release }; };
 function Example({ scenario }: { scenario: Scenario }) {
   const [taskId, setTaskId] = useState(first);
   const [starts, setStarts] = useState(0);
   const controller = useTaskInstructionReview(workspace, [taskId]);
   return <div className="mx-auto max-w-3xl space-y-4 p-6" data-scenario={scenario}>
     <div className="flex gap-3"><button onClick={async () => { if (await controller.check()) setStarts(count => count + 1); }}>수행 시작</button>
+      <button onClick={async () => { if (await controller.check(undefined, undefined, { preferLoaded: true })) setStarts(count => count + 1); }}>읽은 내용으로 시작</button>
+      <button onClick={() => controller.requireReview({ label: "업무 이어가기", restartOrder: "조제", run: async () => {
+        await continuationGate?.promise; setStarts(count => count + 1); return true;
+      } })}>업무 이어가기 열기</button>
       <button onClick={() => { fixture.advance(); window.dispatchEvent(new Event("clair-instructions-changed")); }}>다음 버전</button>
       <button onClick={() => setTaskId(second)}>작업 전환</button>
       <button onClick={() => { fixture.recover(); void controller.refresh(); }}>응답 복구</button></div>
@@ -310,5 +317,37 @@ export const ConfirmedChangeLeavesAlert: Story = {
     await expect(fixture.posts).toBe(1);
     // #17: the alert counts only changes not yet confirmed, as the dialog does.
     await waitFor(() => expect(canvas.queryByRole("status", { name: /오더 \d+건이 있습니다/ })).not.toBeInTheDocument());
+  },
+};
+
+export const ContinuationStaysBusyUntilDone: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await canvas.findByText("첫 작업 합성 지시 1");
+    holdContinuation();
+    await userEvent.click(canvas.getByRole("button", { name: "업무 이어가기 열기" }));
+    const review = within(await body.findByRole("dialog"));
+    await waitFor(() => expect(review.getByRole("button", { name: "업무 이어가기" })).toBeEnabled());
+    await userEvent.click(review.getByRole("button", { name: "업무 이어가기" }));
+    // The acknowledgement is saved, and the dialog shows progress while the work restarts.
+    await waitFor(() => expect(review.getByRole("button", { name: "진행 중" })).toBeDisabled());
+    await expect(fixture.posts).toBe(1);
+    await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("0");
+    continuationGate?.release();
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+    await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("1");
+  },
+};
+
+export const LoadedReviewsAnswerWithoutReread: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await canvas.findByText("첫 작업 합성 지시 1");
+    const reads = fixture.reads;
+    await userEvent.click(canvas.getByRole("button", { name: "읽은 내용으로 시작" }));
+    // Already-read reviews still require acknowledgement, so the review opens without a new read.
+    await body.findByRole("dialog");
+    await expect(fixture.reads).toBe(reads);
+    await expect(canvas.getByLabelText("합성 시작 횟수")).toHaveTextContent("0");
   },
 };
