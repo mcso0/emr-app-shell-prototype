@@ -4616,7 +4616,7 @@ function BillingFinancialPreflightDialog({
   return (
     <Dialog open={action !== null} onOpenChange={onOpenChange}>
       <EmrDialogShell
-        variant="confirm"
+        variant="form"
         title={dialogTitle}
         description="금액 상태가 바뀌는 financial CTA입니다. 저장 전에 보호자, 청구서, 금액, MVP 경계를 확인해 주세요."
         footerMeta="실제 PG, VAT, 영수증, 환불, 정산 연동은 이번 MVP 범위에 포함되지 않습니다."
@@ -4757,7 +4757,7 @@ function BillingStatusTransitionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <EmrDialogShell
-        variant="confirm"
+        variant="form"
         title={`수납 상태를 ${actionLabel}`}
         description={getBillingStatusTransitionConsequence(group.invoice, target)}
         initialFocus={reasonInputRef}

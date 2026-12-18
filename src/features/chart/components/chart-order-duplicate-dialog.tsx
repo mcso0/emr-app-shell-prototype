@@ -48,7 +48,6 @@ export function ChartOrderDuplicateDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
       <EmrConfirmDialogContent
-        className="sm:max-w-[480px]"
         closeAriaLabel="중복 오더 확인 닫기"
         title={title}
         description={description}

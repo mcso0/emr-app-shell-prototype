@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { Children, type ComponentProps, type ReactNode } from "react";
 import { CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { Button } from "@/components/clinical/button";
 import {
@@ -54,25 +54,36 @@ export function EmrConfirmDialogContent({
   secondaryAction,
   title,
 }: EmrConfirmDialogContentProps) {
+  // Without extra content this is the small S dialog (title and note, buttons right under it). With content the
+  // decision needs to read, it is the M dialog: dividers around a body that scrolls on its own.
+  const hasContent = Children.toArray(children).length > 0;
   return (
     <DialogContent
-      className={cn("overflow-hidden p-0 sm:max-w-[420px]", className)}
+      data-size={hasContent ? "m" : "s"}
+      className={cn(
+        hasContent
+          ? "grid max-h-[calc(100vh-5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-[560px]"
+          : "gap-0 overflow-hidden p-0 sm:max-w-[420px]",
+        className,
+      )}
       finalFocus={finalFocus}
       motion={motion}
       overlayClassName={overlayClassName}
       showCloseButton={false}
     >
-      <DialogHeader className="px-6 pb-3 pt-6">
+      <DialogHeader
+        className={hasContent ? "border-b border-[var(--emr-border-default)] px-6 pb-4 pt-6" : "px-6 pb-0 pt-6"}
+      >
         <div className="min-w-0 pr-10">
           <DialogTitle className="emr-text-dialog-title font-semibold text-[var(--emr-text-primary)]">
             {title}
           </DialogTitle>
         </div>
-        <DialogDescription className="leading-5 text-[var(--emr-text-tertiary)]">
+        <DialogDescription className="mt-0 break-keep leading-5 text-[var(--emr-text-tertiary)]">
           {description}
         </DialogDescription>
       </DialogHeader>
-      {children ? <div className="px-6 pb-4">{children}</div> : null}
+      {hasContent ? <div className="min-h-0 overflow-y-auto px-6 py-5">{children}</div> : null}
       <Button
         type="button"
         variant="ghost"
@@ -83,7 +94,12 @@ export function EmrConfirmDialogContent({
       >
         <CdsActionsXIcon className="size-4" />
       </Button>
-      <DialogFooter className="-mx-0 -mb-0 items-center justify-end rounded-none border-t bg-[var(--emr-surface-panel)] px-6 py-4 sm:justify-end">
+      <DialogFooter
+        className={cn(
+          "-mx-0 -mb-0 items-center justify-end rounded-none sm:justify-end",
+          hasContent ? "border-t bg-[var(--emr-surface-panel)] px-6 py-4" : "border-0 bg-transparent p-6",
+        )}
+      >
         <Button variant="outline" onClick={onCancel}>
           {cancelLabel}
         </Button>

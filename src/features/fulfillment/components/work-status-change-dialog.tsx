@@ -24,6 +24,7 @@ export function WorkStatusChangeDialog({ notice, onClose, orderType }: {
     <Dialog open={Boolean(notice)} onOpenChange={(open) => { if (!open) onClose(); }}>
       {notice ? (
         <EmrDialogShell
+          variant="form"
           data-testid="work-status-change-dialog"
           title={cancelled ? `${orderType} 오더 취소 안내` : `${orderType} 오더 완료 안내`}
           description={cancelled
