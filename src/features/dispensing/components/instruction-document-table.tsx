@@ -186,7 +186,7 @@ export function fitColumnSizing(
 const orderGroupLabels = {
   added: "새로 추가",
   modified: "수정됨",
-  existing: "변경 없음",
+  existing: "대기",
   completed: "완료",
   cancelled: "취소됨",
 };

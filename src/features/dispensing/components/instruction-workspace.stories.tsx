@@ -269,7 +269,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   const groups = [
     ["새로 추가", ["합성 대기"]],
     ["수정됨", ["합성 수정"]],
-    ["변경 없음", original],
+    ["대기", original],
     ["완료", ["합성 완료"]],
     ["취소됨", ["합성 취소", "합성 반려"]],
   ] as const;
@@ -306,8 +306,8 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   await expect(canvas.getByText("1/8 완료")).toBeVisible();
 
   await userEvent.click(canvas.getByRole("button", { name: /^필터,/ }));
-  await clickMenuOption("변경 없음");
-  const activeFilter = canvas.getByRole("button", { name: "필터, 변경 없음, 조건 1개 적용 중" });
+  await clickMenuOption("대기");
+  const activeFilter = canvas.getByRole("button", { name: "필터, 대기, 조건 1개 적용 중" });
 
   for (const [label, order] of [
     ["오더명 오름차순", ["합성 가", "합성 나", "합성 다"]],
@@ -321,7 +321,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
     await waitFor(() => expect(visibleNames()).toEqual(order));
   }
   await userEvent.click(activeFilter);
-  const selectedGroup = await body.findByRole("menuitemradio", { name: "변경 없음", checked: true });
+  const selectedGroup = await body.findByRole("menuitemradio", { name: "대기", checked: true });
   await expect(selectedGroup).toHaveAttribute("aria-checked", "true");
   await clickMenuOption("전체");
   await waitFor(() => expect(visibleNames()).toEqual(allNames));
