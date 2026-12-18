@@ -2525,7 +2525,7 @@ function DispensingContentBody({
           data-slot="instruction-result-scroll-content"
           className={cn("flex flex-col gap-4 pb-10 pt-3", !documentLayout && "px-4")}
         >
-          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} routeFilter={effectiveOrderGroupFilter} /> : visibleTableGroups.map((group, section) => {
+          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} routeFilter={effectiveOrderGroupFilter} onRouteFilterChange={setOrderGroupFilter} /> : visibleTableGroups.map((group, section) => {
             const completedCount = group.rows.filter(
               (row) => row.workStatus === "완료",
             ).length;

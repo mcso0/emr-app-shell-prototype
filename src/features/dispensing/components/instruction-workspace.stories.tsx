@@ -6,6 +6,8 @@ import type { InstructionItem } from "@/features/fulfillment/instruction-contrac
 import type { InstructionIntent } from "../use-fulfillment-instruction";
 import { InstructionActions, InstructionBody, InstructionDocumentOutputMenu } from "./instruction-workspace";
 
+const detailInputs = syntheticInstruction.items[0].plan.detailInputs as Record<string, unknown>;
+
 const mixedStatuses: Array<[string, InstructionItem["status"]]> = [
   ["합성 다", "in_progress"],
   ["합성 가", "paused"],
@@ -26,6 +28,7 @@ function Example({
   queueType = "dispensing",
   displayConditions = false,
   width = 1100,
+  detailedHistory = false,
   onOpenChart,
   onCopyLink,
 }: {
@@ -38,6 +41,7 @@ function Example({
   queueType?: typeof syntheticInstruction.queueType;
   displayConditions?: boolean;
   width?: number;
+  detailedHistory?: boolean;
   onOpenChart: () => void;
   onCopyLink: () => void;
 }) {
@@ -69,6 +73,16 @@ function Example({
         orderId: syntheticInstruction.items[1].orderId,
         before: { calculationOutputs: { internalValue: 1 } },
         after: { calculationOutputs: { internalValue: 2 } },
+      },
+    ] : detailedHistory ? [
+      ...syntheticInstruction.changes,
+      // #14: a new 일수 that also changed the request quantity, and one memo of the note column.
+      {
+        ...syntheticInstruction.changes[0],
+        id: "synthetic-days-change",
+        createdAt: "2026-10-27T03:00:00Z",
+        before: { detailInputs: { ...detailInputs, durationDays: 3, totalQuantity: 3, guardianNote: "식후 30분에 먹여 주세요." }, instruction: syntheticInstruction.items[0].instruction },
+        after: { detailInputs: { ...detailInputs, durationDays: 5, totalQuantity: 5, guardianNote: "식후 바로 먹여 주세요." }, instruction: syntheticInstruction.items[0].instruction },
       },
     ] : syntheticInstruction.changes,
   }));
@@ -337,6 +351,7 @@ export const HistoryByRoute: Story = {
     await userEvent.click(within(oral).getByRole("button", { name: "수정이력" }));
     const dialog = await body.findByRole("dialog", { name: "수정 이력" });
     await expect(dialog).toHaveTextContent(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
+    await waitFor(() => expect(within(dialog).getByRole("heading", { name: "합성 품목 A" })).toBeVisible());
     await expect(dialog).not.toHaveTextContent(/오후|오전/);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -355,6 +370,29 @@ export const HistoryByRoute: Story = {
     const topicalHistory = await body.findByRole("dialog", { name: "수정 이력" });
     await expect(topicalHistory).toHaveTextContent("세트 공통 지시사항입니다.→에서 변경된 공통 지시");
     await expect(topicalHistory).not.toHaveTextContent("1회 용량");
+  },
+};
+export const HistoryShowsChangedCells: Story = {
+  args: { detailedHistory: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "수정이력" }));
+    const dialog = await body.findByRole("dialog", { name: "수정 이력" });
+    const events = within(dialog).getAllByTestId("instruction-revision-event");
+    await expect(events).toHaveLength(2);
+    const latest = within(events[0]);
+    // The item it changed, the plain 수정 badge, and only the changed cells by their screen names.
+    await waitFor(() => expect(latest.getByRole("heading", { name: "합성 품목 A" })).toBeVisible());
+    await expect(latest.getByText("수정", { exact: true })).toBeVisible();
+    const grid = latest.getByLabelText("조제 오더 변경 내용");
+    await expect(grid).toHaveTextContent(/일수3\S*→에서 5\S*\(요청 조제량 3 → 5 \S+\)/);
+    await expect(grid).toHaveTextContent("보호자 전달 메모식후 30분에 먹여 주세요.→에서 식후 바로 먹여 주세요.");
+    await expect(grid).not.toHaveTextContent("오더별 지시");
+    await expect(within(grid).queryByText("요청 조제량", { exact: true })).not.toBeInTheDocument();
+    // Both edits are on one day, so no date heads them.
+    await expect(dialog).not.toHaveTextContent("2026.10.27");
+    await expect(dialog).not.toHaveTextContent("오더 수정");
   },
 };
 export const ReadOnly: Story = {

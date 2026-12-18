@@ -219,3 +219,42 @@ test("an imaging order set is one queue card, lists every order and records them
   await expect(page.getByTestId("imaging-study-status-label")).toHaveText("확인");
   expect(runtimeErrors).toEqual([]);
 });
+
+test("the order change alert names the changes and highlights the changed order of an imaging set", async ({ page }) => {
+  await grantWorkspace(page);
+  const workspaceId = PREPARED_EMPTY_CLINIC_WORKSPACE_ID;
+  const setOrderId = "97122000-0000-4000-8000-000000000009";
+  const encounterId = "97122000-0000-4000-8000-000000000008";
+  const ids = [1, 2, 3].map(index => `97122000-0000-4000-8000-00000000000${index}`);
+  const names = ["합성 흉부 방사선", "합성 복부 방사선", "합성 복부 초음파"];
+  await page.route(`**/api/workspaces/${workspaceId}/fulfillment/work-items?*`, route => {
+    const queueType = new URL(route.request().url()).searchParams.get("queueType");
+    return route.fulfill({ json: { ok: true, workItems: queueType === "imaging" ? ids.map((id, index) => ({
+      workspaceId, id, orderId: id, encounterId, taskId: id, taskAttemptNo: 1, requestCycle: 1, rowRevision: 2, status: "in_progress",
+      queueType: "imaging", assignedToUserId: ids[0], requestedByUserId: ids[0], orderSetOrderId: setOrderId, orderSetName: "합성 영상 검사 세트",
+      orderSortOrder: index + 1, createdAt: "2026-12-05T00:00:00.000Z", updatedAt: "2026-12-05T00:00:00.000Z",
+      sourceSnapshot: { patientName: "합성 세트 영상 환자", guardianName: "합성 보호자", orderDisplayName: names[index],
+        requestingVetName: "합성 수의사", rowType: "set_child", parentOrderId: setOrderId },
+    })) : [] } });
+  });
+  await page.route("**/fulfillment/instruction-review?*", route => {
+    const taskIds = new URL(route.request().url()).searchParams.get("taskIds")?.split(",") ?? [];
+    return route.fulfill({ json: { ok: true, reviews: taskIds.map(taskId => ({ taskId, requiresAcknowledgement: false, previous: null, snapshots: [],
+      current: taskId === ids[1] ? { chartId: encounterId, scope: "imaging", versions: { imaging: 2 }, versionKey: "b".repeat(64),
+        entries: [{ scope: "imaging", kind: "clinical_edit", orderId: ids[1], revision: 2, instruction: "촬영 부위: 복부 → 복부 측면\n사유: 합성 부위 조정",
+          deleted: false, actorName: "합성 수의사", createdAt: "2026-12-05T01:00:00.000Z" }] } : null })) } });
+  });
+
+  await page.goto(`/w/${workspaceId}/imaging?date=2026-12-05&imagingStudyId=live-imaging-${ids[0]}&modulePanel=open&right=closed`);
+  // #13: one line that names the change; the fields and reason stay in the change dialog.
+  const alert = page.getByRole("status", { name: "수정된 영상 오더 1건이 있습니다" });
+  await expect(alert).toContainText("합성 수의사");
+  await expect(alert).not.toContainText("합성 부위 조정");
+  const table = page.getByRole("table", { name: "영상검사 Order 상세정보", exact: true });
+  const changed = table.getByTestId(`imaging-order-detail-row-live-imaging-${ids[1]}`);
+  await alert.getByRole("button", { name: "수정된 오더 보기" }).click();
+  await expect(changed).toHaveAttribute("data-order-change-highlight", "");
+  await expect(table.locator("[data-order-change-highlight]")).toHaveCount(1);
+  await expect(changed).toBeInViewport();
+  await expect(changed).not.toHaveAttribute("data-order-change-highlight", { timeout: 4_000 });
+});
