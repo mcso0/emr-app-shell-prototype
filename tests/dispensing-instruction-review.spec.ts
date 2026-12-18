@@ -762,6 +762,12 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     expect(actions).toEqual(failAssignment ? ["start", "unassign", "claim", "claim"] : ["start", "unassign", "claim"]);
     expect(assignmentWrites[0]).toEqual(expect.objectContaining({ action: "claim", startWork: true }));
 
+    // #17: a change this user confirmed is no longer counted in the alert; the row and the history keep it.
+    await expect(banner).toHaveCount(0);
+    requiresAcknowledgement = true;
+    await page.reload();
+    await expect(banner).toBeVisible();
+
     // "수정된 오더 보기" opens the changed row and highlights it briefly, like the chart's "오더 차트로 이동".
     const changedRow = page.locator(`tr[data-item="${id}"]`);
     await banner.getByRole("button", { name: "수정된 오더 보기" }).click();

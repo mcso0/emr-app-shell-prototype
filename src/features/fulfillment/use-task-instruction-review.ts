@@ -78,8 +78,12 @@ export function useTaskInstructionReview(workspaceId: string | undefined, taskId
       return true;
     } finally { if (active.current === identity) { pending.current = false; setBusyFor(null); } }
   };
-  /** Saves the acknowledgement and runs the continuation; resolves true once it was saved. */
-  const acknowledge = async () => {
+  /**
+   * Saves the acknowledgement, closes the dialog, calls `onSaved` and then runs the
+   * continuation; resolves true once it was saved. `onSaved` runs before a slow
+   * continuation such as starting the work, so the screen can answer at once.
+   */
+  const acknowledge = async (onSaved?: () => void) => {
     if (!endpoint || pending.current || openFor?.identity !== identity) return false;
     pending.current = true; setBusyFor(identity); setFailure(null);
     const selected = reviews.filter(item => openFor.ids.includes(instructionReviewTargetId(item)) && item.requiresAcknowledgement && item.current);
@@ -111,6 +115,7 @@ export function useTaskInstructionReview(workspaceId: string | undefined, taskId
     }
     if (acknowledged) {
       setOpenFor(null);
+      onSaved?.();
       await openFor.continuation?.run();
     }
     return acknowledged;

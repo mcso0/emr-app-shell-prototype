@@ -64,6 +64,8 @@ function Example({
     ] : structuredClone(single ? syntheticInstruction.items.slice(0, 1) : syntheticInstruction.items)
       .map((item, index) => splitRoutes && index === 1 ? {
         ...item, plan: { ...item.plan, detailInputs: { ...item.plan.detailInputs as object, route: "topical" } },
+      } : detailedHistory && index === 0 ? {
+        ...item, plan: { ...item.plan, detailInputs: { ...detailInputs, durationDays: 5, totalQuantity: 5, guardianNote: "식후 바로 먹여 주세요." } },
       } : item),
     changes: splitRoutes ? [
       ...syntheticInstruction.changes,
@@ -377,6 +379,13 @@ export const HistoryShowsChangedCells: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
+    // #8: the row note marks only the memo that changed; the other memos read as usual.
+    const changedNotes = canvasElement.querySelectorAll('[data-instruction-note-change="note"]');
+    await expect(changedNotes).toHaveLength(1);
+    await expect(changedNotes[0]).toHaveTextContent("보호자 전달 메모: 식후 30분에 먹여 주세요. → 식후 바로 먹여 주세요.");
+    await expect(changedNotes[0]).not.toHaveTextContent("오더별 지시");
+    await expect(changedNotes[0].closest("td")).toHaveTextContent("오더별 지시: 합성 지시사항입니다.");
+    await expect(canvas.getByRole("button", { name: "보호자 전달 메모 식후 바로 먹여 주세요., 변경 내용 보기" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "수정이력" }));
     const dialog = await body.findByRole("dialog", { name: "수정 이력" });
     const events = within(dialog).getAllByTestId("instruction-revision-event");

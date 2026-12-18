@@ -68,8 +68,11 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
   const visible = controller.reviews.filter(item => item.current?.entries.length);
   const unique = uniqueByVersion(visible);
   const selected = uniqueByVersion(controller.selected);
-  const alertChanges = unique.map(item => reviewOrderChange(item, orderChanges)).filter((change): change is TaskOrderChange => Boolean(change));
-  const dismissKey = unique.filter(item => reviewOrderChange(item, orderChanges)).map(item => item.current!.versionKey).sort().join(":");
+  // The alert counts the changes this user has not confirmed yet, as the change dialog does;
+  // once confirmed with "업무 이어가기" they stay in the row and the revision history only.
+  const pending = unique.filter(item => item.requiresAcknowledgement);
+  const alertChanges = pending.map(item => reviewOrderChange(item, orderChanges)).filter((change): change is TaskOrderChange => Boolean(change));
+  const dismissKey = pending.filter(item => reviewOrderChange(item, orderChanges)).map(item => item.current!.versionKey).sort().join(":");
   const changedItems = selected.filter(item => reviewOrderChange(item, orderChanges));
   // Changes already confirmed with "업무 이어가기" are not shown again next to a new one.
   const newItems = changedItems.filter(item => item.requiresAcknowledgement);
@@ -85,8 +88,9 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
   const changesMeta = wording ? [formatOrderChangesMeta(dialogChanges), wording.verb].filter(Boolean).join(" ") : "";
   const confirm = async () => {
     const changedIds = dialogChanges.map(change => change.id);
-    // Confirming a change goes on to the changed rows, as "수정된 오더 보기" does.
-    if (await controller.acknowledge() && changedIds.length) onShowOrderChanges?.(changedIds);
+    // Confirming a change goes on to the changed rows, as "수정된 오더 보기" does, as soon as
+    // the dialog closes and before the work itself starts.
+    await controller.acknowledge(changedIds.length ? () => onShowOrderChanges?.(changedIds) : undefined);
   };
 
   return <>

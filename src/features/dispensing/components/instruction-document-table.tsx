@@ -43,6 +43,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
+  diffInstructionNote,
   formatInstructionValue,
   type InstructionViewAction as Action,
   type InstructionViewEvent as FlowEvent,
@@ -598,9 +599,19 @@ function hasNote(item: Item, changes: string[]) {
   return Boolean(item.note || item.setInstruction) || changes.some((field) => !tableFields.has(field));
 }
 
-function ChangedValue({ item, field, context }: { item: Item; field: keyof Item; context: TableContext }) {
-  const current = formatInstructionValue(field, item[field]);
-  const before = formatInstructionValue(field, item.previous?.[field]);
+/**
+ * A changed value with who changed it and when in its tooltip. `part` names one
+ * memo of the note column, so only that memo is shown as changed.
+ */
+function ChangedValue({ item, field, context, part }: {
+  item: Item;
+  field: keyof Item;
+  context: TableContext;
+  part?: { label: string; before: string; after: string };
+}) {
+  const current = part ? part.after || "없음" : formatInstructionValue(field, item[field]);
+  const before = part ? part.before || "없음" : formatInstructionValue(field, item.previous?.[field]);
+  const label = part?.label ?? context.fieldLabels[field];
   const recent = [...context.events]
     .reverse()
     .find((event) => event.orderId === context.order.id && event.changes?.some((change) => change.itemId === item.id && change.field === field));
@@ -613,8 +624,9 @@ function ChangedValue({ item, field, context }: { item: Item; field: keyof Item;
             type="button"
             data-row-interactive="true"
             data-instruction-change={field}
-            className="inline max-w-full cursor-help whitespace-nowrap rounded-[3px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]"
-            aria-label={`${context.fieldLabels[field]} ${current}, 변경 내용 보기`}
+            className={cn("inline max-w-full cursor-help rounded-[3px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]",
+              part ? "whitespace-pre-wrap" : "whitespace-nowrap")}
+            aria-label={`${label} ${current}, 변경 내용 보기`}
           />
         }
       >
@@ -623,7 +635,7 @@ function ChangedValue({ item, field, context }: { item: Item; field: keyof Item;
       </TooltipTrigger>
       <TooltipContent className="max-w-[340px] whitespace-normal leading-relaxed [overflow-wrap:anywhere]">
         <div>
-          <div>{context.fieldLabels[field]}: {before} → {current}</div>
+          <div>{label}: {before} → {current}</div>
           <small className="mt-1 block opacity-75">
             {recent
               ? formatOrderEventMeta(context.names[recent.actor] || recent.actor, recent.at)
@@ -701,23 +713,33 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
   );
 }
 
+const changedNoteClassName = "whitespace-pre-wrap rounded-sm bg-[var(--emr-status-warning-bg)] px-1 text-[var(--emr-status-warning-text)]";
+
 function NoteContent({ item, context }: { item: Item; context: TableContext }) {
   const noteChanges = context.changedFields(item).filter((field) => !tableFields.has(field));
   return (
     <InstructionRowNote>
       {item.setInstruction && <p className="mb-1 whitespace-pre-wrap">{item.setInstruction}</p>}
-      {noteChanges.map((field) => (
+      {noteChanges.filter((field) => field !== "note").map((field) => (
         <p
           key={field}
-          className="whitespace-pre-wrap rounded-sm bg-[var(--emr-status-warning-bg)] px-1 text-[var(--emr-status-warning-text)]"
+          className={changedNoteClassName}
           data-instruction-note-change={field}
         >
           <span>{context.fieldLabels[field]}: </span>
           <span className="text-[var(--emr-text-tertiary)]">{formatInstructionValue(field, item.previous?.[field as keyof Item])} → </span>
-          {field === "note"
-            ? <ChangedValue item={item} field="note" context={context} />
-            : formatInstructionValue(field, item[field as keyof Item])}
+          {formatInstructionValue(field, item[field as keyof Item])}
         </p>
+      ))}
+      {/* The note holds several memos: only the ones that changed are marked, the rest read as usual. */}
+      {noteChanges.includes("note") && diffInstructionNote(item.previous?.note, item.note).map((part) => part.changed ? (
+        <p key={part.label} className={changedNoteClassName} data-instruction-note-change="note">
+          <span>{part.label}: </span>
+          <span className="text-[var(--emr-text-tertiary)]">{part.before || "없음"} → </span>
+          <ChangedValue item={item} field="note" context={context} part={part} />
+        </p>
+      ) : (
+        <p key={part.label} className="whitespace-pre-wrap">{part.label}: {part.after}</p>
       ))}
       {item.note && !noteChanges.includes("note") && (
         <p className="whitespace-pre-wrap">{item.note}</p>

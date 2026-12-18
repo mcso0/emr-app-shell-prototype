@@ -48,13 +48,16 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
     if (url.pathname.startsWith(`/api/workspaces/${workspaceId}/customer/`) || url.pathname.startsWith(`/api/workspaces/${workspaceId}/patient-vitals/`) || url.pathname === `/api/workspaces/${workspaceId}/vital-settings`) return Response.json({ ok: false, error: "permission_missing" }, { status: 403 });
     if (url.pathname === `/api/workspaces/${workspaceId}/fulfillment/instruction-review`) {
       if (method === "POST") { acknowledgements++; return Response.json({ ok: true }); }
-      // The third order of the set was edited on the chart after the work started.
-      if (scenario === "order-set-change") return Response.json({ ok: true, reviews: (url.searchParams.get("taskIds") ?? "").split(",").map(taskId => ({
-        taskId, requiresAcknowledgement: false, previous: null, snapshots: [],
-        current: taskId === changedTaskId ? { chartId: "97000000-0000-4000-8006-000000000001", scope: "clinical_lab", versions: { clinical_lab: 2 }, versionKey: "2".repeat(64),
-          entries: [{ scope: "clinical_lab", kind: "clinical_edit", orderId: setSiblings[1].orderId, revision: 2, instruction: "검체: 혈청 → 전혈\n사유: 합성 검체 변경",
-            deleted: false, actorName: "합성 수의사", createdAt: "2026-10-11T01:00:00Z" }] } : null,
-      })) });
+      // The third order of the set was edited on the chart after the work started. The
+      // second was edited earlier and this user already confirmed it.
+      if (scenario === "order-set-change") return Response.json({ ok: true, reviews: (url.searchParams.get("taskIds") ?? "").split(",").map(taskId => {
+        const edit = taskId === changedTaskId ? { sibling: setSiblings[1], version: "2", instruction: "검체: 혈청 → 전혈\n사유: 합성 검체 변경", createdAt: "2026-10-11T01:00:00Z" }
+          : taskId === acknowledgedTaskId ? { sibling: setSiblings[0], version: "3", instruction: "검체: 혈장 → 혈청\n사유: 합성 확인한 변경", createdAt: "2026-10-11T00:30:00Z" } : null;
+        return { taskId, requiresAcknowledgement: taskId === changedTaskId && acknowledgements === 0, previous: null, snapshots: [],
+          current: edit ? { chartId: "97000000-0000-4000-8006-000000000001", scope: "clinical_lab", versions: { clinical_lab: 2 }, versionKey: edit.version.repeat(64),
+            entries: [{ scope: "clinical_lab", kind: "clinical_edit", orderId: edit.sibling.orderId, revision: 2, instruction: edit.instruction,
+              deleted: false, actorName: "합성 수의사", createdAt: edit.createdAt }] } : null };
+      }) });
       return Response.json({ ok: true, reviews: [{ taskId: baseItem.taskId, requiresAcknowledgement: scenario === "rerequest" && acknowledgements === 0,
         current: { chartId: "97000000-0000-4000-8006-000000000001", scope: "clinical_lab", versions: { overall: 1 }, versionKey: "1".repeat(64),
           entries: [{ scope: "overall", revision: 1, instruction: "합성 검사 변경 지시", deleted: false, actorName: "합성 수의사", createdAt: "2026-10-11T00:00:00Z" }] }, previous: null, snapshots: [] }] });
@@ -137,6 +140,7 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
     rows: [evaluated({ id: `97000000-0000-4000-8001-00000000001${index}`, analyteName: `합성 세트 수치 ${index + 1}`, resultValueKind: "numeric", interpretationRule: numeric, value: index === 1 ? "3" : "9", unit: "synthetic-unit", decimalScale: 1, referenceRange: "1 - 5", resultPresence: "value", qualifier: "exact", judgment: "normal" })],
   })) : [];
   const changedTaskId = setSiblings[1]?.taskId;
+  const acknowledgedTaskId = setSiblings[0]?.taskId;
   const singleOrder = { orderSetName: null, orderSetOrderId: null, orderSortOrder: null, sourceSnapshot: baseItem.sourceSnapshot };
   if (setSiblings.length) Object.assign(baseItem, { orderSetName: "합성 세트 오더", orderSetOrderId, orderSortOrder: 1,
     sourceSnapshot: { ...baseItem.sourceSnapshot, rowType: "set_child", parentOrderId: orderSetOrderId } });

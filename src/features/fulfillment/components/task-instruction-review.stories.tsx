@@ -295,3 +295,20 @@ export const DispensingRerequest: Story = {
     await waitFor(() => expect(canvas.queryByRole("status", { name: "수정된 조제 오더 1건이 있습니다" })).not.toBeInTheDocument());
   },
 };
+
+export const ConfirmedChangeLeavesAlert: Story = {
+  args: { scenario: "dispensing-rerequest" },
+  // The rerequest story above dismisses the same alert, which the browser remembers.
+  beforeEach: () => window.localStorage.removeItem("clair.order-change-alert.dismissed.v1"),
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await canvas.findByRole("status", { name: "수정된 조제 오더 1건이 있습니다" });
+    await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
+    const review = within(await body.findByRole("dialog", { name: "수정된 조제 오더 1건이 있습니다" }));
+    await userEvent.click(await review.findByRole("button", { name: "변경·남은 작업 범위 확인" }));
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+    await expect(fixture.posts).toBe(1);
+    // #17: the alert counts only changes not yet confirmed, as the dialog does.
+    await waitFor(() => expect(canvas.queryByRole("status", { name: /오더 \d+건이 있습니다/ })).not.toBeInTheDocument());
+  },
+};
