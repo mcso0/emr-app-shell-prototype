@@ -36,7 +36,7 @@ export const StatusOnly: Story = {
 export const WithMenu: Story = {
   args: { label: "조제 완료", menu: <DropdownMenuItem>진행 중으로 변경</DropdownMenuItem> },
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "조제 완료, 업무 상태 변경" }));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "업무 상태 변경" }));
     await expect(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "진행 중으로 변경" })).toBeVisible();
   },
 };
