@@ -227,7 +227,7 @@ export const SetInstruction: Story = {
     await userEvent.click(reopen.getByRole("radio", { name: "합성 품목 A" }));
     await userEvent.click(reopen.getByRole("button", { name: "진행 중으로 변경" }));
     await expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "합성 완료 품목 완료" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "합성 완료 품목 완료" })).toHaveAttribute("aria-pressed", "true");
     await waitFor(() =>
       expect(body.queryByRole("dialog")).not.toBeInTheDocument(),
     );
