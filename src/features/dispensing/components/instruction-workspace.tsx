@@ -12,10 +12,11 @@ import { useAuthClient } from "@/features/auth/auth-client";
 import { Textarea } from "@/components/clinical/textarea";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
-import { CdsActionsCheckCircleIcon, CdsActionsCheckIcon } from "@/components/cds-icons/actions-and-controls";
+import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsContentLink2Icon } from "@/components/cds-icons/content-and-editor";
 import { CdsFilesFileTextIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationChevronDownIcon } from "@/components/cds-icons/navigation";
+import { EmrCompletedStatusButton } from "@/components/emr/completed-status-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/clinical/radio-group";
 import { EmrInstructionOutputMenu } from "@/components/emr/instruction-header-stack";
@@ -221,21 +222,26 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
       else onChanged();
     }
   };
+  const statusMenuItems = (
+    <>
+      {canReopen && <DropdownMenuItem onClick={() => setReopen(true)}>
+        {document.finalized ? "진행 중으로 변경" : "완료 항목 다시 진행"}
+      </DropdownMenuItem>}
+      {canUnassign && <DropdownMenuItem onClick={() => void change("unassign")}>담당 취소</DropdownMenuItem>}
+    </>
+  );
   const statusMenu = showStatusMenu ? (
     <DropdownMenu>
       <DropdownMenuTrigger render={splitCompletion || separateStatus ? (
         <Button type="button" size="icon-sm" variant={splitCompletion && primaryCompletion ? "default" : "ghost"}
-          className={splitCompletion ? "rounded-r-lg" : document.finalized ? "text-[var(--emr-status-success-text)] hover:bg-[var(--emr-status-success-hover-bg)]" : undefined} aria-label="업무 상태 변경" disabled={busy} />
+          className={splitCompletion ? "rounded-r-lg" : undefined} aria-label="업무 상태 변경" disabled={busy} />
       ) : (
         <Button type="button" size="icon-sm" variant="outline" aria-label="업무 상태 변경" disabled={busy} />
       )}>
         <CdsNavigationChevronDownIcon className="size-3" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-max">
-        {canReopen && <DropdownMenuItem onClick={() => setReopen(true)}>
-          {document.finalized ? "진행 중으로 변경" : "완료 항목 다시 진행"}
-        </DropdownMenuItem>}
-        {canUnassign && <DropdownMenuItem onClick={() => void change("unassign")}>담당 취소</DropdownMenuItem>}
+        {statusMenuItems}
       </DropdownMenuContent>
     </DropdownMenu>
   ) : null;
@@ -336,24 +342,19 @@ function InstructionActionsContent({ controller, onChanged, workspaceId, prework
           {completionContent}
         </Button>
       )) : null}
-      {!splitCompletion && (separateStatus && statusMenu ? (
-        // A finished task reads as a status, in the success tone the completed row buttons use.
-        <ButtonGroup aria-label="업무 상태" data-finalized={document.finalized || undefined}
-          className={cn("shrink-0 items-center rounded-md border",
-            document.finalized
-              ? "border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] text-[var(--emr-status-success-text)]"
-              : "border-border bg-card")}>
-          <span className="flex items-center gap-1 px-2 text-sm">
-            {document.finalized ? <CdsActionsCheckIcon className="size-4" aria-hidden="true" /> : null}
-            {getInstructionStatusLabel(document)}
-          </span>
-          <ButtonGroupSeparator className={document.finalized ? "border-[var(--emr-status-success-border)]" : "border-border"} />
+      {!splitCompletion && (document.finalized ? (
+        // A finished task reads as the shared green status, the same one lab and imaging show.
+        <EmrCompletedStatusButton
+          label={getInstructionStatusLabel(document)}
+          menu={showStatusMenu ? statusMenuItems : undefined}
+          disabled={busy}
+        />
+      ) : separateStatus && statusMenu ? (
+        <ButtonGroup aria-label="업무 상태" className="shrink-0 items-center rounded-md border border-border bg-card">
+          <span className="flex items-center gap-1 px-2 text-sm">{getInstructionStatusLabel(document)}</span>
+          <ButtonGroupSeparator className="border-border" />
           {statusMenu}
         </ButtonGroup>
-      ) : document.finalized ? (
-        <span className="flex h-7 items-center gap-1 rounded-md border border-[var(--emr-status-success-border)] bg-[var(--emr-status-success-bg)] px-2 text-sm text-[var(--emr-status-success-text)]">
-          <CdsActionsCheckIcon className="size-4" aria-hidden="true" />완료
-        </span>
       ) : statusMenu)}
       {reopen && <ReopenConfirmation controller={controller} workspaceId={workspaceId} onChanged={onChanged} onClose={() => setReopen(false)} />}
       <CompletionConfirmation

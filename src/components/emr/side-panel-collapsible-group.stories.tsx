@@ -62,7 +62,7 @@ const meta = {
   tags: ["autodocs"],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const pair = canvasElement.querySelector("[data-slot='sidepanel-state-label']");
+    const pair = canvasElement.querySelector("[data-slot='status-group-title']");
     const icon = pair?.querySelector("svg");
     const label = pair?.querySelector(".truncate");
     await expect(icon?.getBoundingClientRect().width).toBe(16);

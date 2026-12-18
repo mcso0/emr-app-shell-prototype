@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/clinical/button";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
+import { WorkStatusBadge } from "@/components/clinical/status-badge";
+import type { WorkStatus } from "@/lib/clinical/status";
 import { cn } from "@/lib/utils";
 
 export type ProfileWorkCategory = "lab" | "imaging" | "procedure" | "other";
@@ -49,13 +51,15 @@ const categoryTone: Record<ProfileWorkCategory, string> = {
   other: "bg-[var(--emr-surface-muted)] text-[var(--emr-text-secondary)]",
 };
 
-const statusTone: Record<ProfileFulfillmentStatus, string> = {
-  requested: "bg-[var(--emr-surface-muted)] text-[var(--emr-text-secondary)]",
-  in_progress: "bg-[var(--emr-status-warning-bg)] text-[var(--emr-status-warning-text)]",
-  paused: "bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)]",
-  completed: "bg-[var(--emr-status-success-bg)] text-[var(--emr-status-success-text)]",
-  cancelled: "bg-[var(--emr-status-danger-bg)] text-[var(--emr-status-danger-text)]",
-  returned: "bg-[var(--emr-status-warning-bg)] text-[var(--emr-status-warning-text)]",
+/** Profile statuses on the shared work statuses, so the profile shows the same color and icon as the queues. */
+const profileWorkStatus: Record<ProfileFulfillmentStatus, WorkStatus> = {
+  requested: "requested",
+  in_progress: "in_progress",
+  paused: "paused",
+  completed: "completed",
+  cancelled: "cancelled",
+  // A returned item ends the request on the performer side, as the instruction table groups it.
+  returned: "cancelled",
 };
 
 export function WorkCategoryBadge({
@@ -80,9 +84,7 @@ export function FulfillmentStatusBadge({
   status: ProfileFulfillmentStatus;
 }) {
   return (
-    <Badge className={cn("border-0", statusTone[status])} data-fulfillment-status={status}>
-      {children}
-    </Badge>
+    <WorkStatusBadge status={profileWorkStatus[status]} label={children} data-fulfillment-status={status} />
   );
 }
 
