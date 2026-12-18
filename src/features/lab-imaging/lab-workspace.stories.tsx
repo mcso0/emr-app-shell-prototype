@@ -428,6 +428,7 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
 } };
 /** #13: the change alert opens a collapsed or filtered set and highlights the changed order's rows. */
 export const OrderSetChangeAlert: Story = { args: { scenario: "order-set-change", view: "content" }, play: async ({ canvas }) => {
+  // #17: the change this user already confirmed is not counted again.
   const alert = await canvas.findByRole("status", { name: "수정된 임상병리 오더 1건이 있습니다" }, { timeout: 5000 });
   await expect(alert).not.toHaveTextContent("합성 검체 변경");
   const changedRow = "lab-result-row-97000000-0000-4000-8001-000000000012";
@@ -438,6 +439,7 @@ export const OrderSetChangeAlert: Story = { args: { scenario: "order-set-change"
   await waitFor(() => expect(canvas.getByTestId(changedRow)).toHaveAttribute("data-order-change-highlight", ""));
   // Only the changed order of the set is highlighted, and only for a moment.
   await expect(canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`)).not.toHaveAttribute("data-order-change-highlight");
+  await expect(canvas.getByTestId("lab-result-row-97000000-0000-4000-8001-000000000011")).not.toHaveAttribute("data-order-change-highlight");
   await waitFor(() => expect(canvas.getByTestId(changedRow)).not.toHaveAttribute("data-order-change-highlight"), { timeout: 4000 });
 } };
 export const OrderSetStartsTogether: Story = { args: { scenario: "order-set-request", view: "content" }, play: async ({ canvas, canvasElement }) => {
