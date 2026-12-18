@@ -102,7 +102,7 @@ export const Variants: Story = {
     docs: {
       description: {
         story:
-          "Use variants to show command priority. Do not use destructive for ordinary warnings or passive status.",
+          "Use variants to show command priority. Do not use destructive for ordinary warnings or passive status. Success is only for a finished work state shown as a control, such as a completed row or the 완료 header status.",
       },
     },
   },
@@ -113,6 +113,7 @@ export const Variants: Story = {
       <Button variant="secondary">임시 저장</Button>
       <Button variant="ghost">취소</Button>
       <Button variant="destructive">삭제</Button>
+      <Button variant="success">완료</Button>
     </div></LocalCommands>
   ),
 };

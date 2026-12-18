@@ -6,6 +6,7 @@ import { CdsActionsCheckCircleIcon } from "@/components/cds-icons/actions-and-co
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { useAuthClient } from "@/features/auth/auth-client";
 import { EmrAssigneeCell, EmrAssigneePicker } from "@/components/emr/assignee-picker";
+import { EmrCompletedStatusButton } from "@/components/emr/completed-status-button";
 import {
   EmrDocumentAssigneeChip,
   EmrDocumentAssigneeLabel,
@@ -190,12 +191,8 @@ export function FulfillmentWorkLifecycleAction({
 
   let trigger: ReactNode = null;
   if (status === "completed") {
-    trigger = (
-      <Button disabled size={size} type="button" variant="outline">
-        <CheckIcon data-icon="inline-start" />
-        {completeLabel}
-      </Button>
-    );
+    // Finished work shows the shared green status, the same as dispensing and treatment.
+    trigger = <EmrCompletedStatusButton label={completeLabel} size={size} />;
   } else if (status === "returned") {
     trigger = (
       <Button disabled size={size} type="button" variant="outline">
