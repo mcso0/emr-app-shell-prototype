@@ -4066,12 +4066,12 @@ export function LabContent({
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
   const changeReveal = useOrderChangeReveal();
-  // "수정된 오더 보기" opens and highlights the changed orders' rows; without a match it shows the change dialog.
+  // "수정된 오더 보기" opens and highlights the changed orders' rows.
   const showOrderChanges = (taskIds: readonly string[]) => {
     const members = setWorkItems.length > 1 ? setWorkItems : fulfillmentWorkItem ? [fulfillmentWorkItem] : [];
     const ids = members.filter((item) => item.taskId && taskIds.includes(item.taskId)).map((item) => item.id);
-    if (ids.length) changeReveal.reveal(ids);
-    else instructionReview.show();
+    changeReveal.reveal(ids);
+    return ids.length > 0;
   };
   // A set shows its shared status: cancelled only once every order is cancelled.
   const workCancelled = !allowDemoContent && detail?.result.status === "cancelled";
@@ -5167,12 +5167,12 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
   const changeReveal = useOrderChangeReveal();
-  // "수정된 오더 보기" highlights the changed orders' rows; without a match it shows the change dialog.
+  // "수정된 오더 보기" highlights the changed orders' rows.
   const showOrderChanges = (taskIds: readonly string[]) => {
     const members = setWorkItems.length > 1 ? setWorkItems : fulfillmentWorkItem ? [fulfillmentWorkItem] : [];
     const ids = members.filter((item) => item.taskId && taskIds.includes(item.taskId)).map((item) => item.id);
-    if (ids.length) changeReveal.reveal(ids);
-    else instructionReview.show();
+    changeReveal.reveal(ids);
+    return ids.length > 0;
   };
   const actor = useLabAutosaveActorScope();
   // A set shows its shared status: cancelled only once every order is cancelled.

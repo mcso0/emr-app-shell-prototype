@@ -9,7 +9,7 @@ import type {
 } from "@/features/fulfillment/instruction-contract";
 
 import type { OrderRerequestChange, TaskInstructionReview } from "@/features/fulfillment/task-instruction-review-contract";
-import { splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
+import { formatQuantityChange, splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
 
 export type InstructionViewItem = {
   id: string;
@@ -402,7 +402,30 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
   return result;
 }
 
-export type InstructionHistoryChange = { key: string; label: string; before: string; after: string };
+export type InstructionHistoryChange = {
+  key: string;
+  label: string;
+  before: string;
+  after: string;
+  /** Order item the change belongs to; empty for the set's common instruction. */
+  itemName?: string;
+  /** The request quantity that followed from this change, shown after it. */
+  detail?: string;
+};
+
+/** "조제 메모: …" lines of the note column, by name. A line without a name is the order's own instruction. */
+function noteParts(value: string) {
+  const parts = new Map<string, string>();
+  for (const line of value.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed === "—") continue;
+    const match = /^([^:]{1,30}):\s?(.*)$/.exec(trimmed);
+    const label = match ? match[1] : orderFieldLabels.instruction;
+    const text = match ? match[2] : trimmed;
+    parts.set(label, parts.has(label) ? `${parts.get(label)}\n${text}` : text);
+  }
+  return parts;
+}
 
 /**
  * Revision history rows with the shared field names and units joined to their
@@ -420,6 +443,8 @@ export function formatInstructionHistoryChanges(
   const blank = (value: string) => (value && value !== "—" ? value : "");
   for (const [itemId, changes] of byItem) {
     const item = items.find(candidate => candidate.id === itemId);
+    const itemName = item?.name;
+    const start = rows.length;
     const find = (field: string) => changes.find(change => change.field === field);
     const paired = new Set<string>();
     const pair = (amountKey: "dose" | "total", unitKey: "doseUnit" | "totalUnit", label: string) => {
@@ -431,15 +456,33 @@ export function formatInstructionHistoryChanges(
       const currentUnit = blank(item?.[unitKey] ?? "");
       const before = formatOrderQuantity(blank(amount ? amount.before : currentAmount), unit ? blank(unit.before) : currentUnit, "없음");
       const after = formatOrderQuantity(blank(amount ? amount.after : currentAmount), unit ? blank(unit.after) : currentUnit, "없음");
-      if (before !== after) rows.push({ key: `${itemId}:${amountKey}`, label, before, after });
+      if (before !== after) rows.push({ key: `${itemId}:${amountKey}`, label, before, after, itemName });
     };
     pair("dose", "doseUnit", orderFieldLabels.dose);
     pair("total", "totalUnit", queueType === "dispensing" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity);
     for (const change of changes) {
       if (paired.has(change.field)) continue;
+      // The note column holds several memos; only the ones that changed are listed, by their own names.
+      if (change.field === "note") {
+        const before = noteParts(change.before);
+        const after = noteParts(change.after);
+        for (const label of new Set([...before.keys(), ...after.keys()])) {
+          if (before.get(label) === after.get(label)) continue;
+          rows.push({ key: `${itemId}:note:${label}`, label, before: before.get(label) || "없음", after: after.get(label) || "없음", itemName });
+        }
+        continue;
+      }
       const label = change.field === "instruction" ? "공통 지시" : getOrderFieldLabel(change.field);
       const value = (raw: string) => blank(formatInstructionValue(change.field, raw)) || "없음";
-      rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after) });
+      rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after), itemName });
+    }
+    // A request quantity that follows from a new 일수 or 빈도 is shown on that line: "일수 3 → 5 (요청 조제량 3 → 5 TAB)".
+    const own = rows.slice(start);
+    const quantity = own.find(row => row.key === `${itemId}:total`);
+    const cause = own.find(row => row.key === `${itemId}:days`) ?? own.find(row => row.key === `${itemId}:frequency`);
+    if (quantity && cause) {
+      cause.detail = `${quantity.label} ${formatQuantityChange(quantity.before, quantity.after)}`;
+      rows.splice(rows.indexOf(quantity), 1);
     }
   }
   return rows;

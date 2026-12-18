@@ -29,7 +29,7 @@ import { createInstructionView, formatInstructionHistoryChanges, getOrderRereque
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
 import { InstructionDocumentTable, getInstructionRouteGroups, type InstructionRouteFilter } from "./instruction-document-table";
 import { useOrderChangeReveal } from "@/features/fulfillment/use-order-change-reveal";
-import { InstructionRevisionHistoryDialog, collectOrderChangeReasons } from "./instruction-revision-history";
+import { InstructionRevisionHistoryDialog, collectInstructionSnapshots, collectOrderChangeReasons } from "./instruction-revision-history";
 
 type Props = {
   controller: FulfillmentInstructionController;
@@ -364,15 +364,15 @@ export function InstructionBody({
   const changeReveal = useOrderChangeReveal();
   // "수정된 오더 보기": switch to 전체 if a tab hides a changed item, then open and highlight its rows.
   const showOrderChanges = (taskIds: readonly string[]) => {
-    if (!document || !view) return;
+    if (!document || !view) return false;
     const itemIds = document.items.filter(item => taskIds.includes(item.taskId)).map(item => item.id);
-    // A change without a row on this document still has its details in the change dialog.
-    if (!itemIds.length) return controller.instructionReview?.show();
+    if (!itemIds.length) return false;
     const tabs = getInstructionRouteGroups(view.orders)
       .filter(group => group.orders.some(order => order.items.some(item => itemIds.includes(item.id))))
       .map(group => group.tab);
     if (routeFilter && routeFilter !== "all" && tabs.some(tab => tab !== routeFilter)) onRouteFilterChange?.("all");
     changeReveal.reveal(itemIds);
+    return true;
   };
   const historyEvents = (document?.changes ?? []).flatMap(change => {
     const event = view?.events.find(event => event.id === change.id && (
@@ -482,6 +482,8 @@ export function InstructionBody({
         orderName={document?.name}
         orderType={document?.queueType === "treatment" ? "처치" : "조제"}
         reasons={collectOrderChangeReasons(controller.instructionReview?.reviews ?? [])}
+        snapshots={collectInstructionSnapshots(controller.instructionReview?.reviews ?? [],
+          document?.items.filter(item => !historyItemIds || historyItemIds.includes(item.id)).map(item => item.taskId))}
         events={historyEvents.map(event => ({
           id: event.id,
           at: event.at,

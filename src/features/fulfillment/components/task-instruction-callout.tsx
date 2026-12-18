@@ -142,6 +142,14 @@ export function describeOrderChanges(changes: readonly Pick<TaskOrderChange, "ki
   };
 }
 
+/** Who changed the orders and when, once for all of them: "송민재 외 1명 · 20:00". */
+export function formatOrderChangesMeta(changes: readonly Pick<TaskOrderChange, "actorName" | "createdAt">[]) {
+  if (!changes.length) return "";
+  const latest = [...changes].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0];
+  const actors = [...new Set(changes.map(change => change.actorName?.trim()).filter(Boolean))];
+  return formatOrderEventMeta(actors.length > 1 ? `${actors[0]} 외 ${actors.length - 1}명` : actors[0], latest.createdAt);
+}
+
 const DISMISSED_KEY = "clair.order-change-alert.dismissed.v1";
 const listeners = new Set<() => void>();
 
@@ -184,9 +192,7 @@ export function TaskOrderChangeAlert({ changes, orderType, dismissKey, onShow }:
   const dismissed = useDismissed(dismissKey);
   const [hiddenForPage, setHiddenForPage] = useState(false);
   if (!changes.length || dismissed || hiddenForPage) return null;
-  const latest = [...changes].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0];
-  const actors = [...new Set(changes.map(change => change.actorName?.trim()).filter(Boolean))];
-  const meta = formatOrderEventMeta(actors.length > 1 ? `${actors[0]} 외 ${actors.length - 1}명` : actors[0], latest.createdAt);
+  const meta = formatOrderChangesMeta(changes);
   const wording = describeOrderChanges(changes, orderType);
   return <EmrInlineAlert severity="neutral" testId="order-change-alert" aria-label={wording.title}
     icon={<CdsAlertsInfoIcon />}

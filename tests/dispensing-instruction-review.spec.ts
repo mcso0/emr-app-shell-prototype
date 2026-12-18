@@ -294,7 +294,8 @@ test("treatment history is available only after a displayable revision", async (
   await history.click();
   const dialog = page.getByRole("dialog", { name: "수정 이력" });
   const event = dialog.getByTestId("instruction-revision-event");
-  await expect(event).toContainText("오더 수정");
+  await expect(event.getByText("수정", { exact: true })).toBeVisible();
+  await expect(event).not.toContainText("오더 수정 · 재요청");
   await expect(event.getByLabel("처치 오더 변경 내용")).toContainText(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
   await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toBeVisible();
   expect(actions).toEqual([]);
@@ -612,7 +613,8 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     await page.goto(`/w/${workspaceId}/dispensing?date=2026-10-31&modulePanel=open&aside=closed&right=closed`);
     const card = page.getByTestId(`order-queue-item-live-fulfillment-${id}`);
     await card.click();
-    const restart = page.getByRole("dialog", { name: dispensing ? "조제 오더 변경 확인" : "처치 오더 변경 확인" });
+    // #15: the change dialog uses the banner's wording.
+    const restart = page.getByRole("dialog", { name: dispensing ? "수정된 조제 오더 1건이 있습니다" : "수정된 처치 오더 1건이 있습니다" });
     // The first entry opens the change dialog once; the gray inline alert keeps the change afterwards.
     await expect(restart).toBeVisible();
     await expect(restart.getByLabel(dispensing ? "조제 오더 변경 내용" : "처치 오더 변경 내용")).toBeVisible();
@@ -681,6 +683,8 @@ for (const queueType of ["dispensing", "treatment"] as const) {
     }
     await confirmContinue.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
     await expect(restart).not.toBeVisible();
+    // #15: continuing goes on to the changed row, as "수정된 오더 보기" does.
+    await expect(page.locator(`tr[data-order-change-highlight]`).first()).toBeAttached();
     await expect(page.getByTestId("instruction-status-label")).toHaveText("진행중");
     await expect(page.getByTestId("order-queue-status-inProgress").locator(card)).toBeVisible();
     await expect(startedAt).toBeVisible();
