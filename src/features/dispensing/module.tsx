@@ -1138,11 +1138,11 @@ function getDispensingTaskCardItem(item: OrderQueueItem): EmrTaskQueueCardItem {
     guardianName: item.guardianName,
     patientName: item.patientName,
     receptionType: item.receptionType,
-    // One card for a whole order set: it names the first order and lists every order on hover.
+    // One card for a whole order set: it shows the set name and lists every order on hover.
     secondLineBadgeLabel: item.orderSet
       ? `${getDispensingTaskCardTypeLabel(item)} 세트`
       : getDispensingTaskCardTypeLabel(item),
-    secondLineText: item.orderSet?.memberNames?.length ? getOrderSetFallbackName(item.orderSet.memberNames) : item.orderName,
+    secondLineText: item.orderName,
     secondLineTooltipLines: item.orderSet?.memberNames,
     testId: `order-queue-item-${item.id}`,
   };

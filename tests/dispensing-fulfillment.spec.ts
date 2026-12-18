@@ -481,7 +481,8 @@ test("an order set shows as one dispensing card and any of its orders opens that
   const setCard = page.getByTestId(`order-queue-item-live-fulfillment-${firstId}`);
   await expect(setCard).toContainText("조제 세트");
   await expect(setCard).not.toContainText("조제 세트 3");
-  await expect(setCard).toContainText("합성 세트 내복약 외 2건");
+  await expect(setCard).toContainText("합성 피부 처방 세트");
+  await expect(setCard).not.toContainText("외 2건");
   await expect(page.getByTestId(`order-queue-item-live-fulfillment-${singleId}`)).toContainText("합성 개별 조제");
 
   await setCard.click();

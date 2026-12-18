@@ -67,6 +67,8 @@ export type ModuleDefinition = {
   rightPanelWidth?: number;
   documentLayout?: {
     narrowWidth: number;
+    /** Width before the user picks one; with it set, the user's choice is remembered. */
+    defaultWidthMode?: "narrow" | "wide";
     historyPanelId: string;
     historyLabel: string;
     rightPanelId?: string;

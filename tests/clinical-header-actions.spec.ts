@@ -66,7 +66,9 @@ for (const item of cases) {
       await expect(actions.getByRole("button", { name: startLabels[item.name as keyof typeof startLabels], exact: true })).toBeVisible();
     }
 
-    for (const mode of ["wide", "narrow"] as const) {
+    // Chart and billing open wide; lab, imaging and dispensing open narrow.
+    const firstMode = item.name === "chart" || item.name === "billing" ? "wide" : "narrow";
+    for (const mode of firstMode === "wide" ? ["wide", "narrow"] as const : ["narrow", "wide"] as const) {
       await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", mode);
       // The assignee chip leads the actions like the chart header; order checks start after it.
       const geometry = (await measureActions(actions)).filter((button) => !button.label.startsWith("담당자 "));
@@ -107,7 +109,7 @@ for (const item of cases) {
         await expect(toolbar.locator('[data-slot="emr-page-header"] > div:first-child').getByRole("button", { name: "문서 추가 작업", exact: true })).toBeVisible();
       }
       await toolbar.screenshot({ path: test.info().outputPath(item.name + "-" + mode + ".png") });
-      if (mode === "wide") await actions.getByRole("button", { name: "좁게 보기", exact: true }).click();
+      await actions.getByRole("button", { name: mode === "wide" ? "좁게 보기" : "넓게 보기", exact: true }).click();
     }
 
     const statusMenu = actions.getByRole("button", { name: /상태 액션 열기|진료 보조 액션 열기/ });
