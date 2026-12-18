@@ -9,7 +9,7 @@ import { updateDispensingPrescriptionInput } from "../dispense-request-quantity"
 import { OrderBillingChangeReview } from "@/features/billing/order-billing-change-review";
 import { PartialOrderWorkDialog } from "@/features/fulfillment/components/partial-order-work-dialog";
 
-type Scenario = "financial" | "clinical" | "manual" | "retry" | "conflict" | "readonly" | "billing" | "partial" | "late" | "treatment";
+type Scenario = "financial" | "clinical" | "manual" | "retry" | "conflict" | "readonly" | "billing" | "partial" | "late" | "treatment" | "billingAuto" | "billingTyped";
 const id = (n: number) => `93000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 let state: ReturnType<typeof createFixture>;
 function createFixture(scenario: Scenario) {
@@ -20,6 +20,14 @@ function createFixture(scenario: Scenario) {
       ...context.detailInputs, frequency: "sid", totalOccurrences: 3,
       taperSchedule: "합성 증감 일정", extraLabelSpeciesConfirmed: true, extraLabelSpeciesReason: "합성 확인 기록",
     };
+  }
+  if (scenario === "billingAuto" || scenario === "billingTyped") {
+    // 1 tablet once a day for 3 days, billed per tablet (#10).
+    context.detailInputs = { ...context.detailInputs, frequency: "sid", doseUnit: "tablet", doseBasis: "head" };
+    context.calculationOutputs = { ...context.calculationOutputs, theoreticalDispenseQuantity: 1, dispenseUnit: "tablet", totalRequiredDispenseQuantity: 3 };
+    context.billingPriceBasis = "per_product_unit";
+    context.billingQuantityAuto = 3;
+    context.financial = { ...context.financial!, unitPriceKrw: 3300, billingQuantity: scenario === "billingTyped" ? 2 : 3 };
   }
   if (scenario === "manual") {
     context.actualDispenseMode = "manual";
@@ -54,6 +62,10 @@ function createFixture(scenario: Scenario) {
           if (parsed.expectedVersion !== context.version) throw new Error("Stale fixture version");
           if (parsed.financial) context.financial = { ...context.financial!, ...parsed.financial };
           if (parsed.clinical) context.detailInputs = parsed.clinical.detailInputs;
+          // The database recalculates a per-tablet quantity unless one is sent (#10).
+          if (parsed.clinical && context.billingPriceBasis === "per_product_unit" && !parsed.financial?.billingQuantity) {
+            context.financial = { ...context.financial!, billingQuantity: Number(parsed.clinical.detailInputs.durationDays) };
+          }
           context.version = `synthetic-v${requests.length + 1}`;
         }
         return Response.json({ ok: true, context });
@@ -164,7 +176,7 @@ export const SaveFailureRetry: Story = { args: { scenario: "retry" }, play: asyn
 export const ConflictPreservesInput: Story = { args: { scenario: "conflict" }, play: async ({ canvasElement }) => { const screen = await editPrice(canvasElement); await userEvent.click(screen.getByRole("button", { name: "수정 저장" })); await screen.findByRole("alert"); await expect(screen.getByLabelText("단가 (원)")).toHaveValue(6000); await expect(screen.getByRole("button", { name: "수정 저장" })).toBeDisabled(); await userEvent.click(screen.getByRole("button", { name: "입력을 버리고 최신 내용 조회" })); await waitFor(() => expect(screen.getByLabelText("단가 (원)")).toHaveValue(5000)); } };
 export const ReadOnly: Story = { args: { scenario: "readonly" }, play: async ({ canvasElement }) => { const screen = body(canvasElement); await expect(await screen.findByLabelText("단가 (원)")).toBeDisabled(); await expect(screen.getByLabelText("일수")).toBeDisabled(); } };
 export const Treatment: Story = { args: { scenario: "treatment" }, play: async ({ canvasElement }) => { const screen = body(canvasElement); await screen.findByLabelText("일수"); await expect(screen.queryByLabelText("요청 조제량")).toBeNull(); } };
-export const BillingReviewRetry: Story = { args: { scenario: "billing" }, play: async ({ canvasElement, canvas }) => { const screen = body(canvasElement); await userEvent.click(await screen.findByRole("button", { name: "확인 후 금액 반영" })); await screen.findByRole("alert"); await userEvent.click(screen.getByRole("button", { name: "확인 후 금액 반영" })); await waitFor(() => expect(canvas.getByLabelText("합성 저장 횟수")).toHaveTextContent("1")); await expect(screen.queryByText("청구 변경 확인 대기")).toBeNull(); } };
+export const BillingReviewRetry: Story = { args: { scenario: "billing" }, play: async ({ canvasElement, canvas }) => { const screen = body(canvasElement); await userEvent.click(await screen.findByRole("button", { name: "확인 후 금액 반영" })); await screen.findByRole("alert"); await userEvent.click(screen.getByRole("button", { name: "확인 후 금액 반영" })); await waitFor(() => expect(canvas.getByLabelText("합성 저장 횟수")).toHaveTextContent("1")); await expect(screen.queryByText("청구 후 오더가 수정됨")).toBeNull(); } };
 export const PartialWorkRetry: Story = { args: { scenario: "partial" }, play: async ({ canvasElement }) => { const screen = body(canvasElement); await userEvent.type(await screen.findByLabelText("이미 수행한 내용"), "합성 1회 수행 완료"); await userEvent.click(screen.getByRole("button", { name: "기록 저장" })); await screen.findByRole("alert"); await expect(screen.getByLabelText("이미 수행한 내용")).toHaveValue("합성 1회 수행 완료"); await userEvent.click(screen.getByRole("button", { name: "기록 저장" })); await screen.findByText("합성 1회 수행 완료"); await expect(state.requests[0].commandId).toBe(state.requests[1].commandId); } };
 export const LateResponse: Story = { args: { scenario: "late" }, play: async ({ canvasElement, canvas }) => { const screen = await editPrice(canvasElement); await userEvent.click(screen.getByRole("button", { name: "수정 저장" })); await waitFor(() => expect(state.requests).toHaveLength(1)); canvas.getByRole("button", { name: "합성 화면 전환", hidden: true }).click(); state.release(); await new Promise(resolve => setTimeout(resolve, 50)); await expect(state.saved()).toBe(0); } };
 export const Preview: Story = {};
@@ -179,9 +191,43 @@ export const BillingApprovalFromAnotherTab: Story = { args: { scenario: "billing
   try {
     state.approveExternally();
     window.dispatchEvent(new Event("focus"));
-    await waitFor(() => expect(screen.queryByText("청구 변경 확인 대기")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("청구 후 오더가 수정됨")).toBeNull());
     await expect(events).toEqual([{ workspaceId: "synthetic-confirmed-edit", invoiceId: id(5) }]);
     window.dispatchEvent(new Event("focus"));
     await waitFor(() => expect(events).toHaveLength(1));
   } finally { window.removeEventListener("clair-billing-order-change", listener); }
+} };
+
+export const BillingFollowsPrescription: Story = { args: { scenario: "billingAuto" }, play: async ({ canvasElement, canvas }) => {
+  const screen = body(canvasElement);
+  const days = await screen.findByLabelText("일수");
+  await userEvent.clear(days);
+  await userEvent.type(days, "5");
+  // The billing quantity follows the prescription before saving, with the change shown.
+  await expect(screen.getByLabelText("청구 수량 · 자동 계산")).toHaveValue(5);
+  const change = screen.getByLabelText("청구 변경");
+  await expect(within(change).getByText("9,900원")).toBeVisible();
+  await expect(within(change).getByText("16,500원")).toBeVisible();
+  await expect(screen.getByText("청구: 수량 3 → 5 · 9,900원 → 16,500원")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "수정 후 재확정" }));
+  await waitFor(() => expect(canvas.getByLabelText("합성 저장 횟수")).toHaveTextContent("1"));
+  // No quantity is sent: the database recalculates it from the saved price basis.
+  await expect(state.requests[0].financial).toBeUndefined();
+} };
+export const BillingTypedQuantityAsks: Story = { args: { scenario: "billingTyped" }, play: async ({ canvasElement, canvas }) => {
+  const screen = body(canvasElement);
+  const days = await screen.findByLabelText("일수");
+  await userEvent.clear(days);
+  await userEvent.type(days, "5");
+  await expect(screen.getByText(/청구 수량을 직접 고친 오더입니다/)).toBeVisible();
+  await expect(screen.getByRole("button", { name: "수정 후 재확정" })).toBeDisabled();
+  await expect(screen.getByLabelText("청구 수량")).toHaveValue(2);
+  await userEvent.click(screen.getByRole("radio", { name: "새 수량으로 다시 계산" }));
+  await expect(screen.getByLabelText("청구 수량 · 자동 계산")).toHaveValue(5);
+  await userEvent.click(screen.getByRole("radio", { name: "지금 금액 유지" }));
+  await expect(screen.getByLabelText("청구 수량")).toHaveValue(2);
+  await expect(screen.getByText("청구 수량은 지금 값(2)을 유지합니다.")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "수정 후 재확정" }));
+  await waitFor(() => expect(canvas.getByLabelText("합성 저장 횟수")).toHaveTextContent("1"));
+  await expect((state.requests[0].financial as Record<string, unknown>).billingQuantity).toBe(2);
 } };

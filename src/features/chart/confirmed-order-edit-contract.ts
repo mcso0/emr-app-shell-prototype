@@ -43,6 +43,9 @@ export const confirmedOrderContextSchema = z.object({
   detailSchemaVersion: z.number().int(), taskStatus: z.string(), billingStage: z.enum(["before", "requested", "locked"]),
   financial: orderFinancialValuesSchema.nullable(), canEditClinical: z.boolean(), canEditFinancial: z.boolean(),
   pendingFinancial: orderFinancialValuesSchema.nullable().optional(),
+  // Saved price basis and its automatic quantity (#10). Absent before the 20261218130000 migration.
+  billingPriceBasis: z.enum(["per_order", "per_day", "per_administration", "per_product_unit", "per_kg", "fixed_set"]).nullable().optional(),
+  billingQuantityAuto: z.number().nullable().optional(),
   actualDispenseMode: z.enum(["automatic", "manual"]), actualDispenseQuantity: z.number().nullable(),
 });
 export type ConfirmedOrderContext = z.infer<typeof confirmedOrderContextSchema>;

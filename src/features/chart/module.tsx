@@ -13678,13 +13678,14 @@ const OrderArea = memo(function OrderArea({
     void refreshBillingSummary();
     toast.success("청구 전 값을 저장했습니다.");
   };
-  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean }) => {
+  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean; billingChange?: string | null }) => {
               const previousRow = committedRows.find(item => item.order.id === context.orderId);
               const notice = getConfirmedOrderSaveNotice({
                 clinicalChanged: saved.clinicalChanged, pendingFinancial: Boolean(context.pendingFinancial),
                 previousTaskStatus: previousRow?.executionTask?.status,
                 previousStatusLabel: previousRow ? getChartOrderStatusLabel(previousRow) : null,
                 assigneeName: previousRow?.executionTask?.assignedToDisplayName,
+                billingChange: saved.billingChange,
               });
               const update = (rows: ChartOrderDraftRow[]) => rows.map(item => item.order.id === context.orderId ? applyConfirmedOrderSavedTaskStatus({
                 ...item, detailInputs: context.detailInputs,

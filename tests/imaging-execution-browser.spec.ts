@@ -240,8 +240,12 @@ test("the order change alert names the changes and highlights the changed order 
   });
   await page.route("**/fulfillment/instruction-review?*", route => {
     const taskIds = new URL(route.request().url()).searchParams.get("taskIds")?.split(",") ?? [];
-    return route.fulfill({ json: { ok: true, reviews: taskIds.map(taskId => ({ taskId, requiresAcknowledgement: false, previous: null, snapshots: [],
-      current: taskId === ids[1] ? { chartId: encounterId, scope: "imaging", versions: { imaging: 2 }, versionKey: "b".repeat(64),
+    // The changed order is not confirmed yet; the first one has an edit this user already confirmed (#17).
+    return route.fulfill({ json: { ok: true, reviews: taskIds.map(taskId => ({ taskId, requiresAcknowledgement: taskId === ids[1], previous: null, snapshots: [],
+      current: taskId === ids[0] ? { chartId: encounterId, scope: "imaging", versions: { imaging: 1 }, versionKey: "a".repeat(64),
+        entries: [{ scope: "imaging", kind: "clinical_edit", orderId: ids[0], revision: 1, instruction: "촬영 부위: 흉부 → 흉부 측면\n사유: 합성 확인한 변경",
+          deleted: false, actorName: "합성 수의사", createdAt: "2026-12-05T00:30:00.000Z" }] }
+      : taskId === ids[1] ? { chartId: encounterId, scope: "imaging", versions: { imaging: 2 }, versionKey: "b".repeat(64),
         entries: [{ scope: "imaging", kind: "clinical_edit", orderId: ids[1], revision: 2, instruction: "촬영 부위: 복부 → 복부 측면\n사유: 합성 부위 조정",
           deleted: false, actorName: "합성 수의사", createdAt: "2026-12-05T01:00:00.000Z" }] } : null })) } });
   });

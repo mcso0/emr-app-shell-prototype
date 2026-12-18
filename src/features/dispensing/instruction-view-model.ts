@@ -431,18 +431,35 @@ export type InstructionHistoryChange = {
   detail?: string;
 };
 
-/** "조제 메모: …" lines of the note column, by name. A line without a name is the order's own instruction. */
-function noteParts(value: string) {
+/**
+ * "조제 메모: …" lines of the note column, by name, in order. A line without a
+ * name continues the memo above it, or is the order's own instruction when first.
+ */
+export function splitInstructionNote(value: string | undefined) {
   const parts = new Map<string, string>();
-  for (const line of value.split("\n")) {
+  let label: string = orderFieldLabels.instruction;
+  for (const line of (value ?? "").split("\n")) {
     const trimmed = line.trim();
     if (!trimmed || trimmed === "—") continue;
     const match = /^([^:]{1,30}):\s?(.*)$/.exec(trimmed);
-    const label = match ? match[1] : orderFieldLabels.instruction;
+    if (match) label = match[1];
     const text = match ? match[2] : trimmed;
     parts.set(label, parts.has(label) ? `${parts.get(label)}\n${text}` : text);
   }
   return parts;
+}
+
+/** Memos of a changed note, unchanged ones too, so a row can mark only the memos that changed. */
+export function diffInstructionNote(before: string | undefined, after: string | undefined) {
+  const previous = splitInstructionNote(before);
+  const current = splitInstructionNote(after);
+  const labels = [...new Set([...current.keys(), ...previous.keys()])];
+  return labels.map(label => ({
+    label,
+    before: previous.get(label) ?? "",
+    after: current.get(label) ?? "",
+    changed: previous.get(label) !== current.get(label),
+  }));
 }
 
 /**
@@ -482,11 +499,9 @@ export function formatInstructionHistoryChanges(
       if (paired.has(change.field)) continue;
       // The note column holds several memos; only the ones that changed are listed, by their own names.
       if (change.field === "note") {
-        const before = noteParts(change.before);
-        const after = noteParts(change.after);
-        for (const label of new Set([...before.keys(), ...after.keys()])) {
-          if (before.get(label) === after.get(label)) continue;
-          rows.push({ key: `${itemId}:note:${label}`, label, before: before.get(label) || "없음", after: after.get(label) || "없음", itemName });
+        for (const part of diffInstructionNote(change.before, change.after)) {
+          if (!part.changed) continue;
+          rows.push({ key: `${itemId}:note:${part.label}`, label: part.label, before: part.before || "없음", after: part.after || "없음", itemName });
         }
         continue;
       }

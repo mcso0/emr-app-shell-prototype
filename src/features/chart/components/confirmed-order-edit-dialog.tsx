@@ -4,6 +4,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { Button } from "@/components/clinical/button";
 import { Checkbox } from "@/components/clinical/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/clinical/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/clinical/input";
 import { Textarea } from "@/components/clinical/textarea";
@@ -12,6 +13,8 @@ import { getDispenseRequestUnit } from "../dispense-request-quantity";
 import { convertDispensingDose, equivalentDispensingQuantity } from "../dispensing-unit-conversion";
 import { formatOrderFrequency, formatOrderUnit, getOrderFieldLabel } from "@/lib/clinical/order-display-format";
 import type { PlanOrderAuthorityConfig } from "../plan-order-authority-domain";
+import { OrderChangeFieldGrid } from "@/features/fulfillment/components/order-change-fields";
+import { formatBillingQuantityChange, orderFinancialAmount, previewBillingQuantity, previewDispenseRequestTotal, type BillingQuantityChange } from "../confirmed-order-billing-preview";
 import { formatOrderFinancialValue, orderFinancialLabels, confirmedOrderContextSchema, confirmedOrderEditSchema, confirmedOrderErrors, confirmedOrderShortReasonMessage, type ConfirmedOrderClinicalType, type ConfirmedOrderContext, type ConfirmedOrderEditSession, type OrderFinancialValues } from "../confirmed-order-edit-contract";
 
 const dispenseQuantityFields = [
@@ -54,7 +57,7 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
     dispenseUnit?: ReactNode;
     dispenseMemos?: ReactNode;
   };
-  onClose: () => void; onSaved: (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean }) => void;
+  onClose: () => void; onSaved: (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean; billingChange?: string | null }) => void;
 }) {
   const [context, setContext] = useState<ConfirmedOrderContext | null>(null);
   const [inputs, setInputs] = useState<Record<string, unknown>>({});
@@ -64,6 +67,8 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
   const [quantity, setQuantity] = useState("");
   const [editingQuantity, setEditingQuantity] = useState(false);
   const [confirmedQuantity, setConfirmedQuantity] = useState<string | null>(null);
+  // A billing quantity typed earlier is never overwritten silently (승욱 12/18).
+  const [billingChoice, setBillingChoice] = useState<"recalculate" | "keep" | null>(null);
   const [busy, setBusy] = useState(false);
   const [closing, setClosing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -77,6 +82,7 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
     verticalPadding: number;
   } | null>(null);
   const adjustmentHintId = useId();
+  const billingChoiceId = useId();
   const pending = useRef(false), generation = useRef(0);
   const retry = useRef<{ fingerprint: string; commandId: string } | null>(null);
   const endpoint = `/api/workspaces/${encodeURIComponent(workspaceId)}/chart/confirmed-order-edit`;
@@ -109,7 +115,7 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
         session.held = body.editSessionId === session.id;
         setContext(parsed.data); setInputs(parsed.data.detailInputs); setFinancial(parsed.data.pendingFinancial ?? parsed.data.financial);
         setMode(parsed.data.actualDispenseMode); setQuantity(parsed.data.actualDispenseQuantity == null ? "" : String(parsed.data.actualDispenseQuantity));
-        setEditingQuantity(false); setConfirmedQuantity(null); setReason("");
+        setEditingQuantity(false); setConfirmedQuantity(null); setReason(""); setBillingChoice(null);
         setBillingViewport(null);
         setError(null); setConflict(false); retry.current = null;
       } catch (cause) {
@@ -183,12 +189,37 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
   const manualQuantityValid = quantityValue !== null && Number.isFinite(quantityValue) && quantityValue > 0;
   const needsQuantityConfirmation = mode === "manual" && quantityInputsChanged && confirmedQuantity !== confirmationKey;
   const invalidManualQuantity = clinicalType === "dispensing" && mode === "manual" && !manualQuantityValid;
+  const outputs = context?.calculationOutputs ?? {};
+  const basis = context?.billingPriceBasis ?? null;
+  const quantityFollowsOrder = Boolean(basis && basis !== "per_order" && basis !== "fixed_set" && financial && baseFinancial);
+  const quantityTyped = Boolean(financial && baseFinancial && financial.billingQuantity !== baseFinancial.billingQuantity);
+  const previewDispenseTotal = clinicalType !== "dispensing" ? null
+    : mode === "manual" ? (manualQuantityValid ? quantityValue : null)
+    : quantityInputsChanged && context
+      ? previewDispenseRequestTotal({ authority: dispensingAuthority, before: context.detailInputs, after: inputs, outputs })
+      : context?.actualDispenseQuantity ?? null;
+  const weightSnapshot = outputs.weightSnapshot as { valueKg?: unknown } | null | undefined;
+  const automaticBillingQuantity = clinicalChanged && quantityFollowsOrder
+    ? previewBillingQuantity({ basis, inputs, dispenseTotal: previewDispenseTotal,
+      weightKg: typeof weightSnapshot?.valueKg === "number" ? weightSnapshot.valueKg : null })
+    : null;
+  const billingTypedBefore = quantityFollowsOrder && typeof context?.billingQuantityAuto === "number" &&
+    baseFinancial!.billingQuantity !== context.billingQuantityAuto;
+  const billingFollows = clinicalChanged && quantityFollowsOrder && !quantityTyped &&
+    (automaticBillingQuantity === null || automaticBillingQuantity !== baseFinancial!.billingQuantity);
+  const needsBillingChoice = billingFollows && billingTypedBefore;
+  const billingRecalculates = billingFollows && (!billingTypedBefore || billingChoice === "recalculate");
+  const shownBillingQuantity = billingRecalculates && automaticBillingQuantity !== null ? automaticBillingQuantity : financial?.billingQuantity ?? NaN;
+  const billingPreview: BillingQuantityChange | null = billingRecalculates && automaticBillingQuantity !== null && financial && baseFinancial ? {
+    beforeQuantity: baseFinancial.billingQuantity, afterQuantity: automaticBillingQuantity,
+    beforeAmount: orderFinancialAmount(baseFinancial) ?? 0,
+    afterAmount: orderFinancialAmount({ ...financial, billingQuantity: automaticBillingQuantity }) ?? 0,
+  } : null;
   const trimmedReasonLength = reason.trim().length;
   const reasonTooShort = trimmedReasonLength > 0 && trimmedReasonLength < 3;
   const saveDisabled = busy || closing || loading || !context || !changed || conflict || (clinicalChanged && (
-    reasonTooShort || needsQuantityConfirmation || invalidManualQuantity
+    reasonTooShort || needsQuantityConfirmation || invalidManualQuantity || (needsBillingChoice && !billingChoice)
   ));
-  const outputs = context?.calculationOutputs ?? {};
   const requestUnit = formatPlanOrderTableUnit(getDispenseRequestUnit(outputs) ?? dispensingAuthority?.dispenseUnit);
   const theoreticalTotal = outputs.theoreticalTotalQuantity;
   const total = typeof theoreticalTotal === "number" ? theoreticalTotal : context?.detailInputs.totalQuantity;
@@ -224,7 +255,8 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
     const content = { orderId, chartId, expectedVersion: context.version, reason,
       ...(session?.held ? { editSessionId: session.id } : {}),
       ...(clinicalChanged ? { clinical: { detailInputs: inputs, detailSchemaVersion: context.detailSchemaVersion, actualDispenseMode: mode, ...(mode === "manual" ? { actualDispenseQuantity: quantityValue } : {}) } } : {}),
-      ...(financialChanged ? { financial: financialPatch } : {}),
+      ...(financialChanged || (needsBillingChoice && billingChoice === "keep")
+        ? { financial: { ...financialPatch, ...(needsBillingChoice && billingChoice === "keep" ? { billingQuantity: baseFinancial!.billingQuantity } : {}) } } : {}),
     };
     const fingerprint = JSON.stringify(content);
     if (retry.current?.fingerprint !== fingerprint) retry.current = { fingerprint, commandId: crypto.randomUUID() };
@@ -240,7 +272,15 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
         throw new Error(body.error ?? "unavailable");
       }
       if (session) session.held = false;
-      onSaved(result.data, { clinicalChanged });
+      const savedFinancial = result.data.pendingFinancial ?? result.data.financial;
+      const savedBefore = baseFinancial && orderFinancialAmount(baseFinancial);
+      const savedAfter = savedFinancial && orderFinancialAmount(savedFinancial);
+      const billingChange = baseFinancial && savedFinancial && savedBefore != null && savedAfter != null &&
+        (baseFinancial.billingQuantity !== savedFinancial.billingQuantity || savedBefore !== savedAfter)
+        ? formatBillingQuantityChange({ beforeQuantity: baseFinancial.billingQuantity, afterQuantity: savedFinancial.billingQuantity,
+          beforeAmount: savedBefore, afterAmount: savedAfter })
+        : null;
+      onSaved(result.data, { clinicalChanged, billingChange });
     } catch (cause) { if (current === generation.current) setError(confirmedOrderErrors[cause instanceof Error ? cause.message : "unavailable"] ?? confirmedOrderErrors.unavailable); }
     finally { pending.current = false; if (current === generation.current) setBusy(false); }
   };
@@ -333,7 +373,13 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
             {(!context.canEditFinancial || context.billingStage === "locked") && <p className="text-sm text-muted-foreground">{context.billingStage === "locked" ? "결제 중·완료된 금액은 수납 정정에서 처리해 주세요." : "청구 수정 권한이 없습니다."}</p>}
             <div className="grid items-start gap-3 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm sm:col-span-2">청구명<Input value={financial.billingName} onChange={e => setFinancial({ ...financial, billingName: e.target.value })} /></label>
-              {([['billingQuantity', '청구 수량'], ['unitPriceKrw', '단가 (원)']] as const).map(([key, label]) => <label key={key} className="grid gap-1.5 text-sm">{label}<Input type="number" step="any" value={Number.isNaN(financial[key]) ? "" : financial[key]} onChange={e => setFinancial({ ...financial, [key]: e.target.value === "" ? NaN : Number(e.target.value) })} /></label>)}
+              {([['billingQuantity', billingRecalculates ? '청구 수량 · 자동 계산' : '청구 수량'], ['unitPriceKrw', '단가 (원)']] as const).map(([key, label]) => {
+                const value = key === "billingQuantity" ? shownBillingQuantity : financial[key];
+                return <label key={key} className="grid gap-1.5 text-sm">{label}<Input type="number" step="any"
+                  placeholder={key === "billingQuantity" && billingRecalculates && automaticBillingQuantity === null ? "저장 시 자동 계산" : undefined}
+                  value={key === "billingQuantity" && billingRecalculates && automaticBillingQuantity === null ? "" : Number.isNaN(value) ? "" : value}
+                  onChange={e => setFinancial({ ...financial, [key]: e.target.value === "" ? NaN : Number(e.target.value) })} /></label>;
+              })}
               <label className="grid gap-1.5 text-sm">과세 구분<Select disabled={financialDisabled} value={financial.taxClass} onValueChange={value => { if (value === "taxable" || value === "non_taxable") setFinancial({ ...financial, taxClass: value }); }}><SelectTrigger className="w-full" aria-label="과세 구분"><SelectValue>{financial.taxClass === "taxable" ? "과세" : "면세"}</SelectValue></SelectTrigger><SelectContent><SelectItem value="taxable">과세</SelectItem><SelectItem value="non_taxable">면세</SelectItem></SelectContent></Select></label>
               <label className="flex h-[var(--clair-control-height-md)] items-center gap-2 text-sm sm:self-end"><Checkbox disabled={financialDisabled} checked={financial.billingReflectionEnabled} onCheckedChange={checked => setFinancial({ ...financial, billingReflectionEnabled: Boolean(checked) })} />청구에 반영</label>
               <label className="grid gap-1.5 text-sm">
@@ -354,10 +400,26 @@ export function ConfirmedOrderEditDialog({ workspaceId, chartId, orderId, name, 
                 <p id={adjustmentHintId} className="text-xs text-muted-foreground">할인은 음수, 할증은 양수로 입력해 주세요.</p>
               </div>}
             </div>
+            {needsBillingChoice && <div className="space-y-2 rounded-[var(--radius-control)] bg-[var(--emr-surface-muted)] px-3 py-2 text-sm">
+              <p id={billingChoiceId}>청구 수량을 직접 고친 오더입니다. 처방이 바뀌었으니 청구 수량을 어떻게 할지 골라 주세요.</p>
+              <RadioGroup orientation="horizontal" aria-labelledby={billingChoiceId} value={billingChoice}
+                onValueChange={value => { if (value === "recalculate" || value === "keep") setBillingChoice(value); }}>
+                <RadioGroupItem value="recalculate">새 수량으로 다시 계산</RadioGroupItem>
+                <RadioGroupItem value="keep">지금 금액 유지</RadioGroupItem>
+              </RadioGroup>
+            </div>}
+            {billingPreview && <OrderChangeFieldGrid label="청구 변경" fields={[
+              { key: "billingQuantity", label: "청구 수량", before: String(billingPreview.beforeQuantity), after: String(billingPreview.afterQuantity) },
+              ...(billingPreview.beforeAmount !== billingPreview.afterAmount ? [{ key: "amount", label: "청구 금액",
+                before: `${billingPreview.beforeAmount.toLocaleString("ko-KR")}원`, after: `${billingPreview.afterAmount.toLocaleString("ko-KR")}원` }] : []),
+            ]} />}
+            {billingRecalculates && automaticBillingQuantity === null && <p className="text-xs text-muted-foreground">처방에 맞춰 저장할 때 청구 수량을 다시 계산합니다.</p>}
           </fieldset>}
           {changed && <section className="rounded-lg border p-3 text-sm" aria-label="변경 내용"><h3 className="mb-2 font-medium">변경 내용</h3>
             {clinicalChanged && <><p>업무 내용 변경을 담당자에게 전달합니다. 기존 수행 기록은 보존합니다.</p>{changedFields.map(key => <p key={key}>{fieldLabels?.[key] ?? getOrderFieldLabel(key)}: {formatChangedFieldValue(key, context.detailInputs[key])} → {formatChangedFieldValue(key, inputs[key])}</p>)}</>}
             {Object.entries(financialPatch).map(([key, value]) => <p key={key}>{orderFinancialLabels[key as keyof OrderFinancialValues]}: {formatOrderFinancialValue(baseFinancial?.[key as keyof OrderFinancialValues])} → {formatOrderFinancialValue(value)}</p>)}
+            {billingPreview && <p>청구: {formatBillingQuantityChange(billingPreview)}</p>}
+            {needsBillingChoice && billingChoice === "keep" && <p>청구 수량은 지금 값({baseFinancial?.billingQuantity})을 유지합니다.</p>}
             {quantityChanged && <p>요청 조제량: {context.actualDispenseQuantity ?? "—"} ({context.actualDispenseMode === "manual" ? "수동 지정" : "자동 계산"}) → {mode === "manual" ? `${quantity || "—"} (수동 지정)` : "자동 계산"}</p>}
             {!clinicalChanged && <p>{clinicalType === "dispensing" || clinicalType === "treatment" ? "조제·처치" : "검사 오더"} 변경 안내는 보내지 않습니다.</p>}
             {context.billingStage === "requested" && <p className="mt-2">수납 담당자가 확인하기 전에는 기존 청구금액을 유지합니다.</p>}

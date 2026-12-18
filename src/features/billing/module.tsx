@@ -4336,7 +4336,7 @@ export function BillingRightPanel() {
                 </EmrInlineAlert>
               ) : null}
 
-              {orderReviewBlocked && <EmrInlineAlert severity="info" title={orderReview?.pending ? "청구 변경 확인 대기" : "청구 변경 확인 중"} className="mt-3">
+              {orderReviewBlocked && <EmrInlineAlert severity="info" title={orderReview?.pending ? "청구 후 오더가 수정됨" : "청구 변경 확인 중"} className="mt-3">
                 수납 담당자가 변경 내용을 확인하면 결제할 수 있습니다.
               </EmrInlineAlert>}
               <div className="mt-5 emr-text-dense font-semibold">
