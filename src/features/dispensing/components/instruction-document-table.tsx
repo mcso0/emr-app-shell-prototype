@@ -713,7 +713,8 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
   );
 }
 
-const changedNoteClassName = "whitespace-pre-wrap rounded-sm bg-[var(--emr-status-warning-bg)] px-1 text-[var(--emr-status-warning-text)]";
+/** A changed line reads like a changed cell: its name and new value in orange, the old value in gray, no band. */
+const changedTextClassName = "text-[var(--emr-status-warning-text)]";
 
 function NoteContent({ item, context }: { item: Item; context: TableContext }) {
   const noteChanges = context.changedFields(item).filter((field) => !tableFields.has(field));
@@ -723,18 +724,18 @@ function NoteContent({ item, context }: { item: Item; context: TableContext }) {
       {noteChanges.filter((field) => field !== "note").map((field) => (
         <p
           key={field}
-          className={changedNoteClassName}
+          className="whitespace-pre-wrap"
           data-instruction-note-change={field}
         >
-          <span>{context.fieldLabels[field]}: </span>
+          <span className={changedTextClassName}>{context.fieldLabels[field]}: </span>
           <span className="text-[var(--emr-text-tertiary)]">{formatInstructionValue(field, item.previous?.[field as keyof Item])} → </span>
-          {formatInstructionValue(field, item[field as keyof Item])}
+          <span className={changedTextClassName}>{formatInstructionValue(field, item[field as keyof Item])}</span>
         </p>
       ))}
       {/* The note holds several memos: only the ones that changed are marked, the rest read as usual. */}
       {noteChanges.includes("note") && diffInstructionNote(item.previous?.note, item.note).map((part) => part.changed ? (
-        <p key={part.label} className={changedNoteClassName} data-instruction-note-change="note">
-          <span>{part.label}: </span>
+        <p key={part.label} className="whitespace-pre-wrap" data-instruction-note-change="note">
+          <span className={changedTextClassName}>{part.label}: </span>
           <span className="text-[var(--emr-text-tertiary)]">{part.before || "없음"} → </span>
           <ChangedValue item={item} field="note" context={context} part={part} />
         </p>
