@@ -108,18 +108,18 @@ function ReopenConfirmation({ controller, onChanged, onClose, initialItemId }: P
   const rowItem = initialItemId ? items.find(item => item.id === initialItemId) : undefined;
 
   return <Dialog open onOpenChange={open => { if (!open && canClose) onClose(); }}>
-    <EmrDialogShell title={rowItem ? `${rowItem.name} 항목을 진행 중으로 변경하시겠습니까?` : "진행 중으로 변경하시겠습니까?"}
+    <EmrDialogShell title={rowItem ? `${rowItem.name} 완료를 취소하시겠습니까?` : "진행 중으로 변경하시겠습니까?"}
       description={rowItem
-        ? "이 항목만 완료를 취소하고 다시 진행합니다. 다른 항목은 바뀌지 않습니다. 기존 수행기록은 유지됩니다."
+        ? "이 항목만 진행중으로 돌아갑니다."
         : document.isSet ? "선택한 항목만 다시 진행합니다. 기존 수행기록은 유지됩니다." : "기존 수행기록은 유지됩니다."}
       showCloseButton={canClose}
-      secondaryAction={<Button variant="outline" disabled={!canClose} onClick={onClose}>취소</Button>}
+      secondaryAction={<Button variant="outline" disabled={!canClose} onClick={onClose}>{rowItem ? "닫기" : "취소"}</Button>}
       primaryAction={<Button pending={controller.busy} disabled={!canSubmit} onClick={async () => {
         if (await controller.mutate({ action: "reopen", itemId }, onClose)) {
           onClose();
           onChanged();
         }
-      }}>{controller.busy ? "저장 중" : "진행 중으로 변경"}</Button>}>
+      }}>{controller.busy ? "저장 중" : rowItem ? "완료 취소" : "진행 중으로 변경"}</Button>}>
       {document.isSet && !rowItem ? (
         <RadioGroup aria-label="다시 진행할 항목" value={itemId} disabled={busy || stale}
           onValueChange={value => setItemId(String(value))}
@@ -130,7 +130,7 @@ function ReopenConfirmation({ controller, onChanged, onClose, initialItemId }: P
             </RadioGroupItem>
           ))}
         </RadioGroup>
-      ) : <p className="break-words text-sm font-medium">{document.name}</p>}
+      ) : rowItem ? null : <p className="break-words text-sm font-medium">{document.name}</p>}
       {(stale || controller.error) && <p role="alert" className="mt-3 text-sm text-destructive">
         {stale ? "업무 상태가 변경되었습니다. 창을 닫고 최신 상태를 확인해 주세요." : controller.error}
       </p>}
