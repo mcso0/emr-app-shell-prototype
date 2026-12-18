@@ -395,11 +395,11 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   await expect(canvas.getByText("비정상 1")).toBeVisible();
   // The queue shows the set once, not once per order.
   await expect(canvas.getAllByTestId(/^lab-queue-item-live-lab-/)).toHaveLength(2);
-  // The card names the first order, counts the rest and lists every order on hover.
+  // The card shows the set name and lists every order on hover.
   const setCard = within(canvas.getByTestId(`lab-queue-item-${fixture.selectedLabResultId}`));
   await expect(setCard.getByText("세트", { exact: true })).toBeVisible();
   const setTitle = setCard.getByTestId("task-queue-card-title");
-  await expect(setTitle).toHaveTextContent(/ 외 2건$/);
+  await expect(setTitle).toHaveTextContent(/^합성 세트 오더$/);
   await userEvent.hover(setTitle);
   for (const name of ["합성 세트 검사 2", "합성 세트 검사 3"]) {
     const line = await within(canvasElement.ownerDocument.body).findByText(name, { selector: "[data-slot=tooltip-content] span" });
