@@ -16,6 +16,7 @@ import { CdsNavigationArrowDropDownIcon } from "@/components/cds-icons/navigatio
 import { CdsUtilitiesHistoryIcon, CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
 import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/clinical/separator";
+import { StateIcon, type StateIconState } from "@/components/clinical/state-icon";
 import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { EmrOrderGroupSection } from "@/components/emr/order-group-section";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
@@ -202,17 +203,17 @@ function getOrderGroup(item: Item): OrderGroup {
 
 type InstructionFilter = "all" | OrderGroup;
 
-/** Order group markers use the shared status tones, not local colors. */
-const orderGroupMarkerClassName: Record<OrderGroup, string> = {
-  added: "bg-[var(--emr-status-info-text)]",
-  modified: "bg-[var(--emr-status-warning-text)]",
-  existing: "bg-[var(--emr-text-disabled)]",
-  completed: "bg-[var(--emr-status-success-text)]",
-  cancelled: "bg-[var(--emr-status-danger-text)]",
+/** Order group markers are the shared state icons, the same ones the queue and the chart use. */
+const orderGroupState: Record<OrderGroup, StateIconState> = {
+  added: "request",
+  modified: "rework",
+  existing: "to-do",
+  completed: "done",
+  cancelled: "cancel",
 };
 
 function OrderGroupMarker({ group }: { group: OrderGroup }) {
-  return <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[2px]", orderGroupMarkerClassName[group])} />;
+  return <StateIcon state={orderGroupState[group]} />;
 }
 
 const sortLabels = {
@@ -544,9 +545,11 @@ function OrderCard(props: CardContext) {
             if (!rows.length) return null;
             return (
               <section key={group} data-instruction-section={group} aria-label={orderGroupLabels[group]}>
-                <div className="flex h-10 items-center gap-1.5 px-1 text-sm font-medium leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
-                  <span className="flex size-6 items-center justify-center"><OrderGroupMarker group={group} /></span>
-                  <span>{orderGroupLabels[group]}</span>
+                <div className="flex h-10 items-center gap-2 px-1 text-sm font-medium leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
+                  <span className="flex items-center gap-1.5">
+                    <OrderGroupMarker group={group} />
+                    <span>{orderGroupLabels[group]}</span>
+                  </span>
                   <OrderGroupCount count={rows.length} />
                 </div>
                 <InstructionItemTable {...props} rows={rows} density={density} hiddenNotes={hiddenNotes} onToggleNote={toggleNote} />
