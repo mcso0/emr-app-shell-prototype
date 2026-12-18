@@ -22,6 +22,8 @@ export type EmrCompletedStatusButtonProps = {
   groupLabel?: string;
   /** Blocks the menu while the work is saving. */
   disabled?: boolean;
+  /** `sm` is the 28px header button. `xs` is for dense rows. */
+  size?: "xs" | "sm";
   className?: string;
 };
 
@@ -39,10 +41,11 @@ export function EmrCompletedStatusButton({
   menuLabel = "업무 상태 변경",
   groupLabel = "업무 상태",
   disabled = false,
+  size = "sm",
   className,
 }: EmrCompletedStatusButtonProps) {
   const status = (
-    <Button type="button" variant="success" size="sm" disabled data-slot="completed-status" className={cn(statusClassName, !menu && className)}>
+    <Button type="button" variant="success" size={size} disabled data-slot="completed-status" className={cn(statusClassName, !menu && className)}>
       <CheckIcon data-icon="inline-start" aria-hidden="true" />
       {label}
     </Button>
@@ -56,7 +59,7 @@ export function EmrCompletedStatusButton({
       <ButtonGroupSeparator className="border-status-success-border" />
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button type="button" variant="success" size="icon-sm" aria-label={menuLabel} disabled={disabled} />}
+          render={<Button type="button" variant="success" size={size === "xs" ? "icon-xs" : "icon-sm"} aria-label={menuLabel} disabled={disabled} />}
         >
           <ChevronDownIcon className="size-3" aria-hidden="true" />
         </DropdownMenuTrigger>
