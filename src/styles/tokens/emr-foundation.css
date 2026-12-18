@@ -587,6 +587,7 @@
   --emr-status-hold-border: var(--status-hold-border);
   --emr-status-hold-text: var(--status-hold-fg);
   --emr-status-success-bg: var(--status-success);
+  --emr-status-success-hover-bg: var(--status-success-hover);
   --emr-status-success-border: var(--status-success-border);
   --emr-status-success-text: var(--status-success-fg);
   --emr-status-warning-bg: var(--status-warning);
