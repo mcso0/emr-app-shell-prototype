@@ -81,7 +81,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { getConfirmedOrderSaveNotice } from "./confirmed-order-save-notice";
+import { applyConfirmedOrderSavedTaskStatus, getConfirmedOrderSaveNotice } from "./confirmed-order-save-notice";
 import {
   CdsActionsCheckCircleIcon,
   CdsActionsCheckIcon,
@@ -13686,13 +13686,13 @@ const OrderArea = memo(function OrderArea({
                 previousStatusLabel: previousRow ? getChartOrderStatusLabel(previousRow) : null,
                 assigneeName: previousRow?.executionTask?.assignedToDisplayName,
               });
-              const update = (rows: ChartOrderDraftRow[]) => rows.map(item => item.order.id === context.orderId ? {
+              const update = (rows: ChartOrderDraftRow[]) => rows.map(item => item.order.id === context.orderId ? applyConfirmedOrderSavedTaskStatus({
                 ...item, detailInputs: context.detailInputs,
                 ...(context.financial ? { billingName: context.financial.billingName, committedBillingName: context.financial.billingName,
                   quantityInput: String(context.financial.billingQuantity), committedQuantityInput: String(context.financial.billingQuantity), unitPrice: context.financial.unitPriceKrw } : {}),
                 runtimeRow: item.runtimeRow ? { ...item.runtimeRow, detailInputs: context.detailInputs, calculationOutputs: context.calculationOutputs,
                   ...(context.financial ? { preBillingOverride: { ...item.runtimeRow.preBillingOverride, ...context.financial }, billingReflectionEnabled: context.financial.billingReflectionEnabled } : {}) } : item.runtimeRow,
-              } : item);
+              }, { taskStatus: context.taskStatus, clinicalChanged: saved.clinicalChanged }) : item);
               setDraftRows(update); setCommittedRows(update); setConfirmedEditId(null); setSelectedOrderIds(new Set());
               void refreshOrderExecution(); void refreshBillingSummary();
               toast.success(notice.title, notice.description ? { description: notice.description } : undefined);

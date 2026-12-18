@@ -1975,7 +1975,8 @@ function DispensingContentBody({
     pending: !allowLegacyFixtureFallback && Boolean(selectedFulfillmentWorkItem) && instruction.loading,
   });
   const prework = preworkEligible && (entry.show || preworkCompletionRoot === instructionScope);
-  usePageReadiness(instruction.loading, `${workspaceId}:${selectedFulfillmentWorkItem?.id}:${entry.show ? "entry" : "instruction"}`);
+  // Re-reads after 담당하기/업무 시작 refresh the open 지시서 in place; only the first read waits.
+  usePageReadiness(instruction.initialLoading, `${workspaceId}:${selectedFulfillmentWorkItem?.id}:${entry.show ? "entry" : "instruction"}`);
   // Any order of an open set can still wait for its medication order.
   const medicationLinkPendingItem = (selectedQueueItem?.orderSet
     ? getQueueItemWorkItems(selectedQueueItem, fulfillmentQueue.workItems)
@@ -2443,7 +2444,7 @@ function DispensingContentBody({
   if (prework && selectedFulfillmentWorkItem) return (
     <div data-slot="dispensing-content" className="flex h-full min-h-0 flex-col bg-[var(--emr-surface-panel)]">
       <DispensingPreworkContext key={selectedFulfillmentWorkItem.id} controller={instruction} workItem={selectedFulfillmentWorkItem} focusedItemId={focusedItemId}
-        onChanged={fulfillmentQueue.refresh} onEntered={() => { instruction.refresh(); entry.enter(); }}
+        onChanged={fulfillmentQueue.refresh} onEntered={entry.enter}
         onCompletionOpenChange={(open) => setPreworkCompletionRoot(open ? instructionScope : null)} />
     </div>
   );

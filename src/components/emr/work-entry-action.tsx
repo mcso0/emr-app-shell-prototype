@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -124,7 +125,12 @@ function WorkEntryAction({ mode, authorityKey, assigneeName, context, assignment
       const result = await onConfirm(reason.trim());
       if (!mounted.current) return;
       if (result === "review_required") setOpenedAuthority(null);
-      else if (result) { setOpenedAuthority(null); setReason(""); onEntered?.(); }
+      else if (result) {
+        setOpenedAuthority(null); setReason(""); onEntered?.();
+        // Same completion wording as the queue's lifecycle actions.
+        if (mode === "claim") toast.success("담당자로 지정되었습니다.");
+        else if (mode === "takeover") toast.success("담당자를 변경했습니다.");
+      }
       else setFailure("처리하지 못했습니다. 담당 상태를 확인한 뒤 다시 시도해 주세요.");
     } catch {
       if (mounted.current) setFailure("연결을 확인한 뒤 다시 시도해 주세요. 입력한 사유는 유지됩니다.");

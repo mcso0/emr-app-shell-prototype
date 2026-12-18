@@ -44,6 +44,7 @@ export function useFulfillmentInstruction(
   const generation = useRef(0);
   const selection = useRef(0);
   const pending = useRef(false);
+  const loadedEndpoint = useRef<string | null>(null);
   const retry = useRef<{
     fingerprint: string;
     command: InstructionCommand;
@@ -69,6 +70,11 @@ export function useFulfillmentInstruction(
       setFailure({ key: readKey, message, read: true });
     void (async () => {
       try {
+        // The candidate list depends only on the work item, so read it alongside the
+        // instruction instead of after it.
+        const candidatesRead = fetch(endpoint.replace(/instruction$/, "assignees"), { cache: "no-store", signal: abort.signal })
+          .then(async response => ({ ok: response.ok, body: await response.json() }));
+        candidatesRead.catch(() => undefined);
         const response = await fetch(endpoint, {
           cache: "no-store",
           signal: abort.signal,
@@ -85,25 +91,25 @@ export function useFulfillmentInstruction(
           // failures must immediately withdraw previously loaded information.
           if ([401, 403, 404].includes(response.status)) {
             selection.current += 1;
+            loadedEndpoint.current = null;
             setLoaded(null);
+            setAssignees([]);
           }
           return;
         }
         setFailure(null);
-        setAssignees([]);
+        // A different work item must not show the previous item's candidates.
+        if (loadedEndpoint.current !== endpoint) setAssignees([]);
+        loadedEndpoint.current = endpoint;
         setLoaded({ endpoint, document: parsed.data });
         try {
-          const candidatesResponse = await fetch(
-            endpoint.replace(/instruction$/, "assignees"),
-            { cache: "no-store", signal: abort.signal },
-          );
-          const candidates = await candidatesResponse.json();
+          const candidates = await candidatesRead;
           if (generation.current !== current) return;
-          if (!candidatesResponse.ok || !candidates.ok || !Array.isArray(candidates.assignees)) {
+          if (!candidates.ok || !candidates.body.ok || !Array.isArray(candidates.body.assignees)) {
             throw new Error("assignee_read_failed");
           }
           setAssignees(
-            candidates.assignees.filter(
+            candidates.body.assignees.filter(
               (item: FulfillmentEligibleAssignee) =>
                 typeof item.userId === "string" && typeof item.displayName === "string",
             ),
@@ -132,6 +138,7 @@ export function useFulfillmentInstruction(
     intent: InstructionIntent,
     onReviewRequired?: () => void,
     continueAfterReview?: { label: string; onSuccess: () => void },
+    { reviewed = false }: { reviewed?: boolean } = {},
   ): Promise<boolean> => {
     if (!endpoint || !document || document.pauseReason || loading || (failure?.key === readKey && failure.read) || pending.current) return false;
     pending.current = true;
@@ -142,8 +149,11 @@ export function useFulfillmentInstruction(
     const continuation = continueAfterReview && {
       label: continueAfterReview.label,
       run: async () => {
-        if (selection.current !== selected) return;
-        if (await mutate(intent, onReviewRequired, continueAfterReview)) continueAfterReview.onSuccess();
+        if (selection.current !== selected) return false;
+        // The person just acknowledged; the server still refuses if a newer change arrived.
+        if (!await mutate(intent, onReviewRequired, continueAfterReview, { reviewed: true })) return false;
+        continueAfterReview.onSuccess();
+        return true;
       },
     };
     const fingerprint = JSON.stringify({
@@ -152,9 +162,11 @@ export function useFulfillmentInstruction(
       revision: document.revision,
     });
     const startsOnAssignment = "startWork" in intent && intent.startWork === true;
-    if (retry.current?.fingerprint !== fingerprint && (startsOnAssignment || ["start", "resume", "start_item", "reopen", "complete", "complete_all"].includes(intent.action))) {
+    if (!reviewed && retry.current?.fingerprint !== fingerprint && (startsOnAssignment || ["start", "resume", "start_item", "reopen", "complete", "complete_all"].includes(intent.action))) {
       const targets = document.items.filter(item => ("itemId" in intent ? item.id === intent.itemId : true) && (intent.action === "reopen" || !["completed", "cancelled", "returned"].includes(item.status))).map(item => item.taskId);
-      const ready = await instructionReview.check(targets, continuation);
+      // Reviews are already read for this document; the server enforces acknowledgement
+      // (instruction_ack_required below), so the action does not wait for a re-read.
+      const ready = await instructionReview.check(targets, continuation, { preferLoaded: true });
       if (selection.current !== selected) return false;
       if (!ready) { onReviewRequired?.(); return false; }
     }
@@ -222,14 +234,19 @@ export function useFulfillmentInstruction(
       label: "업무 이어가기",
       restartOrder: document.queueType === "dispensing" ? "조제" : "처치",
       run: async () => {
-        if (selection.current === selected && await mutate({ action: "start" })) onSuccess();
+        if (selection.current !== selected || !await mutate({ action: "start" }, undefined, undefined, { reviewed: true })) return false;
+        onSuccess();
+        return true;
       },
     });
   };
-  return { document, assignees, loading, openRerequestReview, busy: busy || Boolean(failure?.key === readKey && failure.read), error, refresh, mutate, instructionReview };
+  /** Only the first read of a work item blocks the page; later reads refresh in place. */
+  const initialLoading = loading && !document;
+  return { document, assignees, loading, initialLoading, openRerequestReview, busy: busy || Boolean(failure?.key === readKey && failure.read), error, refresh, mutate, instructionReview };
 }
 
-export type FulfillmentInstructionController = Omit<ReturnType<typeof useFulfillmentInstruction>, "instructionReview" | "openRerequestReview"> & {
+export type FulfillmentInstructionController = Omit<ReturnType<typeof useFulfillmentInstruction>, "instructionReview" | "openRerequestReview" | "initialLoading"> & {
+  initialLoading?: boolean;
   instructionReview?: TaskInstructionReviewController;
   openRerequestReview?: ReturnType<typeof useFulfillmentInstruction>["openRerequestReview"];
 };
