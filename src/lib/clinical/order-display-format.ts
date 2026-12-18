@@ -21,7 +21,7 @@ export const orderFieldLabels = {
   medicationGuide: "복용 시점",
   storageMethod: "보관",
   storage: "보관",
-  guardianNote: "복약지도",
+  guardianNote: "보호자 전달 메모",
   instruction: "지시사항",
   note: "지시사항",
 } as const satisfies Record<string, string>;
