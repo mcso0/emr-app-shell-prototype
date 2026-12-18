@@ -151,7 +151,7 @@ type FulfillmentQueueType = "dispensing" | "treatment";
 type FulfillmentTransitionCommand =
   | FulfillmentWorkItemAction
   | ({ action: FulfillmentWorkItemAction } & FulfillmentTransitionOptions);
-type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "orderSetName" | "orderSetOrderId" | "orderSortOrder" | "pauseReason" | "pauseUntil"> & {
+type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "instructionFinalized" | "orderSetName" | "orderSetOrderId" | "orderSortOrder" | "pauseReason" | "pauseUntil"> & {
   assignedToDisplayName?: string | null;
   canManage?: boolean;
   assignedToUserId?: string | null;
@@ -496,9 +496,11 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
     let changed = rememberOpenSetTasks(document);
     const workItems = current.workItems.map((workItem) => {
       const next = workItem.taskId ? items.get(workItem.taskId) : undefined;
-      if (!next || (next.status === workItem.status && next.assigneeId === (workItem.assignedToUserId ?? null))) return workItem;
+      if (!next) return workItem;
+      const finalized = document.isSet ? document.finalized : workItem.instructionFinalized;
+      if (next.status === workItem.status && next.assigneeId === (workItem.assignedToUserId ?? null) && finalized === workItem.instructionFinalized) return workItem;
       changed = true;
-      return { ...workItem, status: next.status, assignedToUserId: next.assigneeId };
+      return { ...workItem, status: next.status, assignedToUserId: next.assigneeId, instructionFinalized: finalized };
     });
     if (changed) active.resource.publish({ ...current, workItems });
   }, [cacheKey]);
@@ -729,7 +731,7 @@ function createLiveQueueItem(workItem: FulfillmentWorkItem): OrderQueueItem {
 
 /**
  * Tasks of sets whose 지시서 was seen with every item done but the task itself still open.
- * The queue read does not carry that state yet, so it is remembered from the 지시서 while the page lives.
+ * Used only for rows whose queue read carries no finalized state (the instruction was never saved).
  */
 const openSetTaskIds = new Set<string>();
 
@@ -753,7 +755,8 @@ function getOrderSetQueueStatusId(members: FulfillmentWorkItem[]) {
   if (!open.length) return "canceled";
   if (open.every((statusId) => statusId === "completed")) {
     // Every item is done, but 조제 완료 / 처치 완료 was not pressed yet: the card stays in progress like the 지시서.
-    return members.some((member) => member.taskId && openSetTaskIds.has(member.taskId)) ? "inProgress" : "completed";
+    return members.some((member) => member.instructionFinalized === false
+      || (member.instructionFinalized == null && member.taskId && openSetTaskIds.has(member.taskId))) ? "inProgress" : "completed";
   }
   if (open.includes("reRequested")) return "reRequested";
   if (members.some((member) => member.pauseReason)) return "paused";
