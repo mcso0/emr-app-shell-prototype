@@ -11,9 +11,7 @@ export type ModuleRefreshAction = {
 };
 
 type LayoutStore = {
-  documentWidthModes: Record<string, "narrow" | "wide">;
   lastContentPanelOpened: "left" | "right";
-  setDocumentWidthMode: (key: string, mode: "narrow" | "wide") => void;
   activeDrawer: DrawerState;
   retainedReceptionDrawer: DrawerState;
   receptionCalendarScope: string | null;
@@ -52,11 +50,7 @@ const isProfileDrawer = (drawer: DrawerState) => Boolean(drawer && [
 ].includes(drawer.type));
 
 export const useLayoutStore = create<LayoutStore>()((set, get) => ({
-  documentWidthModes: {},
   lastContentPanelOpened: "right",
-  setDocumentWidthMode: (key, mode) => set((state) => ({
-    documentWidthModes: { ...state.documentWidthModes, [key]: mode },
-  })),
   activeDrawer: null,
   retainedReceptionDrawer: null,
   receptionCalendarScope: null,

@@ -147,7 +147,8 @@ test("an imaging order set is one queue card, lists every order and records them
   await page.goto(`/w/${workspaceId}/imaging?date=2026-12-05&imagingStudyId=live-imaging-${ids[2]}&modulePanel=open&right=closed`);
   const card = page.getByTestId(`imaging-queue-item-live-imaging-${ids[0]}`);
   await expect(card).toContainText("세트");
-  await expect(card).toContainText(`${names[0]} 외 2건`);
+  await expect(card).toContainText("합성 영상 검사 세트");
+  await expect(card).not.toContainText("외 2건");
   await card.getByTestId("task-queue-card-title").hover();
   for (const name of names) await expect(page.locator("[data-slot=tooltip-content]")).toContainText(name);
   await expect(page.getByTestId(/^imaging-queue-item-live-imaging-/)).toHaveCount(1);

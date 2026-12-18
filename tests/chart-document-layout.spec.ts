@@ -16,7 +16,7 @@ async function openChart(page: Page, narrow = true) {
   }
 }
 
-test("chart starts wide after entry and reload while manual narrow choice survives module navigation", async ({ page }) => {
+test("chart starts wide and remembers the user's narrow choice across reload and module navigation", async ({ page }) => {
   await openChart(page, false);
   const doc = page.getByTestId("workspace-document");
   const available = await page.getByTestId("workspace-document-center").evaluate((element) => element.clientWidth - 32);
@@ -25,12 +25,11 @@ test("chart starts wide after entry and reload while manual narrow choice surviv
   await expect(doc).toHaveAttribute("data-width-mode", "narrow");
   await page.reload();
   await expect(page.getByLabel("SOAP 블록 문서")).toBeVisible();
-  await expect(doc).toHaveAttribute("data-width-mode", "wide");
-  await expect(page.getByRole("button", { name: "좁게 보기" })).toBeVisible();
-  await page.getByRole("button", { name: "좁게 보기" }).click();
+  await expect(doc).toHaveAttribute("data-width-mode", "narrow");
+  await expect(page.getByRole("button", { name: "넓게 보기" })).toBeVisible();
   await page.getByRole("link", { name: "임상병리검사", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "HCT 결과값" })).toBeVisible();
-  await expect(doc).toHaveAttribute("data-width-mode", "wide");
+  await expect(doc).toHaveAttribute("data-width-mode", "narrow");
   await page.getByRole("link", { name: "진료/차트", exact: true }).click();
   await expect(doc).toHaveAttribute("data-width-mode", "narrow");
 });
@@ -156,7 +155,8 @@ test("chart hidden width toggle returns focus to history and restores mode acros
   await expect(toggle).toHaveText("좁게 보기");
   await page.getByRole("link", { name: "임상병리검사", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "HCT 결과값" })).toBeVisible();
-  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
+  // Lab keeps its own narrow default; the chart choice comes back on return.
+  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "narrow");
   await page.getByRole("link", { name: "진료/차트", exact: true }).click();
   await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
 });
