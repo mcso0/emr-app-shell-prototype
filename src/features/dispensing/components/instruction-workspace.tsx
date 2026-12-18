@@ -23,7 +23,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmrWorkEntryAction, EmrWorkEntryTrigger } from "@/components/emr/work-entry-action";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { ExecutionResultDialog } from "@/features/fulfillment/components/execution-result-dialog";
-import { instructionCompletionConfirmation } from "@/features/fulfillment/instruction-contract";
+import { instructionCompletionConfirmation, isInstructionAwaitingFinalCompletion, isLastOpenInstructionItem } from "@/features/fulfillment/instruction-contract";
 import { cn } from "@/lib/utils";
 import { createInstructionView, formatInstructionHistoryChanges, getOrderRerequestChanges, getInstructionStatusLabel, hasPendingInstructionRerequest, isAssignedInstructionRerequest, isWaitingInstruction } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
@@ -63,17 +63,30 @@ function CompletionFlow({ controller, itemId, onClose, onChanged }: Props & { it
   const confirmation = instructionCompletionConfirmation(document, itemId);
   const busy = controller.busy || controller.loading;
   const canComplete = !document.finalized && (itemId ? document.items.some((item) => item.id === itemId && item.canComplete) : document.canCompleteAll);
+  // The last open item of a set offers to finish the whole task in the same step.
+  const lastItem = isLastOpenInstructionItem(document, itemId);
+  const workLabel = document.queueType === "treatment" ? "처치" : "조제";
+  const run = async (command: { action: "complete"; itemId: string } | { action: "complete_all" }) => {
+    if (await controller.mutate(command)) {
+      onClose(); onChanged();
+    }
+  };
   return (
     <Dialog open onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
       <EmrDialogShell
-        title={confirmation.title}
-        description={confirmation.description}
-        secondaryAction={<Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>}
-        primaryAction={<Button pending={controller.busy} disabled={busy || !canComplete} onClick={async () => {
-          if (await controller.mutate(itemId ? { action: "complete", itemId } : { action: "complete_all" })) {
-            onClose(); onChanged();
-          }
-        }}>{controller.busy ? "저장 중" : "완료"}</Button>}
+        title={lastItem ? `마지막 항목입니다. ${workLabel}를 완료하시겠습니까?` : confirmation.title}
+        description={lastItem
+          ? `${workLabel} 완료를 누르면 이 항목과 ${workLabel} 업무가 함께 완료됩니다. 검수나 포장이 남았다면 이 항목만 완료해 주세요.`
+          : confirmation.description}
+        secondaryAction={lastItem && itemId ? (
+          <>
+            <Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>
+            <Button variant="outline" disabled={busy || !canComplete} onClick={() => run({ action: "complete", itemId })}>이 항목만 완료</Button>
+          </>
+        ) : <Button variant="outline" disabled={busy} onClick={onClose}>취소</Button>}
+        primaryAction={<Button pending={controller.busy} disabled={busy || !canComplete} onClick={() => run(lastItem || !itemId ? { action: "complete_all" } : { action: "complete", itemId })}>
+          {controller.busy ? "저장 중" : lastItem ? `${workLabel} 완료` : "완료"}
+        </Button>}
       >
         {controller.error && <p role="alert" className="text-sm text-destructive">{controller.error}</p>}
       </EmrDialogShell>
@@ -411,6 +424,13 @@ export function InstructionBody({
         >
           지시서는 볼 수 있습니다. 수정이 끝나면 업무를 이어갈 수 있습니다.
         </EmrInlineAlert>
+      )}
+      {document && !readOnly && isInstructionAwaitingFinalCompletion(document) && (
+        <EmrInlineAlert
+          severity="info"
+          testId="instruction-awaiting-final-completion"
+          title={`모든 항목이 완료되었습니다. ${document.queueType === "treatment" ? "처치" : "조제"} 완료를 눌러 업무를 마쳐 주세요.`}
+        />
       )}
       {controller.instructionReview && <TaskInstructionReview controller={controller.instructionReview}
         overallPlacement="external"
