@@ -227,6 +227,14 @@ function guardianNote({ amount, durationDays, frequency, route, unit, instructio
   const frequencyLabels = { once: "1회", sid: "하루 1회", bid: "하루 2회", tid: "하루 3회", qid: "하루 4회" };
   const unitLabels = { tablet: "정", capsule: "캡슐", drop: "방울", pipette: "피펫", application: "회분", spray: "회 분사", ml: "mL", g: "g" };
   const mealLabels = { before_meal: "식전에", after_meal: "식후에", with_meal: "식사와 함께", any_time: "정해진 시간에" };
+  // A single dose reads "0.5정을 한 번 투여하세요." rather than "1회 0.5정씩 1회, 1일간" (production review 2026-12-18).
+  const once = frequency === "once" || (frequency === "sid" && Number(durationDays) === 1);
+  if (once && route === "otic") return "해당 귀에 1회분을 한 번 넣고 귀 바닥을 가볍게 마사지하세요.";
+  if (once && route === "oromucosal") return "입안 지정 부위에 한 번 분사하세요.";
+  if (once && !["ophthalmic", "otic", "cutaneous", "transdermal", "oromucosal"].includes(route)) {
+    const meal = instruction === "any_time" ? "" : `${mealLabels[instruction]} `;
+    return `${meal}${amount}${unitLabels[unit]}${unit === "ml" ? "를" : "을"} 한 번 투여하세요.`;
+  }
   if (route === "ophthalmic") return `해당 눈에 ${amount}${unitLabels[unit]}씩 ${frequencyLabels[frequency]}, ${durationDays}일간 점안하세요.`;
   if (route === "otic") return `해당 귀에 ${amount}${unitLabels[unit]}씩 ${frequencyLabels[frequency]}, ${durationDays}일간 적용한 뒤 귀 바닥을 가볍게 마사지하세요.`;
   if (route === "cutaneous" && unit === "pipette") return "피부를 갈라 1피펫 전량을 도포하고 마를 때까지 핥지 않게 해주세요.";
@@ -237,13 +245,13 @@ function guardianNote({ amount, durationDays, frequency, route, unit, instructio
 
 function compoundNote(product) {
   const form = product.dosageForm.toLowerCase();
-  const label = `${product.englishProductName}:`;
-  if (form.includes("suspension") || form.includes("shampoo")) return `${label} 사용 전 충분히 흔든 뒤 계량하고, 조제 라벨의 총량과 일수를 대조한다.`;
-  if (form.includes("tablet")) return `${label} 총 정수와 분할 단위를 확인하고, 분할 정제는 확정된 수의사 지시와 대조한다.`;
-  if (form.includes("capsule")) return `${label} 총 캡슐 수를 계수하고 제품명·함량·투여 일수를 라벨과 대조한다.`;
-  if (product.routes[0] === "ophthalmic" || product.routes[0] === "otic") return `${label} 적용 부위와 용기를 확인하고 다른 환자용 용기와 혼용하지 않는다.`;
-  if (product.routes[0] === "cutaneous" || product.routes[0] === "transdermal") return `${label} 도포 부위와 1회 사용량을 확인하고 접촉·핥기 주의 문구를 라벨에 반영한다.`;
-  return `${label} 제품명·함량·1회량·빈도·총량을 확정된 오더와 대조한다.`;
+  // The item column shows the English product name beside the Korean name, so the note carries no name prefix.
+  if (form.includes("suspension") || form.includes("shampoo")) return `사용 전 충분히 흔든 뒤 계량하고, 조제 라벨의 총량과 일수를 대조한다.`;
+  if (form.includes("tablet")) return `총 정수와 분할 단위를 확인하고, 분할 정제는 확정된 수의사 지시와 대조한다.`;
+  if (form.includes("capsule")) return `총 캡슐 수를 계수하고 제품명·함량·투여 일수를 라벨과 대조한다.`;
+  if (product.routes[0] === "ophthalmic" || product.routes[0] === "otic") return `적용 부위와 용기를 확인하고 다른 환자용 용기와 혼용하지 않는다.`;
+  if (product.routes[0] === "cutaneous" || product.routes[0] === "transdermal") return `도포 부위와 1회 사용량을 확인하고 접촉·핥기 주의 문구를 라벨에 반영한다.`;
+  return `제품명·함량·1회량·빈도·총량을 확정된 오더와 대조한다.`;
 }
 
 const sourceByProductId = new Map(sourceExtracts.entries.map((entry) => [entry.productId, entry]));

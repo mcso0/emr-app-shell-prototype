@@ -797,8 +797,15 @@ function InstructionItemTable(props: CardContext & {
       header: "항목",
       meta: { label: "항목", resize: o.kind === "조제" ? "data-column" : "none", resetSize: ITEM_COLUMN_DEFAULT, rowHeader: true },
       cell: ({ row }) => (
-        <EmrTableCellText tooltipOnOverflow className="text-[var(--emr-text-primary)]" fullText={row.original.name}>
+        <EmrTableCellText
+          tooltipOnOverflow
+          className="text-[var(--emr-text-primary)]"
+          fullText={row.original.productName ? `${row.original.name} · ${row.original.productName}` : row.original.name}
+        >
           {row.original.name}
+          {row.original.productName ? (
+            <span className="text-[var(--emr-text-tertiary)]"> · {row.original.productName}</span>
+          ) : null}
         </EmrTableCellText>
       ),
     },

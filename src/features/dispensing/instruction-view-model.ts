@@ -11,9 +11,26 @@ import type {
 import type { OrderRerequestChange, TaskInstructionReview } from "@/features/fulfillment/task-instruction-review-contract";
 import { formatQuantityChange, splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
 
+const objectAt = (value: unknown, key: string): Record<string, unknown> | undefined => {
+  const next = value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
+  return next && typeof next === "object" && !Array.isArray(next) ? (next as Record<string, unknown>) : undefined;
+};
+
+/** English product name from the order's dispensing lineage (master product), when it adds to the item name. */
+export function getProductName(source: unknown, itemName: string): string | undefined {
+  const lineage = objectAt(objectAt(source, "dispensingLineage"), "dispensingProfileSnapshot");
+  const reference = objectAt(objectAt(source, "dispensingAuthoritySnapshot"), "productReference");
+  const name = [lineage?.englishProductName, reference?.productName].find(
+    (value): value is string => typeof value === "string" && value.trim() !== "",
+  )?.trim();
+  return name && name !== itemName.trim() ? name : undefined;
+}
+
 export type InstructionViewItem = {
   id: string;
   name: string;
+  /** Licensed (English) product name, shown beside the Korean item name when it differs. */
+  productName?: string;
   dose: string;
   doseUnit: string;
   frequency: string;
@@ -246,6 +263,7 @@ export function createInstructionView(document: InstructionDocument) {
       hasResult: item.hasResult,
       id: item.id,
       name: item.name,
+      productName: getProductName(item.sourceSnapshot, item.name),
       status: item.status,
       assignees: item.assigneeId ? [item.assigneeId] : [],
       change: Object.keys(previous).length
