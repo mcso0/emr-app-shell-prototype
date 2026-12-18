@@ -254,9 +254,9 @@ function getLabTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: it names the first order and lists every order on hover.
+    // One card for a whole order set: it shows the set name and lists every order on hover.
     secondLineBadgeLabel: item.orderSet ? "세트" : item.result.resultName,
-    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineText: item.orderSet ? item.orderSet.name : orderLabel,
     secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };
@@ -287,9 +287,9 @@ function getImagingTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: it names the first order and lists every order on hover.
+    // One card for a whole order set: it shows the set name and lists every order on hover.
     secondLineBadgeLabel: item.orderSet ? "세트" : item.study.modality,
-    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineText: item.orderSet ? item.orderSet.name : orderLabel,
     secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };

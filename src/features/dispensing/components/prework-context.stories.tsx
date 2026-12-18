@@ -46,6 +46,8 @@ let entryResponseReturned = false;
 let delayNextReview = false;
 let releaseReview: (() => void) | undefined;
 let instructionReads = 0;
+let reviewReads = 0;
+let reviewReadsAtPatch = -1;
 
 function Example(args: Args) {
   const [queueRevision, setQueueRevision] = useState(0);
@@ -122,6 +124,8 @@ const meta = {
     delayNextReview = false;
     releaseReview = undefined;
     instructionReads = 0;
+    reviewReads = 0;
+    reviewReadsAtPatch = -1;
     let entryPending = false;
     const original = globalThis.fetch;
     const pendingReads: Array<() => void> = [];
@@ -197,6 +201,7 @@ const meta = {
         if (method === "PATCH") {
           const command = JSON.parse(String(init?.body));
           commands.push(command);
+          reviewReadsAtPatch = reviewReads;
           entryPending = true;
           if (args.refreshDuringEntry) await new Promise<void>(resolve => { releaseEntry = resolve; });
           await new Promise((resolve) => setTimeout(resolve, 40));
@@ -233,6 +238,7 @@ const meta = {
       if (url.pathname.endsWith("/assignees"))
         return Response.json({ ok: true, assignees: [] });
       if (url.pathname.endsWith("/instruction-review")) {
+        reviewReads += 1;
         if (delayNextReview) {
           delayNextReview = false;
           await new Promise<void>(resolve => { releaseReview = resolve; });
@@ -356,12 +362,15 @@ export const Unassigned: Story = {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
     await waitFor(() => expect(dialog.getAllByRole("definition")[0]).toHaveTextContent(/^미지정 → .*나\)?$/));
     await expect(within(dialog.getByRole("list", { name: "대상 오더" })).getAllByRole("listitem")).toHaveLength(2);
+    const reviewReadsBeforeClaim = reviewReads;
     await userEvent.click(dialog.getByRole("button", { name: "담당하기" }));
     await canvas.findByRole("heading", { name: "지시서 작업 화면" });
     await expect(
       canvas.queryByRole("button", { name: "조제 시작" }),
     ).not.toBeInTheDocument();
     await expect(commands).toEqual([expect.objectContaining({ action: "claim", startWork: true })]);
+    // Reviews read on entry answer the claim; it does not wait for another review read.
+    await expect(reviewReadsAtPatch).toBe(reviewReadsBeforeClaim);
   },
 };
 export const DesignatedOwner: Story = {

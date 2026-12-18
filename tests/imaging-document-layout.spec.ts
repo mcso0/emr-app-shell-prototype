@@ -9,21 +9,24 @@ async function openReport(page: Page, narrow = true) {
   }));
   await page.goto(imagingUrl);
   await expect(page.getByRole("heading", { name: "영상검사 Order 상세", exact: true })).toBeVisible();
-  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
-  if (narrow) await page.getByRole("button", { name: "좁게 보기", exact: true }).click();
-  if (narrow) await expect(page.getByTestId("workspace-document")).toHaveCSS("max-width", "1120px");
+  // Imaging opens narrow until the user picks a width.
+  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "narrow");
+  if (!narrow) await page.getByRole("button", { name: "넓게 보기", exact: true }).click();
+  if (!narrow) await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
 }
 
 const summaryTrigger = (page: Page) => page.locator('button[aria-controls="imaging-summary-panel-surface"]');
 
-test("imaging starts wide and reload resets a manual narrow choice", async ({ page }) => {
-  await openReport(page, false);
+test("imaging starts narrow and remembers the user's width choice after reload", async ({ page }) => {
+  await openReport(page);
   const doc = page.getByTestId("workspace-document");
+  await expect(doc).toHaveCSS("max-width", "1120px");
+  await page.getByRole("button", { name: "넓게 보기", exact: true }).click();
+  await expect(doc).toHaveAttribute("data-width-mode", "wide");
   const available = await page.getByTestId("workspace-document-center").evaluate((element) => element.clientWidth - 32);
   await expect.poll(async () => (await doc.boundingBox())!.width).toBe(available);
-  await page.getByRole("button", { name: "좁게 보기", exact: true }).click();
-  await expect(doc).toHaveAttribute("data-width-mode", "narrow");
   await page.reload();
+  await expect(page.getByRole("heading", { name: "영상검사 Order 상세", exact: true })).toBeVisible();
   await expect(doc).toHaveAttribute("data-width-mode", "wide");
   await expect(page.getByRole("button", { name: "좁게 보기", exact: true })).toBeVisible();
 });
@@ -235,15 +238,16 @@ test("unavailable imaging width trigger returns focus to summary and restores mo
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect(toggle).toHaveText("좁게 보기");
   await page.getByRole("link", { name: "임상병리검사", exact: true }).click();
-  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
+  // Lab keeps its own narrow default; the imaging choice comes back on return.
+  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "narrow");
   await page.getByRole("link", { name: "영상검사", exact: true }).click();
   await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
 });
 
 test("imaging width remains discoverable when space is unavailable and explains why", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openReport(page, false);
-  const toggle = page.getByRole("button", { name: "좁게 보기", exact: true });
+  await openReport(page);
+  const toggle = page.getByRole("button", { name: "넓게 보기", exact: true });
   const document = page.getByTestId("workspace-document");
   await expect(toggle).toBeVisible();
   await expect(toggle).toBeDisabled();
@@ -253,11 +257,11 @@ test("imaging width remains discoverable when space is unavailable and explains 
   await expect(page.getByRole("tooltip")).toHaveText("현재 공간에서는 두 보기의 폭이 같습니다.");
   await expect(toggle).toHaveAccessibleDescription("현재 공간에서는 두 보기의 폭이 같습니다.");
   await page.keyboard.press("Enter");
-  await expect(document).toHaveAttribute("data-width-mode", "wide");
+  await expect(document).toHaveAttribute("data-width-mode", "narrow");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1600, height: 900 });
   await expect(toggle).toBeEnabled();
-  await toggle.click();
-  await expect(document).toHaveAttribute("data-width-mode", "narrow");
   await expect(document).toHaveCSS("max-width", "1120px");
+  await toggle.click();
+  await expect(document).toHaveAttribute("data-width-mode", "wide");
 });
