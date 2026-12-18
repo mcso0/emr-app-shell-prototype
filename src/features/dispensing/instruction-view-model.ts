@@ -50,6 +50,8 @@ export type InstructionViewItem = {
   change: "added" | "modified" | "existing";
   canAssign: boolean;
   canComplete: boolean;
+  /** A completed item the user may put back in progress. */
+  canReopen?: boolean;
   previous?: Partial<InstructionViewItem>;
 };
 export type InstructionViewOrder = {
@@ -68,7 +70,7 @@ export type InstructionViewEvent = {
   changes: { itemId: string; field: string; before: string; after: string }[];
 };
 export type InstructionViewAction = {
-  type: "assign" | "complete";
+  type: "assign" | "complete" | "reopen";
   itemId?: string;
   assignees?: string[];
 };
@@ -273,6 +275,7 @@ export function createInstructionView(document: InstructionDocument) {
           : "existing",
       canAssign: !readOnly && item.canAssign,
       canComplete: !readOnly && item.canComplete,
+      canReopen: !readOnly && item.status === "completed" && item.canReopen,
       previous,
     };
   });
