@@ -94,12 +94,12 @@ function CompletionFlow({ controller, itemId, onClose, onChanged }: Props & { it
   );
 }
 
-function ReopenConfirmation({ controller, onChanged, onClose }: Props & { onClose: () => void }) {
+function ReopenConfirmation({ controller, onChanged, onClose, initialItemId }: Props & { onClose: () => void; initialItemId?: string }) {
   const document = controller.document!;
   const items = document.items.filter(item => item.status === "completed" && item.canReopen);
   const labelId = useId();
   const [revision] = useState(document.revision);
-  const [itemId, setItemId] = useState(items.length === 1 ? items[0].id : "");
+  const [itemId, setItemId] = useState(initialItemId ?? (items.length === 1 ? items[0].id : ""));
   const stale = revision !== document.revision;
   const busy = controller.busy || controller.loading;
   const canSubmit = !busy && !stale && items.some(item => item.id === itemId);
@@ -362,6 +362,7 @@ export function InstructionBody({
   onRouteFilterChange?: (filter: InstructionRouteFilter) => void;
 }) {
   const [completion, setCompletion] = useState<{ itemId: string; revision: string } | null>(null);
+  const [reopenItemId, setReopenItemId] = useState<string | null>(null);
   const [historyItemIds, setHistoryItemIds] = useState<readonly string[] | null | undefined>(
     undefined,
   );
@@ -467,8 +468,13 @@ export function InstructionBody({
           history={setHistoryItemIds}
           notify={setNotice}
           act={async (_orderId, action, extra) => {
-            if (!extra?.itemId || !document || document.finalized || readOnly || controller.busy || controller.loading) return;
+            if (!extra?.itemId || !document || readOnly || controller.busy || controller.loading) return;
             const item = document.items.find(item => item.id === extra.itemId);
+            if (action === "reopen") {
+              if (item?.canReopen && item.status === "completed") setReopenItemId(item.id);
+              return;
+            }
+            if (document.finalized) return;
             if (action === "complete") {
               if (item?.canComplete && item.status !== "completed") setCompletion({ itemId: item.id, revision: document.revision });
               return;
@@ -496,6 +502,16 @@ export function InstructionBody({
         open={confirmItem !== null && !readOnly}
         onClose={() => setCompletion(null)}
       />
+      {reopenItemId && document && (
+        <ReopenConfirmation
+          key={reopenItemId}
+          controller={controller}
+          workspaceId={workspaceId}
+          onChanged={onChanged}
+          initialItemId={reopenItemId}
+          onClose={() => setReopenItemId(null)}
+        />
+      )}
       <InstructionRevisionHistoryDialog
         open={historyItemIds !== undefined}
         onClose={() => setHistoryItemIds(undefined)}

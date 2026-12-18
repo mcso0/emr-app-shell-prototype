@@ -707,8 +707,9 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
       data-row-interactive="true"
       aria-label={`${item.name} 완료`}
       aria-pressed={completed}
-      disabled={context.busy || context.readOnly || completed || !item.canComplete}
-      onClick={() => context.act(context.order.id, "complete", { itemId: item.id })}
+      // A completed item stays pressable when it can go back in progress; the workspace asks before it does.
+      disabled={context.busy || (completed ? !item.canReopen : context.readOnly || !item.canComplete)}
+      onClick={() => context.act(context.order.id, completed ? "reopen" : "complete", { itemId: item.id })}
     >
       <CdsActionsCheckIcon aria-hidden="true" />
       완료
