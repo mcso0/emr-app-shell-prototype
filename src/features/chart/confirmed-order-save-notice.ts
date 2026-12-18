@@ -7,14 +7,19 @@ export type ConfirmedOrderSaveNoticeInput = {
   previousTaskStatus?: string | null;
   previousStatusLabel?: string | null;
   assigneeName?: string | null;
+  /** "수량 3 → 5 · 9,900원 → 16,500원" when the saved billing changed (#10). */
+  billingChange?: string | null;
 };
 
 export function getConfirmedOrderSaveNotice(input: ConfirmedOrderSaveNoticeInput): { title: string; description?: string } {
-  const billingNote = input.pendingFinancial ? "청구 변경은 수납 담당자 확인 뒤 반영됩니다." : undefined;
+  const billing = input.billingChange?.trim() ? `청구 ${input.billingChange.trim()}` : null;
+  const billingNote = input.pendingFinancial
+    ? `${billing ? `${billing}. ` : ""}청구 변경은 수납 담당자 확인 뒤 반영됩니다.`
+    : billing ? `${billing}.` : undefined;
   if (!input.clinicalChanged) {
     return input.pendingFinancial
       ? { title: "변경안을 저장했습니다.", description: "수납 담당자 확인을 기다립니다." }
-      : { title: "오더 수정을 저장했습니다." };
+      : { title: "오더 수정을 저장했습니다.", ...(billingNote ? { description: billingNote } : {}) };
   }
   const assignee = input.assigneeName?.trim();
   const recipient = assignee ? `담당자 ${assignee}님에게` : "대기열에";
