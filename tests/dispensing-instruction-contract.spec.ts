@@ -3,7 +3,7 @@ import { instructionCommandSchema, instructionCompletionConfirmation } from "../
 import { executeInstructionRequest } from "../src/features/fulfillment/server-instruction";
 import { syntheticInstruction } from "../src/features/dispensing/instruction-fixtures";
 import type { TaskInstructionReview } from "../src/features/fulfillment/task-instruction-review-contract";
-import { createInstructionView, getOrderRerequestChanges, getInstructionStatusLabel } from "../src/features/dispensing/instruction-view-model";
+import { createInstructionView, getOrderRerequestChanges, getInstructionStatusLabel, getProductName } from "../src/features/dispensing/instruction-view-model";
 
 const command = { action: "complete_all" as const, commandId: "00000000-0000-4000-8000-000000000001", expectedRevision: "revision-a" };
 
@@ -199,4 +199,16 @@ test("takeover requires a bounded reason and rejects recipient or actor injectio
     { ...takeover, recipientId: "other" }, { ...takeover, itemId: "other" },
     { ...takeover, assigneeId: "other" }, { ...takeover, action: "claim" },
   ]) expect(instructionCommandSchema.safeParse(invalid).success).toBe(false);
+});
+
+test("item shows the English product name beside the Korean item name", () => {
+  const lineage = { dispensingLineage: { dispensingProfileSnapshot: { englishProductName: "Prednicare 1 mg Tablets" } } };
+  expect(getProductName(lineage, "Prednisolone 정")).toBe("Prednicare 1 mg Tablets");
+  expect(getProductName({ dispensingAuthoritySnapshot: { productReference: { productName: "Cerenia 16 mg Tablets for Dogs" } } }, "Maropitant 정")).toBe("Cerenia 16 mg Tablets for Dogs");
+  expect(getProductName(lineage, "Prednicare 1 mg Tablets")).toBeUndefined();
+  expect(getProductName({}, "가바펜틴 100mg 캡슐")).toBeUndefined();
+  const document = structuredClone(syntheticInstruction);
+  document.items[0].sourceSnapshot = lineage;
+  const view = createInstructionView(document);
+  expect(view.orders[0].items.find((item) => item.id === document.items[0].id)?.productName).toBe("Prednicare 1 mg Tablets");
 });
