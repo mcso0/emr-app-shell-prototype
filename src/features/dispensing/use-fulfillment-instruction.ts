@@ -22,7 +22,11 @@ export function useFulfillmentInstruction(
   workspaceId?: string,
   workItemId?: string,
   revisionKey?: string,
+  /** Receives the document a change returned, e.g. to update queue cards before their re-read. */
+  onMutated?: (document: InstructionDocument) => void,
 ) {
+  const mutatedListener = useRef(onMutated);
+  useLayoutEffect(() => { mutatedListener.current = onMutated; });
   const endpoint =
     workspaceId && workItemId
       ? `/api/workspaces/${encodeURIComponent(workspaceId)}/fulfillment/work-items/${encodeURIComponent(workItemId)}/instruction`
@@ -214,6 +218,7 @@ export function useFulfillmentInstruction(
       }
       setFailure(null);
       setLoaded({ endpoint, document: parsed.data });
+      mutatedListener.current?.(parsed.data);
       return true;
     } catch {
       if (selection.current === selected)

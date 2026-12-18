@@ -11,6 +11,7 @@ import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -67,6 +68,7 @@ import {
 import { FulfillmentExecutionActions } from "@/features/fulfillment/components/execution-result-dialog";
 import { loadFulfillmentEligibleAssigneesRoute } from "@/features/fulfillment/client-eligible-assignees";
 import { InstructionActions, InstructionBody, InstructionDocumentOutputMenu } from "./components/instruction-workspace";
+import type { InstructionDocument } from "@/features/fulfillment/instruction-contract";
 import { WorkStatusChangeDialog } from "@/features/fulfillment/components/work-status-change-dialog";
 import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "@/features/fulfillment/work-status-change-notice";
 import { useFulfillmentInstruction } from "./use-fulfillment-instruction";
@@ -480,6 +482,27 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
     };
   }, [actorScope, cacheKey, effectiveDate, enabled, workspaceId]);
 
+  const latestSnapshot = useRef(snapshot);
+  useLayoutEffect(() => { latestSnapshot.current = snapshot; });
+  /**
+   * Shows a saved 지시서 change on its queue cards at once (e.g. 재요청 → 진행중 after
+   * 업무 이어가기). The refresh that follows the change stays authoritative.
+   */
+  const applyInstructionDocument = useCallback((document: InstructionDocument) => {
+    const active = subscription.current;
+    if (active?.key !== cacheKey || active.resource.isDisposed()) return;
+    const items = new Map(document.items.map((item) => [item.taskId, item]));
+    const current = latestSnapshot.current;
+    let changed = false;
+    const workItems = current.workItems.map((workItem) => {
+      const next = workItem.taskId ? items.get(workItem.taskId) : undefined;
+      if (!next || (next.status === workItem.status && next.assigneeId === (workItem.assignedToUserId ?? null))) return workItem;
+      changed = true;
+      return { ...workItem, status: next.status, assignedToUserId: next.assigneeId };
+    });
+    if (changed) active.resource.publish({ ...current, workItems });
+  }, [cacheKey]);
+
   const updateStatus = useCallback(
     async (workItemId: string, transitions: FulfillmentTransitionCommand[]) => {
       const active = subscription.current;
@@ -526,6 +549,15 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
         expectedRevision =
           body.workItems?.find((item) => item.id === workItemId)?.rowRevision ??
           expectedRevision + 1;
+        // Show the returned rows on the cards now; the refresh below reconciles them.
+        const returned = new Map((body.workItems ?? []).map((item) => [item.id, item]));
+        if (returned.size) {
+          const current = latestSnapshot.current;
+          active.resource.publish({ ...current, workItems: current.workItems.map((item) => {
+            const next = returned.get(item.id);
+            return next ? { ...item, status: next.status, assignedToUserId: next.assignedToUserId, rowRevision: next.rowRevision } : item;
+          }) });
+        }
       }
       await refresh();
       return allTransitionsSucceeded;
@@ -534,6 +566,7 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
   );
 
   return {
+    applyInstructionDocument,
     refresh,
     sourceTotalCount: snapshot.sourceTotalCount,
     mutationError,
@@ -1936,6 +1969,7 @@ function DispensingContentBody({
     !allowLegacyFixtureFallback ? selectedFulfillmentWorkItem?.workspaceId : undefined,
     !allowLegacyFixtureFallback ? selectedFulfillmentWorkItem?.id : undefined,
     instructionRevisionKey,
+    fulfillmentQueue.applyInstructionDocument,
   );
   const { session: actorSession } = useAuthClient();
   const actor = useSharedReadActorScope(actorSession);
