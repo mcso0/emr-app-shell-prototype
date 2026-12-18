@@ -426,6 +426,20 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   await waitFor(() => expect(fixture.lifecycle.filter(command => command.action === "complete")).toHaveLength(3));
   await waitFor(() => expect(fixture.workItems.slice(0, 3).every(item => item.status === "completed")).toBe(true));
 } };
+/** #13: the change alert opens a collapsed or filtered set and highlights the changed order's rows. */
+export const OrderSetChangeAlert: Story = { args: { scenario: "order-set-change", view: "content" }, play: async ({ canvas }) => {
+  const alert = await canvas.findByRole("status", { name: "수정된 임상병리 오더 1건이 있습니다" }, { timeout: 5000 });
+  await expect(alert).not.toHaveTextContent("합성 검체 변경");
+  const changedRow = "lab-result-row-97000000-0000-4000-8001-000000000012";
+  await waitFor(() => expect(canvas.getByTestId(changedRow)).toBeVisible());
+  await userEvent.click(canvas.getByRole("button", { name: "합성 세트 오더 접기" }));
+  await waitFor(() => expect(canvas.queryByTestId(changedRow)).not.toBeInTheDocument());
+  await userEvent.click(within(alert).getByRole("button", { name: "수정된 오더 보기" }));
+  await waitFor(() => expect(canvas.getByTestId(changedRow)).toHaveAttribute("data-order-change-highlight", ""));
+  // Only the changed order of the set is highlighted, and only for a moment.
+  await expect(canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`)).not.toHaveAttribute("data-order-change-highlight");
+  await waitFor(() => expect(canvas.getByTestId(changedRow)).not.toHaveAttribute("data-order-change-highlight"), { timeout: 4000 });
+} };
 export const OrderSetStartsTogether: Story = { args: { scenario: "order-set-request", view: "content" }, play: async ({ canvas, canvasElement }) => {
   // The entry names the set and lists its orders before anything starts.
   const start = await canvas.findByRole("button", { name: "업무 시작하기" });

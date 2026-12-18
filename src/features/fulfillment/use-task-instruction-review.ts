@@ -78,8 +78,9 @@ export function useTaskInstructionReview(workspaceId: string | undefined, taskId
       return true;
     } finally { if (active.current === identity) { pending.current = false; setBusyFor(null); } }
   };
+  /** Saves the acknowledgement and runs the continuation; resolves true once it was saved. */
   const acknowledge = async () => {
-    if (!endpoint || pending.current || openFor?.identity !== identity) return;
+    if (!endpoint || pending.current || openFor?.identity !== identity) return false;
     pending.current = true; setBusyFor(identity); setFailure(null);
     const selected = reviews.filter(item => openFor.ids.includes(instructionReviewTargetId(item)) && item.requiresAcknowledgement && item.current);
     const unique = selected.filter((item, index) => selected.findIndex(other => other.current?.chartId === item.current?.chartId && other.current?.versionKey === item.current?.versionKey) === index);
@@ -90,7 +91,7 @@ export function useTaskInstructionReview(workspaceId: string | undefined, taskId
         const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, signal: abort.signal,
           body: JSON.stringify({ [targetKind === "order" ? "orderId" : "taskId"]: instructionReviewTargetId(item), versionKey: item.current!.versionKey }) });
         const body = await response.json();
-        if (active.current !== identity || abort.signal.aborted) return;
+        if (active.current !== identity || abort.signal.aborted) return false;
         if (!response.ok || !body.ok) {
           await read(openFor.ids);
           throw new Error(body.error === "instruction_version_conflict" ? "지시가 다시 변경되었습니다. 최신 내용을 확인해 주세요." : "확인을 저장하지 못했습니다. 다시 시도해 주세요.");
@@ -112,6 +113,7 @@ export function useTaskInstructionReview(workspaceId: string | undefined, taskId
       setOpenFor(null);
       await openFor.continuation?.run();
     }
+    return acknowledged;
   };
   const openReview = (continuation?: ReviewContinuation) => {
     const targets = ids ? ids.split(",") : reviews.map(instructionReviewTargetId);

@@ -4,6 +4,20 @@ import type { EffectiveInstructions, OrderRerequestChange } from "./task-instruc
 export type OrderChangeField = OrderRerequestChange["fields"][number];
 
 const REASON_SEPARATOR = "\n사유: ";
+
+/** A quantity change split for "3 → 5 TAB" when the unit stays; otherwise both full values and no unit. */
+export function splitQuantityChange(before: string, after: string) {
+  const parse = (value: string) => /^(.+?)\s+(\S+)$/.exec(value.trim());
+  const from = parse(before);
+  const to = parse(after);
+  return from && to && from[2] === to[2] ? { before: from[1], after: to[1], unit: to[2] } : { before, after, unit: "" };
+}
+
+/** "3 → 5 TAB" or "3 TAB → 5 APPL". */
+export function formatQuantityChange(before: string, after: string) {
+  const value = splitQuantityChange(before, after);
+  return `${value.before} → ${value.after}${value.unit ? ` ${value.unit}` : ""}`;
+}
 const frequencyLabels = new Set(["빈도", "복용 주기", "횟수", "수행 주기"]);
 
 /**

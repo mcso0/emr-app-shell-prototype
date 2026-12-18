@@ -14,7 +14,6 @@ import { instructionScopeLabels, type OverallInstructions } from "@/features/cha
 import { formatOrderEventMeta } from "@/lib/clinical/order-display-format";
 import type { EffectiveInstructions, InstructionOrderLabel, TaskInstructionReview } from "../task-instruction-review-contract";
 import type { OrderChangeField } from "../order-change-summary";
-import { OrderChangeFieldInline, OrderChangeReason } from "./order-change-fields";
 
 function TaskInstructionHistory({ workspaceId, chartId, onClose, onReview }: { workspaceId: string; chartId: string; onClose: () => void; onReview?: () => void }) {
   const client = useMemo(() => createOverallInstructionsClient(workspaceId, chartId), [workspaceId, chartId]);
@@ -103,8 +102,12 @@ export function TaskOverallInstructionRows({ reviews, workspaceId, onReview }: {
   </div>;
 }
 
+export type TaskOrderChangeKind = "modified" | "cancelled" | "added";
+
 export type TaskOrderChange = {
   id: string;
+  /** 수정 unless set. Only edits reach the alert today; 취소·추가 share its wording. */
+  kind?: TaskOrderChangeKind;
   orderName?: string;
   fields: readonly OrderChangeField[];
   reason: string;
@@ -114,8 +117,40 @@ export type TaskOrderChange = {
   createdAt: string | null;
 };
 
+const changeKinds: readonly TaskOrderChangeKind[] = ["modified", "cancelled", "added"];
+const changeKindWords: Record<TaskOrderChangeKind, { noun: string; adjective: string }> = {
+  modified: { noun: "수정", adjective: "수정된" },
+  cancelled: { noun: "취소", adjective: "취소된" },
+  added: { noun: "추가", adjective: "추가된" },
+};
+
+/**
+ * Wording of the order change alert. One kind names it ("수정된 조제 오더 2건이 있습니다");
+ * several kinds read "변경된 …" with a "수정 1 · 취소 1" breakdown.
+ */
+export function describeOrderChanges(changes: readonly Pick<TaskOrderChange, "kind">[], orderType: InstructionOrderLabel) {
+  const counts = changeKinds
+    .map(kind => ({ kind, count: changes.filter(change => (change.kind ?? "modified") === kind).length }))
+    .filter(item => item.count > 0);
+  const single = counts.length === 1 ? changeKindWords[counts[0].kind] : null;
+  const adjective = single?.adjective ?? "변경된";
+  return {
+    title: `${adjective} ${orderType} 오더 ${changes.length}건이 있습니다`,
+    breakdown: single ? null : counts.map(item => `${changeKindWords[item.kind].noun} ${item.count}`).join(" · "),
+    verb: single?.noun ?? "변경",
+    actionLabel: `${adjective} 오더 보기`,
+  };
+}
+
+/** Who changed the orders and when, once for all of them: "송민재 외 1명 · 20:00". */
+export function formatOrderChangesMeta(changes: readonly Pick<TaskOrderChange, "actorName" | "createdAt">[]) {
+  if (!changes.length) return "";
+  const latest = [...changes].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0];
+  const actors = [...new Set(changes.map(change => change.actorName?.trim()).filter(Boolean))];
+  return formatOrderEventMeta(actors.length > 1 ? `${actors[0]} 외 ${actors.length - 1}명` : actors[0], latest.createdAt);
+}
+
 const DISMISSED_KEY = "clair.order-change-alert.dismissed.v1";
-const VISIBLE_CHANGES = 3;
 const listeners = new Set<() => void>();
 
 function readDismissed(): string[] {
@@ -141,50 +176,36 @@ function useDismissed(key: string) {
 }
 
 /**
- * Gray inline alert for confirmed order edits. It shows every changed field, who
- * changed it and why, so no second "변경 내용 보기" step is needed. Closing it is
- * remembered for this change only; a later edit shows a new alert.
+ * Gray inline alert for confirmed order changes. It only says that orders changed,
+ * how many, and who changed them last: the changed rows, the change dialog and the
+ * revision history carry the details. "수정된 오더 보기" opens and highlights the
+ * rows. Closing it is remembered for this change only; a later edit shows a new alert.
  */
-export function TaskOrderChangeAlert({ changes, orderType, dismissKey }: {
+export function TaskOrderChangeAlert({ changes, orderType, dismissKey, onShow }: {
   changes: readonly TaskOrderChange[];
   orderType: InstructionOrderLabel;
   /** Identifies this set of changes, e.g. the reviewed version keys. */
   dismissKey: string;
+  /** Opens and highlights the changed orders; receives the change ids. Without it there is no button. */
+  onShow?: (changeIds: readonly string[]) => void;
 }) {
   const dismissed = useDismissed(dismissKey);
   const [hiddenForPage, setHiddenForPage] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   if (!changes.length || dismissed || hiddenForPage) return null;
-  const latest = [...changes].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0];
-  const actors = [...new Set(changes.map(change => change.actorName?.trim()).filter(Boolean))];
-  const meta = formatOrderEventMeta(actors.length > 1 ? `${actors[0]} 외 ${actors.length - 1}명` : actors[0], latest.createdAt);
-  const visible = expanded ? changes : changes.slice(0, VISIBLE_CHANGES);
-  const hiddenCount = changes.length - visible.length;
-  return <EmrInlineAlert severity="neutral" testId="order-change-alert" aria-label={`${orderType} 오더가 수정되었습니다`}
+  const meta = formatOrderChangesMeta(changes);
+  const wording = describeOrderChanges(changes, orderType);
+  return <EmrInlineAlert severity="neutral" testId="order-change-alert" aria-label={wording.title}
     icon={<CdsAlertsInfoIcon />}
     title={<span className="flex flex-wrap items-baseline gap-x-2">
-      <span>{orderType} 오더가 수정되었습니다</span>
-      {meta && <span className="emr-text-metadata font-normal text-[var(--emr-text-tertiary)]">{meta} 수정</span>}
+      <span>{wording.title}</span>
+      {wording.breakdown && <span data-slot="order-change-breakdown" className="emr-text-metadata font-normal text-[var(--emr-text-tertiary)]">{wording.breakdown}</span>}
+      {meta && <span className="emr-text-metadata font-normal text-[var(--emr-text-tertiary)]">{meta} {wording.verb}</span>}
     </span>}
-    dismissAction={<Button type="button" variant="ghost" size="icon-sm" aria-label="수정 알림 닫기"
+    action={onShow && <Button type="button" variant="ghost" size="sm" onClick={() => onShow(changes.map(change => change.id))}>
+      {wording.actionLabel}
+    </Button>}
+    dismissAction={<Button type="button" variant="ghost" size="icon-sm" aria-label="변경 알림 닫기"
       onClick={() => { setHiddenForPage(true); rememberDismissed(dismissKey); }}>
       <CdsActionsXIcon aria-hidden="true" />
-    </Button>}>
-    <ul className="mt-1 grid gap-1.5">
-      {visible.map(change => <li key={change.id} data-slot="order-change-item" className="grid gap-1">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <Badge variant="outline" size="sm">내용</Badge>
-          <div data-slot="order-change-content" className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            {change.orderName && <span className="text-[var(--emr-text-primary)]">{change.orderName}</span>}
-            {change.fields.length ? <OrderChangeFieldInline fields={change.fields} /> : change.note && <span className="whitespace-pre-wrap break-words">{change.note}</span>}
-          </div>
-        </div>
-        <OrderChangeReason reason={change.reason} layout="badge" />
-      </li>)}
-    </ul>
-    {(hiddenCount > 0 || expanded) && changes.length > VISIBLE_CHANGES && <Button type="button" variant="ghost" size="xs" className="mt-1 -ml-2"
-      aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-      {expanded ? "접기" : `외 ${hiddenCount}건 펼치기`}
-    </Button>}
-  </EmrInlineAlert>;
+    </Button>} />;
 }

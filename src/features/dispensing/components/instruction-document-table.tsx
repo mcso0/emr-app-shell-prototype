@@ -30,6 +30,8 @@ import {
 } from "@/components/emr/table-view-controls";
 import { EmrAssigneeCell, EmrAssigneeIdentity, type EmrAssigneeOption } from "@/components/emr/assignee-picker";
 import { formatOrderEventMeta, orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
+import { ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE, useOrderChangeRevealResponse, type OrderChangeRevealRequest } from "@/features/fulfillment/use-order-change-reveal";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -84,14 +86,16 @@ export function InstructionRowNote({ children }: { children: React.ReactNode }) 
 }
 
 /** Full-width row that holds an {@link InstructionRowNote} below its item row. */
-export function InstructionNoteRow({ id, colSpan, hidden, children }: {
+export function InstructionNoteRow({ id, colSpan, hidden, highlighted, children }: {
   id?: string;
   colSpan: number;
   hidden?: boolean;
+  /** Highlighted with its item row by "수정된 오더 보기". */
+  highlighted?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <TableRow id={id} hidden={hidden} data-instruction-note-row="" className="border-0 bg-[var(--emr-table-data-row-surface)] hover:bg-[var(--emr-table-data-row-surface)] [--emr-table-row-interaction-surface:transparent]! [&[hidden]]:hidden">
+    <TableRow id={id} hidden={hidden} data-instruction-note-row="" style={highlighted ? orderNavigationHighlightStyle : undefined} className="border-0 bg-[var(--emr-table-data-row-surface)] hover:bg-[var(--emr-table-data-row-surface)] [--emr-table-row-interaction-surface:transparent]! [&[hidden]]:hidden">
       <TableCell colSpan={colSpan} className="whitespace-normal px-7 pb-2.5 pt-0">
         {children}
       </TableCell>
@@ -113,12 +117,14 @@ export function useInstructionRowFocus(rootRef: React.RefObject<HTMLElement | nu
   }, [focusedItemId, hidden, rootRef]);
 }
 
-/** Row props that make a linked row focusable and outline it. */
-export function getInstructionRowProps(itemId: string, focusedItemId?: string) {
+/** Row props that make a linked row focusable and outline it, and highlight a revealed change. */
+export function getInstructionRowProps(itemId: string, focusedItemId?: string, highlighted?: boolean) {
   const focused = itemId === focusedItemId;
   return {
     "data-item": itemId,
     "data-instruction-target": focused || undefined,
+    [ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE]: highlighted ? "" : undefined,
+    style: highlighted ? orderNavigationHighlightStyle : undefined,
     tabIndex: focused ? -1 : undefined,
     className: cn(
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]",
@@ -306,6 +312,10 @@ type Props = {
   actorUserId?: string | null;
   busy?: boolean;
   focusedItemId?: string;
+  /** "수정된 오더 보기": opens the cards, filters and notes that hide these items. */
+  reveal?: OrderChangeRevealRequest | null;
+  /** Items highlighted after a reveal. */
+  highlightedItemIds?: ReadonlySet<string>;
   openExecutionHistory?: () => void;
   editSetInstruction?: () => void;
   refresh?: () => void;
@@ -381,6 +391,11 @@ function OrderCard(props: CardContext) {
 
   const toggleNote = (id: string, expanded: boolean) =>
     setHiddenNotes((ids) => expanded ? [...ids, id] : ids.filter((value) => value !== id));
+  useOrderChangeRevealResponse(props.reveal, o.items.map((item) => item.id), (targets) => {
+    setCollapsed(false);
+    if (filter !== "all" && o.items.some((item) => targets.includes(item.id) && !matchesFilter(item, filter))) setFilter("all");
+    setHiddenNotes((ids) => ids.filter((id) => !targets.includes(id)));
+  });
 
   function clearFilter() {
     setFilter("all");
@@ -735,7 +750,7 @@ function InstructionItemTable(props: CardContext & {
   hiddenNotes: string[];
   onToggleNote: (id: string, expanded: boolean) => void;
 }) {
-  const { order: o, rows, density, unitWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId } = props;
+  const { order: o, rows, density, unitWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId, highlightedItemIds } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const availableWidth = useElementWidth(surfaceRef);
   // Field names come from the shared order display module; 조제량 단위 (#11) has no shared key.
@@ -912,12 +927,12 @@ function InstructionItemTable(props: CardContext & {
         overscrollAxes="horizontal"
         table={table}
         viewportMode="content"
-        getRowProps={(row: Row<Item>) => getInstructionRowProps(row.original.id, focusedItemId)}
+        getRowProps={(row: Row<Item>) => getInstructionRowProps(row.original.id, focusedItemId, highlightedItemIds?.has(row.original.id))}
         renderAfterRow={(row: Row<Item>) => {
           const item = row.original;
           if (!hasNote(item, changedFields(item)) || context.hiddenNotes.includes(item.id)) return null;
           return (
-            <InstructionNoteRow colSpan={row.getVisibleCells().length}>
+            <InstructionNoteRow colSpan={row.getVisibleCells().length} highlighted={highlightedItemIds?.has(item.id)}>
               <NoteContent item={item} context={context} />
             </InstructionNoteRow>
           );
