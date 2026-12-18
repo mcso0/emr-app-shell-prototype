@@ -93,8 +93,12 @@ export function useTaskInstructionReview(workspaceId: string | undefined, taskId
       return true;
     } finally { if (active.current === identity) { pending.current = false; setBusyFor(null); } }
   };
-  /** Saves the acknowledgement and runs the continuation; resolves true once both succeeded. */
-  const acknowledge = async () => {
+  /**
+   * Saves the acknowledgement and runs the continuation while the dialog shows progress,
+   * then closes the dialog and calls `onSaved` (e.g. reveal the changed rows). Resolves
+   * true once both succeeded.
+   */
+  const acknowledge = async (onSaved?: () => void) => {
     if (!endpoint || pending.current || openFor?.identity !== identity) return false;
     pending.current = true; setBusyFor(identity); setFailure(null);
     const selected = reviews.filter(item => openFor.ids.includes(instructionReviewTargetId(item)) && item.requiresAcknowledgement && item.current);
@@ -144,6 +148,7 @@ export function useTaskInstructionReview(workspaceId: string | undefined, taskId
     }
     if (active.current !== identity || continued === false) return false;
     setOpenFor(current => current?.identity === identity && current.continuation === continuation ? null : current);
+    onSaved?.();
     if (continuation?.restartOrder) toast.success(`${continuation.restartOrder} 업무를 이어서 진행합니다.`);
     return true;
   };
