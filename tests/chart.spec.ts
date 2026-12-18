@@ -10113,9 +10113,7 @@ test("chart order add reorders selected orders with a grab handle before adding"
   expect(rowBBox!.y).toBeLessThan(rowABox!.y);
 });
 
-test("chart order catalog lets veterinarians deselect unconfirmed draft orders and cancel safely", async ({
-  page,
-}) => {
+async function routeKongMaropitantCatalog(page: Page) {
   const displayName = "Maropitant 16mg T";
   await page.route(
     "**/api/workspaces/clair-demo/hospital-admin/order-catalog?mode=chart-search",
@@ -10171,48 +10169,77 @@ test("chart order catalog lets veterinarians deselect unconfirmed draft orders a
     },
   );
 
+  return displayName;
+}
+
+test("chart order catalog opens empty and asks before giving an order already in the chart again", async ({
+  page,
+}) => {
+  const displayName = await routeKongMaropitantCatalog(page);
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
-  await page.getByRole("button", { name: "Order 추가", exact: true }).click();
+  const maropitantRows = page.getByLabel("Maropitant 16mg T 수량 수정", { exact: true });
+  await expect(maropitantRows).toHaveCount(1);
+  await openChartOrderCatalog(page);
 
-  let dialog = page.getByRole("dialog", { name: "오더 추가" });
-  let candidate = page.getByTestId(
+  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const candidate = page.getByTestId(
     "chart-order-catalog-candidate-svc-med-maropitant",
   );
-  await expect(candidate).toHaveAttribute("aria-selected", "true");
+  // The draft already in the chart is not pre-selected: the list holds only this time's picks.
+  await expect(dialog.getByText("선택한 오더 0개", { exact: true })).toBeVisible();
+  await expect(candidate).toHaveAttribute("aria-selected", "false");
   await expect(candidate).toBeEnabled();
+  await expect(
+    page.getByTestId("chart-order-catalog-present-svc-med-maropitant"),
+  ).toHaveText("추가됨");
+
+  await candidate.click();
+  const duplicate = page.getByRole("dialog", { name: "이미 추가된 오더입니다" });
+  await expect(duplicate).toBeVisible();
+  await expect(duplicate.getByTestId("chart-order-duplicate-entries")).toContainText("미확정");
+  await expect(duplicate.getByTestId("chart-order-duplicate-entries")).toContainText(displayName);
+  // Dispensing orders can jump to the existing order instead.
+  await expect(duplicate.getByRole("button", { name: "기존 오더 수정하기", exact: true })).toBeVisible();
+  await duplicate.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(duplicate).toBeHidden();
+  await expect(candidate).toHaveAttribute("aria-selected", "false");
+
+  await candidate.click();
+  await duplicate.getByRole("button", { name: "한 번 더 추가", exact: true }).click();
+  await expect(candidate).toHaveAttribute("aria-selected", "true");
   await expect(
     page.getByTestId("chart-order-catalog-selection-svc-med-maropitant"),
   ).toBeVisible();
+  await confirmChartOrderCatalogSelection(dialog, 1);
+  await expect(dialog).toBeHidden();
+  await expect(maropitantRows).toHaveCount(2);
+  await expect(page.getByTestId("chart-order-save-status")).toContainText(/저장됨|입력 확인 필요/);
 
+  // Reopening starts empty again; removing a pick only drops it from this time's list.
+  await openChartOrderCatalog(page);
+  await expect(dialog.getByText("선택한 오더 0개", { exact: true })).toBeVisible();
   await candidate.click();
-  await expect(candidate).toHaveAttribute("aria-selected", "false");
-  await expect(
-    page.getByTestId("chart-order-catalog-selection-svc-med-maropitant"),
-  ).toHaveCount(0);
+  await duplicate.getByRole("button", { name: "한 번 더 추가", exact: true }).click();
+  await dialog.getByRole("button", { name: `${displayName} 선택 해제`, exact: true }).click();
+  await expect(dialog.getByText("선택한 오더 0개", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "취소", exact: true }).click();
-  await expect(dialog).toBeHidden();
-  await page.waitForTimeout(200);
+  await expect(maropitantRows).toHaveCount(2);
+  await restoreKongOrderDraftDefaults(page);
+});
 
-  const reopenButton = page.getByRole("button", {
-    name: "+ Order",
-    exact: true,
-  });
-  await expect(reopenButton).toBeEnabled();
-  await reopenButton.click();
-  dialog = page.getByRole("dialog", { name: "오더 추가" });
-  await expect(dialog).toBeVisible();
-  candidate = page.getByTestId(
-    "chart-order-catalog-candidate-svc-med-maropitant",
-  );
-  await expect(candidate).toHaveAttribute("aria-selected", "true");
-
-  await candidate.click();
-  await dialog.getByRole("button", { name: "선택 완료", exact: true }).click();
+test("chart order catalog edit-existing jumps to the draft dispensing order in the table", async ({ page }) => {
+  await routeKongMaropitantCatalog(page);
+  await page.goto(kongScenarioUrl);
+  await restoreKongOrderDraftDefaults(page);
+  await openChartOrderCatalog(page);
+  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  await page.getByTestId("chart-order-catalog-candidate-svc-med-maropitant").click();
+  const duplicate = page.getByRole("dialog", { name: "이미 추가된 오더입니다" });
+  await duplicate.getByRole("button", { name: "기존 오더 수정하기", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(
-    page.getByLabel("Maropitant 16mg T 청구서명 수정", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByLabel("Maropitant 16mg T 수량 수정", { exact: true })).toHaveCount(1);
+  await expect(page.getByTestId("chart-order-row-order-kong-maropitant")).toBeVisible();
 });
 
 test("chart dispensing catalog prefills master prescription values and preserves veterinarian edits", async ({
@@ -11484,9 +11511,14 @@ test("chart quick-add blocks IME and duplicates while awaiting save acknowledgme
     await expect.poll(() => gated).toBe(true);
     await expect(page.getByTestId("chart-order-save-status")).toContainText("저장 중");
     await input.fill("Maropitant");
-    await expect(option).toBeDisabled();
-    await expect(option).toContainText("이미 추가됨");
+    // Already in the chart: still selectable, but a repeat asks first instead of appending.
+    await expect(option).toBeEnabled();
+    await expect(option).toContainText("추가됨");
     await input.press("Enter");
+    const duplicate = page.getByRole("dialog", { name: "이미 추가된 오더입니다" });
+    await expect(duplicate).toBeVisible();
+    await duplicate.getByRole("button", { name: "취소", exact: true }).click();
+    await expect(duplicate).toBeHidden();
     await expect(page.getByLabel("Maropitant 16mg T 수량 수정", { exact: true })).toHaveCount(2);
     expect(addedIds).toHaveLength(1);
     releaseSave();
@@ -11573,8 +11605,11 @@ test("chart quick-add retains failed additions and prevents re-append on retry",
   await input.press("Enter");
   await expect(page.getByTestId("chart-order-save-status")).toContainText("저장 실패");
   await input.fill("Maropitant");
-  await expect(page.getByRole("option").filter({ hasText: "Maropitant" })).toBeDisabled();
+  await expect(page.getByRole("option").filter({ hasText: "Maropitant" })).toContainText("추가됨");
   await input.press("Enter");
+  const duplicate = page.getByRole("dialog", { name: "이미 추가된 오더입니다" });
+  await duplicate.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(duplicate).toBeHidden();
   await expect(page.getByLabel("Maropitant 16mg T 수량 수정", { exact: true })).toHaveCount(2);
   await input.press("Escape");
   fail = false;
@@ -12143,5 +12178,61 @@ test("chart detailed additions reserve idle entry clearance before the first res
   expect(firstFrame?.clearance).toBe(true);
   expect(parseFloat(firstFrame?.top ?? "")).toBeGreaterThan(0);
   expect(errors).toEqual([]);
+  await restoreKongOrderDraftDefaults(page);
+});
+
+test("chart order sets apply only checked items, skip one set on cancel and ask about repeated items", async ({ page }) => {
+  test.setTimeout(90_000);
+  const catalog = await createMockOrderCatalogGateway().listChartSearch({ workspaceId: "clair-demo" });
+  if (!catalog.ok) throw new Error("Synthetic chart catalog failed");
+  const vomitSet = catalog.rows.find((row) => row.rowType === "set")!;
+  // A second synthetic set with the same composition, so one batch holds two sets.
+  const secondSet = { ...vomitSet, sourcePresetId: "set-vomit-b", sourceSetId: "set-vomit-b", displayName: "구토 세트 B" };
+  await page.route("**/api/workspaces/clair-demo/hospital-admin/order-catalog?mode=chart-search", (route) =>
+    route.fulfill({ json: { ok: true, status: 200, rows: [...catalog.rows, secondSet] } }));
+  await page.route("**/hospital-admin/order-sets/*/expand?*", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const preview = await createMockOrderCatalogGateway().previewOrderSet!({
+      workspaceId: "clair-demo", encounterId: params.get("encounterId")!,
+      orderSetId: "set-vomit-basic", revisionId: params.get("revisionId")!,
+      selectionIntent: JSON.parse(params.get("selectionIntent")!),
+    });
+    await route.fulfill({ status: preview.ok ? 200 : preview.status, json: preview });
+  });
+  await page.goto(kongScenarioUrl);
+  await restoreKongOrderDraftDefaults(page);
+  const input = await openQuickAddForTest(page, "BASO");
+  await input.press("Enter");
+  await expect(page.getByLabel("[CBC 검사] #BASO 수량 수정", { exact: true })).toHaveCount(1);
+  await input.press("Escape");
+
+  await openChartOrderCatalog(page);
+  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  await searchChartOrderCatalog(dialog, "구토");
+  await page.getByTestId("chart-order-catalog-candidate-set-vomit-basic").click();
+  await page.getByTestId("chart-order-catalog-candidate-set-vomit-b").click();
+  await confirmChartOrderCatalogSelection(dialog, 2);
+
+  const setDialog = page.getByRole("dialog", { name: "구토 기본 세트 구성 선택" });
+  await expect(setDialog).toContainText("이어서 세트 1개를 더 고릅니다");
+  await setDialog.getByLabel(/BASO.*구성 선택/).uncheck();
+  await setDialog.getByLabel(/Maropitant.*구성 선택/).uncheck();
+  await expect(setDialog.getByRole("button", { name: "구성 적용" })).toBeDisabled();
+  await expect(setDialog.getByTestId("chart-order-set-empty-selection")).toBeVisible();
+  await setDialog.getByRole("button", { name: "이 세트 건너뛰기", exact: true }).click();
+
+  // The second set still opens, with the checks the preview gives it.
+  await expect(setDialog.getByRole("button", { name: "구성 적용" })).toBeEnabled();
+  await expect(setDialog.getByRole("button", { name: "취소", exact: true })).toBeVisible();
+  await expect(setDialog.getByLabel(/BASO.*구성 선택/)).toBeChecked();
+  await expect(setDialog.getByLabel(/Maropitant.*구성 선택/)).toBeChecked();
+  await setDialog.getByRole("button", { name: "구성 적용" }).click();
+  const overlap = page.getByRole("dialog", { name: "이미 추가된 오더가 세트에 있습니다" });
+  await expect(overlap.getByTestId("chart-order-duplicate-entries")).toContainText("[CBC 검사] #BASO");
+  await overlap.getByRole("button", { name: "한 번 더 추가", exact: true }).click();
+  await expect(setDialog).toBeHidden();
+  // Only the second set was added: the skipped first set left no row.
+  await expect(page.locator('tr[data-testid^="chart-order-row-"]').filter({ has: page.getByText("세트", { exact: true }) })).toHaveCount(1);
+  await expect(page.locator('tr[data-testid^="chart-order-row-"]').filter({ hasText: "구토 세트 B" })).toHaveCount(1);
   await restoreKongOrderDraftDefaults(page);
 });

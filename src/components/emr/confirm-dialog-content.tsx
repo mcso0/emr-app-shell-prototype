@@ -19,6 +19,8 @@ type EmrConfirmDialogPresentationProps = Pick<
 
 type EmrConfirmDialogContentProps = {
   cancelLabel: string;
+  /** Extra content between the description and the footer, such as a short list the decision depends on. */
+  children?: ReactNode;
   confirmLabel: string;
   description: ReactNode;
   title: ReactNode;
@@ -30,10 +32,13 @@ type EmrConfirmDialogContentProps = {
   confirmButtonVariant?: ComponentProps<typeof Button>["variant"];
   onCancel: () => void;
   onConfirm: () => void;
+  /** A third choice between cancel and confirm. It is an outline button, like cancel. */
+  secondaryAction?: { label: string; onClick: () => void };
 } & EmrConfirmDialogPresentationProps;
 
 export function EmrConfirmDialogContent({
   cancelLabel,
+  children,
   className,
   closeAriaLabel = "확인 다이얼로그 닫기",
   confirmDisabled = false,
@@ -46,6 +51,7 @@ export function EmrConfirmDialogContent({
   onCancel,
   onConfirm,
   overlayClassName,
+  secondaryAction,
   title,
 }: EmrConfirmDialogContentProps) {
   return (
@@ -66,6 +72,7 @@ export function EmrConfirmDialogContent({
           {description}
         </DialogDescription>
       </DialogHeader>
+      {children ? <div className="px-6 pb-4">{children}</div> : null}
       <Button
         type="button"
         variant="ghost"
@@ -80,6 +87,11 @@ export function EmrConfirmDialogContent({
         <Button variant="outline" onClick={onCancel}>
           {cancelLabel}
         </Button>
+        {secondaryAction ? (
+          <Button variant="outline" onClick={secondaryAction.onClick}>
+            {secondaryAction.label}
+          </Button>
+        ) : null}
         <Button
           variant={confirmButtonVariant}
           disabled={confirmDisabled}
