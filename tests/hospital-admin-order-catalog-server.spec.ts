@@ -492,6 +492,40 @@ test("administrator veterinarian may author and self-approve a workspace dispens
   });
 });
 
+test("chart search leaves out the master-merge history", async () => {
+  const gateway = createMockOrderCatalogGateway();
+  const listChartSearch = gateway.listChartSearch;
+  const result = await searchOrderCatalogForChart({
+    actorUserId: "user-vet",
+    workspaceId: "clair-demo",
+    gateway: {
+      ...gateway,
+      listChartSearch: async (input) => {
+        const listed = await listChartSearch(input);
+        if (!listed.ok) return listed;
+        return {
+          ...listed,
+          rows: listed.rows.map((row) => ({
+            ...row,
+            appliedSnapshot: {
+              ...row.appliedSnapshot,
+              executionSourceBaseline: {},
+              executionCustomizedFields: [],
+            },
+          })),
+        };
+      },
+    },
+    permissionAdapter: permissionAdapter(),
+  });
+  expect(result).toMatchObject({ ok: true });
+  if (!result.ok) return;
+  expect(result.rows.length).toBeGreaterThan(0);
+  const body = JSON.stringify(result.rows);
+  expect(body).not.toContain("executionSourceBaseline");
+  expect(body).not.toContain("executionCustomizedFields");
+});
+
 test("admin read includes paused rows while chart search excludes paused rows and includes sets", async () => {
   const gateway = createMockOrderCatalogGateway();
   const admin = await listOrderCatalogForAdmin({

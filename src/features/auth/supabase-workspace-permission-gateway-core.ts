@@ -71,7 +71,7 @@ export type SupabaseWorkspacePermissionClient = {
   ): SupabaseQueryBuilder<SupabaseJobPositionAssignmentRow>;
   rpc?(name: "clair_read_chart_draft_permission_snapshot", args: {
     p_workspace_id: string;
-  }): PromiseLike<{ data: WorkspacePermissionDbAdapterInput | null; error: SupabaseReadError | null }>;
+  }, options: { get: true }): PromiseLike<{ data: WorkspacePermissionDbAdapterInput | null; error: SupabaseReadError | null }>;
 };
 
 export function createSupabaseWorkspacePermissionGateway(
@@ -84,7 +84,8 @@ export function createSupabaseWorkspacePermissionGateway(
       if (!client.rpc) return null;
       const { data, error } = await client.rpc("clair_read_chart_draft_permission_snapshot", {
         p_workspace_id: workspaceId,
-      });
+        // The function only reads. As a GET it keeps the client's automatic retry on brief outages.
+      }, { get: true });
       // A database without the function answers PGRST202; only then use the separate reads.
       if (error?.code === "PGRST202") return null;
       if (error) throwSupabaseReadError(error);

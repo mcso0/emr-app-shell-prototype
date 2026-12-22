@@ -20,7 +20,7 @@ const snapshotRows = {
   jobPositionAssignments: [],
 };
 
-function snapshotClient(rpc: () => Promise<unknown>, reads: string[]) {
+function snapshotClient(rpc: (...args: unknown[]) => Promise<unknown>, reads: string[]) {
   const rows = Promise.resolve({ data: [] as never[], error: null });
   const builder = { select: () => builder, eq: () => builder, in: () => builder, then: rows.then.bind(rows) };
   return {
@@ -55,10 +55,10 @@ test("permission snapshot only falls back when the RPC is missing", async () => 
 test("permission snapshot is read again on every load and only answers for its own user and workspace", async () => {
   const reads: string[] = [];
   let current: typeof snapshotRows = snapshotRows;
-  let calls = 0;
+  const calls: unknown[][] = [];
   const gateway = createSupabaseWorkspacePermissionGateway(
-    snapshotClient(async () => {
-      calls += 1;
+    snapshotClient(async (...args) => {
+      calls.push(args);
       return { data: current, error: null };
     }, reads),
   );
@@ -75,7 +75,9 @@ test("permission snapshot is read again on every load and only answers for its o
   expect(await allowed("workspace-a", "user-a")).toBe(false);
   current = { ...snapshotRows, permissionPolicies: [] };
   expect(await allowed("workspace-a", "user-a")).toBe(false);
-  expect(calls).toBe(5);
+  expect(calls).toEqual(["workspace-a", "workspace-a", "workspace-b", "workspace-a", "workspace-a"].map((id) => [
+    "clair_read_chart_draft_permission_snapshot", { p_workspace_id: id }, { get: true },
+  ]));
   expect(reads).toEqual([]);
 });
 

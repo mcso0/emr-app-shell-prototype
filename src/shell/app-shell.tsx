@@ -444,6 +444,12 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
   // The module page renders nothing on the server and this layout owns the content, so a move
   // inside the workspace only needs the URL. A router push would wait for a server response first.
   function showWorkspaceRoute(route: string) {
+    // Already there: add no second history entry, but still drop a router move that is in flight.
+    if (route === `${window.location.pathname}${window.location.search}`) {
+      if (pendingTabRouteRef.current !== route) pendingTabRouteRef.current = null;
+      window.history.replaceState(null, "", route);
+      return;
+    }
     pendingTabRouteRef.current = route;
     if (route.startsWith(`/w/${workspaceId}/`)) window.history.pushState(null, "", route);
     else router.push(route, { scroll: false });
