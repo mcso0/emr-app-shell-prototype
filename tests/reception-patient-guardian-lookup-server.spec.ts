@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import {
   createMockReceptionPatientGuardianLookupGateway,
   createSupabaseReceptionPatientGuardianLookupGateway,
+  createSupabaseReceptionPatientProfileListGateway,
+  listReceptionPatientGuardianProfiles,
   lookupReceptionPatientGuardians,
 } from "../src/features/reception/server-patient-guardian-lookup-core";
 import { createMockWorkspacePermissionAdapter } from "../src/features/auth/permission-resolver";
@@ -305,3 +307,107 @@ async function expectJson(response: { json(): Promise<unknown> }, expected: Reco
   const body = await response.json();
   expect(body).toMatchObject(expected);
 }
+
+const listPermission = createMockWorkspacePermissionAdapter({
+  users: [{ id: "user-front-desk", status: "active" }],
+  memberships: [
+    {
+      id: "membership-front-desk",
+      workspaceId: "clair-demo",
+      userId: "user-front-desk",
+      roles: ["front_desk"],
+      status: "active",
+    },
+  ],
+});
+
+test("patient profile list follows the DB cursor past the search limit", async () => {
+  const lastRow = {
+    id: "49121000-0000-4000-8000-000000000026",
+    name: "콩이 ",
+    patientNo: "CD-P-026",
+  };
+  const calls: unknown[] = [];
+  const gateway = createSupabaseReceptionPatientProfileListGateway({
+    async rpc(functionName, args) {
+      calls.push([functionName, args]);
+      return { data: { patients: [], nextCursor: args.p_after_id ? null : lastRow }, error: null };
+    },
+  });
+  const read = (cursor?: string) =>
+    listReceptionPatientGuardianProfiles({
+      actorUserId: "user-front-desk",
+      cursor,
+      gateway,
+      permissionAdapter: listPermission,
+      workspaceId: "clair-demo",
+    });
+
+  const first = await read();
+  expect(first).toMatchObject({ ok: true, nextCursor: expect.any(String) });
+  const second = await read(first.ok ? first.nextCursor : undefined);
+  expect(second.ok && second.nextCursor).toBeFalsy();
+
+  expect(calls).toEqual([
+    [
+      "clair_list_workspace_patient_profiles",
+      {
+        p_workspace_id: "clair-demo",
+        p_limit: 1000,
+        p_after_name: null,
+        p_after_patient_no: null,
+        p_after_id: null,
+      },
+    ],
+    [
+      "clair_list_workspace_patient_profiles",
+      {
+        p_workspace_id: "clair-demo",
+        p_limit: 1000,
+        p_after_name: "콩이 ",
+        p_after_patient_no: "CD-P-026",
+        p_after_id: lastRow.id,
+      },
+    ],
+  ]);
+});
+
+test("patient profile list denies other workspaces and rejects a broken cursor or page", async () => {
+  let reads = 0;
+  const gateway = createSupabaseReceptionPatientProfileListGateway({
+    async rpc() {
+      reads += 1;
+      return { data: null, error: null };
+    },
+  });
+  const input = { actorUserId: "user-front-desk", gateway, permissionAdapter: listPermission };
+
+  expect(
+    await listReceptionPatientGuardianProfiles({ ...input, workspaceId: "other-workspace" })
+  ).toMatchObject({ ok: false, status: 403 });
+  expect(
+    await listReceptionPatientGuardianProfiles({
+      ...input,
+      cursor: "not-a-cursor",
+      workspaceId: "clair-demo",
+    })
+  ).toMatchObject({ ok: false, status: 400, error: "invalid_cursor" });
+  expect(reads).toBe(0);
+
+  expect(
+    await listReceptionPatientGuardianProfiles({ ...input, workspaceId: "clair-demo" })
+  ).toMatchObject({ ok: false, status: 500, error: "db_read_failed" });
+});
+
+test("patient profile list migration checks patient:view and is not open to anonymous callers", () => {
+  const source = readFileSync(
+    "supabase/migrations/20261222140000_workspace_patient_profile_pages.sql",
+    "utf8"
+  );
+
+  expect(source).toContain(
+    "private.clair_current_user_has_workspace_permission(p_workspace_id, 'patient:view')"
+  );
+  expect(source).toContain("p.workspace_id = p_workspace_id");
+  expect(source).toMatch(/revoke all on function[^;]+from public, anon;/);
+});
