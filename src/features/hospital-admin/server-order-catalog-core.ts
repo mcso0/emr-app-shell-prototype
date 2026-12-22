@@ -1033,7 +1033,15 @@ export async function searchOrderCatalogForChart({
   return {
     ok: true,
     status: 200,
-    rows: result.rows,
+    // The chart does not use the master-merge history, and it is about half of the response.
+    rows: result.rows.map((row) => ({
+      ...row,
+      appliedSnapshot: {
+        ...row.appliedSnapshot,
+        executionSourceBaseline: undefined,
+        executionCustomizedFields: undefined,
+      },
+    })),
     enforcedBy: "order-catalog-chart-search",
   };
 }

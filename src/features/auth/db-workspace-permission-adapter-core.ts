@@ -64,6 +64,8 @@ export type WorkspacePermissionDbGateway = {
     workspaceId: string,
     membershipIds: string[]
   ): Promise<WorkspacePermissionDbJobPositionAssignmentRow[]>;
+  /** All rows of the signed-in user in one read. Null means the database does not have the read yet. */
+  readSnapshot?(workspaceId: string): Promise<WorkspacePermissionDbAdapterInput | null>;
 };
 
 export type WorkspacePermissionDbAdapterInput = {
@@ -86,6 +88,10 @@ export async function loadWorkspacePermissionAdapterFromDb({
   sessionUserId: string;
   now?: string;
 }): Promise<WorkspacePermissionAdapter> {
+  // One read of current rows; nothing is kept between requests, so a revoked permission applies at once.
+  const snapshot = await gateway.readSnapshot?.(workspaceId);
+  if (snapshot) return createWorkspacePermissionAdapterFromDbRows({ ...snapshot, now });
+
   const memberships = await gateway.listMemberships(workspaceId, sessionUserId);
   const userIds = Array.from(new Set([sessionUserId, ...memberships.map((row) => row.user_id)]));
   const membershipIds = memberships.map((row) => row.id);

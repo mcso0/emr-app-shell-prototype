@@ -1,13 +1,11 @@
-import {
-  createWorkspacePermissionAdapterFromDbRows,
-  loadWorkspacePermissionAdapterFromDb,
-  type WorkspacePermissionDbAdapterInput,
-  type WorkspacePermissionDbGateway,
-  type WorkspacePermissionDbJobPositionAssignmentRow,
-  type WorkspacePermissionDbMembershipRow,
-  type WorkspacePermissionDbPolicyRow,
-  type WorkspacePermissionDbRoleAssignmentRow,
-  type WorkspacePermissionDbUserRow,
+import type {
+  WorkspacePermissionDbAdapterInput,
+  WorkspacePermissionDbGateway,
+  WorkspacePermissionDbJobPositionAssignmentRow,
+  WorkspacePermissionDbMembershipRow,
+  WorkspacePermissionDbPolicyRow,
+  WorkspacePermissionDbRoleAssignmentRow,
+  WorkspacePermissionDbUserRow,
 } from "@/features/auth/db-workspace-permission-adapter-core";
 
 type SupabaseQueryResult<Row> = PromiseLike<{
@@ -71,48 +69,32 @@ export type SupabaseWorkspacePermissionClient = {
   from(
     table: "workspace_membership_job_position_assignments"
   ): SupabaseQueryBuilder<SupabaseJobPositionAssignmentRow>;
-};
-
-export type ChartDraftPermissionClient = SupabaseWorkspacePermissionClient & {
-  rpc(name: "clair_read_chart_draft_permission_snapshot", args: {
+  rpc?(name: "clair_read_chart_draft_permission_snapshot", args: {
     p_workspace_id: string;
   }): PromiseLike<{ data: WorkspacePermissionDbAdapterInput | null; error: SupabaseReadError | null }>;
 };
-
-export async function loadChartDraftPermissionAdapter({
-  client,
-  workspaceId,
-  sessionUserId,
-}: {
-  client: ChartDraftPermissionClient;
-  workspaceId: string;
-  sessionUserId: string;
-}) {
-  const { data, error } = await client.rpc("clair_read_chart_draft_permission_snapshot", {
-    p_workspace_id: workspaceId,
-  });
-
-  // Allow a staggered app/database rollout when PostgREST cannot find the RPC.
-  if (error?.code === "PGRST202") {
-    return loadWorkspacePermissionAdapterFromDb({
-      gateway: createSupabaseWorkspacePermissionGateway(client),
-      workspaceId,
-      sessionUserId,
-    });
-  }
-  if (error) throwSupabaseReadError(error);
-  if (!data || !Array.isArray(data.users) || !Array.isArray(data.memberships)
-    || !Array.isArray(data.permissionPolicies) || !Array.isArray(data.permissionRoleAssignments)
-    || !Array.isArray(data.jobPositionAssignments)) {
-    throw new Error("chart_draft_permission_snapshot_invalid");
-  }
-  return createWorkspacePermissionAdapterFromDbRows(data);
-}
 
 export function createSupabaseWorkspacePermissionGateway(
   client: SupabaseWorkspacePermissionClient
 ): WorkspacePermissionDbGateway {
   return {
+    // Named for chart drafts, where it started, but it returns the same rows as the reads below.
+    // It runs with the caller's own row access and reads only the signed-in user's membership.
+    async readSnapshot(workspaceId) {
+      if (!client.rpc) return null;
+      const { data, error } = await client.rpc("clair_read_chart_draft_permission_snapshot", {
+        p_workspace_id: workspaceId,
+      });
+      // A database without the function answers PGRST202; only then use the separate reads.
+      if (error?.code === "PGRST202") return null;
+      if (error) throwSupabaseReadError(error);
+      if (!data || !Array.isArray(data.users) || !Array.isArray(data.memberships)
+        || !Array.isArray(data.permissionPolicies) || !Array.isArray(data.permissionRoleAssignments)
+        || !Array.isArray(data.jobPositionAssignments)) {
+        throw new Error("workspace_permission_snapshot_invalid");
+      }
+      return data;
+    },
     async listMemberships(workspaceId, userId) {
       return selectRows(
         client
