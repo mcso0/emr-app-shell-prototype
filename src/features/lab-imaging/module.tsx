@@ -135,6 +135,7 @@ import {
   FulfillmentWorkLifecycleAction,
   type FulfillmentTransitionOptions,
 } from "@/features/fulfillment/components/work-lifecycle-action";
+import type { ExecutionContext } from "@/features/fulfillment/execution-result-contract";
 import { ExecutionResultDialog, FulfillmentExecutionActions } from "@/features/fulfillment/components/execution-result-dialog";
 import {
   getFulfillmentOrderDisplayName,
@@ -569,6 +570,18 @@ function getFulfillmentQueueCacheKey(
   return `${workspaceId}:${selectedDate}:${queueType}`;
 }
 
+/** What a status change alters on a queue row. The rest of the row stays as the queue read it. */
+type SavedWorkItem = Pick<FulfillmentWorkItem, "id" | "rowRevision" | "status"> & Partial<Pick<FulfillmentWorkItem,
+  "assignedToDisplayName" | "assignedToUserId" | "canManage" | "completedAt" | "reason" | "startedAt" | "updatedAt">>;
+
+/** Null when the reply does not say who the assignee is or who manages the work; the queue read then does. */
+function getSavedWorkItem(item: FulfillmentWorkItem | undefined): SavedWorkItem | null {
+  if (!item || typeof item.canManage !== "boolean") return null;
+  if (item.assignedToUserId && !item.assignedToDisplayName) return null;
+  const { assignedToDisplayName, assignedToUserId, canManage, completedAt, id, reason, rowRevision, startedAt, status, updatedAt } = item;
+  return { assignedToDisplayName, assignedToUserId, canManage, completedAt, id, reason, rowRevision, startedAt, status, updatedAt };
+}
+
 function setCachedFulfillmentQueue(
   cacheKey: string,
   snapshot: FulfillmentQueueSnapshot,
@@ -855,13 +868,36 @@ function useFulfillmentQueue(
     return () => window.clearInterval(timer);
   }, [enabled, hasHeldWork, load]);
 
+  /**
+   * Shows saved rows on every open surface of this queue, then reads the queue again behind
+   * them. The read stays authoritative; it waits for the read only when a row is missing.
+   */
+  const applySaved = useCallback(async (saved: readonly (SavedWorkItem | null)[]) => {
+    // The screen moved to another date or workspace; that queue reads itself.
+    if (!fulfillmentQueueListeners.get(cacheKey)?.size) return;
+    const current = fulfillmentQueueCache.get(cacheKey);
+    const rows = new Map(saved.flatMap((item) => item ? [[item.id, item] as const] : []));
+    if (current && rows.size) setCachedFulfillmentQueue(cacheKey, { ...current, workItems: current.workItems.map((item) => {
+      const next = rows.get(item.id);
+      // A queue read can already have brought a later change.
+      return next && next.rowRevision >= item.rowRevision ? { ...item, ...next } : item;
+    }) });
+    const reading = refresh();
+    if (!current || !saved.length || saved.includes(null)) await reading;
+  }, [cacheKey, refresh]);
+
   const updateStatus = useCallback(
-    async (workItemId: string, transitions: FulfillmentTransitionCommand[], onError?: (code: string) => void, options?: { refresh?: boolean }) => {
+    async (workItemId: string, transitions: FulfillmentTransitionCommand[], onError?: (code: string) => void,
+      /** Collects the saved row instead of showing it, for an action that shows several at once. */
+      collect?: (saved: SavedWorkItem | null) => void) => {
       let allTransitionsSucceeded = true;
-      let expectedRevision = snapshot.workItems.find(
-        (item) => item.id === workItemId,
-      )?.rowRevision;
-      if (!expectedRevision) return false;
+      let saved: SavedWorkItem | null = null;
+      const workItem = snapshot.workItems.find((item) => item.id === workItemId);
+      let expectedRevision = workItem?.rowRevision;
+      if (!workItem || !expectedRevision) {
+        collect?.(null);
+        return false;
+      }
       markLocalWorkChange();
 
       for (const transition of transitions) {
@@ -879,6 +915,7 @@ function useFulfillmentQueue(
               ...command,
               commandId: crypto.randomUUID(),
               expectedRevision,
+              queueType: workItem.queueType,
             }),
           },
         );
@@ -886,23 +923,25 @@ function useFulfillmentQueue(
           const failure = await response.json().catch(() => ({}));
           onError?.(failure.denialReason ?? failure.error ?? "request_failed");
           allTransitionsSucceeded = false;
+          saved = null;
           break;
         }
         const body = (await response.json()) as {
           workItems?: FulfillmentWorkItem[];
         };
-        expectedRevision =
-          body.workItems?.find((item) => item.id === workItemId)?.rowRevision ??
-          expectedRevision + 1;
+        const returned = body.workItems?.find((item) => item.id === workItemId);
+        saved = getSavedWorkItem(returned);
+        expectedRevision = returned?.rowRevision ?? expectedRevision + 1;
       }
-      // A shared order-set action reads the queue once, after its last order.
-      if (options?.refresh !== false) await refresh();
+      if (collect) collect(saved);
+      else await applySaved([saved]);
       return allTransitionsSucceeded;
     },
-    [refresh, snapshot.workItems, workspaceId],
+    [applySaved, snapshot.workItems, workspaceId],
   );
 
   return {
+    applySaved,
     refresh,
     status,
     summary: snapshot.summary,
@@ -1240,7 +1279,6 @@ function applyFulfillmentToImagingItems(
   ];
 }
 
-/** Sends one shared action to every order of a set that is at the same stage, then reads the queue once. */
 /**
  * Holds an order set's members as they were when a shared action began. Each order of
  * the set is updated by its own request, and queue reads that land in between would
@@ -1260,8 +1298,9 @@ function useOrderSetActionSnapshot<T>(live: T[]) {
   return [held ?? live, hold] as const;
 }
 
+/** Sends one shared action to every order of a set that is at the same stage, then shows them together. */
 async function updateOrderSetStatus(
-  queue: Pick<ReturnType<typeof useFulfillmentQueue>, "refresh" | "updateStatus">,
+  queue: Pick<ReturnType<typeof useFulfillmentQueue>, "applySaved" | "updateStatus">,
   cohort: readonly FulfillmentWorkItem[],
   transitions: Parameters<ReturnType<typeof useFulfillmentQueue>["updateStatus"]>[1],
   onError?: Parameters<ReturnType<typeof useFulfillmentQueue>["updateStatus"]>[2],
@@ -1269,13 +1308,15 @@ async function updateOrderSetStatus(
   const pending = [...cohort];
   let failedCount = 0;
   let failureCode: string | undefined;
+  const saved: (SavedWorkItem | null)[] = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let target = pending.shift(); target; target = pending.shift()) {
-      const updated = await queue.updateStatus(target.id, transitions, (code) => { failureCode ??= code; }, { refresh: false });
+      const updated = await queue.updateStatus(target.id, transitions, (code) => { failureCode ??= code; }, (item) => saved.push(item));
       if (!updated) failedCount += 1;
     }
   }));
-  await queue.refresh();
+  // A failed order has no saved row, so its state comes from the queue read.
+  await queue.applySaved(saved);
   if (failureCode) onError?.(failureCode);
   // The orders left behind become the next shared action of this sheet.
   if (failedCount && failedCount < cohort.length)
@@ -4093,7 +4134,9 @@ export function LabContent({
     pending: !allowDemoContent && fulfillmentQueue.status === "loading" && !fulfillmentWorkItem,
   });
   const effectiveDetail = detail && sheet.result ? { ...detail, result: sheet.result } : null;
-  usePageReadiness(fulfillmentQueue.status === "loading" || (!allowDemoContent && Boolean(fulfillmentWorkItem) && (persistedResult.status === "loading" || phase2.status === "loading")), `${workspaceId}:${selectedDate}:${queryLabResultId ?? selectedLabResultId}:${entry.show ? "entry" : "instruction"}`);
+  // Only the first read covers the page. After 담당하기 the open sheet keeps showing while the queue
+  // and the findings access are read again; inputs stay paused until that access arrives.
+  usePageReadiness((fulfillmentQueue.status === "loading" && !fulfillmentWorkItem) || (!allowDemoContent && Boolean(fulfillmentWorkItem) && (persistedResult.status === "loading" || (phase2.status === "loading" && !phase2.reloading))), `${workspaceId}:${selectedDate}:${queryLabResultId ?? selectedLabResultId}:${entry.show ? "entry" : "instruction"}`);
   const initialAssignment = {
     assigneeName: detail?.technicianName ?? "미지정",
     resultId: detail?.result.id ?? "",
@@ -5206,7 +5249,11 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
     ? nextRecordItem ?? setWorkItems.find((item) => item.id === recordDialog.saved.at(-1)) ?? recordOpened
     : recordOpened;
   const openRecord = (id: string | undefined) => { if (id) setRecordDialog({ id, saved: [] }); };
-  usePageReadiness(fulfillmentQueue.status === "loading", `${workspaceId}:${selectedDate}:${queryImagingStudyId ?? selectedImagingStudyId}:${entry.show ? "entry" : "instruction"}`);
+  // The saved record says how its work stands, so the header need not wait for the queue read.
+  const showSavedRecord = (context: ExecutionContext) => fulfillmentQueue.applySaved([context.isCurrentAttempt && context.status === "completed"
+    ? { id: context.workItemId, rowRevision: context.workItemRevision, status: "completed" } : null]);
+  // Only the first read covers the page; later reads refresh the open sheet in place.
+  usePageReadiness(fulfillmentQueue.status === "loading" && !fulfillmentWorkItem, `${workspaceId}:${selectedDate}:${queryImagingStudyId ?? selectedImagingStudyId}:${entry.show ? "entry" : "instruction"}`);
   const initialAssignment = {
     assigneeName: detail?.radiologistName ?? "미지정",
     status: getInitialImagingReadingStatus(detail?.study.status),
@@ -5507,7 +5554,7 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
                   recordOpen={singleRecordOpen}
                   onRecordOpenChange={setSingleRecordOpen}
                   taskId={fulfillmentWorkItem.taskId ?? undefined} taskAttemptNo={fulfillmentWorkItem.taskAttemptNo ?? undefined} workItemRevision={fulfillmentWorkItem.rowRevision}
-                  onSaved={fulfillmentQueue.refresh}
+                  onSaved={showSavedRecord}
                   activityLabel="판독"
                   assignedToUserId={fulfillmentWorkItem.assignedToUserId}
                   assignedToDisplayName={fulfillmentWorkItem.assignedToDisplayName}
@@ -5598,11 +5645,11 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
         ownershipKey={`${recordItem.assignedToUserId}:${recordItem.canManage}:${recordItem.status}:${recordItem.rowRevision}`}
         subject={`세트 ${orderSet.members.length}건 중 ${orderSet.members.findIndex((member) => member.workItemId === recordItem.id) + 1}번째 · ${orderSet.members.find((member) => member.workItemId === recordItem.id)?.name ?? ""}`}
         onOpenChange={(open) => { if (!open) setRecordDialog(null); }}
-        onSaved={async () => {
+        onSaved={async (context) => {
           // Saving a first record completes that order; a correction stays on the order it corrects.
           if (recordItem.status === "in_progress")
             setRecordDialog((current) => current && { ...current, saved: [...current.saved, recordItem.id] });
-          await fulfillmentQueue.refresh();
+          await showSavedRecord(context);
         }}
       /> : null}
     </div>

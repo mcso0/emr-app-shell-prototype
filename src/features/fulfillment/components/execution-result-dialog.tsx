@@ -29,7 +29,7 @@ type ExecutionResultDialogProps = {
   workspaceId: string; workItemId: string; taskId?: string; open: boolean;
   ownershipAllowed?: boolean; ownershipKey?: string; authorityStatus?: string; authorityRevision?: number;
   /** Instruction completion may save directly from requested/paused; the server checks roles. */
-  onOpenChange: (open: boolean) => void; onSaved: () => Promise<void>;
+  onOpenChange: (open: boolean) => void; onSaved: (saved: ExecutionContext) => Promise<void>;
   /** Names the order when the caller opens records for more than one, such as the orders of a set. */
   subject?: ReactNode;
 };
@@ -131,7 +131,7 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
       setRefreshKey(key => key + 1);
       setAmending(false); setDraft({}); setDeviceParameters([]); setPerformedAt(""); command.current = null;
       setNotice("수행기록을 저장했습니다. 확정 계획과 이전 기록은 그대로 남아 있습니다.");
-      try { await onSaved(); } catch { if (mounted.current) setNotice("기록은 저장됐지만 업무 목록을 새로고침하지 못했습니다. 목록을 다시 불러와 주세요."); }
+      try { await onSaved(saved); } catch { if (mounted.current) setNotice("기록은 저장됐지만 업무 목록을 새로고침하지 못했습니다. 목록을 다시 불러와 주세요."); }
     } catch { if (mounted.current) setError(executionErrorMessage("request_failed")); }
     finally { pendingSave.current = false; if (mounted.current) setSaving(false); }
   };
@@ -232,7 +232,7 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
 }
 
 export function FulfillmentExecutionActions({ workspaceId, workItemId, taskId, taskAttemptNo, workItemRevision, onSaved, children, leading, showRecordAction = true, recordOpen, onRecordOpenChange, ...lifecycle }: {
-  workspaceId: string; workItemId: string; taskId?: string; taskAttemptNo?: number; workItemRevision?: number; onSaved: () => Promise<void>;
+  workspaceId: string; workItemId: string; taskId?: string; taskAttemptNo?: number; workItemRevision?: number; onSaved: (saved: ExecutionContext) => Promise<void>;
   children?: ReactNode;
   /** Document layout: supporting actions placed before 수행기록·이력. */
   leading?: ReactNode;

@@ -511,10 +511,10 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
       if (active?.key !== cacheKey || active.resource.isDisposed()) return false;
       setMutationError(null);
       let allTransitionsSucceeded = true;
-      let expectedRevision = snapshot.workItems.find(
-        (item) => item.id === workItemId,
-      )?.rowRevision;
-      if (!expectedRevision) return false;
+      const workItem = snapshot.workItems.find((item) => item.id === workItemId);
+      let expectedRevision = workItem?.rowRevision;
+      if (!workItem || !expectedRevision) return false;
+      const { queueType } = workItem;
       markLocalWorkChange();
 
       for (const transition of transitions) {
@@ -533,6 +533,7 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
               ...command,
               commandId: crypto.randomUUID(),
               expectedRevision,
+              queueType,
             }),
           },
         );
