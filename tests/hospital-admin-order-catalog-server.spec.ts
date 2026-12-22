@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { createMockLiveAuditAppendGateway } from "../src/features/audit/server-audit-log-persistence-core";
 import { createMockWorkspacePermissionAdapter } from "../src/features/auth/permission-resolver";
+import { readPersistedOrderDefaults } from "../src/features/hospital-admin/persisted-order-defaults";
 import {
   createMockOrderCatalogGateway,
   createOrderPricingSnapshot,
@@ -492,38 +493,108 @@ test("administrator veterinarian may author and self-approve a workspace dispens
   });
 });
 
-test("chart search leaves out the master-merge history", async () => {
+test("chart search sends only what the chart reads and keeps the same defaults", async () => {
   const gateway = createMockOrderCatalogGateway();
-  const listChartSearch = gateway.listChartSearch;
+  const base = await gateway.listChartSearch({ workspaceId: "clair-demo" });
+  if (!base.ok) throw new Error(base.error);
+  const individual = base.rows.find((row) => row.rowType === "individual");
+  const set = base.rows.find((row) => row.rowType === "set");
+  if (!individual || !set) throw new Error("fixture_missing");
+  const lineage = { schemaVersion: 2 } as unknown as NonNullable<
+    typeof individual.dispensingLineage
+  >;
+  const omitted = {
+    executionSourceBaseline: {},
+    executionCustomizedFields: [],
+    defaultDetailInputPolicies: { dose: "approved_default" },
+    executionPresetLineage: { presetStatus: "synthetic_unreviewed" },
+    dispensingLineage: lineage,
+    workspaceDispensingReview: { status: "synthetic" },
+    appliedCareGuide: "care guide",
+  };
+  // Defaults as the gateway returns them: generic, moved from medication metadata, empty.
+  const catalogIds = {
+    sourceMasterRecordId: "synthetic-record",
+    sourceMasterRevision: 3,
+    workspaceCatalogRevision: 4,
+  };
+  const kept = {
+    ...catalogIds,
+    appliedInternalInstruction: "instruction",
+    adminSubcategoryCode: "radiography",
+    labFamilyCode: "chemistry",
+  };
+  const defaults = [
+    { defaultDetailInputs: { dose: 1 }, defaultDetailInputsSource: "generic",
+      medicationMetadata: { defaultDetailInputs: { dose: 9 } } },
+    { defaultDetailInputs: { dose: 2 }, defaultDetailInputsSource: "legacy_medication_metadata",
+      medicationMetadata: { defaultDetailInputs: { dose: 2 } } },
+    { defaultDetailInputs: {}, defaultDetailInputsSource: "generic",
+      medicationMetadata: { defaultDetailInputs: { dose: 9 } } },
+    { defaultDetailInputs: undefined, defaultDetailInputsSource: "missing",
+      medicationMetadata: {} },
+  ];
+  const source = [
+    ...defaults.map((value) => ({
+      ...individual,
+      ...catalogIds,
+      dispensingLineage: lineage,
+      appliedSnapshot: { ...individual.appliedSnapshot, ...kept, ...omitted, ...value },
+    })),
+    set,
+  ] as typeof base.rows;
+  const before = structuredClone(source);
   const result = await searchOrderCatalogForChart({
     actorUserId: "user-vet",
     workspaceId: "clair-demo",
-    gateway: {
-      ...gateway,
-      listChartSearch: async (input) => {
-        const listed = await listChartSearch(input);
-        if (!listed.ok) return listed;
-        return {
-          ...listed,
-          rows: listed.rows.map((row) => ({
-            ...row,
-            appliedSnapshot: {
-              ...row.appliedSnapshot,
-              executionSourceBaseline: {},
-              executionCustomizedFields: [],
-            },
-          })),
-        };
-      },
-    },
+    gateway: { ...gateway, listChartSearch: async () => ({ ok: true, rows: source }) },
     permissionAdapter: permissionAdapter(),
   });
-  expect(result).toMatchObject({ ok: true });
-  if (!result.ok) return;
-  expect(result.rows.length).toBeGreaterThan(0);
-  const body = JSON.stringify(result.rows);
-  expect(body).not.toContain("executionSourceBaseline");
-  expect(body).not.toContain("executionCustomizedFields");
+  if (!result.ok) throw new Error("chart_search_failed");
+  expect(source).toEqual(before);
+  expect(result.rows).toHaveLength(source.length);
+  expect(result.rows.at(-1)).toEqual(set);
+
+  const omittedKeys = [...Object.keys(omitted), "medicationMetadata"];
+  result.rows.slice(0, -1).forEach((row, index) => {
+    const { dispensingLineage: _rowLineage, ...expected } = source[index]!;
+    expect(_rowLineage).toBeDefined();
+    expect(row).toEqual({
+      ...expected,
+      appliedSnapshot: Object.fromEntries(
+        Object.entries(expected.appliedSnapshot).filter(([key]) => !omittedKeys.includes(key)),
+      ),
+    });
+    expect(Object.keys(row)).not.toContain("dispensingLineage");
+    for (const key of omittedKeys) expect(Object.keys(row.appliedSnapshot)).not.toContain(key);
+    expect(readPersistedOrderDefaults(row.appliedSnapshot)).toEqual(
+      readPersistedOrderDefaults(source[index]!.appliedSnapshot),
+    );
+  });
+});
+
+test("chart search accepts database rows with or without the master-merge history", async () => {
+  const listed = await createMockOrderCatalogGateway().listChartSearch({ workspaceId: "clair-demo" });
+  if (!listed.ok) throw new Error(listed.error);
+  const read = (extra: Record<string, unknown>) =>
+    createSupabaseOrderCatalogGateway({
+      rpc: async () => ({
+        data: listed.rows.map((row) => ({
+          ...row,
+          appliedSnapshot: { ...row.appliedSnapshot, ...extra },
+        })),
+        error: null,
+      }),
+    } as never).listChartSearch({ workspaceId: "clair-demo" });
+  const withHistory = await read({ executionSourceBaseline: {}, executionCustomizedFields: [] });
+  const withoutHistory = await read({});
+  if (!withHistory.ok || !withoutHistory.ok) throw new Error("rows_rejected");
+  expect(withoutHistory.rows).toHaveLength(listed.rows.length);
+  const strip = (rows: typeof withHistory.rows) => rows.map((row) => ({
+    ...row,
+    appliedSnapshot: { ...row.appliedSnapshot, executionSourceBaseline: undefined, executionCustomizedFields: undefined },
+  }));
+  expect(strip(withoutHistory.rows)).toEqual(strip(withHistory.rows));
 });
 
 test("admin read includes paused rows while chart search excludes paused rows and includes sets", async () => {
