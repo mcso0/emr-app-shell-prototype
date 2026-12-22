@@ -7,8 +7,6 @@ import {
 } from "@/features/auth/server-role-update-identity";
 import {
   createSupabaseWorkspacePermissionGateway,
-  loadChartDraftPermissionAdapter,
-  type ChartDraftPermissionClient,
   type SupabaseWorkspacePermissionClient,
 } from "@/features/auth/supabase-workspace-permission-gateway";
 import {
@@ -231,8 +229,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     });
     if (!resolvedEncounter.ok) return { ok: false as const, resolvedEncounter };
     const permissionAdapter = client
-      ? await loadChartDraftPermissionAdapter({
-          client: client as unknown as ChartDraftPermissionClient,
+      ? await loadWorkspacePermissionAdapterFromDb({
+          gateway: createSupabaseWorkspacePermissionGateway(
+            client as unknown as SupabaseWorkspacePermissionClient
+          ),
           workspaceId,
           sessionUserId: identity.actorUserId,
         })

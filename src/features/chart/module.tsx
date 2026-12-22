@@ -1178,6 +1178,13 @@ function replaceLiveChartSelection({
       ? ""
       : `${window.location.pathname}${window.location.search}`;
 
+  // The queue can answer after the user moved to another screen; don't pull them back.
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname !== href.split("?")[0]
+  ) {
+    return;
+  }
   if (currentHref !== href) router.replace(href, { scroll: false });
 }
 
