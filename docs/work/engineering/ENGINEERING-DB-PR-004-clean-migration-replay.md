@@ -130,6 +130,8 @@ migrations (latest `20261224104942`) and the seed; readback `baselineFailureCoun
 and `knownGapCount` 0; the seven SQL contracts above pass; anon reads 0 rows from
 `patients` and `workspaces`; 79 static specs and 6 Node tests pass. The RPC spot
 checks and the fail-closed check were not repeated because their files did not change.
+`main` then moved to `f02f9404` (one more migration, `20261222143000`). It was merged in,
+and the PR's required check and Preview were run again on the new head before merging.
 
 ## Remaining
 
