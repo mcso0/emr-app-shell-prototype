@@ -13,7 +13,7 @@ import { syntheticInstruction } from "../src/features/dispensing/instruction-fix
 
 import chartWidthVisualFixture from "./fixtures/chart-width-visual.json";
 
-import { createMockOrderCatalogGateway } from "../src/features/hospital-admin/server-order-catalog-core";
+import { createMockOrderCatalogGateway, toChartOrderCatalogRow } from "../src/features/hospital-admin/server-order-catalog-core";
 import { SESSION_WORKSPACES_STORAGE_KEY } from "../src/features/auth/workspace-session";
 import type { ChartLiveQueueRecord } from "../src/features/chart/chart-live-queue";
 import { chartOrderExpectedEtagHeader } from "../src/features/chart/order-version-contract";
@@ -11357,7 +11357,7 @@ async function routeQuickAddCatalog(page: Page) {
   const baso = result.rows.find((row) => row.workspaceCatalogItemId === "ord-lab-cbc-baso");
   if (baso) baso.appliedSnapshot.defaultDetailInputs = { specimenType: "blood", testPanel: "CBC", collectionCondition: "EDTA 전혈" };
   await page.route("**/api/workspaces/clair-demo/hospital-admin/order-catalog?mode=chart-search", (route) =>
-    route.fulfill({ json: { ok: true, status: 200, rows: result.rows } }),
+    route.fulfill({ json: { ok: true, status: 200, rows: result.rows.map(toChartOrderCatalogRow) } }),
   );
   await page.route("**/hospital-admin/order-sets/*/expand?*", async (route) => {
     const params = new URL(route.request().url()).searchParams;
@@ -12189,7 +12189,7 @@ test("chart order sets apply only checked items, skip one set on cancel and ask 
   // A second synthetic set with the same composition, so one batch holds two sets.
   const secondSet = { ...vomitSet, sourcePresetId: "set-vomit-b", sourceSetId: "set-vomit-b", displayName: "구토 세트 B" };
   await page.route("**/api/workspaces/clair-demo/hospital-admin/order-catalog?mode=chart-search", (route) =>
-    route.fulfill({ json: { ok: true, status: 200, rows: [...catalog.rows, secondSet] } }));
+    route.fulfill({ json: { ok: true, status: 200, rows: [...catalog.rows, secondSet].map(toChartOrderCatalogRow) } }));
   await page.route("**/hospital-admin/order-sets/*/expand?*", async (route) => {
     const params = new URL(route.request().url()).searchParams;
     const preview = await createMockOrderCatalogGateway().previewOrderSet!({

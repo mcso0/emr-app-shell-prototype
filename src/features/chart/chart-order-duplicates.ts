@@ -1,11 +1,11 @@
 import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
-import type { ChartOrderCatalogSearchRow, ChartOrderSetPreviewItem } from "../hospital-admin/server-order-catalog";
+import type { ChartOrderCatalogRow, ChartOrderSetPreviewItem } from "../hospital-admin/server-order-catalog";
 import type { ChartOrderDraftRow } from "./chart-order-draft-types";
 import { getChartOrderWorkPresentation, isChartOrderPresentationConfirmed } from "./chart-order-table-presentation";
 import type { ChartOrderExistingEntry } from "./components/chart-order-duplicate-dialog";
 
 /** The catalog identity of an add-dialog candidate: the catalog item, or the set. */
-export const getChartCatalogSourceKey = (row: ChartOrderCatalogSearchRow) =>
+export const getChartCatalogSourceKey = (row: ChartOrderCatalogRow) =>
   row.workspaceCatalogItemId ??
   row.appliedSnapshot.workspaceCatalogItemId ??
   row.sourcePresetId;
