@@ -41,7 +41,8 @@ Do not weaken assertions or fabricate catalog records to label replay successful
 
 Recording only was authorized at first. On 2026-12-16 승욱 approved the repair
 strategy below, its local implementation and verification, and a pull request
-without merge. Remote Supabase work and real data stay out of scope.
+without merge. On 2026-12-24 승욱 approved merging PR #1281 once it was re-checked
+on the latest `main`. Remote Supabase work and real data stay out of scope.
 Existing [DEN-458](../demo-data/DEN-458-local-supabase-replay-hardening.md)
 covers local tool diagnostics/readback and explicitly excludes schema/migration
 changes; this item owns the newly demonstrated historical-data dependency.
@@ -122,6 +123,13 @@ The main local stack was not touched.
 
 Existing projects: the CLI records applied versions only and never re-runs them,
 and no version changed, so hosted and older local databases upgrade as before.
+
+Re-check on 2026-12-24 with `main` at `f2394e3b` merged in (nine newer migrations),
+on a disposable stack `clair-pr1281-replay`: `db reset --local --yes` exit 0 with 365
+migrations (latest `20261224104942`) and the seed; readback `baselineFailureCount` 0
+and `knownGapCount` 0; the seven SQL contracts above pass; anon reads 0 rows from
+`patients` and `workspaces`; 79 static specs and 6 Node tests pass. The RPC spot
+checks and the fail-closed check were not repeated because their files did not change.
 
 ## Remaining
 
