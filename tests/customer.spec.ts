@@ -2613,3 +2613,83 @@ test("profile panels keep one scroll-fade viewport", async ({ page }) => {
   await expect(viewport).toHaveClass(/scroll-fade-y/);
   await expect(viewport).toHaveClass(/scroll-fade-8/);
 });
+
+test("customer list reaches every patient across read pages and table pages", async ({ page }) => {
+  const workspaceId = "workspace-clair-cheongdam";
+  const createdAt = "2026-06-12T00:00:00.000Z";
+  const items = Array.from({ length: 120 }, (_, index) => {
+    const number = String(index + 1).padStart(3, "0");
+    return {
+      patient: {
+        id: `49121000-0000-4000-8000-000000000${number}`,
+        workspaceId,
+        patientNo: `CD-P-${number}`,
+        name: `환자${number}`,
+        species: "dog",
+        sex: "male",
+        handlingCautionLocked: true,
+        status: "active",
+        createdAt,
+        updatedAt: createdAt,
+      },
+      primaryGuardian: {
+        id: `49120000-0000-4000-8000-000000000${number}`,
+        workspaceId,
+        name: `보호자${number}`,
+        createdAt,
+        updatedAt: createdAt,
+      },
+    };
+  });
+  let failSecondPage = true;
+  await page.route(
+    `**/api/workspaces/${workspaceId}/reception/patient-guardian-lookup?**`,
+    async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      expect(params.get("scope")).toBe("all");
+      const second = params.get("cursor") === "page-2";
+      if (second && failSecondPage) {
+        await route.fulfill({ status: 500, json: { ok: false, error: "db_read_failed" } });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          ok: true,
+          enforcedBy: "reception-patient-guardian-lookup",
+          patients: second ? items.slice(60) : items.slice(0, 60),
+          ...(second ? {} : { nextCursor: "page-2" }),
+        },
+      });
+    },
+  );
+
+  await page.goto(`/w/${workspaceId}/customer?modulePanel=open`);
+  const section = page.getByTestId("customer-patient-table");
+
+  // A failed later page must not look like a short but complete list.
+  const readError = section.getByTestId("customer-patient-table-read-error");
+  await expect(readError).toBeVisible();
+  failSecondPage = false;
+  await readError.getByRole("button", { name: "다시 시도" }).click();
+
+  const footer = section.getByTestId("customer-table-footer");
+  const rows = section.locator('[data-testid^="customer-patient-row-"]');
+  await expect(footer).toContainText("총 120건");
+  await expect(footer).toContainText("1/3 페이지");
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByTestId("customer-side-panel-patient")).toContainText("120");
+  await expect(page.getByTestId("customer-side-panel-guardian")).toContainText("120");
+
+  await footer.getByRole("button", { name: "다음" }).click();
+  await footer.getByRole("button", { name: "다음" }).click();
+  await expect(footer).toContainText("3/3 페이지");
+  await expect(rows).toHaveCount(20);
+  await expect(section.getByText("CD-P-120")).toBeVisible();
+  await expect(footer.getByRole("button", { name: "다음" })).toBeDisabled();
+
+  // Search covers patients on other table pages and starts from the first page.
+  await section.getByPlaceholder("동물 검색").fill("환자007");
+  await expect(rows).toHaveCount(1);
+  await expect(section.getByText("CD-P-007")).toBeVisible();
+  await expect(footer).toContainText("1/1 페이지");
+});
