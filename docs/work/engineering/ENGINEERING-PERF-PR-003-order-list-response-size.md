@@ -10,7 +10,7 @@ source_docs:
   - "docs/_meta/coding-discipline.md"
 dependencies:
   - "ENGINEERING-PERF-PR-002"
-updated: "2026-12-22"
+updated: "2026-12-24"
 ---
 
 # Chart Order List Response Size
@@ -65,7 +65,8 @@ Measured on 2026-12-22 with 582 rows (506 orders, 76 sets).
 
 ## Release
 
-- `20261222140000_chart_catalog_drop_merge_history.sql` is not applied by a
-  merge and needs separate owner approval. App and migration can go in either
-  order. The migration stops if the function differs from the expected text.
+- `20261222143000_chart_catalog_drop_merge_history.sql` was applied to the
+  hosted database on 2026-12-24 with owner approval. In the same transaction the
+  output matched the previous one for four roles (582 rows each) and stayed
+  empty for a non-member. App and migration can go in either order.
 - Rollback: put the two lines back in the function; revert the PR for the app.
