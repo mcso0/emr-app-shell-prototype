@@ -5,6 +5,22 @@
 set lock_timeout = '5s';
 set statement_timeout = '120s';
 
+do $fresh_replay$
+begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '78a57bf0-10a8-47db-9ae1-8a8cff79b2c4'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
 insert into private.clinical_master_dispensing_service_review_events (
   workspace_id,
   release_id,
@@ -24,6 +40,8 @@ values (
   'Owner approved varied synthetic workspace pricing and effective use for Cheongdam service review; not clinical or regulatory approval.'
 )
 on conflict (workspace_id, release_id, action, approval_reference) do nothing;
+end;
+$fresh_replay$;
 
 do $block$
 declare
@@ -34,6 +52,20 @@ declare
   v_maximum integer;
   v_unique_count integer;
 begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '78a57bf0-10a8-47db-9ae1-8a8cff79b2c4'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
   select pg_catalog.count(*)
     into v_target_count
   from public.order_catalog_items item

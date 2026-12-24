@@ -77,6 +77,22 @@ $function$;
 revoke all on function private.clair_dispensing_service_review_allowed(text, uuid)
   from public, anon, authenticated, service_role;
 
+do $fresh_replay$
+begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '78a57bf0-10a8-47db-9ae1-8a8cff79b2c4'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
 insert into private.clinical_master_dispensing_service_review_events (
   workspace_id,
   release_id,
@@ -100,6 +116,8 @@ from unnest(array[
   'workspace-clinical-master-pilot-v1'::text
 ]) workspace_id
 on conflict (workspace_id, release_id, action, approval_reference) do nothing;
+end;
+$fresh_replay$;
 
 create or replace function public.clair_list_order_catalog_chart_search_v2(
   p_workspace_id text
