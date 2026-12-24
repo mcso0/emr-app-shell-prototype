@@ -131,6 +131,18 @@ export function formatOrderEventTime(
   return time;
 }
 
+/**
+ * Date and time of a history entry, always with its date so entries of
+ * different days read alike: "11.27 · 10:52", another year "2025.11.27 · 10:52".
+ */
+export function formatOrderHistoryTime(value: string | number | Date, now: Date = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const at = seoulParts(date);
+  const year = at.year === seoulParts(now).year ? "" : `${at.year}.`;
+  return `${year}${at.month}.${at.day} · ${at.hour}:${at.minute}`;
+}
+
 /** "송민재 · 15:57" style meta line for who did something and when. */
 export function formatOrderEventMeta(
   actorName: string | null | undefined,
