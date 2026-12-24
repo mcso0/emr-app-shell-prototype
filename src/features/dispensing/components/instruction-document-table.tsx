@@ -31,8 +31,9 @@ import {
   emrTableHeaderToolClassName,
 } from "@/components/emr/table-view-controls";
 import { EmrAssigneeCell, EmrAssigneeIdentity, type EmrAssigneeOption } from "@/components/emr/assignee-picker";
-import { formatOrderEventMeta, orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { formatOrderQuantity, orderFieldLabels } from "@/lib/clinical/order-display-format";
 import { orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
+import { formatQuantityChange, formatQuantityDifference } from "@/features/fulfillment/order-change-summary";
 import { ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE, useOrderChangeRevealResponse, type OrderChangeRevealRequest } from "@/features/fulfillment/use-order-change-reveal";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -600,8 +601,9 @@ function hasNote(item: Item, changes: string[]) {
 }
 
 /**
- * A changed value with who changed it and when in its tooltip. `part` names one
- * memo of the note column, so only that memo is shown as changed.
+ * A changed value. Its tooltip names the field, the change and, for a quantity,
+ * the difference; who changed it and when is in the revision history. `part`
+ * names one memo of the note column, so only that memo is shown as changed.
  */
 function ChangedValue({ item, field, context, part }: {
   item: Item;
@@ -612,9 +614,12 @@ function ChangedValue({ item, field, context, part }: {
   const current = part ? part.after || "없음" : formatInstructionValue(field, item[field]);
   const before = part ? part.before || "없음" : formatInstructionValue(field, item.previous?.[field]);
   const label = part?.label ?? context.fieldLabels[field];
-  const recent = [...context.events]
-    .reverse()
-    .find((event) => event.orderId === context.order.id && event.changes?.some((change) => change.itemId === item.id && change.field === field));
+  // A quantity carries its unit, which the table keeps in the next column.
+  const unitField = field === "dose" ? "doseUnit" : field === "total" ? "totalUnit" : null;
+  const withUnit = (value: string, unit: string) => formatOrderQuantity(value, unit, value);
+  const beforeQuantity = unitField ? withUnit(before, item.previous?.[unitField] ?? item[unitField]) : before;
+  const currentQuantity = unitField ? withUnit(current, item[unitField]) : current;
+  const difference = unitField ? formatQuantityDifference(beforeQuantity, currentQuantity) : "";
   const inline = ["dose", "total", "frequency"].includes(field);
   return (
     <Tooltip>
@@ -634,13 +639,16 @@ function ChangedValue({ item, field, context, part }: {
         <span className="text-[var(--emr-status-warning-text)]">{current}</span>
       </TooltipTrigger>
       <TooltipContent className="max-w-[340px] whitespace-normal leading-relaxed [overflow-wrap:anywhere]">
-        <div>
-          <div>{label}: {before} → {current}</div>
-          <small className="mt-1 block opacity-75">
-            {recent
-              ? formatOrderEventMeta(context.names[recent.actor] || recent.actor, recent.at)
-              : "변경 시각 기록 없음"}
-          </small>
+        <div data-slot="instruction-change-tooltip">
+          <div className="font-medium">{label}</div>
+          <dl className="mt-1 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2">
+            <dt className="opacity-75">수정 내용</dt>
+            <dd className="whitespace-pre-wrap tabular-nums">{unitField ? formatQuantityChange(beforeQuantity, currentQuantity) : `${before} → ${current}`}</dd>
+            {difference && <>
+              <dt className="opacity-75">수정 차이</dt>
+              <dd className="tabular-nums">{difference}</dd>
+            </>}
+          </dl>
         </div>
       </TooltipContent>
     </Tooltip>

@@ -508,7 +508,10 @@ export function formatInstructionHistoryChanges(
         }
         continue;
       }
-      const label = change.field === "instruction" ? "공통 지시" : getOrderFieldLabel(change.field);
+      // The history stands apart from the table, so a dispensing frequency says what it is the frequency of.
+      const label = change.field === "instruction" ? "공통 지시"
+        : change.field === "frequency" && queueType === "dispensing" ? "복용 빈도"
+        : getOrderFieldLabel(change.field);
       const value = (raw: string) => blank(formatInstructionValue(change.field, raw)) || "없음";
       rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after), itemName });
     }

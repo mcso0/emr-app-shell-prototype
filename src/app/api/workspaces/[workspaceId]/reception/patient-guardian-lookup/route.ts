@@ -10,8 +10,11 @@ import {
 } from "@/features/auth/supabase-workspace-permission-gateway";
 import {
   createSupabaseReceptionPatientGuardianLookupGateway,
+  createSupabaseReceptionPatientProfileListGateway,
+  listReceptionPatientGuardianProfiles,
   lookupReceptionPatientGuardians,
   type SupabaseReceptionPatientGuardianLookupRpcClient,
+  type SupabaseReceptionPatientProfileListRpcClient,
 } from "@/features/reception/server-patient-guardian-lookup";
 import { createClient } from "@/lib/supabase/server";
 
@@ -54,18 +57,31 @@ export async function GET(request: Request, { params }: RouteContext) {
         sessionUserId: identity.actorUserId,
       })
     : undefined;
-  const result = await lookupReceptionPatientGuardians({
-    actorUserId: identity.actorUserId,
-    allowSyntheticAliases,
-    workspaceId,
-    query,
-    permissionAdapter,
-    gateway: client
-      ? createSupabaseReceptionPatientGuardianLookupGateway(
-          client as unknown as SupabaseReceptionPatientGuardianLookupRpcClient
-        )
-      : undefined,
-  });
+  const result =
+    searchParams.get("scope") === "all"
+      ? await listReceptionPatientGuardianProfiles({
+          actorUserId: identity.actorUserId,
+          cursor: searchParams.get("cursor"),
+          workspaceId,
+          permissionAdapter,
+          gateway: client
+            ? createSupabaseReceptionPatientProfileListGateway(
+                client as unknown as SupabaseReceptionPatientProfileListRpcClient
+              )
+            : undefined,
+        })
+      : await lookupReceptionPatientGuardians({
+          actorUserId: identity.actorUserId,
+          allowSyntheticAliases,
+          workspaceId,
+          query,
+          permissionAdapter,
+          gateway: client
+            ? createSupabaseReceptionPatientGuardianLookupGateway(
+                client as unknown as SupabaseReceptionPatientGuardianLookupRpcClient
+              )
+            : undefined,
+        });
 
   return Response.json(result, { status: result.status });
 }

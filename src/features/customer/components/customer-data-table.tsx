@@ -3,6 +3,7 @@
 import {
   getCoreRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
@@ -55,6 +56,8 @@ import type {
   CustomerTableColumnDef,
   CustomerTableFilterOption,
 } from "./customer-table-columns";
+
+const customerTablePageSize = 50;
 
 export type CustomerTableReadStatus = "ready" | "denied" | "error";
 
@@ -213,6 +216,11 @@ export function CustomerDataTable<
     () => filterRowsByEmrTableFilterBuilder(rows, filterModel, filterFields),
     [filterFields, filterModel, rows],
   );
+  // Changing what the list shows starts again from its first page. A data refresh does not, so
+  // opening or editing a profile on page 3 keeps page 3.
+  const pageScope = JSON.stringify([query, filterModel, sorting]);
+  const [page, setPage] = useState({ index: 0, scope: pageScope });
+  const requestedPageIndex = page.scope === pageScope ? page.index : 0;
   const pinnedColumnId = columns.some(
     (column) => column.id === pinnedIdentityColumnId,
   )
@@ -333,7 +341,9 @@ export function CustomerDataTable<
     enableMultiSort: false,
     enableRowSelection: true,
     getCoreRowModel: getCoreRowModel(),
+    autoResetPageIndex: false,
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     getRowId: (row) => row.id,
     getSortedRowModel: getSortedRowModel(),
     globalFilterFn: (row, _columnId, filterValue) => {
@@ -351,11 +361,21 @@ export function CustomerDataTable<
       columnPinning,
       columnVisibility,
       globalFilter: query,
+      pagination: {
+        pageIndex: requestedPageIndex,
+        pageSize: customerTablePageSize,
+      },
       rowSelection,
       sorting,
     },
   });
-  const visibleRows = table.getRowModel().rows;
+  const visibleRows = table.getPrePaginationRowModel().rows;
+  const pageCount = Math.max(1, table.getPageCount());
+  const pageIndex = Math.min(requestedPageIndex, pageCount - 1);
+  if (requestedPageIndex !== pageIndex) {
+    // The last page can disappear when a patient is removed.
+    setPage({ index: pageIndex, scope: pageScope });
+  }
   const selectedCount = visibleRows.filter((row) => row.getIsSelected()).length;
   const initialLoading = loading && rows.length === 0;
   const hasFilterHiddenRows =
@@ -587,6 +607,7 @@ export function CustomerDataTable<
       ) : (
         <>
           <EmrDataTable
+            key={pageIndex}
             aria-label={`${title} 고객관리 테이블`}
             className="table-fixed"
             containerClassName="bg-[var(--clair-color-atomic-common-100)]"
@@ -611,6 +632,9 @@ export function CustomerDataTable<
 
           <CustomerDataTableFooter
             loading={initialLoading}
+            onPageChange={(index) => setPage({ index, scope: pageScope })}
+            pageCount={pageCount}
+            pageIndex={pageIndex}
             totalCount={visibleRows.length}
           />
         </>

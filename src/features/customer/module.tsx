@@ -45,7 +45,7 @@ import {
   type CustomerProfileReadStatus,
 } from "@/features/customer/store";
 import { usePatientProfileStore } from "@/features/reception/patient-profile-store";
-import type { ReceptionPatientGuardianLookupResponse } from "@/features/reception/patient-guardian-lookup";
+import { loadCustomerProfiles } from "@/features/customer/load-customer-profiles";
 import {
   isPreparedEmptyClinicWorkspace,
   resolveWorkspaceRouteParam,
@@ -94,7 +94,7 @@ function useCustomerProfileRead(workspaceId: string, enabled: boolean, profileRe
   const authSession = useMockAuthStore((state) => state.session);
   const readScope = `${workspaceId}:${authSession?.id}`;
   const [completedReadScope, setCompletedReadScope] = useState<string | null>(null);
-  const applyPatientGuardianLookupItem = usePatientProfileStore((state) => state.applyPatientGuardianLookupItem);
+  const applyPatientGuardianLookupItems = usePatientProfileStore((state) => state.applyPatientGuardianLookupItems);
   useLayoutEffect(() => {
     if (!enabled || !isPreparedEmptyClinicWorkspace(workspaceId)) return;
 
@@ -112,39 +112,15 @@ function useCustomerProfileRead(workspaceId: string, enabled: boolean, profileRe
     setProfileReadState({ status: "loading", workspaceId });
 
     async function loadSeededCustomerProfiles() {
-      try {
-        const headers = authSession?.id
-          ? { "x-clair-demo-session-user-id": authSession.id }
-          : undefined;
-        const response = await fetch(
-          `/api/workspaces/${encodeURIComponent(workspaceId)}/reception/patient-guardian-lookup?query=`,
-          {
-            cache: "no-store",
-            headers,
-          },
-        );
-        const result =
-          (await response.json()) as ReceptionPatientGuardianLookupResponse;
+      const result = await loadCustomerProfiles({
+        actorId: authSession?.id,
+        isCancelled: () => cancelled,
+        workspaceId,
+      });
 
-        if (cancelled) return;
-        if (!response.ok || !result.ok) {
-          setProfileReadState({
-            status:
-              response.status === 401 || response.status === 403
-                ? "denied"
-                : "error",
-            workspaceId,
-          });
-          return;
-        }
-
-        result.patients.forEach((item) => applyPatientGuardianLookupItem(item));
-        setProfileReadState({ status: "ready", workspaceId });
-      } catch {
-        if (!cancelled) {
-          setProfileReadState({ status: "error", workspaceId });
-        }
-      }
+      if (cancelled) return;
+      if (result.status === "ready") applyPatientGuardianLookupItems(result.items);
+      setProfileReadState({ status: result.status, workspaceId });
     }
 
     void loadSeededCustomerProfiles().finally(() => {
@@ -155,7 +131,7 @@ function useCustomerProfileRead(workspaceId: string, enabled: boolean, profileRe
       cancelled = true;
     };
   }, [
-    applyPatientGuardianLookupItem,
+    applyPatientGuardianLookupItems,
     authSession?.id,
     profileReadAttempt,
     enabled,

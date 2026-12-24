@@ -385,7 +385,7 @@ import type {
   WorkspaceSlotAvailabilityProviderProps,
 } from "@/types/emr";
 import type {
-  ChartOrderCatalogSearchRow,
+  ChartOrderCatalogRow,
   ChartOrderSetPreview,
   ChartOrderSetPreviewItem,
   ChartOrderSetSelectionIntent,
@@ -11011,7 +11011,7 @@ function ChartUnavailableAlert({
 }
 
 function mapCatalogCategoryToOrderType(
-  row: ChartOrderCatalogSearchRow,
+  row: ChartOrderCatalogRow,
 ): EmrOrderType {
   const type = row.clinicalOrderType ?? row.appliedSnapshot.clinicalOrderType;
   if (type === "clinical_lab" || type === "external_lab") return "lab";
@@ -11022,7 +11022,7 @@ function mapCatalogCategoryToOrderType(
   return "treatment";
 }
 
-function getCatalogCandidateInstruction(row: ChartOrderCatalogSearchRow) {
+function getCatalogCandidateInstruction(row: ChartOrderCatalogRow) {
   // A set parent's instruction is saved as the set's common instruction and
   // shown on every child in the work sheets, so it must start empty.
   if (row.rowType === "set") return undefined;
@@ -11032,7 +11032,7 @@ function getCatalogCandidateInstruction(row: ChartOrderCatalogSearchRow) {
   return `${CLINICAL_ORDER_FIELD_SCHEMAS[type].label} · ${row.executionMode === "immediate_complete" ? "차트 기록" : "업무 전달"}`;
 }
 
-function getCatalogCandidatePriceLabel(row: ChartOrderCatalogSearchRow) {
+function getCatalogCandidatePriceLabel(row: ChartOrderCatalogRow) {
   if (row.rowType === "set") {
     if (row.sourceSetAmountBasis === "included_order_sum") {
       return "구성 항목 합계";
@@ -11161,7 +11161,7 @@ function hasSameChartOrderSelection(left: string[], right: string[]) {
 }
 
 function isCatalogCandidateTargetingPatient(
-  row: ChartOrderCatalogSearchRow,
+  row: ChartOrderCatalogRow,
   patientSpecies: ChartBundle["patient"]["species"],
 ) {
   const normalizedSpecies =
@@ -11182,7 +11182,7 @@ function buildChartOrderDraftRowFromCatalog({
 }: {
   bundle: ChartBundle;
   chartId: string;
-  row: ChartOrderCatalogSearchRow;
+  row: ChartOrderCatalogRow;
   setSelectionIntent?: ChartOrderSetSelectionIntent;
   setPreview?: ChartOrderSetPreview;
   sortOrder: number;
@@ -11304,7 +11304,7 @@ function createChartOrderDraftId() {
 }
 
 type ChartOrderCatalogCategory =
-  "all" | ChartOrderCatalogSearchRow["categoryGroup"];
+  "all" | ChartOrderCatalogRow["categoryGroup"];
 type ChartOrderCatalogStatus =
   "idle" | "loading" | "ready" | "denied" | "error";
 
@@ -11348,13 +11348,13 @@ function ChartOrderCatalogDialog({
   initialQuery?: string;
   onReturnFocus?: () => HTMLElement | false;
   bundle: ChartBundle;
-  candidates: ChartOrderCatalogSearchRow[];
+  candidates: ChartOrderCatalogRow[];
   /** Orders already in this chart. They stay selectable: picking one again asks first. */
   existingIndex: ChartOrderExistingIndex;
   open: boolean;
   status: ChartOrderCatalogStatus;
   /** The rows picked in this session only; the dialog always opens empty. */
-  onApply: (rows: ChartOrderCatalogSearchRow[]) => void;
+  onApply: (rows: ChartOrderCatalogRow[]) => void;
   /** "기존 오더 수정하기" for a repeated dispensing order. The caller closes this dialog. */
   onEditExisting?: (entry: ChartOrderExistingIndexEntry) => void;
   onOpenChange: (open: boolean) => void;
@@ -11373,10 +11373,10 @@ function ChartOrderCatalogDialog({
     }
   }
   const [selectedRows, setSelectedRows] = useState<
-    ChartOrderCatalogSearchRow[]
+    ChartOrderCatalogRow[]
   >([]);
   const [duplicatePrompt, setDuplicatePrompt] = useState<{
-    row: ChartOrderCatalogSearchRow;
+    row: ChartOrderCatalogRow;
     entries: readonly ChartOrderExistingIndexEntry[];
   } | null>(null);
   const firstCategoryRef = useRef<HTMLButtonElement>(null);
@@ -11487,7 +11487,7 @@ function ChartOrderCatalogDialog({
     setSearchOpen(false);
     candidateVirtualizer.scrollToOffset(0);
   };
-  const toggleSelectedRow = (row: ChartOrderCatalogSearchRow) => {
+  const toggleSelectedRow = (row: ChartOrderCatalogRow) => {
     const sourceKey = getChartCatalogSourceKey(row);
     if (selectedSourceKeys.has(sourceKey)) {
       setSelectedRows((currentRows) =>
@@ -11915,7 +11915,7 @@ function ChartOrderSetConfigurationDialog({
   onRangeInputChange,
 }: {
   onReturnFocus?: () => HTMLElement | false;
-  candidate: ChartOrderCatalogSearchRow | null;
+  candidate: ChartOrderCatalogRow | null;
   error?: string;
   /** Orders already in the chart (or picked in the same batch) that the checked items repeat. */
   findMemberDuplicates?: (catalogItemIds: string[]) => ChartOrderExistingIndexEntry[];
@@ -12401,7 +12401,7 @@ const OrderArea = memo(function OrderArea({
   useEffect(() => () => { catalogRequestSequenceRef.current += 1; }, []);
   const catalogCacheKey = JSON.stringify([actorKey, bundle.encounter.workspaceId]);
   const prefetchedCatalogScopeRef = useRef<string | undefined>(undefined);
-  const [catalogRows, setCatalogRows] = useState<ChartOrderCatalogSearchRow[]>(
+  const [catalogRows, setCatalogRows] = useState<ChartOrderCatalogRow[]>(
     () => getFreshChartOrderCatalog(catalogCacheKey) ?? [],
   );
   const [catalogSearchStatus, setCatalogSearchStatus] =
@@ -12428,10 +12428,10 @@ const OrderArea = memo(function OrderArea({
   }, [catalogActorScope]);
 
   const [catalogSelectionQueue, setCatalogSelectionQueue] = useState<
-    ChartOrderCatalogSearchRow[]
+    ChartOrderCatalogRow[]
   >([]);
   const [setCandidate, setSetCandidate] =
-    useState<ChartOrderCatalogSearchRow | null>(null);
+    useState<ChartOrderCatalogRow | null>(null);
   const [setPreview, setSetPreview] = useState<ChartOrderSetPreview | null>(
     null,
   );
@@ -12482,7 +12482,7 @@ const OrderArea = memo(function OrderArea({
     [draftRows, firstRequestedAtByOrderId],
   );
   const [quickDuplicatePrompt, setQuickDuplicatePrompt] = useState<{
-    row: ChartOrderCatalogSearchRow;
+    row: ChartOrderCatalogRow;
     entries: readonly ChartOrderExistingIndexEntry[];
   } | null>(null);
   const orderRootId = useCallback(
@@ -12674,7 +12674,7 @@ const OrderArea = memo(function OrderArea({
   const quickAddCandidates = useMemo(() => {
     const query = quickAddQuery.trim().toLocaleLowerCase();
     if (!query || catalogSearchStatus !== "ready") return [];
-    const rank = (row: ChartOrderCatalogSearchRow) => {
+    const rank = (row: ChartOrderCatalogRow) => {
       const name = row.displayName.toLocaleLowerCase();
       return name === query ? 0 : name.startsWith(query) ? 1 : 2;
     };
@@ -13198,7 +13198,7 @@ const OrderArea = memo(function OrderArea({
     quickAddPendingSourceKeysRef.current.clear();
   };
   const requestSetPreview = async (
-    row: ChartOrderCatalogSearchRow,
+    row: ChartOrderCatalogRow,
     selectionIntent: ChartOrderSetSelectionIntent,
   ) => {
     const requestSequence = ++setPreviewRequestSequenceRef.current;
@@ -13234,7 +13234,7 @@ const OrderArea = memo(function OrderArea({
     setSetPreview(result.preview);
     return result.preview;
   };
-  const appendCatalogRowsToDraft = (rows: ChartOrderCatalogSearchRow[]) => {
+  const appendCatalogRowsToDraft = (rows: ChartOrderCatalogRow[]) => {
     if (!rows.length) return;
     const firstSortOrder = draftRowsRef.current.length + 1;
     const appendedRows = rows.map((row, index) =>
@@ -13252,7 +13252,7 @@ const OrderArea = memo(function OrderArea({
     setDraftRows((currentRows) => [...currentRows, ...appendedRows]);
     toast.info(`선택한 Order ${appendedRows.length}개를 추가했어요 · 저장 중`);
   };
-  const processCatalogSelection = (rows: ChartOrderCatalogSearchRow[]) => {
+  const processCatalogSelection = (rows: ChartOrderCatalogRow[]) => {
     const nextSetIndex = rows.findIndex((row) => row.rowType === "set");
     const immediateRows =
       nextSetIndex === -1 ? rows : rows.slice(0, nextSetIndex);
@@ -13274,7 +13274,7 @@ const OrderArea = memo(function OrderArea({
       void requestSetPreview(row, { items: [] });
     }
   };
-  const addQuickCandidate = (candidate: ChartOrderCatalogSearchRow, { repeatConfirmed = false } = {}) => {
+  const addQuickCandidate = (candidate: ChartOrderCatalogRow, { repeatConfirmed = false } = {}) => {
     if (writeDisabled || catalogRefreshingRef.current || catalogRefreshError || catalogSearchStatus !== "ready" || orderDraftSaveState === "loading" || orderDraftSaveState === "conflict") return;
     const key = getChartCatalogSourceKey(candidate);
     const present = draftRowsRef.current.some((row) => getChartDraftRowCatalogSourceKey(row) === key);
@@ -13317,7 +13317,7 @@ const OrderArea = memo(function OrderArea({
     }
   };
   /** Adds exactly what was picked this time. Repeats were confirmed in the dialog; each becomes a new order. */
-  const applyCatalogSelection = (rows: ChartOrderCatalogSearchRow[]) => {
+  const applyCatalogSelection = (rows: ChartOrderCatalogRow[]) => {
     if (writeDisabled || draftWriteDisabled) return;
     if (rows.length) processCatalogSelection(rows);
   };
