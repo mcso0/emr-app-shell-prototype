@@ -108,6 +108,20 @@ declare
   v_updated_catalog_count integer := 0;
   v_target record;
 begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '647629e9-41fe-4d75-a572-99f34bf428ea'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(
       'clinical_master_beta_order_activation:' || v_release_id::text,
