@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/clinical/button";
 import { Input } from "@/components/clinical/input";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
+import { publishSupabaseUser } from "./supabase-session-store";
 import { AuthEntryBackLink, AuthEntryHeading, AuthEntryNotice, AuthEntryPanel, AuthEntryScene } from "./auth-entry";
 import { getEmailAuthError, isLoginEmailValid } from "./login-entry-contract";
 import styles from "./auth-entry.module.css";
@@ -68,6 +69,8 @@ export function PasswordRecovery({ update = false, invalidLink = false }: { upda
         }
         setPassword(""); setConfirmation(""); setState("success");
         window.dispatchEvent(new Event("clair:session-ended"));
+        // The server ended the session, so no auth event reaches this page.
+        publishSupabaseUser(null);
       } else {
         const client = getBrowserSupabaseClient();
         if (!client) throw new Error("unavailable");

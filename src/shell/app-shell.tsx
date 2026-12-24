@@ -705,7 +705,8 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
         onSelectWorkspace={handleSelectWorkspace}
       />
       </ChartSearchEditorContext.Provider>
-      {authSession?.role === "supabase" ? <LiveNotificationDelivery
+      {/* Generation 0 is replaced at once when the notification reader starts. */}
+      {authSession?.role === "supabase" && notificationDeliveryGeneration > 0 ? <LiveNotificationDelivery
         key={`${workspaceId}:${authSession.userId}:${notificationDeliveryGeneration}`}
         workspaceId={workspaceId}
         userId={authSession.userId}
