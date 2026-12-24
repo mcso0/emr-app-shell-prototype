@@ -672,7 +672,7 @@ test("phase-1 treatment fulfillment intentionally shares dispensing permissions"
     actorUserId: "user-dispensing-only",
     gateway,
     input: transitionInput("claim", 1),
-    permissionAdapter,
+    loadPermissionAdapter: async () => permissionAdapter,
     workItemId: `fulfill-${treatmentOrderId}`,
     workspaceId,
   });
@@ -687,6 +687,87 @@ test("phase-1 treatment fulfillment intentionally shares dispensing permissions"
       }),
     ],
   });
+});
+
+/** The caller's permissions plus a gateway that records which queues the item lookup reads. */
+function createTreatmentUpdate(permissionIds: string[], displayName?: string) {
+  const gateway = createMockFulfillmentWorkItemGateway(undefined, () => "2026-05-27T04:00:00.000Z");
+  const lookedUp: string[] = [];
+  const recording = {
+    ...gateway,
+    listWorkItems: (input: Parameters<typeof gateway.listWorkItems>[0]) => {
+      lookedUp.push(input.queueType);
+      return gateway.listWorkItems(input);
+    },
+  };
+  const permissionAdapter = createMockWorkspacePermissionAdapter({
+    users: [{ id: "user-treatment", status: "active", ...(displayName ? { displayName } : {}) }],
+    memberships: [{ id: "membership-treatment", workspaceId, userId: "user-treatment", roles: ["technician"], status: "active" }],
+    permissionPolicies: [{ workspaceId, role: "technician", permissionIds: permissionIds as never }],
+  });
+  const update = (input: FulfillmentWorkItemUpdateInput) => updateFulfillmentWorkItem({
+    actorUserId: "user-treatment", gateway: recording, input,
+    loadPermissionAdapter: async () => permissionAdapter,
+    workItemId: "fulfill-order-kong-fluid", workspaceId,
+  });
+  return { lookedUp, update };
+}
+
+test("the caller's queue only orders the item lookup and never widens access", async () => {
+  const allowed = ["dispensing:view", "dispensing:complete"];
+  const lookups: [string | undefined, string[]][] = [
+    ["treatment", ["treatment"]],
+    ["imaging", ["imaging", "lab", "dispensing", "treatment"]],
+    ["unknown", ["lab", "imaging", "dispensing", "treatment"]],
+    [undefined, ["lab", "imaging", "dispensing", "treatment"]],
+  ];
+  for (const [queueType, expected] of lookups) {
+    resetMockFulfillmentWorkItemState();
+    const { lookedUp, update } = createTreatmentUpdate(allowed);
+    expect(await update(transitionInput("claim", 1, { queueType }))).toMatchObject({ ok: true });
+    expect(lookedUp).toEqual(expected);
+  }
+
+  // Lab rights do not reach a treatment order, whatever queue the caller names.
+  for (const queueType of ["lab", "treatment"]) {
+    resetMockFulfillmentWorkItemState();
+    const { update } = createTreatmentUpdate(["lab:view", "lab:complete"]);
+    expect(await update(transitionInput("claim", 1, { queueType }))).toMatchObject({ ok: false, status: 403 });
+  }
+});
+
+test("a saved status change says who the assignee is and whether the caller manages it", async () => {
+  const { update } = createTreatmentUpdate(["dispensing:view", "dispensing:complete"], "합성 담당자");
+  expect(await update(transitionInput("claim", 1))).toMatchObject({
+    ok: true, workItems: [{ assignedToUserId: "user-treatment", assignedToDisplayName: "합성 담당자", canManage: true }],
+  });
+
+  resetMockFulfillmentWorkItemState();
+  const unnamed = await createTreatmentUpdate(["dispensing:view", "dispensing:complete"]).update(transitionInput("claim", 1));
+  expect(unnamed).toMatchObject({ ok: true, workItems: [{ canManage: true }] });
+  if (unnamed.ok) expect(unnamed.workItems[0].assignedToDisplayName).toBeUndefined();
+
+  // Work handed to someone else is no longer the caller's, and that name is not the caller's to know.
+  const handedOver = createTreatmentUpdate(["dispensing:view", "dispensing:complete"], "합성 담당자");
+  resetMockFulfillmentWorkItemState();
+  await handedOver.update(transitionInput("claim", 1));
+  await handedOver.update(transitionInput("start", 2));
+  const handoff = await handedOver.update(transitionInput("handoff", 3, { assignedToUserId: "user-tech", reason: "합성 인계" }));
+  expect(handoff).toMatchObject({ ok: true, workItems: [{ assignedToUserId: "user-tech", canManage: false }] });
+  if (handoff.ok) expect(handoff.workItems[0].assignedToDisplayName).toBeUndefined();
+});
+
+test("a failed permission read stops the status change before anything is written", async () => {
+  const gateway = createMockFulfillmentWorkItemGateway(undefined, () => "2026-05-27T04:00:00.000Z");
+  let writes = 0;
+  await expect(updateFulfillmentWorkItem({
+    actorUserId: "user-treatment",
+    gateway: { ...gateway, updateWorkItem: (input) => { writes += 1; return gateway.updateWorkItem(input); } },
+    input: transitionInput("claim", 1, { queueType: "treatment" }),
+    loadPermissionAdapter: async () => { throw new Error("permission read failed"); },
+    workItemId: "fulfill-order-kong-fluid", workspaceId,
+  })).rejects.toThrow("permission read failed");
+  expect(writes).toBe(0);
 });
 
 test("fulfillment read filters work items by selected operating date", async () => {
