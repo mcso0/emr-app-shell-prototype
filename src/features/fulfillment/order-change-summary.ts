@@ -18,6 +18,21 @@ export function formatQuantityChange(before: string, after: string) {
   const value = splitQuantityChange(before, after);
   return `${value.before} → ${value.after}${value.unit ? ` ${value.unit}` : ""}`;
 }
+
+/** "-0.75 TAB" or "+2 TAB"; empty when a value is not a plain number or the unit changed too. */
+export function formatQuantityDifference(before: string, after: string) {
+  const value = splitQuantityChange(before, after);
+  const plainNumber = /^-?\d+(?:\.(\d+))?$/;
+  const from = plainNumber.exec(value.before);
+  const to = plainNumber.exec(value.after);
+  if (!from || !to) return "";
+  // Round to the decimals that were entered, so 2.47 - 3.22 reads -0.75.
+  const decimals = Math.max(from[1]?.length ?? 0, to[1]?.length ?? 0);
+  const difference = Number((Number(value.after) - Number(value.before)).toFixed(decimals));
+  if (!difference) return "";
+  return `${difference > 0 ? "+" : ""}${difference}${value.unit ? ` ${value.unit}` : ""}`;
+}
+
 const frequencyLabels = new Set(["빈도", "복용 주기", "횟수", "수행 주기"]);
 
 /**

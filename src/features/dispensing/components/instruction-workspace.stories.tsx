@@ -359,6 +359,17 @@ export const HistoryByRoute: Story = {
     await expect(within(topical).queryByRole("button", { name: "수정이력" })).not.toBeInTheDocument();
     await expect(topical.querySelector("[data-instruction-history-divider]")).toBeNull();
     await expect(oral.querySelector("[data-instruction-history-divider]")).toBeVisible();
+    // The tooltip of a changed quantity names the field, the change with its unit, and the difference.
+    const changedDose = oral.querySelector<HTMLElement>('[data-instruction-change="dose"]');
+    if (!changedDose) throw new Error("Expected a changed dose");
+    await userEvent.hover(changedDose);
+    const tooltip = await waitFor(() => {
+      const element = canvasElement.ownerDocument.querySelector<HTMLElement>('[data-slot="instruction-change-tooltip"]');
+      if (!element) throw new Error("Expected the change tooltip");
+      return element;
+    });
+    await expect(tooltip).toHaveTextContent(/^1회 용량수정 내용0\.25 → 0\.5 \S+수정 차이\+0\.25 \S+$/);
+    await userEvent.unhover(changedDose);
     await userEvent.click(within(oral).getByRole("button", { name: "수정이력" }));
     const dialog = await body.findByRole("dialog", { name: "수정 이력" });
     await expect(dialog).toHaveTextContent(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
@@ -405,16 +416,17 @@ export const HistoryShowsChangedCells: Story = {
     const events = within(dialog).getAllByTestId("instruction-revision-event");
     await expect(events).toHaveLength(2);
     const latest = within(events[0]);
-    // The item it changed, the plain 수정 badge, and only the changed cells by their screen names.
+    // When and who, the item it changed, and only the changed cells by their screen names.
     await waitFor(() => expect(latest.getByRole("heading", { name: "합성 품목 A" })).toBeVisible());
-    await expect(latest.getByText("수정", { exact: true })).toBeVisible();
+    await expect(events[0]).toHaveTextContent(/10\.27 · 12:00 · .+ 요청/);
+    await expect(latest.queryByText("수정", { exact: true })).not.toBeInTheDocument();
     const grid = latest.getByLabelText("조제 오더 변경 내용");
     await expect(grid).toHaveTextContent(/일수3\S*→에서 5\S*\(요청 조제량 3 → 5 \S+\)/);
     await expect(grid).toHaveTextContent("보호자 전달 메모식후 30분에 먹여 주세요.→에서 식후 바로 먹여 주세요.");
     await expect(grid).not.toHaveTextContent("오더별 지시");
     await expect(within(grid).queryByText("요청 조제량", { exact: true })).not.toBeInTheDocument();
-    // Both edits are on one day, so no date heads them.
-    await expect(dialog).not.toHaveTextContent("2026.10.27");
+    // The older edit has its own date and time on the same timeline.
+    await expect(events[1]).toHaveTextContent(/10\.\d{2} · \d{2}:\d{2} · .+ 요청/);
     await expect(dialog).not.toHaveTextContent("오더 수정");
   },
 };

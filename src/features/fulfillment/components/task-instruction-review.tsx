@@ -38,7 +38,7 @@ function reviewOrderChange(item: Review, orderChanges?: ReadonlyMap<string, Orde
 function OrderChangeContent({ change }: { change: TaskOrderChange }) {
   return <div className="grid gap-1">
     <OrderChangeSummary name={change.orderName} fields={change.fields} note={change.note} />
-    <OrderChangeReason reason={change.reason} layout="line" />
+    <OrderChangeReason reason={change.reason} />
   </div>;
 }
 
