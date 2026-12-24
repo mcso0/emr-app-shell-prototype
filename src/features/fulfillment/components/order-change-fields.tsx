@@ -50,31 +50,49 @@ export function OrderChangeSummary({ name, fields, note }: { name?: string; fiel
   </p>;
 }
 
-/** Changed fields as a three column list: 항목 | 이전 → | 이후, with an optional note after the value. */
-export function OrderChangeFieldGrid({ fields, label }: { fields: readonly (OrderChangeField & { detail?: string })[]; label: string }) {
-  return <dl aria-label={label} data-slot="order-change-fields"
-    className="grid grid-cols-[minmax(5.5rem,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1.5 emr-text-dense">
-    {fields.map(field => <div key={field.key} className="contents">
-      <dt className="text-[var(--emr-text-secondary)]">{field.label}</dt>
-      <dd className="min-w-0 whitespace-pre-wrap break-words">
-        <span className="text-[var(--emr-text-tertiary)]">{field.before}</span>
-        <span aria-hidden="true" className="px-1.5 text-[var(--emr-text-tertiary)]">→</span>
-        <span className="sr-only">에서 </span>
-        <strong className="font-semibold text-[var(--emr-text-primary)]">{field.after}</strong>
-        {field.detail && <span className="ml-1.5 text-[var(--emr-text-tertiary)]">({field.detail})</span>}
-      </dd>
-    </div>)}
-  </dl>;
+/** Long or multi-line text: its new value reads better on a line of its own. */
+function isLongChange(field: OrderChangeField) {
+  return field.before.includes("\n") || field.after.includes("\n") || field.before.length + field.after.length > 28;
 }
 
 /**
- * Reason of a change, under its fields. Hidden when no reason was written.
- * `box` quotes it in a muted block; `line` is a plain secondary line for compact lists.
+ * Changed fields as a list: 항목 | 이전 → 이후, with an optional note after the value.
+ * `history` is for a list of several edits: the label column keeps one width so
+ * every entry lines up, a long text puts its new value on the next line, and the
+ * reason is one more row of the same list.
  */
-export function OrderChangeReason({ reason, className, layout = "box" }: { reason?: string | null; className?: string; layout?: "box" | "line" }): ReactNode {
+export function OrderChangeFieldGrid({ fields, label, variant = "default", reason }: {
+  fields: readonly (OrderChangeField & { detail?: string })[];
+  label: string;
+  variant?: "default" | "history";
+  reason?: string | null;
+}) {
+  const history = variant === "history";
+  return <dl aria-label={label} data-slot="order-change-fields"
+    className={cn("grid gap-x-4 gap-y-1.5 emr-text-dense",
+      history ? "grid-cols-[6.5rem_minmax(0,1fr)]" : "grid-cols-[minmax(5.5rem,max-content)_minmax(0,1fr)]")}>
+    {fields.map(field => <div key={field.key} className="contents">
+      <dt className="text-[var(--emr-text-secondary)]">{field.label}</dt>
+      <dd className={cn("min-w-0 whitespace-pre-wrap break-words", history && "break-keep")}>
+        <span className="text-[var(--emr-text-tertiary)]">{field.before}</span>
+        <span aria-hidden="true" className="px-1.5 text-[var(--emr-text-tertiary)]">→</span>
+        <span className="sr-only">에서 </span>
+        <strong className={cn("text-[var(--emr-text-primary)]", history ? "font-medium" : "font-semibold",
+          history && isLongChange(field) && "block")}>{field.after}</strong>
+        {field.detail && <span className="ml-1.5 text-[var(--emr-text-tertiary)]">({field.detail})</span>}
+      </dd>
+    </div>)}
+    {reason?.trim() && <div className="contents" data-slot="order-change-reason">
+      <dt className="text-[var(--emr-text-secondary)]">수정 사유</dt>
+      <dd className="min-w-0 whitespace-pre-wrap break-words break-keep text-[var(--emr-text-primary)]">{reason.trim()}</dd>
+    </div>}
+  </dl>;
+}
+
+/** Reason of a change as a plain secondary line under its summary. Hidden when no reason was written. */
+export function OrderChangeReason({ reason }: { reason?: string | null }): ReactNode {
   if (!reason?.trim()) return null;
-  return <p data-slot="order-change-reason" className={cn("whitespace-pre-wrap break-words emr-text-dense text-[var(--emr-text-secondary)]",
-    layout === "box" && "rounded-[var(--radius-control)] bg-[var(--emr-surface-muted)] px-3 py-2", className)}>
+  return <p data-slot="order-change-reason" className="whitespace-pre-wrap break-words emr-text-dense text-[var(--emr-text-secondary)]">
     <span className="mr-2 font-medium text-[var(--emr-text-primary)]">사유</span>{reason.trim()}
   </p>;
 }
