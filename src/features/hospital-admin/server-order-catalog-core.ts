@@ -674,6 +674,30 @@ export type ChartOrderCatalogSearchRow = {
   sourceSetPendingReviewCount?: number | null;
 };
 
+// Catalog history and release evidence the chart screens never read. The defaults are
+// already resolved from medicationMetadata into defaultDetailInputs on the server.
+const chartSearchOmittedSnapshotKeys = [
+  "executionSourceBaseline",
+  "executionCustomizedFields",
+  "defaultDetailInputPolicies",
+  "executionPresetLineage",
+  "medicationMetadata",
+  "dispensingLineage",
+  "workspaceDispensingReview",
+  "appliedCareGuide",
+] as const satisfies readonly (keyof AppliedOrderSnapshot)[];
+
+/** A chart search row as the chart receives it. Reading an omitted field fails type checking. */
+export type ChartOrderCatalogRow = Omit<
+  ChartOrderCatalogSearchRow,
+  "appliedSnapshot" | "dispensingLineage"
+> & {
+  appliedSnapshot: Omit<
+    AppliedOrderSnapshot,
+    (typeof chartSearchOmittedSnapshotKeys)[number]
+  >;
+};
+
 export type AppliedOrderSnapshot = OrderTaxonomyFields & {
   executionSourceBaseline?: ExecutionSourceBaseline;
   executionCustomizedFields?: string[];
@@ -1008,6 +1032,15 @@ export async function listOrderCatalogForAdmin({
   };
 }
 
+export function toChartOrderCatalogRow(
+  row: ChartOrderCatalogSearchRow,
+): ChartOrderCatalogRow {
+  const slim = { ...row, appliedSnapshot: { ...row.appliedSnapshot } };
+  delete slim.dispensingLineage;
+  for (const key of chartSearchOmittedSnapshotKeys) delete slim.appliedSnapshot[key];
+  return slim;
+}
+
 export async function searchOrderCatalogForChart({
   actorUserId,
   gateway,
@@ -1018,7 +1051,7 @@ export async function searchOrderCatalogForChart({
   gateway?: OrderCatalogGateway;
   permissionAdapter?: WorkspacePermissionAdapter;
   workspaceId: string;
-}): Promise<OrderCatalogResult<{ rows: ChartOrderCatalogSearchRow[] }>> {
+}): Promise<OrderCatalogResult<{ rows: ChartOrderCatalogRow[] }>> {
   if (!gateway || !permissionAdapter)
     return { ok: false, status: 503, error: "catalog_gateway_required" };
   const permission = requirePermission(
@@ -1033,15 +1066,7 @@ export async function searchOrderCatalogForChart({
   return {
     ok: true,
     status: 200,
-    // The chart does not use the master-merge history, and it is about half of the response.
-    rows: result.rows.map((row) => ({
-      ...row,
-      appliedSnapshot: {
-        ...row.appliedSnapshot,
-        executionSourceBaseline: undefined,
-        executionCustomizedFields: undefined,
-      },
-    })),
+    rows: result.rows.map(toChartOrderCatalogRow),
     enforcedBy: "order-catalog-chart-search",
   };
 }

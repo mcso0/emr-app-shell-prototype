@@ -1,12 +1,12 @@
 "use client";
 
-import type { ChartOrderCatalogSearchRow } from "@/features/hospital-admin/server-order-catalog";
+import type { ChartOrderCatalogRow } from "@/features/hospital-admin/server-order-catalog";
 
 type ChartOrderCatalogRouteResponse =
   | {
       ok: true;
       status?: number;
-      rows: ChartOrderCatalogSearchRow[];
+      rows: ChartOrderCatalogRow[];
     }
   | {
       ok: false;
@@ -47,7 +47,7 @@ async function loadChartOrderCatalog({
 
 const chartOrderCatalogCache = new Map<
   string,
-  { loadedAt: number; rows: ChartOrderCatalogSearchRow[] }
+  { loadedAt: number; rows: ChartOrderCatalogRow[] }
 >();
 
 const chartOrderCatalogRequests = new Map<

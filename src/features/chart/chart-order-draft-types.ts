@@ -1,4 +1,4 @@
-import type { ChartOrderCatalogSearchRow, ChartOrderSetPreview, ChartOrderSetSelectionIntent } from "../hospital-admin/server-order-catalog";
+import type { ChartOrderCatalogRow, ChartOrderSetPreview, ChartOrderSetSelectionIntent } from "../hospital-admin/server-order-catalog";
 import type { ChartOrderRuntimeRow } from "./server-order-draft-persistence-core";
 import type { ChartOrderExecutionTask } from "./server-order-execution-read-model-core";
 import type { ClinicalOrderPriority, EmrOrder } from "@/types/emr-domain";
@@ -21,7 +21,7 @@ export type ChartOrderDraftRow = ChartOrderTableRow & {
   billingName: string;
   committedBillingName: string;
   committedQuantityInput: string;
-  catalogSearchRow?: ChartOrderCatalogSearchRow;
+  catalogSearchRow?: ChartOrderCatalogRow;
   detailInputs: Record<string, unknown>;
   detailSchemaVersion: number;
   executionTask?: ChartOrderExecutionTask;
