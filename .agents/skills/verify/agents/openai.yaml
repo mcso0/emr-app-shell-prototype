@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify"
+  short_description: "Run the app and try to break a changed workflow"
+  default_prompt: "Use $verify to run the app and prove this change works."
