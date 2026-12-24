@@ -63,6 +63,14 @@ The reader:
 - searches patient name, patient number, breed, microchip, registration number, guardian name, and guardian phone fields
 - returns camelCase JSON for the Next.js route adapter
 
+## Full Patient List
+
+Search returns at most 25 rows. The customer list needs every active patient, so it calls the same route with `scope=all`:
+
+- `GET .../reception/patient-guardian-lookup?scope=all&cursor=<nextCursor>`
+- DB function: `public.clair_list_workspace_patient_profiles` (up to 1,000 patients a page, `patient:view` checked in the DB)
+- Repeat with `nextCursor` until it is absent. If any page fails, show an error, not a partial list.
+
 ## UI Connection
 
 The walk-in reception dialog now has a separate search input above the patient select.

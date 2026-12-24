@@ -91,7 +91,7 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     nextjs: { appDirectory: true },
-    docs: { story: { inline: false, height: "660px" }, description: { component: "Patient List와 Guardian List는 실제 앱의 row mapper와 column factory를 사용한 대표 화면입니다. Empty·Loading·Denied·Read Error도 실제 동물 목록의 열과 문구를 사용합니다. Search Sort And Selection·No Search Results는 이름·분류 2열의 공통 동작 검사이며 실제 열 구성은 아닙니다. Storybook 전용 주소 검색 모듈이 외부 스크립트와 팝업 대신 합성 주소를 제공합니다. 예제 beforeEach는 등록 lookup과 등록 endpoint를 503 합성 응답으로 차단합니다. 실제 CustomerDataTable을 그대로 사용하므로 등록 버튼을 교체하거나 비활성화하지 않았습니다. 표는 합성 행을 검색·정렬·선택합니다. 행 열기는 로컬 선택을 바꾸고 Read Error의 재시도는 합성 목록으로 복구합니다. query/layout singleton은 예제 종료 시 복원합니다. 현재 페이지 API는 없고 footer는 1/1과 비활성 이전·다음 버튼입니다. 서버 권한·등록·실제 고객 데이터 검증은 포함하지 않습니다." } },
+    docs: { story: { inline: false, height: "660px" }, description: { component: "Patient List와 Guardian List는 실제 앱의 row mapper와 column factory를 사용한 대표 화면입니다. Empty·Loading·Denied·Read Error도 실제 동물 목록의 열과 문구를 사용합니다. Search Sort And Selection·No Search Results는 이름·분류 2열의 공통 동작 검사이며 실제 열 구성은 아닙니다. Storybook 전용 주소 검색 모듈이 외부 스크립트와 팝업 대신 합성 주소를 제공합니다. 예제 beforeEach는 등록 lookup과 등록 endpoint를 503 합성 응답으로 차단합니다. 실제 CustomerDataTable을 그대로 사용하므로 등록 버튼을 교체하거나 비활성화하지 않았습니다. 표는 합성 행을 검색·정렬·선택합니다. 행 열기는 로컬 선택을 바꾸고 Read Error의 재시도는 합성 목록으로 복구합니다. query/layout singleton은 예제 종료 시 복원합니다. 표는 50행씩 나눠 보여 주고 footer의 이전·다음으로 이동합니다(Multiple Pages). 서버 권한·등록·실제 고객 데이터 검증은 포함하지 않습니다." } },
   },
   args: {
     rows, columns, title: "합성 고객", testId: "synthetic-customer-table",
@@ -242,8 +242,27 @@ export const SearchSortAndSelection: Story = {
     const footer = canvasElement.querySelector('[data-testid="customer-table-footer"]');
     const pageButtons = footer?.querySelectorAll<HTMLButtonElement>("button");
     if (!footer?.textContent?.includes("1/1 페이지") || pageButtons?.length !== 2 || Array.from(pageButtons).some((button) => !button.disabled)) {
-      throw new Error("The current table has one fixed page and disabled pagination controls.");
+      throw new Error("A list that fits one page must keep both page controls disabled.");
     }
+  },
+};
+
+export const MultiplePages: Story = {
+  args: { rows: Array.from({ length: 120 }, (_, index) => ({ ...rows[0], id: `page-${index + 1}`, name: `합성 ${index + 1}`, searchText: `합성 ${index + 1}` })) },
+  parameters: { docs: { description: { story: "120행을 50행씩 나눠 이동합니다. 검색은 전체 행을 대상으로 하고 첫 페이지부터 다시 보여 줍니다." } } },
+  play: async ({ canvasElement }) => {
+    const footer = () => canvasElement.querySelector<HTMLElement>('[data-testid="customer-table-footer"]')!;
+    const dataRows = () => canvasElement.querySelectorAll('[data-testid^="customer-story-row-"]');
+    const next = () => footer().querySelectorAll<HTMLButtonElement>("button")[1];
+    await waitFor(() => expect(footer()).toHaveTextContent("1/3 페이지"));
+    await userEvent.click(next());
+    await userEvent.click(next());
+    await waitFor(() => expect(footer()).toHaveTextContent("3/3 페이지"));
+    await expect(dataRows()).toHaveLength(20);
+    await expect(next()).toBeDisabled();
+    await setSearch(canvasElement, "합성 7");
+    await waitFor(() => expect(footer()).toHaveTextContent("총 11건"));
+    await expect(footer()).toHaveTextContent("1/1 페이지");
   },
 };
 

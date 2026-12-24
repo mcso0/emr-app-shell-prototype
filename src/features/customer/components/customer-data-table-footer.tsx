@@ -5,11 +5,17 @@ import { Button } from "@/components/clinical/button";
 
 type CustomerDataTableFooterProps = {
   loading?: boolean;
+  onPageChange?: (pageIndex: number) => void;
+  pageCount?: number;
+  pageIndex?: number;
   totalCount: number;
 };
 
 export function CustomerDataTableFooter({
   loading = false,
+  onPageChange,
+  pageCount = 1,
+  pageIndex = 0,
   totalCount,
 }: CustomerDataTableFooterProps) {
   return (
@@ -22,14 +28,15 @@ export function CustomerDataTableFooter({
         {loading ? "총 불러오는 중" : `총 ${totalCount}건`}
       </span>
       <div className="flex shrink-0 flex-wrap items-center gap-4">
-        <span>{loading ? "-/- 페이지" : "1/1 페이지"}</span>
+        <span>{loading ? "-/- 페이지" : `${pageIndex + 1}/${pageCount} 페이지`}</span>
         <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="h-8 min-h-8 rounded-lg bg-[var(--clair-color-atomic-common-100)] px-3 py-1.5"
-            disabled
+            disabled={loading || pageIndex <= 0}
+            onClick={() => onPageChange?.(pageIndex - 1)}
           >
             <ChevronLeftIcon data-icon="inline-start" />
             이전
@@ -39,7 +46,8 @@ export function CustomerDataTableFooter({
             variant="outline"
             size="sm"
             className="h-8 min-h-8 rounded-lg bg-[var(--clair-color-atomic-common-100)] px-3 py-1.5"
-            disabled
+            disabled={loading || pageIndex >= pageCount - 1}
+            onClick={() => onPageChange?.(pageIndex + 1)}
           >
             다음
             <ChevronRightIcon data-icon="inline-end" />
