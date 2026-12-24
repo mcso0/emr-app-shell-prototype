@@ -294,7 +294,8 @@ test("treatment history is available only after a displayable revision", async (
   await history.click();
   const dialog = page.getByRole("dialog", { name: "수정 이력" });
   const event = dialog.getByTestId("instruction-revision-event");
-  await expect(event.getByText("수정", { exact: true })).toBeVisible();
+  await expect(event.getByText(/^(\d{4}\.)?\d{2}\.\d{2} · \d{2}:\d{2} · .+ 요청$/)).toBeVisible();
+  await expect(event.getByText("수정", { exact: true })).toHaveCount(0);
   await expect(event).not.toContainText("오더 수정 · 재요청");
   await expect(event.getByLabel("처치 오더 변경 내용")).toContainText(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
   await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toBeVisible();

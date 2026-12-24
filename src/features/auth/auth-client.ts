@@ -1,26 +1,22 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import type { User } from "@supabase/supabase-js";
+import { useCallback } from "react";
 import {
   type MockAuthRole,
   type MockAuthSession,
   type MockSessionStorageMode,
 } from "@/features/auth/mock-session";
 import { useMockAuthStore } from "@/features/auth/session-store";
+import {
+  hydrateSupabaseSession,
+  publishSupabaseUser,
+  useSupabaseSessionStore,
+  type SupabaseAuthSession,
+} from "@/features/auth/supabase-session-store";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getAuthRuntimeMode, type AuthMode } from "@/lib/supabase/config";
 
-export type SupabaseAuthSession = {
-  provider: "supabase";
-  id: string;
-  userId: string;
-  email: string | null;
-  role: "supabase";
-  roleLabel: string;
-  storageMode: "cookie";
-  issuedAt: string;
-};
+export type { SupabaseAuthSession };
 
 export type AuthSession = MockAuthSession | SupabaseAuthSession;
 
@@ -59,7 +55,7 @@ export type AuthClient = {
   supabaseConfigured: boolean;
   hydrated: boolean;
   session: AuthSession | null;
-  hydrate: () => void;
+  hydrate: (options?: { recheck?: boolean }) => void;
   signInWithMockRole: (
     role: MockAuthRole,
     storageMode: MockSessionStorageMode,
@@ -91,51 +87,24 @@ function waitForProviderErrorPreview() {
   });
 }
 
-function createSupabaseAuthSession(user: User): SupabaseAuthSession {
-  return {
-    provider: "supabase",
-    id: `supabase-session-${user.id}`,
-    userId: user.id,
-    email: user.email ?? null,
-    role: "supabase",
-    roleLabel: user.email ?? "Supabase 사용자",
-    storageMode: "cookie",
-    issuedAt: new Date().toISOString(),
-  };
-}
-
 export function useAuthClient(): AuthClient {
   const mockHydrated = useMockAuthStore((state) => state.hydrated);
   const mockSession = useMockAuthStore((state) => state.session);
   const mockHydrate = useMockAuthStore((state) => state.hydrate);
   const login = useMockAuthStore((state) => state.login);
   const mockLogout = useMockAuthStore((state) => state.logout);
-  const [supabaseHydrated, setSupabaseHydrated] = useState(false);
-  const [supabaseSession, setSupabaseSession] =
-    useState<SupabaseAuthSession | null>(null);
+  const supabaseHydrated = useSupabaseSessionStore((state) => state.hydrated);
+  const supabaseSession = useSupabaseSessionStore((state) => state.session);
   const runtimeMode = getAuthRuntimeMode();
   const useSupabase = runtimeMode.authProvider === "supabase";
 
-  const hydrate = useCallback(() => {
+  const hydrate = useCallback((options?: { recheck?: boolean }) => {
     if (!useSupabase) {
       mockHydrate();
       return;
     }
 
-    const supabase = getBrowserSupabaseClient();
-
-    if (!supabase) {
-      setSupabaseHydrated(true);
-      setSupabaseSession(null);
-      return;
-    }
-
-    void supabase.auth.getUser().then(({ data, error }) => {
-      setSupabaseHydrated(true);
-      setSupabaseSession(
-        error || !data.user ? null : createSupabaseAuthSession(data.user),
-      );
-    });
+    hydrateSupabaseSession(options);
   }, [mockHydrate, useSupabase]);
 
   return {
@@ -172,11 +141,7 @@ export function useAuthClient(): AuthClient {
         throw error ?? new Error("supabase-login-failed");
       }
 
-      const session = createSupabaseAuthSession(data.user);
-      setSupabaseHydrated(true);
-      setSupabaseSession(session);
-
-      return session;
+      return publishSupabaseUser(data.user);
     },
     signInWithEmailOtp: async ({ email, redirectTo, shouldCreateUser = false }) => {
       const supabase = getBrowserSupabaseClient();
@@ -217,11 +182,7 @@ export function useAuthClient(): AuthClient {
         throw new Error("supabase-signup-confirmation-required");
       }
 
-      const session = createSupabaseAuthSession(data.user);
-      setSupabaseHydrated(true);
-      setSupabaseSession(session);
-
-      return session;
+      return publishSupabaseUser(data.user);
     },
     verifyEmailOtp: async ({ email, token }) => {
       const supabase = getBrowserSupabaseClient();
@@ -240,11 +201,7 @@ export function useAuthClient(): AuthClient {
         throw error ?? new Error("supabase-otp-verify-failed");
       }
 
-      const session = createSupabaseAuthSession(data.user);
-      setSupabaseHydrated(true);
-      setSupabaseSession(session);
-
-      return session;
+      return publishSupabaseUser(data.user);
     },
     updatePassword: async ({ password }) => {
       const supabase = getBrowserSupabaseClient();
@@ -261,11 +218,7 @@ export function useAuthClient(): AuthClient {
         throw error ?? new Error("supabase-password-update-failed");
       }
 
-      const session = createSupabaseAuthSession(data.user);
-      setSupabaseHydrated(true);
-      setSupabaseSession(session);
-
-      return session;
+      return publishSupabaseUser(data.user);
     },
     signOut: async () => {
       window.dispatchEvent(new Event("clair:session-ended"));
@@ -274,8 +227,7 @@ export function useAuthClient(): AuthClient {
       if (useSupabase) {
         const supabase = getBrowserSupabaseClient();
         await supabase?.auth.signOut({ scope: "local" });
-        setSupabaseHydrated(true);
-        setSupabaseSession(null);
+        publishSupabaseUser(null);
       }
     },
   };

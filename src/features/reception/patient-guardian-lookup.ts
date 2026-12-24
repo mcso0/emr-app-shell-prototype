@@ -10,11 +10,13 @@ export type ReceptionPatientGuardianLookupResponse =
   | {
       ok: true;
       patients: ReceptionPatientGuardianLookupItem[];
+      /** Only for `scope=all`: more patients remain after this page. */
+      nextCursor?: string;
       enforcedBy: "reception-patient-guardian-lookup";
     }
   | {
       ok: false;
-      error?: "db_read_failed" | "validation_failed";
+      error?: "db_read_failed" | "invalid_cursor" | "validation_failed";
       denialReason?:
         | "unauthenticated"
         | "inactive_user"

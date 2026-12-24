@@ -422,6 +422,20 @@ declare
   v_projected_count integer;
   v_current_count integer;
 begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '78a57bf0-10a8-47db-9ae1-8a8cff79b2c4'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
   select pg_catalog.count(*)::integer
   into v_source_count
   from master.dispensing_order_prescription_presets preset
@@ -539,6 +553,20 @@ declare
   v_foreign_before text;
   v_foreign_after text;
 begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '78a57bf0-10a8-47db-9ae1-8a8cff79b2c4'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
   select private.clinical_master_sha256(
     coalesce(
       pg_catalog.jsonb_agg(pg_catalog.to_jsonb(catalog) order by catalog.id),

@@ -1725,6 +1725,8 @@ function matchesBillingQueueSearch(searchText: string, query: string) {
 type BillingQueueState = { status: "loading" | "ready" | "error" | "permission_denied"; rows: BillingQueueItem[] };
 const billingQueueListeners = new Map<string, Set<(value: BillingQueueState) => void>>();
 const billingQueueRequestIds = new Map<string, number>();
+const billingQueuePendingScopes = new Set<string>();
+const billingQueueReaders = new Map<string, number>();
 const emptyBillingQueue: BillingQueueState = { status: "loading", rows: [] };
 
 function useBillingQueue(workspaceId: string) {
@@ -1743,6 +1745,7 @@ function useBillingQueue(workspaceId: string) {
     const requestSeq = ++seq.current;
     const requestId = (billingQueueRequestIds.get(scopeKey) ?? 0) + 1;
     billingQueueRequestIds.set(scopeKey, requestId);
+    billingQueuePendingScopes.add(scopeKey);
     let next: BillingQueueState;
     try {
       const response = await fetch(`/api/workspaces/${workspaceId}/billing/queue?date=${selectedDate}`, { headers: actorHeaders });
@@ -1752,6 +1755,7 @@ function useBillingQueue(workspaceId: string) {
         : { status: response.status === 401 || response.status === 403 ? "permission_denied" : "error", rows: [] };
     } catch { next = { status: "error", rows: [] }; }
     if (billingQueueRequestIds.get(scopeKey) !== requestId) return;
+    billingQueuePendingScopes.delete(scopeKey);
     if (seq.current === requestSeq) setState({ scopeKey, value: next });
     billingQueueListeners.get(scopeKey)?.forEach(listener => listener(next));
   }, [actorHeaders, scopeKey, selectedDate, workspaceId]);
@@ -1761,9 +1765,20 @@ function useBillingQueue(workspaceId: string) {
   }, [scopeKey, load]);
   useEffect(() => {
     if (!enabled) return;
-    void load();
-    return () => { seq.current += 1; };
-  }, [enabled, load]);
+    // The panel and the document mount together. A read already running for this
+    // user and date answers both through the listeners below.
+    if (!billingQueuePendingScopes.has(scopeKey)) void load();
+    billingQueueReaders.set(scopeKey, (billingQueueReaders.get(scopeKey) ?? 0) + 1);
+    return () => {
+      seq.current += 1;
+      const readers = (billingQueueReaders.get(scopeKey) ?? 1) - 1;
+      if (readers > 0) { billingQueueReaders.set(scopeKey, readers); return; }
+      billingQueueReaders.delete(scopeKey);
+      // A read left behind by a closed screen must not answer the next visit.
+      // Hidden panels keep their listener, so only visible readers count.
+      billingQueuePendingScopes.delete(scopeKey);
+    };
+  }, [enabled, load, scopeKey]);
   useEffect(() => {
     const listener = (value: BillingQueueState) => setState({ scopeKey, value });
     const listeners = billingQueueListeners.get(scopeKey) ?? new Set();
