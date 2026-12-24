@@ -5,7 +5,7 @@ import { evaluateLabProfileValue, type LabProfileRule } from "./result-profile-c
 import { parsePersistedLabResult } from "./persisted-result-contract";
 import { parseLabProfileConfiguration } from "./server-result-profile-core";
 
-export type LabWorkspaceScenario = "ready" | "readonly" | "queue-error" | "queue-denied" | "empty" | "entries-error" | "row-save-error" | "overall-save-error" | "numeric-no-interval" | "assigned-request" | "external-request" | "rerequest" | "order-set" | "order-set-request";
+export type LabWorkspaceScenario = "ready" | "readonly" | "queue-error" | "queue-denied" | "empty" | "entries-error" | "row-save-error" | "overall-save-error" | "numeric-no-interval" | "assigned-request" | "external-request" | "rerequest" | "order-set" | "order-set-request" | "order-set-change";
 const workItemId = "97000000-0000-4000-8000-000000000001";
 const pendingWorkItemId = "97000000-0000-4000-8000-000000000002";
 const orderSetOrderId = "97000000-0000-4000-8004-0000000000a0";
@@ -48,6 +48,16 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
     if (url.pathname.startsWith(`/api/workspaces/${workspaceId}/customer/`) || url.pathname.startsWith(`/api/workspaces/${workspaceId}/patient-vitals/`) || url.pathname === `/api/workspaces/${workspaceId}/vital-settings`) return Response.json({ ok: false, error: "permission_missing" }, { status: 403 });
     if (url.pathname === `/api/workspaces/${workspaceId}/fulfillment/instruction-review`) {
       if (method === "POST") { acknowledgements++; return Response.json({ ok: true }); }
+      // The third order of the set was edited on the chart after the work started. The
+      // second was edited earlier and this user already confirmed it.
+      if (scenario === "order-set-change") return Response.json({ ok: true, reviews: (url.searchParams.get("taskIds") ?? "").split(",").map(taskId => {
+        const edit = taskId === changedTaskId ? { sibling: setSiblings[1], version: "2", instruction: "검체: 혈청 → 전혈\n사유: 합성 검체 변경", createdAt: "2026-10-11T01:00:00Z" }
+          : taskId === acknowledgedTaskId ? { sibling: setSiblings[0], version: "3", instruction: "검체: 혈장 → 혈청\n사유: 합성 확인한 변경", createdAt: "2026-10-11T00:30:00Z" } : null;
+        return { taskId, requiresAcknowledgement: taskId === changedTaskId && acknowledgements === 0, previous: null, snapshots: [],
+          current: edit ? { chartId: "97000000-0000-4000-8006-000000000001", scope: "clinical_lab", versions: { clinical_lab: 2 }, versionKey: edit.version.repeat(64),
+            entries: [{ scope: "clinical_lab", kind: "clinical_edit", orderId: edit.sibling.orderId, revision: 2, instruction: edit.instruction,
+              deleted: false, actorName: "합성 수의사", createdAt: edit.createdAt }] } : null };
+      }) });
       return Response.json({ ok: true, reviews: [{ taskId: baseItem.taskId, requiresAcknowledgement: scenario === "rerequest" && acknowledgements === 0,
         current: { chartId: "97000000-0000-4000-8006-000000000001", scope: "clinical_lab", versions: { overall: 1 }, versionKey: "1".repeat(64),
           entries: [{ scope: "overall", revision: 1, instruction: "합성 검사 변경 지시", deleted: false, actorName: "합성 수의사", createdAt: "2026-10-11T00:00:00Z" }] }, previous: null, snapshots: [] }] });
@@ -122,17 +132,20 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
   ];
   instance.result.rows = initialRows.map(row => evaluated(scenario === "rerequest" ? { ...row, value: undefined, note: undefined } : row));
   if (scenario === "rerequest") { instance.state.overallFinding = ""; instance.state.attachments = []; }
-  const baseItem: FulfillmentWorkItem = { id: workItemId, workspaceId, orderId: instance.result.orderId!, encounterId: instance.result.encounterId, patientId: instance.result.patientId, patientName: "합성 환자 A", guardianName: "합성 보호자 A", queueType: "lab", orderType: "lab", clinicalOrderType: scenario === "external-request" ? "external_lab" : "clinical_lab", destinationModule: scenario === "external-request" ? "external_lab" : "lab", priority: "normal", status: hasTask ? "requested" : "in_progress", canManage: true, ...(hasTask ? { taskId: "97000000-0000-4000-8007-000000000001", taskAttemptNo: scenario === "rerequest" ? 2 : 1 } : {}), assignedToUserId: "user-tech", requestedByUserId: "synthetic-vet", requesterName: "합성 수의사", requestCycle: 1, rowRevision: 2, createdAt: "2026-10-11T00:00:00Z", updatedAt: "2026-10-11T00:00:00Z", sourceSnapshot: { billingReflectionEnabled: false, orderDisplayName: instance.result.resultName, instruction: "합성 직원 전달 사항", detail: { breed: "합성 품종", age: "합성 나이" } } };
+  const baseItem: FulfillmentWorkItem = { id: workItemId, workspaceId, orderId: instance.result.orderId!, encounterId: instance.result.encounterId, patientId: instance.result.patientId, patientName: "합성 환자 A", guardianName: "합성 보호자 A", queueType: "lab", orderType: "lab", clinicalOrderType: scenario === "external-request" ? "external_lab" : "clinical_lab", destinationModule: scenario === "external-request" ? "external_lab" : "lab", priority: "normal", status: hasTask ? "requested" : "in_progress", canManage: true, ...(hasTask || scenario === "order-set-change" ? { taskId: "97000000-0000-4000-8007-000000000001", taskAttemptNo: scenario === "rerequest" ? 2 : 1 } : {}), assignedToUserId: "user-tech", requestedByUserId: "synthetic-vet", requesterName: "합성 수의사", requestCycle: 1, rowRevision: 2, createdAt: "2026-10-11T00:00:00Z", updatedAt: "2026-10-11T00:00:00Z", sourceSnapshot: { billingReflectionEnabled: false, orderDisplayName: instance.result.resultName, instruction: "합성 직원 전달 사항", detail: { breed: "합성 품종", age: "합성 나이" } } };
   // One order set sends three orders to the lab; the queue and the sheet show them as one.
   const setSiblings = scenario.startsWith("order-set") ? [1, 2].map(index => ({
-    workItemId: `97000000-0000-4000-8000-00000000001${index}`, orderId: `97000000-0000-4000-8004-00000000001${index}`,
+    workItemId: `97000000-0000-4000-8000-00000000001${index}`, orderId: `97000000-0000-4000-8004-00000000001${index}`, taskId: `97000000-0000-4000-8007-00000000001${index}`,
     resultId: `97000000-0000-4000-8008-00000000001${index}`, name: `합성 세트 검사 ${index + 1}`, entryWriteRevision: 1,
     rows: [evaluated({ id: `97000000-0000-4000-8001-00000000001${index}`, analyteName: `합성 세트 수치 ${index + 1}`, resultValueKind: "numeric", interpretationRule: numeric, value: index === 1 ? "3" : "9", unit: "synthetic-unit", decimalScale: 1, referenceRange: "1 - 5", resultPresence: "value", qualifier: "exact", judgment: "normal" })],
   })) : [];
+  const changedTaskId = setSiblings[1]?.taskId;
+  const acknowledgedTaskId = setSiblings[0]?.taskId;
   const singleOrder = { orderSetName: null, orderSetOrderId: null, orderSortOrder: null, sourceSnapshot: baseItem.sourceSnapshot };
   if (setSiblings.length) Object.assign(baseItem, { orderSetName: "합성 세트 오더", orderSetOrderId, orderSortOrder: 1,
     sourceSnapshot: { ...baseItem.sourceSnapshot, rowType: "set_child", parentOrderId: orderSetOrderId } });
   const workItems: FulfillmentWorkItem[] = [baseItem, ...setSiblings.map((sibling, index) => ({ ...baseItem, id: sibling.workItemId, orderId: sibling.orderId, orderSortOrder: index + 2,
+    ...(scenario === "order-set-change" ? { taskId: sibling.taskId } : {}),
     sourceSnapshot: { ...baseItem.sourceSnapshot, orderDisplayName: sibling.name, instruction: undefined } })), { ...baseItem, id: pendingWorkItemId, orderId: "97000000-0000-4000-8004-000000000002", patientId: "97000000-0000-4000-8002-000000000002", patientName: "합성 환자 B", guardianName: "합성 보호자 B", status: "requested", assignedToUserId: null, ...singleOrder }];
   function evaluated(row: LabResultRow): LabResultRow {
     const evaluation = evaluateLabProfileValue(row.interpretationRule!, { value: row.value ?? null, qualifier: row.qualifier, deviceFlag: row.deviceFlag, resultState: row.resultPresence });
@@ -140,12 +153,12 @@ export function createLabWorkspaceFixture(scenario: LabWorkspaceScenario) {
     return { ...row, judgment: evaluation.judgment, resultState: evaluation.state };
   }
   function siblingPayload(sibling: typeof setSiblings[number]) {
-    return { ok: true, workspaceId, workItemId: sibling.workItemId, ...(hasTask ? { taskId: baseItem.taskId, taskAttemptNo: baseItem.taskAttemptNo } : {}), orderId: sibling.orderId, encounterId: instance.result.encounterId, resultId: sibling.resultId, entryWriteRevision: sibling.entryWriteRevision,
+    return { ok: true, workspaceId, workItemId: sibling.workItemId, ...(hasTask ? { taskId: baseItem.taskId, taskAttemptNo: baseItem.taskAttemptNo } : scenario === "order-set-change" ? { taskId: sibling.taskId, taskAttemptNo: 1 } : {}), orderId: sibling.orderId, encounterId: instance.result.encounterId, resultId: sibling.resultId, entryWriteRevision: sibling.entryWriteRevision,
       resultDefinitionSnapshot: { schemaVersion: 2, resultProfile: { profileKey: "synthetic-functional", revision: 1, clinicalUseAllowed: false, integrationStatus: "not_integrated", device: { name: "합성 수동 입력" } } },
       rows: sibling.rows.map(row => ({ ...row, value: row.value ?? null, unit: row.interpretationRule!.unit, decimalScale: row.interpretationRule!.decimalScale, deviceFlag: row.deviceFlag ?? null })) };
   }
   function payload() {
-    const value = { ok: true, workspaceId, workItemId, ...(hasTask ? { taskId: baseItem.taskId, taskAttemptNo: baseItem.taskAttemptNo } : {}), orderId: instance.result.orderId, encounterId: instance.result.encounterId, resultId: instance.result.id, entryWriteRevision: instance.result.entryWriteRevision, resultDefinitionSnapshot: { schemaVersion: 2, resultProfile: { profileKey: "synthetic-functional", revision: 1, clinicalUseAllowed: false, integrationStatus: "not_integrated", device: { name: "합성 수동 입력" } } }, rows: instance.result.rows.map(row => ({ ...row, value: row.value ?? null, unit: row.interpretationRule!.unit, decimalScale: row.interpretationRule!.decimalScale, deviceFlag: row.deviceFlag ?? null })) };
+    const value = { ok: true, workspaceId, workItemId, ...(hasTask || scenario === "order-set-change" ? { taskId: baseItem.taskId, taskAttemptNo: baseItem.taskAttemptNo } : {}), orderId: instance.result.orderId, encounterId: instance.result.encounterId, resultId: instance.result.id, entryWriteRevision: instance.result.entryWriteRevision, resultDefinitionSnapshot: { schemaVersion: 2, resultProfile: { profileKey: "synthetic-functional", revision: 1, clinicalUseAllowed: false, integrationStatus: "not_integrated", device: { name: "합성 수동 입력" } } }, rows: instance.result.rows.map(row => ({ ...row, value: row.value ?? null, unit: row.interpretationRule!.unit, decimalScale: row.interpretationRule!.decimalScale, deviceFlag: row.deviceFlag ?? null })) };
     if (!parsePersistedLabResult(value, { workspaceId, workItemId, orderId: instance.result.orderId!, encounterId: instance.result.encounterId }, instance.result)) throw new Error("Invalid synthetic canonical readback");
     return value;
   }

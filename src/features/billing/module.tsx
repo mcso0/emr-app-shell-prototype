@@ -4336,7 +4336,7 @@ export function BillingRightPanel() {
                 </EmrInlineAlert>
               ) : null}
 
-              {orderReviewBlocked && <EmrInlineAlert severity="info" title={orderReview?.pending ? "청구 변경 확인 대기" : "청구 변경 확인 중"} className="mt-3">
+              {orderReviewBlocked && <EmrInlineAlert severity="info" title={orderReview?.pending ? "청구 후 오더가 수정됨" : "청구 변경 확인 중"} className="mt-3">
                 수납 담당자가 변경 내용을 확인하면 결제할 수 있습니다.
               </EmrInlineAlert>}
               <div className="mt-5 emr-text-dense font-semibold">
@@ -4616,7 +4616,7 @@ function BillingFinancialPreflightDialog({
   return (
     <Dialog open={action !== null} onOpenChange={onOpenChange}>
       <EmrDialogShell
-        variant="confirm"
+        variant="form"
         title={dialogTitle}
         description="금액 상태가 바뀌는 financial CTA입니다. 저장 전에 보호자, 청구서, 금액, MVP 경계를 확인해 주세요."
         footerMeta="실제 PG, VAT, 영수증, 환불, 정산 연동은 이번 MVP 범위에 포함되지 않습니다."
@@ -4757,7 +4757,7 @@ function BillingStatusTransitionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <EmrDialogShell
-        variant="confirm"
+        variant="form"
         title={`수납 상태를 ${actionLabel}`}
         description={getBillingStatusTransitionConsequence(group.invoice, target)}
         initialFocus={reasonInputRef}

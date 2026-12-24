@@ -11,19 +11,23 @@ async function openInstruction(page: Page, type: "dispensing" | "treatment" = "d
   await page.goto(dispensingUrl);
   await page.getByTestId(`order-queue-item-dispensing-queue-${type === "dispensing" ? 0 : 1}`).click();
   await expect(page.getByRole("heading", { name: type === "dispensing" ? "조제 지시서" : "처치 지시서", exact: true })).toBeVisible();
-  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
-  if (narrow) await page.getByRole("button", { name: "좁게 보기", exact: true }).click();
-  if (narrow) await expect(page.getByTestId("workspace-document")).toHaveCSS("max-width", "1120px");
+  // Dispensing opens narrow until the user picks a width.
+  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "narrow");
+  await expect(page.getByTestId("workspace-document")).toHaveCSS("max-width", "1120px");
+  if (!narrow) await page.getByRole("button", { name: "넓게 보기", exact: true }).click();
+  if (!narrow) await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
 }
 
-test("dispensing starts wide and reload resets a manual narrow choice", async ({ page }) => {
-  await openInstruction(page, "dispensing", false);
+test("dispensing starts narrow and remembers the user's width choice after reload", async ({ page }) => {
+  await openInstruction(page);
   const doc = page.getByTestId("workspace-document");
+  await expect.poll(async () => (await doc.boundingBox())!.width).toBe(1120);
+  await page.getByRole("button", { name: "넓게 보기", exact: true }).click();
+  await expect(doc).toHaveAttribute("data-width-mode", "wide");
   const available = await page.getByTestId("workspace-document-center").evaluate((element) => element.clientWidth - 32);
   await expect.poll(async () => (await doc.boundingBox())!.width).toBe(available);
-  await page.getByRole("button", { name: "좁게 보기", exact: true }).click();
-  await expect(doc).toHaveAttribute("data-width-mode", "narrow");
   await page.reload();
+  await expect(page.getByRole("heading", { name: "조제 지시서", exact: true })).toBeVisible();
   await expect(doc).toHaveAttribute("data-width-mode", "wide");
   await expect(page.getByRole("button", { name: "좁게 보기", exact: true })).toBeVisible();
 });
@@ -182,7 +186,8 @@ test("dispensing hidden width trigger restores focus and module-specific prefere
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect(toggle).toHaveText("좁게 보기");
   await page.getByRole("link", { name: "임상병리검사", exact: true }).click();
-  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
+  // Lab keeps its own default; the dispensing choice comes back on return.
+  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "narrow");
   await page.getByRole("link", { name: "조제/처치", exact: true }).click();
   await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
 });

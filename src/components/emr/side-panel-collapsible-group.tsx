@@ -2,10 +2,8 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
-import {
-  EmrSidePanelStateIcon,
-  type EmrSidePanelStateIconState,
-} from "@/components/emr/side-panel-state-icon";
+import type { EmrSidePanelStateIconState } from "@/components/emr/side-panel-state-icon";
+import { EmrStatusGroupTitle } from "@/components/emr/status-group-title";
 import { getEmrSidePanelStatusIconState } from "@/components/emr/side-panel-status-title";
 import { ChevronDownIcon } from "@/components/icons";
 import { getCollapseTransitions } from "@/lib/motion";
@@ -99,26 +97,16 @@ export function EmrSidePanelCollapsibleGroup({
         onClick={onToggle}
       >
         <div className="flex min-w-0 flex-1 items-center gap-[var(--emr-sidepanel-list-title-left-gap)]">
-          <span data-slot="sidepanel-state-label" className="flex min-w-0 items-center gap-1.5">
-            {resolvedStateIconState ? (
-              <EmrSidePanelStateIcon
-                state={resolvedStateIconState}
-                data-testid={dataTestId ? `${dataTestId}-status-icon` : undefined}
-                aria-hidden={true}
-              />
-            ) : null}
-            <span className="emr-text-section flex min-w-0 items-center gap-1.5 font-medium">
-              <span className="truncate text-[var(--emr-sidepanel-list-title-text)]">{label}</span>
-              {countVariant === "plain" ? (
-                <span
-                  data-testid={dataTestId ? `${dataTestId}-count` : undefined}
-                  className={cn("shrink-0 text-[var(--emr-sidepanel-list-title-count)]", countBadgeClassName)}
-                >
-                  {count}
-                </span>
-              ) : null}
-            </span>
-          </span>
+          <EmrStatusGroupTitle
+            state={resolvedStateIconState}
+            label={label}
+            count={countVariant === "plain" ? count : undefined}
+            className="emr-text-section"
+            labelClassName="text-[var(--emr-sidepanel-list-title-text)]"
+            countClassName={countBadgeClassName}
+            iconTestId={dataTestId ? `${dataTestId}-status-icon` : undefined}
+            countTestId={dataTestId ? `${dataTestId}-count` : undefined}
+          />
         </div>
         <span className="flex shrink-0 items-center gap-1.5">
           {countVariant === "badge" ? (

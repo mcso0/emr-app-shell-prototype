@@ -111,14 +111,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/clinical/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -11104,24 +11098,22 @@ export function ReceptionDrawer({
           }}
         />
         <Dialog open={cancelConfirmOpen} onOpenChange={setCancelConfirmOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>접수를 취소하시겠습니까?</DialogTitle>
-              <DialogDescription>
-                취소하면 접수 캘린더에서는 사라지고 대기열에는 취소 상태로 남습니다.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
+          <EmrDialogShell
+            variant="confirm"
+            title="접수를 취소하시겠습니까?"
+            description="취소하면 접수 캘린더에서는 사라지고 대기열에는 취소 상태로 남습니다."
+            secondaryAction={
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={() => setCancelConfirmOpen(false)}
                 disabled={cancelSubmitting}
               >
                 닫기
               </Button>
+            }
+            primaryAction={
               <Button pending={cancelSubmitting}
-                variant="outline"
-                className="border-[var(--emr-status-danger-border)] text-[var(--emr-status-danger-text)] hover:bg-[var(--emr-status-danger-bg)]"
+                variant="destructive"
                 disabled={cancelSubmitting}
                 onClick={() => {
                   void handleCancelSelectedEncounter();
@@ -11130,21 +11122,20 @@ export function ReceptionDrawer({
               >
                 {cancelSubmitting ? "취소 중" : "접수 취소"}
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            }
+          />
         </Dialog>
         <Dialog open={editConfirmOpen} onOpenChange={setEditConfirmOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>접수 정보를 수정하시겠습니까?</DialogTitle>
-              <DialogDescription>
-                환자와 접수일자는 변경하지 않고, 접수 세부 정보만 수정합니다.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setEditConfirmOpen(false)}>
-                닫기
+          <EmrDialogShell
+            variant="confirm"
+            title="접수 정보를 수정하시겠습니까?"
+            description="환자와 접수일자는 변경하지 않고, 접수 세부 정보만 수정합니다."
+            secondaryAction={
+              <Button variant="outline" onClick={() => setEditConfirmOpen(false)}>
+              닫기
               </Button>
+            }
+            primaryAction={
               <Button
                 onClick={() => {
                   setEditDraft(getSelectedEncounterEditDraft());
@@ -11156,8 +11147,8 @@ export function ReceptionDrawer({
               >
                 수정하기
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            }
+          />
         </Dialog>
         <Dialog
           open={appointmentCheckInConfirmOpen}
@@ -11562,24 +11553,22 @@ export function ReceptionDrawer({
         </div>
       </div>
       <Dialog open={cancelConfirmOpen} onOpenChange={setCancelConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>접수를 취소하시겠습니까?</DialogTitle>
-            <DialogDescription>
-              취소하면 접수 캘린더에서는 사라지고 대기열에는 취소 상태로 남습니다.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
+        <EmrDialogShell
+          variant="confirm"
+          title="접수를 취소하시겠습니까?"
+          description="취소하면 접수 캘린더에서는 사라지고 대기열에는 취소 상태로 남습니다."
+          secondaryAction={
             <Button
-              variant="ghost"
+              variant="outline"
               onClick={() => setCancelConfirmOpen(false)}
               disabled={cancelSubmitting}
             >
               닫기
             </Button>
+          }
+          primaryAction={
             <Button pending={cancelSubmitting}
-              variant="outline"
-              className="border-[var(--emr-status-danger-border)] text-[var(--emr-status-danger-text)] hover:bg-[var(--emr-status-danger-bg)]"
+              variant="destructive"
               disabled={cancelSubmitting}
               onClick={() => {
                 void handleCancelSelectedEncounter();
@@ -11588,21 +11577,20 @@ export function ReceptionDrawer({
             >
               {cancelSubmitting ? "취소 중" : "접수 취소"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          }
+        />
       </Dialog>
       <Dialog open={editConfirmOpen} onOpenChange={setEditConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>접수 정보를 수정하시겠습니까?</DialogTitle>
-            <DialogDescription>
-              환자와 접수일자는 변경하지 않고, 접수 세부 정보만 수정합니다.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditConfirmOpen(false)}>
-              닫기
+        <EmrDialogShell
+          variant="confirm"
+          title="접수 정보를 수정하시겠습니까?"
+          description="환자와 접수일자는 변경하지 않고, 접수 세부 정보만 수정합니다."
+          secondaryAction={
+            <Button variant="outline" onClick={() => setEditConfirmOpen(false)}>
+            닫기
             </Button>
+          }
+          primaryAction={
             <Button
               onClick={() => {
                 setEditDraft(getSelectedEncounterEditDraft());
@@ -11613,8 +11601,8 @@ export function ReceptionDrawer({
             >
               수정하기
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          }
+        />
       </Dialog>
     </>
   );

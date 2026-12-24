@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { TaskOrderChangeAlert, TaskOverallInstructionRows, type TaskOrderChange } from "./task-instruction-callout";
 import type { TaskInstructionReview } from "../task-instruction-review-contract";
 
@@ -46,36 +46,79 @@ export const LongInstruction: Story = {
   },
 };
 
-const change = (index: number): TaskOrderChange => ({
-  id: `change-${index}`, orderName: `합성 조제 오더 ${index}`, reason: index === 1 ? "체중 변화로 빈도 조정" : "",
+const change = (index: number, kind?: TaskOrderChange["kind"]): TaskOrderChange => ({
+  id: `change-${index}`, kind, orderName: `합성 조제 오더 ${index}`, reason: index === 1 ? "체중 변화로 빈도 조정" : "",
   fields: [{ key: "frequency", label: "빈도", before: "BID", after: "TID" }, { key: "requestQuantity", label: "요청 조제량", before: "60 TAB", after: "90 TAB" }],
   actorName: "합성 수의사", createdAt: "2026-12-16T06:57:00Z",
 });
+const clearDismissed = () => window.localStorage.removeItem("clair.order-change-alert.dismissed.v1");
+
+/**
+ * The alert only says what changed and how many: the changed rows, the change
+ * dialog and the revision history carry the fields and the reason.
+ */
 export const OrderChangeAlert: StoryObj<typeof TaskOrderChangeAlert> = {
   render: args => <TaskOrderChangeAlert {...args} />,
-  args: { changes: [change(1)], orderType: "조제", dismissKey: "story:single" },
-  play: async ({ canvasElement }) => {
-    window.localStorage.removeItem("clair.order-change-alert.dismissed.v1");
+  args: { changes: [change(1)], orderType: "조제", dismissKey: "story:single", onShow: fn() },
+  beforeEach: clearDismissed,
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const alert = await canvas.findByRole("status", { name: "조제 오더가 수정되었습니다" });
-    await expect(alert).toHaveTextContent("체중 변화로 빈도 조정");
+    const alert = await canvas.findByRole("status", { name: "수정된 조제 오더 1건이 있습니다" });
     await expect(alert).toHaveTextContent(/합성 수의사 · .+ 수정/);
-    await expect(within(alert).getByText("내용")).toHaveAttribute("data-slot", "badge");
-    await expect(within(alert).getByText("사유")).toHaveAttribute("data-slot", "badge");
-    const changeLine = alert.querySelector<HTMLElement>('[data-slot="order-change-content"]')!;
-    for (const part of changeLine.querySelectorAll("span")) await expect(getComputedStyle(part).fontWeight).toBe("400");
-    await expect(within(alert).queryByRole("button", { name: "변경 내용 보기" })).not.toBeInTheDocument();
-    await userEvent.click(within(alert).getByRole("button", { name: "수정 알림 닫기" }));
+    // No body: no 내용/사유 badges, changed fields or reason.
+    await expect(alert).not.toHaveTextContent("합성 조제 오더 1");
+    await expect(alert).not.toHaveTextContent("체중 변화로 빈도 조정");
+    await expect(within(alert).queryByText("내용")).not.toBeInTheDocument();
+    const show = within(alert).getByRole("button", { name: "수정된 오더 보기" });
+    // Same 28px height as the close button next to it.
+    await expect(show.getBoundingClientRect().height).toBe(within(alert).getByRole("button", { name: "변경 알림 닫기" }).getBoundingClientRect().height);
+    await userEvent.click(show);
+    await expect(args.onShow).toHaveBeenCalledWith(["change-1"]);
+    await userEvent.click(within(alert).getByRole("button", { name: "변경 알림 닫기" }));
     await waitFor(() => expect(canvas.queryByRole("status")).not.toBeInTheDocument());
-    window.localStorage.removeItem("clair.order-change-alert.dismissed.v1");
+    clearDismissed();
   },
 };
 export const ManyOrderChanges: StoryObj<typeof TaskOrderChangeAlert> = {
   render: args => <TaskOrderChangeAlert {...args} />,
-  args: { changes: [1, 2, 3, 4, 5].map(change), orderType: "조제", dismissKey: "story:many" },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "외 2건 펼치기" }));
-    await expect(canvas.getByText("합성 조제 오더 5")).toBeVisible();
+  args: { changes: [1, 2, 3, 4, 5].map(index => change(index)), orderType: "조제", dismissKey: "story:many", onShow: fn() },
+  beforeEach: clearDismissed,
+  play: async ({ args, canvas }) => {
+    const alert = await canvas.findByRole("status", { name: "수정된 조제 오더 5건이 있습니다" });
+    await expect(within(alert).queryByRole("button", { name: /펼치기/ })).not.toBeInTheDocument();
+    await userEvent.click(within(alert).getByRole("button", { name: "수정된 오더 보기" }));
+    await expect(args.onShow).toHaveBeenCalledWith(["change-1", "change-2", "change-3", "change-4", "change-5"]);
+  },
+};
+/** 수정·취소·추가 together read "변경된 …" with a small breakdown. */
+export const MixedOrderChanges: StoryObj<typeof TaskOrderChangeAlert> = {
+  render: args => <TaskOrderChangeAlert {...args} />,
+  args: { changes: [change(1), change(2, "cancelled"), change(3, "added")], orderType: "조제", dismissKey: "story:mixed", onShow: fn() },
+  beforeEach: clearDismissed,
+  play: async ({ canvas }) => {
+    const alert = await canvas.findByRole("status", { name: "변경된 조제 오더 3건이 있습니다" });
+    await expect(within(alert).getByText("수정 1 · 취소 1 · 추가 1")).toBeVisible();
+    await expect(alert).toHaveTextContent(/합성 수의사 · .+ 변경/);
+    await expect(within(alert).getByRole("button", { name: "변경된 오더 보기" })).toBeVisible();
+  },
+};
+export const CancelledOrders: StoryObj<typeof TaskOrderChangeAlert> = {
+  render: args => <TaskOrderChangeAlert {...args} />,
+  args: { changes: [change(1, "cancelled"), change(2, "cancelled")], orderType: "처치", dismissKey: "story:cancelled", onShow: fn() },
+  beforeEach: clearDismissed,
+  play: async ({ canvas }) => {
+    const alert = await canvas.findByRole("status", { name: "취소된 처치 오더 2건이 있습니다" });
+    await expect(within(alert).getByRole("button", { name: "취소된 오더 보기" })).toBeVisible();
+    await expect(alert.querySelector('[data-slot="order-change-breakdown"]')).toBeNull();
+  },
+};
+/** Without somewhere to show the orders, the alert has no button. */
+export const WithoutShowAction: StoryObj<typeof TaskOrderChangeAlert> = {
+  render: args => <TaskOrderChangeAlert {...args} />,
+  args: { changes: [change(1)], orderType: "임상병리", dismissKey: "story:no-action" },
+  beforeEach: clearDismissed,
+  play: async ({ canvas }) => {
+    const alert = await canvas.findByRole("status", { name: "수정된 임상병리 오더 1건이 있습니다" });
+    await expect(within(alert).queryByRole("button", { name: /오더 보기/ })).not.toBeInTheDocument();
   },
 };

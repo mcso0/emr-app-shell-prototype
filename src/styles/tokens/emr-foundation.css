@@ -581,15 +581,19 @@
   --emr-command-primary-hover-bg: var(--command-hover);
 
   --emr-status-info-bg: var(--status-info);
+  --emr-status-info-hover-bg: var(--status-info-hover);
   --emr-status-info-border: var(--status-info-border);
   --emr-status-info-text: var(--status-info-fg);
   --emr-status-hold-bg: var(--status-hold);
+  --emr-status-hold-hover-bg: var(--status-hold-hover);
   --emr-status-hold-border: var(--status-hold-border);
   --emr-status-hold-text: var(--status-hold-fg);
   --emr-status-success-bg: var(--status-success);
+  --emr-status-success-hover-bg: var(--status-success-hover);
   --emr-status-success-border: var(--status-success-border);
   --emr-status-success-text: var(--status-success-fg);
   --emr-status-warning-bg: var(--status-warning);
+  --emr-status-warning-hover-bg: var(--status-warning-hover);
   --emr-status-warning-border: var(--status-warning-border);
   --emr-status-warning-text: var(--status-warning-fg);
   --emr-status-danger-bg: var(--status-danger);
@@ -597,6 +601,7 @@
   --emr-status-danger-border: var(--status-danger-border);
   --emr-status-danger-text: var(--status-danger-fg);
   --emr-status-neutral-bg: var(--status-neutral);
+  --emr-status-neutral-hover-bg: var(--status-neutral-hover);
   --emr-status-neutral-border: var(--status-neutral-border);
   --emr-status-neutral-text: var(--status-neutral-fg);
   /* CLAiR-only tag tint (inpatient caution tags): the blue-grey of the tags before the merge. */

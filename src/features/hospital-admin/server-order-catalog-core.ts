@@ -609,6 +609,8 @@ export type ChartOrderSetPreviewItem = {
   appliedCatalogRevision: number;
   defaultSelected: boolean;
   selected: boolean;
+  /** False when the leaf is a master dispensing product not licensed for the patient's species. */
+  speciesCompatible?: boolean;
   defaultQuantity: number;
   quantity: number;
   quantitySource: "fixed_one" | "preset_quantity" | "manual_at_apply";
@@ -1031,7 +1033,15 @@ export async function searchOrderCatalogForChart({
   return {
     ok: true,
     status: 200,
-    rows: result.rows,
+    // The chart does not use the master-merge history, and it is about half of the response.
+    rows: result.rows.map((row) => ({
+      ...row,
+      appliedSnapshot: {
+        ...row.appliedSnapshot,
+        executionSourceBaseline: undefined,
+        executionCustomizedFields: undefined,
+      },
+    })),
     enforcedBy: "order-catalog-chart-search",
   };
 }
@@ -4099,6 +4109,7 @@ function mapChartOrderSetPreviewRpcError(
   }
   const setErrors = [
     "order_set_composition_review_required",
+    "order_set_member_species_incompatible",
     "order_set_member_unavailable",
     "order_set_price_unset",
     "order_set_empty_selection",
@@ -4205,6 +4216,7 @@ function mapChartOrderSetPreviewItem(value: unknown): ChartOrderSetPreviewItem |
     appliedCatalogRevision: applied,
     defaultSelected: readBoolean(value.defaultSelected) ?? false,
     selected: readBoolean(value.selected) ?? false,
+    ...(readBoolean(value.speciesCompatible) === false ? { speciesCompatible: false } : {}),
     defaultQuantity,
     quantity,
     quantitySource,

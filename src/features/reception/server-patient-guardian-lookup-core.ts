@@ -28,11 +28,29 @@ export type ReceptionPatientGuardianLookupGateway = {
   >;
 };
 
+/** Kept apart from the search gateway: search is limited, this one must reach every patient. */
+export type ReceptionPatientProfileListGateway = {
+  listPatientGuardianProfiles(input: {
+    cursor?: PatientProfileCursor;
+    workspaceId: string;
+  }): Promise<
+    | {
+        ok: true;
+        nextCursor?: PatientProfileCursor;
+        patients: ReceptionPatientGuardianLookupItem[];
+      }
+    | { ok: false; error: "db_read_failed" }
+  >;
+};
+
+export type PatientProfileCursor = { id: string; name: string; patientNo: string };
+
 export type ReceptionPatientGuardianLookupResult =
   | {
       ok: true;
       status: 200;
       patients: ReceptionPatientGuardianLookupItem[];
+      nextCursor?: string;
       enforcedBy: "reception-patient-guardian-lookup";
     }
   | {
@@ -40,6 +58,7 @@ export type ReceptionPatientGuardianLookupResult =
       status: 401 | 403;
       denialReason: WorkspacePermissionDenialReason;
     }
+  | { ok: false; status: 400; error: "invalid_cursor" }
   | {
       ok: false;
       status: 500;
@@ -47,6 +66,7 @@ export type ReceptionPatientGuardianLookupResult =
     };
 
 const maxLookupResults = 25;
+export const patientProfilePageSize = 1000;
 const maxQueryLength = 80;
 
 export async function lookupReceptionPatientGuardians({
@@ -96,6 +116,90 @@ export async function lookupReceptionPatientGuardians({
   };
 }
 
+/** Every active patient of the workspace, one page per call. Search keeps its own small limit. */
+export async function listReceptionPatientGuardianProfiles({
+  actorUserId,
+  cursor,
+  gateway = createMockReceptionPatientProfileListGateway(),
+  permissionAdapter = createDemoReceptionLookupPermissionAdapter(),
+  workspaceId,
+}: {
+  actorUserId: string | null;
+  cursor?: string | null;
+  gateway?: ReceptionPatientProfileListGateway;
+  permissionAdapter?: WorkspacePermissionAdapter;
+  workspaceId: string;
+}): Promise<ReceptionPatientGuardianLookupResult> {
+  const permission = resolveWorkspacePermission(permissionAdapter, {
+    sessionUserId: actorUserId,
+    workspaceId,
+    requiredPermission: "patient:view",
+  });
+
+  if (!permission.allowed) {
+    return {
+      ok: false,
+      status: permission.denialReason === "unauthenticated" ? 401 : 403,
+      denialReason: permission.denialReason ?? "permission_missing",
+    };
+  }
+
+  const decodedCursor = cursor ? decodePatientProfileCursor(cursor) : undefined;
+  if (decodedCursor === null) {
+    return { ok: false, status: 400, error: "invalid_cursor" };
+  }
+
+  const result = await gateway.listPatientGuardianProfiles({
+    cursor: decodedCursor,
+    workspaceId,
+  });
+
+  if (!result.ok) {
+    return { ok: false, status: 500, error: result.error };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    patients: result.patients,
+    ...(result.nextCursor
+      ? { nextCursor: encodePatientProfileCursor(result.nextCursor) }
+      : {}),
+    enforcedBy: "reception-patient-guardian-lookup",
+  };
+}
+
+const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function encodePatientProfileCursor({ id, name, patientNo }: PatientProfileCursor) {
+  return Buffer.from(JSON.stringify([name, patientNo, id]), "utf8").toString("base64url");
+}
+
+function decodePatientProfileCursor(value: string): PatientProfileCursor | null {
+  try {
+    const [name, patientNo, id] = JSON.parse(
+      Buffer.from(value, "base64url").toString("utf8")
+    ) as unknown[];
+
+    return parsePatientProfileCursor({ id, name, patientNo });
+  } catch {
+    return null;
+  }
+}
+
+function parsePatientProfileCursor(value: unknown): PatientProfileCursor | null {
+  if (!value || typeof value !== "object") return null;
+  const { id, name, patientNo } = value as Record<string, unknown>;
+
+  // Keep the text exactly as stored: trimming it would move the page boundary.
+  return typeof id === "string" &&
+    uuidPattern.test(id) &&
+    typeof name === "string" &&
+    typeof patientNo === "string"
+    ? { id, name, patientNo }
+    : null;
+}
+
 export function createMockReceptionPatientGuardianLookupGateway(
   dataset: ReceptionProfileDataset = {
     guardians: mockGuardians,
@@ -126,6 +230,31 @@ export function createMockReceptionPatientGuardianLookupGateway(
   };
 }
 
+export function createMockReceptionPatientProfileListGateway(
+  dataset: ReceptionProfileDataset = {
+    guardians: mockGuardians,
+    patientGuardians: mockPatientGuardians,
+    patients: mockPatients,
+  }
+): ReceptionPatientProfileListGateway {
+  return {
+    async listPatientGuardianProfiles({ workspaceId }) {
+      const workspaceDataset = filterDatasetByWorkspace(dataset, workspaceId);
+
+      return {
+        ok: true,
+        patients: getReceptionPatientSummaries([], workspaceDataset)
+          .filter((summary) => summary.patient.status === "active")
+          .map((summary) => ({
+            patient: summary.patient,
+            primaryGuardian: summary.primaryGuardian,
+            searchText: summary.searchText,
+          })),
+      };
+    },
+  };
+}
+
 export type SupabaseReceptionPatientGuardianLookupRpcClient = {
   rpc(
     functionName: "clair_search_reception_patient_guardian_lookup",
@@ -133,6 +262,19 @@ export type SupabaseReceptionPatientGuardianLookupRpcClient = {
       p_workspace_id: string;
       p_query: string;
       p_limit: number;
+    }
+  ): Promise<{ data: unknown; error: { message?: string } | null }>;
+};
+
+export type SupabaseReceptionPatientProfileListRpcClient = {
+  rpc(
+    functionName: "clair_list_workspace_patient_profiles",
+    args: {
+      p_workspace_id: string;
+      p_limit: number;
+      p_after_name: string | null;
+      p_after_patient_no: string | null;
+      p_after_id: string | null;
     }
   ): Promise<{ data: unknown; error: { message?: string } | null }>;
 };
@@ -167,6 +309,40 @@ export function createSupabaseReceptionPatientGuardianLookupGateway(
       }
 
       return { ok: true, patients: [] };
+    },
+  };
+}
+
+export function createSupabaseReceptionPatientProfileListGateway(
+  client: SupabaseReceptionPatientProfileListRpcClient
+): ReceptionPatientProfileListGateway {
+  return {
+    async listPatientGuardianProfiles({ cursor, workspaceId }) {
+      const { data, error } = await client.rpc("clair_list_workspace_patient_profiles", {
+        p_workspace_id: workspaceId,
+        p_limit: patientProfilePageSize,
+        p_after_name: cursor?.name ?? null,
+        p_after_patient_no: cursor?.patientNo ?? null,
+        p_after_id: cursor?.id ?? null,
+      });
+      const page = data as { nextCursor?: unknown; patients?: unknown } | null;
+
+      if (error || !Array.isArray(page?.patients)) {
+        return { ok: false, error: "db_read_failed" };
+      }
+
+      const nextCursor = page.nextCursor
+        ? parsePatientProfileCursor(page.nextCursor)
+        : undefined;
+      if (nextCursor === null) {
+        return { ok: false, error: "db_read_failed" };
+      }
+
+      return {
+        ok: true,
+        patients: mapLookupRows(page.patients),
+        ...(nextCursor ? { nextCursor } : {}),
+      };
     },
   };
 }

@@ -11,6 +11,7 @@ import { useModuleSidePanel, useModuleSidePanelSearchParams } from "@/components
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -67,6 +68,7 @@ import {
 import { FulfillmentExecutionActions } from "@/features/fulfillment/components/execution-result-dialog";
 import { loadFulfillmentEligibleAssigneesRoute } from "@/features/fulfillment/client-eligible-assignees";
 import { InstructionActions, InstructionBody, InstructionDocumentOutputMenu } from "./components/instruction-workspace";
+import type { InstructionDocument } from "@/features/fulfillment/instruction-contract";
 import { WorkStatusChangeDialog } from "@/features/fulfillment/components/work-status-change-dialog";
 import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "@/features/fulfillment/work-status-change-notice";
 import { useFulfillmentInstruction } from "./use-fulfillment-instruction";
@@ -149,7 +151,7 @@ type FulfillmentQueueType = "dispensing" | "treatment";
 type FulfillmentTransitionCommand =
   | FulfillmentWorkItemAction
   | ({ action: FulfillmentWorkItemAction } & FulfillmentTransitionOptions);
-type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "orderSetName" | "orderSetOrderId" | "orderSortOrder" | "pauseReason" | "pauseUntil"> & {
+type FulfillmentWorkItem = Pick<SharedFulfillmentWorkItem, "instructionFinalized" | "orderSetName" | "orderSetOrderId" | "orderSortOrder" | "pauseReason" | "pauseUntil"> & {
   assignedToDisplayName?: string | null;
   canManage?: boolean;
   assignedToUserId?: string | null;
@@ -480,6 +482,29 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
     };
   }, [actorScope, cacheKey, effectiveDate, enabled, workspaceId]);
 
+  const latestSnapshot = useRef(snapshot);
+  useLayoutEffect(() => { latestSnapshot.current = snapshot; });
+  /**
+   * Shows a saved 지시서 change on its queue cards at once (e.g. 재요청 → 진행중 after
+   * 업무 이어가기). The refresh that follows the change stays authoritative.
+   */
+  const applyInstructionDocument = useCallback((document: InstructionDocument) => {
+    const active = subscription.current;
+    if (active?.key !== cacheKey || active.resource.isDisposed()) return;
+    const items = new Map(document.items.map((item) => [item.taskId, item]));
+    const current = latestSnapshot.current;
+    let changed = rememberOpenSetTasks(document);
+    const workItems = current.workItems.map((workItem) => {
+      const next = workItem.taskId ? items.get(workItem.taskId) : undefined;
+      if (!next) return workItem;
+      const finalized = document.isSet ? document.finalized : workItem.instructionFinalized;
+      if (next.status === workItem.status && next.assigneeId === (workItem.assignedToUserId ?? null) && finalized === workItem.instructionFinalized) return workItem;
+      changed = true;
+      return { ...workItem, status: next.status, assignedToUserId: next.assigneeId, instructionFinalized: finalized };
+    });
+    if (changed) active.resource.publish({ ...current, workItems });
+  }, [cacheKey]);
+
   const updateStatus = useCallback(
     async (workItemId: string, transitions: FulfillmentTransitionCommand[]) => {
       const active = subscription.current;
@@ -526,6 +551,15 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
         expectedRevision =
           body.workItems?.find((item) => item.id === workItemId)?.rowRevision ??
           expectedRevision + 1;
+        // Show the returned rows on the cards now; the refresh below reconciles them.
+        const returned = new Map((body.workItems ?? []).map((item) => [item.id, item]));
+        if (returned.size) {
+          const current = latestSnapshot.current;
+          active.resource.publish({ ...current, workItems: current.workItems.map((item) => {
+            const next = returned.get(item.id);
+            return next ? { ...item, status: next.status, assignedToUserId: next.assignedToUserId, rowRevision: next.rowRevision } : item;
+          }) });
+        }
       }
       await refresh();
       return allTransitionsSucceeded;
@@ -534,6 +568,7 @@ function useDispensingFulfillmentQueue(selectedDate?: string) {
   );
 
   return {
+    applyInstructionDocument,
     refresh,
     sourceTotalCount: snapshot.sourceTotalCount,
     mutationError,
@@ -694,12 +729,35 @@ function createLiveQueueItem(workItem: FulfillmentWorkItem): OrderQueueItem {
   };
 }
 
-/** Queue group of a set card: finished only when every open order is, and anything needing attention shows first. */
+/**
+ * Tasks of sets whose 지시서 was seen with every item done but the task itself still open.
+ * Used only for rows whose queue read carries no finalized state (the instruction was never saved).
+ */
+const openSetTaskIds = new Set<string>();
+
+/** Returns true when the remembered state of these tasks changed. */
+function rememberOpenSetTasks(document: InstructionDocument) {
+  const open = document.isSet && !document.finalized;
+  let changed = false;
+  for (const item of document.items) {
+    if (open === openSetTaskIds.has(item.taskId)) continue;
+    changed = true;
+    if (open) openSetTaskIds.add(item.taskId);
+    else openSetTaskIds.delete(item.taskId);
+  }
+  return changed;
+}
+
+/** Queue group of a set card: finished only when the set task is, and anything needing attention shows first. */
 function getOrderSetQueueStatusId(members: FulfillmentWorkItem[]) {
   const all = members.map((member) => mapFulfillmentToQueueStatusId(member, "waiting"));
   const open = all.filter((statusId) => statusId !== "canceled");
   if (!open.length) return "canceled";
-  if (open.every((statusId) => statusId === "completed")) return "completed";
+  if (open.every((statusId) => statusId === "completed")) {
+    // Every item is done, but 조제 완료 / 처치 완료 was not pressed yet: the card stays in progress like the 지시서.
+    return members.some((member) => member.instructionFinalized === false
+      || (member.instructionFinalized == null && member.taskId && openSetTaskIds.has(member.taskId))) ? "inProgress" : "completed";
+  }
   if (open.includes("reRequested")) return "reRequested";
   if (members.some((member) => member.pauseReason)) return "paused";
   if (open.includes("inProgress") || open.includes("completed")) return "inProgress";
@@ -1105,11 +1163,11 @@ function getDispensingTaskCardItem(item: OrderQueueItem): EmrTaskQueueCardItem {
     guardianName: item.guardianName,
     patientName: item.patientName,
     receptionType: item.receptionType,
-    // One card for a whole order set: it names the first order and lists every order on hover.
+    // One card for a whole order set: it shows the set name and lists every order on hover.
     secondLineBadgeLabel: item.orderSet
       ? `${getDispensingTaskCardTypeLabel(item)} 세트`
       : getDispensingTaskCardTypeLabel(item),
-    secondLineText: item.orderSet?.memberNames?.length ? getOrderSetFallbackName(item.orderSet.memberNames) : item.orderName,
+    secondLineText: item.orderName,
     secondLineTooltipLines: item.orderSet?.memberNames,
     testId: `order-queue-item-${item.id}`,
   };
@@ -1936,7 +1994,13 @@ function DispensingContentBody({
     !allowLegacyFixtureFallback ? selectedFulfillmentWorkItem?.workspaceId : undefined,
     !allowLegacyFixtureFallback ? selectedFulfillmentWorkItem?.id : undefined,
     instructionRevisionKey,
+    fulfillmentQueue.applyInstructionDocument,
   );
+  // A loaded 지시서 tells the queue whether its set task is still open (see openSetTaskIds).
+  const applyInstructionDocument = fulfillmentQueue.applyInstructionDocument;
+  useEffect(() => {
+    if (instruction.document) applyInstructionDocument(instruction.document);
+  }, [applyInstructionDocument, instruction.document]);
   const { session: actorSession } = useAuthClient();
   const actor = useSharedReadActorScope(actorSession);
   // A set card is one unit: cancelled only once every order is cancelled.
@@ -1975,7 +2039,8 @@ function DispensingContentBody({
     pending: !allowLegacyFixtureFallback && Boolean(selectedFulfillmentWorkItem) && instruction.loading,
   });
   const prework = preworkEligible && (entry.show || preworkCompletionRoot === instructionScope);
-  usePageReadiness(instruction.loading, `${workspaceId}:${selectedFulfillmentWorkItem?.id}:${entry.show ? "entry" : "instruction"}`);
+  // Re-reads after 담당하기/업무 시작 refresh the open 지시서 in place; only the first read waits.
+  usePageReadiness(instruction.initialLoading, `${workspaceId}:${selectedFulfillmentWorkItem?.id}:${entry.show ? "entry" : "instruction"}`);
   // Any order of an open set can still wait for its medication order.
   const medicationLinkPendingItem = (selectedQueueItem?.orderSet
     ? getQueueItemWorkItems(selectedQueueItem, fulfillmentQueue.workItems)
@@ -2443,7 +2508,7 @@ function DispensingContentBody({
   if (prework && selectedFulfillmentWorkItem) return (
     <div data-slot="dispensing-content" className="flex h-full min-h-0 flex-col bg-[var(--emr-surface-panel)]">
       <DispensingPreworkContext key={selectedFulfillmentWorkItem.id} controller={instruction} workItem={selectedFulfillmentWorkItem} focusedItemId={focusedItemId}
-        onChanged={fulfillmentQueue.refresh} onEntered={() => { instruction.refresh(); entry.enter(); }}
+        onChanged={fulfillmentQueue.refresh} onEntered={entry.enter}
         onCompletionOpenChange={(open) => setPreworkCompletionRoot(open ? instructionScope : null)} />
     </div>
   );
@@ -2523,9 +2588,9 @@ function DispensingContentBody({
       >
         <div
           data-slot="instruction-result-scroll-content"
-          className={cn("flex flex-col gap-4 pb-10 pt-3", !documentLayout && "px-4")}
+          className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}
         >
-          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} routeFilter={effectiveOrderGroupFilter} /> : visibleTableGroups.map((group, section) => {
+          {selectedFulfillmentWorkItem && !allowLegacyFixtureFallback ? <InstructionBody key={selectedFulfillmentWorkItem.id} controller={instruction} workspaceId={selectedFulfillmentWorkItem.workspaceId} onChanged={fulfillmentQueue.refresh} focusedItemId={focusedItemId} routeFilter={effectiveOrderGroupFilter} onRouteFilterChange={setOrderGroupFilter} /> : visibleTableGroups.map((group, section) => {
             const completedCount = group.rows.filter(
               (row) => row.workStatus === "완료",
             ).length;

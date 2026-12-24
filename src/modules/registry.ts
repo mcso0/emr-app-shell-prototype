@@ -121,6 +121,7 @@ export const modules: ModuleDefinition[] = [
     loadingSkeleton: ChartPageLoading,
     documentLayout: {
       narrowWidth: 1040,
+      defaultWidthMode: "wide",
       historyPanelId: "chart-content-aside",
       historyLabel: "차트 이력",
     },
@@ -138,6 +139,7 @@ export const modules: ModuleDefinition[] = [
     rightPanel: LabRightPanel,
     documentLayout: {
       narrowWidth: 1120,
+      defaultWidthMode: "narrow",
       historyPanelId: "lab-content-aside",
       historyLabel: "임상병리검사 이력",
       rightPanelId: "lab-receipt-panel",
@@ -160,6 +162,7 @@ export const modules: ModuleDefinition[] = [
     rightPanel: ImagingRightPanel,
     documentLayout: {
       narrowWidth: 1120,
+      defaultWidthMode: "narrow",
       historyPanelId: "imaging-content-aside",
       historyLabel: "영상검사 이력",
       rightPanelId: "imaging-summary-panel",
@@ -180,6 +183,7 @@ export const modules: ModuleDefinition[] = [
     loadingSkeleton: DispensingPageLoading,
     documentLayout: {
       narrowWidth: 1120,
+      defaultWidthMode: "narrow",
       historyPanelId: "dispensing-content-aside",
       historyLabel: "조제/처치 이력",
     },

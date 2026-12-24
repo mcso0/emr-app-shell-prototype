@@ -163,6 +163,8 @@ export type FulfillmentWorkItem = {
   orderSetName?: string | null;
   orderSetOrderId?: string | null;
   orderSortOrder?: number | null;
+  /** Whether the dispensing or treatment instruction task of this row is finalized; null when it was never opened. */
+  instructionFinalized?: boolean | null;
   orderType: FulfillmentQueueType;
   patientId?: string | null;
   patientName?: string | null;
@@ -3219,6 +3221,7 @@ function mapWorkItemRow(value: unknown): FulfillmentWorkItem | null {
     orderSetName: typeof row.orderSetName === "string" && row.orderSetName.trim() ? row.orderSetName : null,
     orderSetOrderId: typeof row.orderSetOrderId === "string" && row.orderSetOrderId.trim() ? row.orderSetOrderId : null,
     orderSortOrder: typeof row.orderSortOrder === "number" && Number.isFinite(row.orderSortOrder) ? row.orderSortOrder : null,
+    instructionFinalized: typeof row.instructionFinalized === "boolean" ? row.instructionFinalized : null,
     sourceSnapshot: {
       ...sourceSnapshotWithoutLineage,
       ...(dispensingLineage ? { dispensingLineage } : {}),

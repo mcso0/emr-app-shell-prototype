@@ -72,7 +72,8 @@ export function OrderBillingChangeReview({ workspaceId, invoiceId, reviewKey, on
   finally { pending.current = false; if (current === generation.current) setBusy(false); }
  };
  if (!hasPersistedInvoice || (!changes.length && !error)) return null;
- return <section className="rounded-xl border bg-card p-4" aria-label="청구 변경 확인"><h2 className="text-sm font-semibold">청구 변경 확인 대기</h2>
+ return <section className="rounded-xl border bg-card p-4" aria-label="청구 변경 확인"><h2 className="text-sm font-semibold">청구 후 오더가 수정됨</h2>
+  <p className="mt-1 text-sm text-muted-foreground">차트에서 오더가 수정되어 청구 금액이 바뀌었습니다. 확인 후 반영해 주세요.</p>
   {changes.map(change => <div key={change.proposalId} className="mt-3 border-t pt-3"><h3 className="text-sm font-medium">{change.before.billingName}</h3>
    <dl className="my-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">{(Object.keys(labels) as (keyof OrderFinancialValues)[]).filter(key => change.before[key] !== change.proposed[key]).map(key => <div className="contents" key={key}><dt className="text-muted-foreground">{labels[key]}</dt><dd>{format(change.before[key])} → {format(change.proposed[key])}</dd></div>)}</dl>
    <Button pending={busy} size="sm" disabled={busy || blocked || !change.canApprove} onClick={() => void approve(change)}>{busy ? "반영 중" : "확인 후 금액 반영"}</Button>

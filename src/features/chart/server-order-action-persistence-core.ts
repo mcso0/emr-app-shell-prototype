@@ -1570,6 +1570,8 @@ function mockChartActionHash(value: unknown) {
 
 function mapChartActionRpcError(message: string) {
   const known = [
+    "order_set_member_species_incompatible",
+    "clinical_master_dispensing_species_incompatible",
     "order_set_member_unavailable",
     "order_set_composition_review_required",
     "order_set_price_unset",

@@ -106,3 +106,50 @@ Hosted run 2026-12-16 (owner approved each step in the thread):
 - Result: 47 active `조제` sets in Cheongdam, all listed by `clair_list_order_catalog_chart_search_v2`. 43 catalog rows now have `clinical_use_allowed`.
 - Left as is: older pending `changed` master updates for the 41 orders (as after the 2026-09-06 rebind).
 - Open: set 47 `당뇨 관리` has insulin only; owner has not confirmed.
+
+Species bug found 2026-12-16 (chart save failed for a dog with `발치 후 조제 세트`):
+
+- 16 of the 47 sets contain a member whose product is licensed for the other species only (for example Metaxx chewable for cats in `발치 후`, Cerenia tablets for dogs in `급성 구토`). Set publish and apply only checked set species, not member species.
+- Set preview did not gate members by species, but the order row trigger raises `clinical_master_dispensing_species_incompatible`, so the whole chart draft save failed and the set stayed `미입력` with no children.
+- Fix `20261216130000_order_set_species_compatible_leaves`: set expansion leaves master dispensing members that do not fit the patient's species unselected, rejects an explicit selection with `order_set_member_species_incompatible`, and reports `speciesCompatible` per item. The chart set dialog disables those items and names the product's species.
+- 8 affected sets are single-species (개 고혈압, 개 식욕부진, 개 정기 구충, 고양이 만성 신장병, 고양이 식욕부진, 고양이 정기 구충, 연부조직 수술 후 퇴원, 판막질환 B2); 8 are dog-and-cat sets, which the fix makes usable.
+- Owner decision (12/16): in the single-species sets, replace the product with one licensed for the right species. Pending: product choice and a new set release.
+
+v4 species fix (prepared 2026-12-16, owner approved the product list):
+
+- `scripts/generate-pr026-v4-species-fix.mjs` → `artifacts/pr-026/release.v4.json` and `cheongdam-apply-species-fix.v4.sql`.
+- 7 new synthetic orders (cd01 pattern): Metacam 1 mg chewable (dog), Milbemax small dog, amlodipine 5 mg (dog), mirtazapine 15 mg (dog), Fortekor 5 mg (dog), Profender spot-on 0.7 mL (cat), FortiFlora feline 1 g (cat). Demo prices in the script.
+- 14 sets at revision 4: single-species sets swap in the right-species product; dog-and-cat sets add the other species' counterpart (set expansion picks the one that fits the patient). Cat sets swap optional Cerenia for ondansetron.
+- The apply script checks the payload md5, then after applying: every set species has a fitting default member and no single-species set holds another species' product.
+- Hosted dry run passed (rolled back with `pr026_dry_run_ok`, 14 sets).
+- Migration `20261216140000_order_set_species_gate_all_dispensing`: the species gate covers every dispensing leaf, not only profile-backed ones, so a cat does not get the new dog Metacam (no dispensing profile).
+
+Set save still failing after the species fix (found 2026-12-16 21:55 KST):
+
+- Hosted Postgres log: every chart set save since `20261216130000` ends at commit with `order_set_snapshot_items_invalid` from `private.clair_b3_assert_set_child_lineage` (line 367). The set parent stays `미입력` with no children. This affects every set, lab sets included; no set row has been saved since 12/7, so it went unnoticed.
+- Cause: the species fix added `speciesCompatible` to each expanded item (40 keys). The draft/confirm save stores expanded items verbatim as `applied_snapshot.items`, and the lineage trigger accepts exactly the 39 known item keys.
+- Fix `20261216150000_order_set_species_flag_preview_only`: emit `speciesCompatible` only for `p_operation = 'preview'` (the add-order dialog). Saved snapshots keep the schemaVersion 1 shape. No client change.
+- Hosted rehearsal (one DO block, rolled back): with the patched function, `clair_save_chart_order_draft_for_chart` for 콩이 (dog) saved `알레르기성 외이염 조제 세트` (2 children) and `발치 후 조제 세트` (3 of 4 children, the cat-only product left out) as drafts with filled detail inputs, and `set constraints all immediate` passed. Preview still returns 40 keys.
+- Pending: owner approval to apply the migration to the hosted DB and merge.
+
+v5 memo cleanup (prepared 2026-12-18, production review A #1·#2):
+
+- Problem: the 19 WP-03 orders showed the placeholder guardian note `합성 데모의 전달 메모 입력 예시 · 실제 투여 지시가 아님` and developer definitions as the compounding note (for example `완전한 정제 계수; 분할 가능성을 가정하지 않음`); the 18 CD-01 orders showed `합성 데모 계수; 체중별 임상 처방값이 아님` as the compounding note. All of it reaches the dispensing instruction.
+- Owner decision (12/18): replace with short practical sentences, publish a new master version, apply to Cheongdam, and also clean the text in chart orders that already carry it.
+- `scripts/generate-pr026-v5-memo-cleanup.mjs` → `artifacts/pr-026/cheongdam-memo-cleanup.v5.sql`. The new sentences live in the script and match each order's existing demo defaults.
+- The SQL reads each order's current master snapshot, publishes revision+1 with only `compoundNote`/`guardianNote` changed (preset revision+1, content hash recomputed), republishes the 43 dispensing sets that pin these orders at revision+1 (same definition, so apply can pin the new order revisions), adopts in Cheongdam, accepts the 37 source updates, and re-applies the 43 sets.
+- Chart orders: rewrites `orders.detail_inputs`, open task plans (`order_tasks.effective_snapshot`) and queue copies (`order_fulfillment_work_items.source_snapshot`), only where a note still equals the old master text. Claims are cleared for this step so no change notification is sent. History stays as recorded: `confirmed_snapshot` (DB-immutable), `applied_snapshot` (hash-pinned lineage), order events, instruction snapshots, preset lineage cells, cancelled/completed tasks.
+- Hosted dry run passed (rolled back with `memo_dry_run_ok`): 37 records, 43 sets, 37 source updates accepted, chart orders 8, open tasks 11, queue copies 6, no old text left in Cheongdam's catalog, orders or open tasks. Side effect, as with v2/v4: 37 `clinical_master_update_available` hospital-admin notifications.
+- Not covered: the other workspaces (`clair-demo`, `clair-foreign-demo`, `workspace-clinical-master-pilot-v1`) keep the old text until they adopt v5.
+- Applied to the hosted DB on 2026-12-18 12:20 UTC (21:20 KST) with owner approval (`memo.dry_run=off`): release `d5ebc20b-aff8-4ab4-a3a6-44fad7c18ecf`. After: no old text in Cheongdam catalog rows, chart order inputs, open task plans or queue copies; 47 dispensing sets active; 37 `clinical_master_update_available` notifications, no order change notifications.
+
+v6 memo follow-up (prepared 2026-12-18, production review follow-up):
+
+- Problem: single-dose UK VMD guardian notes read `정해진 시간에 1회 0.5정씩 1회, 1일간 투여하세요.` (13 orders), and the compounding notes of all 108 UK VMD orders start with the English product name (`Prednicare 1 mg Tablets: 총 정수와 …`).
+- Owner decision (12/18): both the Korean and the English name are needed in practice. The item column of the dispensing instruction shows `국문명 · English product name` (from the order's dispensing lineage), and the memo carries no name. Single-dose notes read `0.5정을 한 번 투여하세요.` (otic: `해당 귀에 1회분을 한 번 넣고 …`, spray: `입안 지정 부위에 한 번 분사하세요.`). `scripts/generate-dispensing-master-presets-v1.mjs` follows the same rules.
+- `scripts/generate-pr026-v6-memo-followup.mjs` → `artifacts/pr-026/cheongdam-memo-followup.v6.sql`. New texts are computed from each current master text by these rules and checked against the expected counts (108 / 13).
+- UK VMD orders are bound to dispensing profiles that name the exact order revision (`clair_set_dispensing_catalog_gate`), so v6 also adds profile revision+1 per order (same product and statuses) and, for the 41 profiles with an approved clinical review, carries that review forward with `carriedReason: note_wording_only`. Catalog rows are rebound in one audited update each (v2 precedent), then the source updates are accepted.
+- Chart orders are rewritten first: a UK VMD order's `detail_inputs` can only change while its catalog row is still at the order's catalog revision (`orders_zz_dispensing_lineage_gate`). Two PR-024B test orders on the workspace-local item `pr024b-dispensing-set-compatible` keep their copied Cerenia note.
+- Hosted dry run passed (rolled back with `memo_dry_run_ok`): 108 records, 41 sets, 108 source updates accepted, chart orders 5, open tasks 9, queue copies 5; 108 `clinical_master_update_available` notifications as side effect.
+- Finding (not changed): after any master update to a profile-bound UK VMD order, existing chart orders of that item keep the older catalog revision, and the lineage trigger rejects a `detail_inputs` update that keeps it. Whether the chart edit path moves the revision was not checked.
+- Applied to the hosted DB on 2026-12-18 13:01 UTC (22:01 KST) with owner approval (`memo.dry_run=off`): release `df468991-afac-4a5c-a2db-64517f1e7b98`. After: no English-prefixed compounding notes or `1회, 1일간` guardian notes in Cheongdam dispensing catalog rows; 41 UK VMD rows still clinical-use allowed; 47 dispensing sets active; 108 `clinical_master_update_available` notifications.

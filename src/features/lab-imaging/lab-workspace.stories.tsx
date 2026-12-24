@@ -395,11 +395,11 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   await expect(canvas.getByText("비정상 1")).toBeVisible();
   // The queue shows the set once, not once per order.
   await expect(canvas.getAllByTestId(/^lab-queue-item-live-lab-/)).toHaveLength(2);
-  // The card names the first order, counts the rest and lists every order on hover.
+  // The card shows the set name and lists every order on hover.
   const setCard = within(canvas.getByTestId(`lab-queue-item-${fixture.selectedLabResultId}`));
   await expect(setCard.getByText("세트", { exact: true })).toBeVisible();
   const setTitle = setCard.getByTestId("task-queue-card-title");
-  await expect(setTitle).toHaveTextContent(/ 외 2건$/);
+  await expect(setTitle).toHaveTextContent(/^합성 세트 오더$/);
   await userEvent.hover(setTitle);
   for (const name of ["합성 세트 검사 2", "합성 세트 검사 3"]) {
     const line = await within(canvasElement.ownerDocument.body).findByText(name, { selector: "[data-slot=tooltip-content] span" });
@@ -425,6 +425,22 @@ export const OrderSetSharesOneCardAndSheet: Story = { args: { scenario: "order-s
   await requestCompletion(canvas);
   await waitFor(() => expect(fixture.lifecycle.filter(command => command.action === "complete")).toHaveLength(3));
   await waitFor(() => expect(fixture.workItems.slice(0, 3).every(item => item.status === "completed")).toBe(true));
+} };
+/** #13: the change alert opens a collapsed or filtered set and highlights the changed order's rows. */
+export const OrderSetChangeAlert: Story = { args: { scenario: "order-set-change", view: "content" }, play: async ({ canvas }) => {
+  // #17: the change this user already confirmed is not counted again.
+  const alert = await canvas.findByRole("status", { name: "수정된 임상병리 오더 1건이 있습니다" }, { timeout: 5000 });
+  await expect(alert).not.toHaveTextContent("합성 검체 변경");
+  const changedRow = "lab-result-row-97000000-0000-4000-8001-000000000012";
+  await waitFor(() => expect(canvas.getByTestId(changedRow)).toBeVisible());
+  await userEvent.click(canvas.getByRole("button", { name: "합성 세트 오더 접기" }));
+  await waitFor(() => expect(canvas.queryByTestId(changedRow)).not.toBeInTheDocument());
+  await userEvent.click(within(alert).getByRole("button", { name: "수정된 오더 보기" }));
+  await waitFor(() => expect(canvas.getByTestId(changedRow)).toHaveAttribute("data-order-change-highlight", ""));
+  // Only the changed order of the set is highlighted, and only for a moment.
+  await expect(canvas.getByTestId(`lab-result-row-${fixture.result.rows[0].id}`)).not.toHaveAttribute("data-order-change-highlight");
+  await expect(canvas.getByTestId("lab-result-row-97000000-0000-4000-8001-000000000011")).not.toHaveAttribute("data-order-change-highlight");
+  await waitFor(() => expect(canvas.getByTestId(changedRow)).not.toHaveAttribute("data-order-change-highlight"), { timeout: 4000 });
 } };
 export const OrderSetStartsTogether: Story = { args: { scenario: "order-set-request", view: "content" }, play: async ({ canvas, canvasElement }) => {
   // The entry names the set and lists its orders before anything starts.

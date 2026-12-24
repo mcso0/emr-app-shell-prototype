@@ -7,41 +7,78 @@ import {
 import { resolveWorkspacePermission } from "../src/features/auth/permission-resolver";
 import {
   createSupabaseWorkspacePermissionGateway,
-  loadChartDraftPermissionAdapter,
   type SupabaseWorkspacePermissionClient,
 } from "../src/features/auth/supabase-workspace-permission-gateway-core";
 
-test("chart draft permission snapshot only falls back when the RPC is missing", async () => {
-  const reads: string[] = [];
+const snapshotRows = {
+  users: [{ id: "user-a", status: "active", display_name: "A" }],
+  memberships: [{ id: "m-a", workspace_id: "workspace-a", user_id: "user-a", roles: ["vet"], status: "active" }],
+  permissionPolicies: [
+    { workspace_id: "workspace-a", scope: "role", target_role: "vet", permissions: { allowed: ["chart:update"] } },
+  ],
+  permissionRoleAssignments: [],
+  jobPositionAssignments: [],
+};
+
+function snapshotClient(rpc: (...args: unknown[]) => Promise<unknown>, reads: string[]) {
   const rows = Promise.resolve({ data: [] as never[], error: null });
-  const builder = {
-    select: () => builder,
-    eq: () => builder,
-    in: () => builder,
-    then: rows.then.bind(rows),
-  };
-  const client = {
+  const builder = { select: () => builder, eq: () => builder, in: () => builder, then: rows.then.bind(rows) };
+  return {
     from(table: string) {
       reads.push(table);
       return builder;
     },
-    async rpc() {
-      return { data: null, error: { code: "42501", message: "permission denied" } };
-    },
-  };
+    rpc,
+  } as unknown as SupabaseWorkspacePermissionClient;
+}
+
+test("permission snapshot only falls back when the RPC is missing", async () => {
   const context = { workspaceId: "workspace-a", sessionUserId: "user-a" };
-  await expect(loadChartDraftPermissionAdapter({ ...context, client })).rejects.toThrow("permission denied");
+  const load = (rpc: () => Promise<unknown>, reads: string[]) =>
+    loadWorkspacePermissionAdapterFromDb({
+      ...context,
+      gateway: createSupabaseWorkspacePermissionGateway(snapshotClient(rpc, reads)),
+    });
+
+  const reads: string[] = [];
+  await expect(load(async () => ({ data: null, error: { code: "42501", message: "permission denied" } }), reads))
+    .rejects.toThrow("permission denied");
+  await expect(load(async () => ({ data: { users: [] }, error: null }), reads))
+    .rejects.toThrow("workspace_permission_snapshot_invalid");
   expect(reads).toEqual([]);
 
-  const adapter = await loadChartDraftPermissionAdapter({
-    ...context,
-    client: { ...client, rpc: async () => ({ data: null, error: { code: "PGRST202", message: "function missing" } }) },
-  });
+  const adapter = await load(async () => ({ data: null, error: { code: "PGRST202", message: "function missing" } }), reads);
   expect(reads).toEqual(["user_memberships", "users", "permission_policies"]);
-  expect(resolveWorkspacePermission(adapter, {
-    ...context,
-    requiredPermission: "chart:update",
-  }).allowed).toBe(false);
+  expect(resolveWorkspacePermission(adapter, { ...context, requiredPermission: "chart:update" }).allowed).toBe(false);
+});
+
+test("permission snapshot is read again on every load and only answers for its own user and workspace", async () => {
+  const reads: string[] = [];
+  let current: typeof snapshotRows = snapshotRows;
+  const calls: unknown[][] = [];
+  const gateway = createSupabaseWorkspacePermissionGateway(
+    snapshotClient(async (...args) => {
+      calls.push(args);
+      return { data: current, error: null };
+    }, reads),
+  );
+  const allowed = async (workspaceId: string, sessionUserId: string) =>
+    resolveWorkspacePermission(
+      await loadWorkspacePermissionAdapterFromDb({ gateway, workspaceId, sessionUserId }),
+      { workspaceId, sessionUserId, requiredPermission: "chart:update" },
+    ).allowed;
+
+  expect(await allowed("workspace-a", "user-a")).toBe(true);
+  expect(await allowed("workspace-a", "user-b")).toBe(false);
+  expect(await allowed("workspace-b", "user-a")).toBe(false);
+  current = { ...snapshotRows, memberships: [{ ...snapshotRows.memberships[0], status: "suspended" }] };
+  expect(await allowed("workspace-a", "user-a")).toBe(false);
+  current = { ...snapshotRows, permissionPolicies: [] };
+  expect(await allowed("workspace-a", "user-a")).toBe(false);
+  expect(calls).toEqual(["workspace-a", "workspace-a", "workspace-b", "workspace-a", "workspace-a"].map((id) => [
+    "clair_read_chart_draft_permission_snapshot", { p_workspace_id: id }, { get: true },
+  ]));
+  expect(reads).toEqual([]);
 });
 
 test("permission adapter starts independent reads together after membership lookup", async () => {

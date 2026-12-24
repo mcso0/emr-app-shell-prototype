@@ -1,6 +1,6 @@
 ---
 status: "active"
-updated: "2026-07-08"
+updated: "2026-12-18"
 linear_issue: "DEN-205"
 linear_project: "CLAiR EMR UI/UX Consistency & Affordance Hardening"
 source_docs:
@@ -27,13 +27,42 @@ Import:
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
 ```
 
+## Choose By Content Amount
+
+Pick the size by how much the dialog holds, not by the screen it opens from.
+The same rule applies to 조제·처치, 임상, 영상, 차트, 접수 and 수납. Judge at
+1920×1080.
+
+| Step | When | Variant | Width | Layout |
+|---|---|---|---:|---|
+| 1 Title only | The title alone tells what will happen | `confirm` (S) | `420px` | title and buttons; no body box, no divider above the buttons |
+| 2 Title + note | One or two lines explain the scope or whether it can be undone | `confirm` (S) | `420px` | title, note (max two lines), buttons right under the note |
+| 3 Title + note + content | The decision needs a table, cards, a pick list or a short input such as a reason | `form` (M) | `560px` | header / scrolling body / footer, split by dividers |
+| 3 wide | A table of five or more columns or a two-column form | `wide-form` (L) | `720px` | same as M |
+| 4 A lot of information | Search + list + detail, several sections to edit, reading a document | side panel (`Sheet`, 440 or 760) or an in-screen work area | - | keep the screen behind visible |
+| 4 exception | Work that must stay in a dialog, such as the instruction document view | `workspace` (XL) | up to `1200px` | fixed 85% of the screen height, body scrolls |
+
+Rules:
+
+- A `confirm` dialog without children draws no body box. Do not pass an empty
+  fragment to force one.
+- `EmrConfirmDialogContent` follows the same rule: without children it is S,
+  with children it becomes the M layout (560px, dividers, scrolling body).
+- Do not add width overrides (`sm:max-w-[...]`). If none of the sizes fit, the
+  content probably belongs to the next step.
+- Buttons: 32px (`default` size), right aligned, cancel (`outline`) before the
+  main action. Use `destructive` for delete, cancel and other hard-to-undo
+  actions.
+- Title: 16/24 semibold, a question for confirmations. Note: 13/20 tertiary.
+
 ## Variants
 
 | Variant | Width | Use for | Body behavior | Footer behavior |
 |---|---:|---|---|---|
-| `confirm` | `420px` | short confirmation, state-changing CTA, destructive-feeling session action | compact body, no internal scroll by default | secondary action before primary action |
-| `form` | `520px` | compact create/edit forms and membership-like forms | max viewport height with scrollable body | sticky shell footer inside dialog grid |
-| `wide-form` | `680px` | registration, profile, and multi-section forms | max viewport height with scrollable body | sticky shell footer inside dialog grid |
+| `confirm` | `420px` | steps 1–2: short confirmation, state-changing CTA | no body box without children; a short body when children exist | no divider; secondary before primary |
+| `form` | `560px` | step 3: table, cards, pick list or short input | max viewport height with scrollable body | divider footer inside dialog grid |
+| `wide-form` | `720px` | step 3 wide: 5+ column table, two-column form | max viewport height with scrollable body | divider footer inside dialog grid |
+| `workspace` | `min(1200px, 100vw - 4rem)` | step 4 exception only | 85vh fixed height, scrollable body | divider footer inside dialog grid |
 | `registration-form` | `440px` | CDS V2 patient/guardian registration step forms | fixed design height with scrollable body fallback | 64px shell footer, cancel left and step action right |
 | `registration-confirm` | `440px` | CDS V2 patient/guardian registration review step | fixed compact design height with scrollable body fallback | 64px shell footer, cancel left and register action right |
 

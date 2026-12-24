@@ -3,6 +3,7 @@
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 import { Button } from "@/components/clinical/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/clinical/button-group";
+import { EmrCompletedStatusButton } from "@/components/emr/completed-status-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,18 +38,8 @@ export function LabImagingStatusAction<TStatus extends string>({
   onStart,
 }: LabImagingStatusActionProps<TStatus>) {
   if (status === completedStatus) {
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled
-        className="border-[var(--emr-status-info-border)] bg-card text-primary"
-      >
-        <CheckIcon data-icon="inline-start" />
-        {completeLabel}
-      </Button>
-    );
+    // The same green completed status as dispensing and treatment.
+    return <EmrCompletedStatusButton label={completeLabel} />;
   }
 
   if (status === activeStatus) {

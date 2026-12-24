@@ -59,8 +59,8 @@ export const newProducts = [
 
 const vmd = id => `cm.order.dispensing-v1-uk-vmd-${id}`;
 const wp = key => `cm.order.dispensing-wp03.${key}`;
-const cd = key => `cm.order.dispensing-cd01.${key}`;
-const O = {
+export const cd = key => `cm.order.dispensing-cd01.${key}`;
+export const O = {
   maropitant: vmd("a006644"), famotidine: wp("famotidine-20mg-tablet"), metoclopramide: vmd("a011738"), ondansetron: cd("ondansetron-4mg-tablet"),
   probiotic: wp("fortiflora-canine-1g-sachet"), oralFluid: wp("oralade-advanced-gi-500ml"), metronidazole: vmd("a012088"),
   omeprazole: wp("omeprazole-10mg-delayed-capsule"), sucralfate: cd("sucralfate-1g-tablet"), gabapentin: wp("neurontin-100mg-capsule"),
@@ -83,7 +83,7 @@ const O = {
 };
 
 // [slug, group, name, species, members]  members: key or ["?", key] for optional (default unchecked)
-const opt = key => ["?", key];
+export const opt = key => ["?", key];
 export const sets = [
   ["acute-vomiting", "소화기", "급성 구토", ["dog", "cat"], [O.maropitant, O.famotidine, opt(O.metoclopramide), opt(O.ondansetron)]],
   ["acute-diarrhea", "소화기", "급성 설사", ["dog", "cat"], [O.probiotic, O.oralFluid, opt(O.metronidazole)]],
@@ -141,7 +141,7 @@ function authoringSha256() {
 function finishPreset(preset) { return { ...preset, contentSha256: publisherContentHash(preset) }; }
 const round = value => Math.round(value * 1e6) / 1e6;
 
-function newRecord(p, fieldPolicyKeys) {
+export function newRecord(p, fieldPolicyKeys, sourceArtifactSha256 = authoringSha256(), instructionScope = "PR-026 세트 구성용 합성 개별 오더") {
   const masterKey = cd(p.key);
   const theoretical = p.dose * counts[p.frequency] * p.days;
   const total = round(Math.ceil(round(theoretical / p.increment)) * p.increment);
@@ -161,8 +161,8 @@ function newRecord(p, fieldPolicyKeys) {
       fieldEvidence: { productIdentity: "identity_search_reference", strengthDescription: "identity_search_reference", referenceSpecies: "identity_search_reference",
         dose: "synthetic_assumption", frequency: "synthetic_assumption", durationDays: "synthetic_assumption",
         totalQuantity: "derived_synthetic_course_preparation", syntheticTargetSpecies: "synthetic_assumption", preparationPolicy: "synthetic_assumption" },
-      clinicalUseNotice: notice, instructionScope: "PR-026 세트 구성용 합성 개별 오더" },
-    presetStatus: "synthetic_unreviewed", clinicalUseAllowed: false, sourceArtifactSha256: authoringSha256() });
+      clinicalUseNotice: notice, instructionScope },
+    presetStatus: "synthetic_unreviewed", clinicalUseAllowed: false, sourceArtifactSha256 });
   return { masterKey, recordType: "order", lifecycleStatus: "published", safetyStatus: "normal", safetyReason: null,
     names: [{ languageCode: "ko", nameKind: "preferred", name: p.ko, searchable: true, sortOrder: 0 },
       { languageCode: "en", nameKind: "alias", name: p.en, searchable: true, sortOrder: 1 }],
