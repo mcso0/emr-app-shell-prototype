@@ -8,7 +8,7 @@ source_docs:
   - "docs/engineering/auth-security/auth-login/reception-patient-guardian-lookup.md"
 dependencies:
   - "CUSTOMER-LIVE-PR-009"
-updated: "2026-12-22"
+updated: "2026-12-24"
 ---
 
 # Customer List Reads Every Active Patient
@@ -29,8 +29,8 @@ On 2026-12-22 the hosted database had 54 patients over 9 workspaces. The largest
 
 ## Release Order
 
-1. Owner approval.
-2. Apply `20261222140000_workspace_patient_profile_pages.sql`. It only adds a function, so the current app is not affected.
-3. Deploy. Before step 2 the new customer list shows its read error.
+1. 승욱 approved the migration, merge and Production release on 2026-12-24.
+2. `20261224104942_workspace_patient_profile_pages.sql` was applied to the hosted database on 2026-12-24. Read back for Cheongdam as an active admin: 25 of 25 active patients, in one page and in pages of 10. A caller without membership is refused and `anon` cannot execute it.
+3. Merge and deploy the app. Without the function the new customer list shows its read error.
 
 Rollback: roll back the app first, then `drop function public.clair_list_workspace_patient_profiles(text, integer, text, text, uuid);`.

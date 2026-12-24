@@ -401,7 +401,7 @@ test("patient profile list denies other workspaces and rejects a broken cursor o
 
 test("patient profile list migration checks patient:view and is not open to anonymous callers", () => {
   const source = readFileSync(
-    "supabase/migrations/20261222140000_workspace_patient_profile_pages.sql",
+    "supabase/migrations/20261224104942_workspace_patient_profile_pages.sql",
     "utf8"
   );
 
