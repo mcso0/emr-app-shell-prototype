@@ -67,6 +67,8 @@ for (const label of ["예약하기", "접수하기"]) {
       window.setTimeout(() => observer.disconnect(), 800);
     });
     await drawer.getByRole("button", { name: "취소", exact: true }).click();
+    await page.getByRole("dialog", { name: "작성 중인 내용을 버리시겠습니까?" })
+      .getByRole("button", { name: "나가기", exact: true }).click();
     await expect(drawer).toHaveCount(0);
     await expect(page.getByRole("region", { name: "직원 운영 프로필" })).toBeVisible();
     const profileCounts = await page.evaluate(() => (window as unknown as {
@@ -204,3 +206,50 @@ test("reception profile-origin Escape respects the discard guard and restores th
   await expect(page.getByTestId("workspace-right-panel").getByTestId("profile-side-panel")).toBeVisible();
   await expect(drawer).toHaveCount(0);
 });
+
+for (const label of ["예약하기", "접수하기"]) {
+  test(`${label} from the calendar warns before unsaved input is lost`, async ({ page }) => {
+    await page.goto(route);
+    const drawer = page.getByTestId("reception-calendar-drawer");
+    const draft = label === "접수하기" ? drawer.getByRole("textbox", { name: "방문목적" })
+      : drawer.getByPlaceholder("예약 메모를 입력해주세요");
+    const confirm = page.getByRole("dialog", { name: "작성 중인 내용을 버리시겠습니까?" });
+    const openForm = async () => {
+      await page.getByTestId("schedule-check-in-button").click();
+      await page.getByRole("menuitem", { name: label, exact: true }).click();
+      await expect(draft).toBeVisible();
+      // The panel follows the URL, so wait until the URL has caught up.
+      await expect(page).toHaveURL(/right=open/);
+    };
+    const closers = [
+      () => draft.press("Escape"),
+      () => drawer.getByRole("button", { name: "취소", exact: true }).click(),
+      () => drawer.getByRole("button", { name: "우측 사이드 패널 닫기" }).click(),
+    ];
+
+    await openForm();
+    await draft.fill("Synthetic calendar draft");
+    for (const close of closers) {
+      await close();
+      await expect(confirm).toBeVisible();
+      await expect(confirm).not.toContainText("환자 프로필");
+      await confirm.getByRole("button", { name: "계속 작성", exact: true }).click();
+      await expect(confirm).toHaveCount(0);
+      await expect(draft).toHaveValue("Synthetic calendar draft");
+    }
+
+    // Opening the same form again keeps both the input and the warning.
+    await openForm();
+    await expect(draft).toHaveValue("Synthetic calendar draft");
+    await draft.press("Escape");
+    await confirm.getByRole("button", { name: "나가기", exact: true }).click();
+    await expect(drawer).toHaveCount(0);
+
+    // A discarded form starts empty and closes without a warning.
+    await openForm();
+    await expect(draft).toHaveValue("");
+    await draft.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(confirm).toHaveCount(0);
+  });
+}

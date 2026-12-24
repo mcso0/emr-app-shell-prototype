@@ -6398,10 +6398,12 @@ function ReceptionDiscardChangesDialog({
   onDiscard,
   onOpenChange,
   open,
+  returnsToProfile,
 }: {
   onDiscard: () => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  returnsToProfile: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -6409,7 +6411,11 @@ function ReceptionDiscardChangesDialog({
         cancelLabel="계속 작성"
         closeAriaLabel="작성 내용 버리기 확인 닫기"
         confirmLabel="나가기"
-        description="입력한 내용은 저장되지 않습니다. 환자 프로필로 돌아가시겠습니까?"
+        description={
+          returnsToProfile
+            ? "입력한 내용은 저장되지 않습니다. 환자 프로필로 돌아가시겠습니까?"
+            : "입력한 내용은 저장되지 않습니다."
+        }
         title="작성 중인 내용을 버리시겠습니까?"
         onCancel={() => onOpenChange(false)}
         onConfirm={onDiscard}
@@ -6728,7 +6734,7 @@ function ReceptionWalkInFormDrawer({
   };
   const close = () => {
     if (submitting || submitLockRef.current) return;
-    if (dirty && onClose) {
+    if (dirty) {
       setDiscardConfirmOpen(true);
       return;
     }
@@ -7202,6 +7208,7 @@ function ReceptionWalkInFormDrawer({
           open={discardConfirmOpen}
           onOpenChange={setDiscardConfirmOpen}
           onDiscard={discardAndClose}
+          returnsToProfile={Boolean(onClose)}
         />
       </>
     );
@@ -7471,6 +7478,7 @@ function ReceptionWalkInFormDrawer({
       open={discardConfirmOpen}
       onOpenChange={setDiscardConfirmOpen}
       onDiscard={discardAndClose}
+      returnsToProfile={Boolean(onClose)}
     />
     </>
   );
@@ -7624,7 +7632,7 @@ function ReceptionReservationFormDrawer({
 
   const close = () => {
     if (submitting || submitLockRef.current) return;
-    if (dirty && onClose) {
+    if (dirty) {
       setDiscardConfirmOpen(true);
       return;
     }
@@ -8085,6 +8093,7 @@ function ReceptionReservationFormDrawer({
           open={discardConfirmOpen}
           onOpenChange={setDiscardConfirmOpen}
           onDiscard={discardAndClose}
+          returnsToProfile={Boolean(onClose)}
         />
       </>
     );
@@ -8297,6 +8306,7 @@ function ReceptionReservationFormDrawer({
       open={discardConfirmOpen}
       onOpenChange={setDiscardConfirmOpen}
       onDiscard={discardAndClose}
+      returnsToProfile={Boolean(onClose)}
     />
     </>
   );
@@ -8859,6 +8869,7 @@ export function ReceptionRightPanel({ moduleLabel, workspaceId }: ShellComponent
         open={discardConfirmOpen}
         onOpenChange={setDiscardConfirmOpen}
         onDiscard={returnFromReceptionPanel}
+        returnsToProfile={usesReturnHeader}
       />
     </>
   );
@@ -10545,7 +10556,10 @@ export function ReceptionDrawer({
         hasUnsavedChanges: dirty || undefined,
       });
     },
-    [activeDrawer?.id, activeDrawer?.type, getActiveDrawer, setActiveDrawer],
+    // Reopening the same form replaces the drawer without its flag; the changed
+    // flag gives the form a new callback, so it reports its unsaved input again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeDrawer?.id, activeDrawer?.type, activeDrawer?.hasUnsavedChanges, getActiveDrawer, setActiveDrawer],
   );
   const openReceptionFlowDrawer = useCallback(
     (type: string, id: string) => {
@@ -10604,7 +10618,7 @@ export function ReceptionDrawer({
           calendarDraftSelectionForForm?.primaryVeterinarianId
         }
         onClose={activeDrawer.returnTo ? closeCreateFlow : undefined}
-        onDirtyChange={activeDrawer.returnTo ? setCreateFlowDirty : undefined}
+        onDirtyChange={setCreateFlowDirty}
         operatingDate={
           calendarDraftDate ?? activeDrawer.initialOperatingDate ?? operatingDate
         }
@@ -10696,7 +10710,7 @@ export function ReceptionDrawer({
         initialTimeMinutes={reservationDraftTimeMinutes}
         initialVeterinarianId={reservationDraftSelection?.primaryVeterinarianId}
         onClose={activeDrawer.returnTo ? closeCreateFlow : undefined}
-        onDirtyChange={activeDrawer.returnTo ? setCreateFlowDirty : undefined}
+        onDirtyChange={setCreateFlowDirty}
         operatingDate={operatingDate}
         patientSummaries={patientSummaries}
         presentation={presentation}
