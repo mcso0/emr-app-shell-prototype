@@ -68,3 +68,31 @@ export const ReselectPatient: Story = { play: async ({ canvasElement }) => {
   await expect(body.getByLabelText("합성 환자 선택 횟수")).toHaveTextContent("4");
   await expect(body.getByLabelText("선택한 합성 환자")).toHaveTextContent("synthetic-patient-1");
 } };
+
+/** A programmatic write to the input while an IME composes splits Hangul: "콩" becomes "ㅋ콩". */
+export const HangulComposition: Story = { play: async ({ canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body), input = body.getByRole<HTMLInputElement>("combobox", { name: "환자 검색" });
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!;
+  const writes: string[] = [];
+  const compose = async (previous: string, steps: string[]) => {
+    input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
+    for (const step of steps) {
+      native.set!.call(input, previous + step);
+      input.dispatchEvent(new InputEvent("input", { bubbles: true, data: step, inputType: "insertCompositionText", isComposing: true }));
+      await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "true"));
+      await expect(input).toHaveValue(previous + step);
+    }
+    input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: steps.at(-1) }));
+    await expect(input).toHaveValue(previous + steps.at(-1));
+  };
+  await userEvent.click(input);
+  Object.defineProperty(input, "value", { configurable: true, get() { return native.get!.call(this); }, set(value: string) { writes.push(value); native.set!.call(this, value); } });
+  try {
+    await compose("", ["ㅋ", "코", "콩"]);
+    await compose("콩", ["ㅇ", "이"]);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "false"));
+    await compose("콩이", ["ㄱ", "가"]);
+    await expect(writes).toEqual([]);
+  } finally { Reflect.deleteProperty(input, "value"); }
+} };
