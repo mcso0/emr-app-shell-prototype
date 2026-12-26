@@ -881,7 +881,8 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "medicationGuide",
-      size: 88, minSize: 72,
+      // Fits "식사와 함께", the longest of the four fixed values, without clipping.
+      size: 88, minSize: 88,
       enableResizing: false,
       header: orderFieldLabels.medicationGuide,
       meta: { label: orderFieldLabels.medicationGuide, resize: "none" },
@@ -889,7 +890,8 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "storage",
-      size: 88, minSize: 72,
+      // Fits "실온·차광" and "냉장·차광" without clipping.
+      size: 88, minSize: 76,
       enableResizing: false,
       header: orderFieldLabels.storage,
       meta: { label: orderFieldLabels.storage, resize: "none" },
