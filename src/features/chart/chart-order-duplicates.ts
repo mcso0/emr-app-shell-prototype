@@ -159,6 +159,43 @@ export function findChartOrderSetMemberDuplicates(
   );
 }
 
+/**
+ * The same check for sets picked together: orders already in the chart, plus items another
+ * picked set also holds. An item shared by two picked sets is listed once, under the earlier set.
+ */
+export function findChartOrderSetBatchDuplicates(
+  index: ChartOrderExistingIndex,
+  sets: ReadonlyArray<{
+    setSourceKey: string;
+    setName: string;
+    items: ReadonlyArray<{ catalogItemId: string; name: string }>;
+  }>,
+): ChartOrderExistingIndexEntry[] {
+  const found = new Map<string, ChartOrderExistingIndexEntry>();
+  sets.forEach((set, position) => {
+    findChartOrderSetMemberDuplicates(
+      index,
+      set.items.map((item) => item.catalogItemId),
+      set.setSourceKey,
+    ).forEach((entry) => found.set(entry.orderId, entry));
+    set.items.forEach(({ catalogItemId }) => {
+      const earlier = sets
+        .slice(0, position)
+        .find((other) => other.setSourceKey !== set.setSourceKey && other.items.some((item) => item.catalogItemId === catalogItemId));
+      if (!earlier) return;
+      const orderId = `picked:${earlier.setSourceKey}:${catalogItemId}`;
+      found.set(orderId, {
+        orderId,
+        name: earlier.items.find((item) => item.catalogItemId === catalogItemId)!.name,
+        confirmed: false,
+        setName: earlier.setName,
+        statusLabel: "이번에 함께 추가",
+      });
+    });
+  });
+  return [...found.values()];
+}
+
 /** The existing order "기존 오더 수정하기" opens: the newest confirmed one, else the newest draft. */
 export function pickChartOrderEditTarget(entries: readonly ChartOrderExistingIndexEntry[]) {
   const real = entries.filter((entry) => !entry.orderId.includes(":"));

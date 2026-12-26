@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 
 import {
   buildChartOrderExistingIndex,
+  findChartOrderSetBatchDuplicates,
   findChartOrderSetMemberDuplicates,
   pickChartOrderEditTarget,
 } from "@/features/chart/chart-order-duplicates";
@@ -97,4 +98,22 @@ it("edits the newest confirmed order, else the newest draft", () => {
     { orderId: "a", name: "", confirmed: false },
     { orderId: "b", name: "", confirmed: false },
   ])?.orderId).toBe("b");
+});
+
+it("lists an item once when two sets picked together both hold it, next to repeats in the chart", () => {
+  const index = buildChartOrderExistingIndex([row("o1", "cat-cbc", { name: "CBC" })]);
+  const set = (key: string, ids: string[]) => ({
+    setSourceKey: key,
+    setName: `${key} 이름`,
+    items: ids.map((id) => ({ catalogItemId: id, name: `${id} 이름` })),
+  });
+  const entries = findChartOrderSetBatchDuplicates(index, [
+    set("set-a", ["cat-cbc", "cat-maropitant"]),
+    set("set-b", ["cat-maropitant", "cat-cbc"]),
+    set("set-b", ["cat-maropitant"]),
+  ]);
+  expect(entries.map((entry) => entry.orderId)).toEqual(["o1", "picked:set-a:cat-maropitant", "picked:set-a:cat-cbc"]);
+  expect(entries[1]).toMatchObject({ name: "cat-maropitant 이름", setName: "set-a 이름", statusLabel: "이번에 함께 추가" });
+  // The same set picked twice was already confirmed as a whole.
+  expect(findChartOrderSetBatchDuplicates(index, [set("set-b", ["cat-x"]), set("set-b", ["cat-x"])])).toEqual([]);
 });
