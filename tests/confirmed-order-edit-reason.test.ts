@@ -1,7 +1,7 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { confirmedOrderEditSchema } from "@/features/chart/confirmed-order-edit-contract";
-import { getConfirmedOrderSaveNotice } from "@/features/chart/confirmed-order-save-notice";
+import { applyConfirmedOrderSavedTaskStatus, getConfirmedOrderSaveNotice } from "@/features/chart/confirmed-order-save-notice";
 
 const base = {
   orderId: "00000000-0000-4000-8000-000000000001",
@@ -38,4 +38,24 @@ it("keeps the billing-only messages", () => {
   expect(getConfirmedOrderSaveNotice({ clinicalChanged: false, pendingFinancial: false })).toEqual({ title: "오더 수정을 저장했습니다." });
   expect(getConfirmedOrderSaveNotice({ clinicalChanged: false, pendingFinancial: true }))
     .toEqual({ title: "변경안을 저장했습니다.", description: "수납 담당자 확인을 기다립니다." });
+});
+
+describe("applyConfirmedOrderSavedTaskStatus", () => {
+  const row = (status: string, extra: Record<string, unknown> = {}) => ({
+    order: { status: "in_progress" },
+    executionTask: { status, attemptNo: 1, requestCycle: 1, detailedPhase: "dispensing", ...extra },
+  });
+
+  it("shows a started task as 재요청 as soon as the save returns", () => {
+    const next = applyConfirmedOrderSavedTaskStatus(row("in_progress"), { taskStatus: "pending", clinicalChanged: true });
+    expect(next.executionTask).toMatchObject({ status: "pending", requestCycle: 2, detailedPhase: null });
+    expect(next.order.status).toBe("re_requested");
+  });
+
+  it("keeps a not-started task and financial-only saves as they are", () => {
+    const waiting = row("pending");
+    expect(applyConfirmedOrderSavedTaskStatus(waiting, { taskStatus: "pending", clinicalChanged: true })).toBe(waiting);
+    const started = row("in_progress");
+    expect(applyConfirmedOrderSavedTaskStatus(started, { taskStatus: "pending", clinicalChanged: false })).toBe(started);
+  });
 });

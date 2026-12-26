@@ -15,6 +15,8 @@ import {
 } from "@/features/fulfillment/order-set-bundle";
 import { useExaminationWorkflow } from "@/features/fulfillment/use-examination-workflow";
 import { TaskInstructionOverallRows, TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
+import { ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE, useOrderChangeReveal, useOrderChangeRevealResponse, type OrderChangeRevealRequest } from "@/features/fulfillment/use-order-change-reveal";
+import { orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
 import { WorkStatusChangeDialog } from "@/features/fulfillment/components/work-status-change-dialog";
 import { buildWorkStatusNoticeTarget, markLocalWorkChange, useWorkStatusChangeNotice } from "@/features/fulfillment/work-status-change-notice";
 
@@ -133,6 +135,7 @@ import {
   FulfillmentWorkLifecycleAction,
   type FulfillmentTransitionOptions,
 } from "@/features/fulfillment/components/work-lifecycle-action";
+import type { ExecutionContext } from "@/features/fulfillment/execution-result-contract";
 import { ExecutionResultDialog, FulfillmentExecutionActions } from "@/features/fulfillment/components/execution-result-dialog";
 import {
   getFulfillmentOrderDisplayName,
@@ -252,9 +255,9 @@ function getLabTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: it names the first order and lists every order on hover.
+    // One card for a whole order set: it shows the set name and lists every order on hover.
     secondLineBadgeLabel: item.orderSet ? "세트" : item.result.resultName,
-    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineText: item.orderSet ? item.orderSet.name : orderLabel,
     secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };
@@ -285,9 +288,9 @@ function getImagingTaskQueueCardItem({
     guardianName: item.primaryGuardian?.name ?? "보호자 미지정",
     patientName: item.patient.name,
     receptionType: getReceptionTypeLabel(item.encounter),
-    // One card for a whole order set: it names the first order and lists every order on hover.
+    // One card for a whole order set: it shows the set name and lists every order on hover.
     secondLineBadgeLabel: item.orderSet ? "세트" : item.study.modality,
-    secondLineText: item.orderSet ? getOrderSetFallbackName(item.orderSet.members.map((member) => member.name)) : orderLabel,
+    secondLineText: item.orderSet ? item.orderSet.name : orderLabel,
     secondLineTooltipLines: item.orderSet?.members.map((member) => member.name),
     testId,
   };
@@ -565,6 +568,18 @@ function getFulfillmentQueueCacheKey(
   selectedDate: string,
 ) {
   return `${workspaceId}:${selectedDate}:${queueType}`;
+}
+
+/** What a status change alters on a queue row. The rest of the row stays as the queue read it. */
+type SavedWorkItem = Pick<FulfillmentWorkItem, "id" | "rowRevision" | "status"> & Partial<Pick<FulfillmentWorkItem,
+  "assignedToDisplayName" | "assignedToUserId" | "canManage" | "completedAt" | "reason" | "startedAt" | "updatedAt">>;
+
+/** Null when the reply does not say who the assignee is or who manages the work; the queue read then does. */
+function getSavedWorkItem(item: FulfillmentWorkItem | undefined): SavedWorkItem | null {
+  if (!item || typeof item.canManage !== "boolean") return null;
+  if (item.assignedToUserId && !item.assignedToDisplayName) return null;
+  const { assignedToDisplayName, assignedToUserId, canManage, completedAt, id, reason, rowRevision, startedAt, status, updatedAt } = item;
+  return { assignedToDisplayName, assignedToUserId, canManage, completedAt, id, reason, rowRevision, startedAt, status, updatedAt };
 }
 
 function setCachedFulfillmentQueue(
@@ -853,13 +868,36 @@ function useFulfillmentQueue(
     return () => window.clearInterval(timer);
   }, [enabled, hasHeldWork, load]);
 
+  /**
+   * Shows saved rows on every open surface of this queue, then reads the queue again behind
+   * them. The read stays authoritative; it waits for the read only when a row is missing.
+   */
+  const applySaved = useCallback(async (saved: readonly (SavedWorkItem | null)[]) => {
+    // The screen moved to another date or workspace; that queue reads itself.
+    if (!fulfillmentQueueListeners.get(cacheKey)?.size) return;
+    const current = fulfillmentQueueCache.get(cacheKey);
+    const rows = new Map(saved.flatMap((item) => item ? [[item.id, item] as const] : []));
+    if (current && rows.size) setCachedFulfillmentQueue(cacheKey, { ...current, workItems: current.workItems.map((item) => {
+      const next = rows.get(item.id);
+      // A queue read can already have brought a later change.
+      return next && next.rowRevision >= item.rowRevision ? { ...item, ...next } : item;
+    }) });
+    const reading = refresh();
+    if (!current || !saved.length || saved.includes(null)) await reading;
+  }, [cacheKey, refresh]);
+
   const updateStatus = useCallback(
-    async (workItemId: string, transitions: FulfillmentTransitionCommand[], onError?: (code: string) => void, options?: { refresh?: boolean }) => {
+    async (workItemId: string, transitions: FulfillmentTransitionCommand[], onError?: (code: string) => void,
+      /** Collects the saved row instead of showing it, for an action that shows several at once. */
+      collect?: (saved: SavedWorkItem | null) => void) => {
       let allTransitionsSucceeded = true;
-      let expectedRevision = snapshot.workItems.find(
-        (item) => item.id === workItemId,
-      )?.rowRevision;
-      if (!expectedRevision) return false;
+      let saved: SavedWorkItem | null = null;
+      const workItem = snapshot.workItems.find((item) => item.id === workItemId);
+      let expectedRevision = workItem?.rowRevision;
+      if (!workItem || !expectedRevision) {
+        collect?.(null);
+        return false;
+      }
       markLocalWorkChange();
 
       for (const transition of transitions) {
@@ -877,6 +915,7 @@ function useFulfillmentQueue(
               ...command,
               commandId: crypto.randomUUID(),
               expectedRevision,
+              queueType: workItem.queueType,
             }),
           },
         );
@@ -884,23 +923,25 @@ function useFulfillmentQueue(
           const failure = await response.json().catch(() => ({}));
           onError?.(failure.denialReason ?? failure.error ?? "request_failed");
           allTransitionsSucceeded = false;
+          saved = null;
           break;
         }
         const body = (await response.json()) as {
           workItems?: FulfillmentWorkItem[];
         };
-        expectedRevision =
-          body.workItems?.find((item) => item.id === workItemId)?.rowRevision ??
-          expectedRevision + 1;
+        const returned = body.workItems?.find((item) => item.id === workItemId);
+        saved = getSavedWorkItem(returned);
+        expectedRevision = returned?.rowRevision ?? expectedRevision + 1;
       }
-      // A shared order-set action reads the queue once, after its last order.
-      if (options?.refresh !== false) await refresh();
+      if (collect) collect(saved);
+      else await applySaved([saved]);
       return allTransitionsSucceeded;
     },
-    [refresh, snapshot.workItems, workspaceId],
+    [applySaved, snapshot.workItems, workspaceId],
   );
 
   return {
+    applySaved,
     refresh,
     status,
     summary: snapshot.summary,
@@ -1238,7 +1279,6 @@ function applyFulfillmentToImagingItems(
   ];
 }
 
-/** Sends one shared action to every order of a set that is at the same stage, then reads the queue once. */
 /**
  * Holds an order set's members as they were when a shared action began. Each order of
  * the set is updated by its own request, and queue reads that land in between would
@@ -1258,8 +1298,9 @@ function useOrderSetActionSnapshot<T>(live: T[]) {
   return [held ?? live, hold] as const;
 }
 
+/** Sends one shared action to every order of a set that is at the same stage, then shows them together. */
 async function updateOrderSetStatus(
-  queue: Pick<ReturnType<typeof useFulfillmentQueue>, "refresh" | "updateStatus">,
+  queue: Pick<ReturnType<typeof useFulfillmentQueue>, "applySaved" | "updateStatus">,
   cohort: readonly FulfillmentWorkItem[],
   transitions: Parameters<ReturnType<typeof useFulfillmentQueue>["updateStatus"]>[1],
   onError?: Parameters<ReturnType<typeof useFulfillmentQueue>["updateStatus"]>[2],
@@ -1267,13 +1308,15 @@ async function updateOrderSetStatus(
   const pending = [...cohort];
   let failedCount = 0;
   let failureCode: string | undefined;
+  const saved: (SavedWorkItem | null)[] = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let target = pending.shift(); target; target = pending.shift()) {
-      const updated = await queue.updateStatus(target.id, transitions, (code) => { failureCode ??= code; }, { refresh: false });
+      const updated = await queue.updateStatus(target.id, transitions, (code) => { failureCode ??= code; }, (item) => saved.push(item));
       if (!updated) failedCount += 1;
     }
   }));
-  await queue.refresh();
+  // A failed order has no saved row, so its state comes from the queue read.
+  await queue.applySaved(saved);
   if (failureCode) onError?.(failureCode);
   // The orders left behind become the next shared action of this sheet.
   if (failedCount && failedCount < cohort.length)
@@ -2287,12 +2330,18 @@ function LabResultInputSection({
   paused = false,
   result,
   setMember,
+  reveal,
+  highlighted: ownHighlighted = false,
 }: {
   assigneeName: string;
   routeResultId: string;
   search: string;
   /** Set when these rows sit inside their order set's section, which owns the header and its controls. */
   setMember?: LabOrderSetMemberSlot;
+  /** "수정된 오더 보기" on a single order: opens the section and clears its filter. A set's section does this for its orders. */
+  reveal?: OrderChangeRevealRequest | null;
+  /** Rows highlighted after a reveal; a set passes it in its slot. */
+  highlighted?: boolean;
   staffInstruction?: string;
   catalogStatus?: LabResultSheetCatalogStatus;
   emptyRowsKind?: Extract<EmrEmptyStateKind, "no-data" | "upstream-pending">;
@@ -2315,6 +2364,11 @@ function LabResultInputSection({
   const density = setMember?.density ?? ownDensity;
   const [ownView, setOwnView] = useState(labResultDefaultView);
   const view = setMember?.view ?? ownView;
+  const highlighted = setMember?.highlighted ?? ownHighlighted;
+  useOrderChangeRevealResponse(setMember ? null : reveal, reveal?.ids ?? [], () => {
+    setCollapsed(false);
+    setOwnView((current) => current.filter === "all" ? current : { ...current, filter: "all" });
+  });
   const historyOpen = setMember?.historyOpen ?? ownHistoryOpen;
   const setHistoryOpen = setMember?.onHistoryOpenChange ?? setOwnHistoryOpen;
   const autosave = useLabAutosave<LabResultRow[]>(
@@ -2452,6 +2506,7 @@ function LabResultInputSection({
           onPhase2Refresh={onPhase2Refresh}
           rows={visibleRows}
           stack={setMember}
+          highlighted={highlighted}
         />
         <LabResultHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} result={result} events={phase2?.events ?? []} />
       </div>
@@ -2595,18 +2650,28 @@ type LabOrderSetMemberSlot = {
   position: "first" | "middle" | "last";
   /** Where a save that needs attention is reported, below the set's table. */
   statusHost: HTMLElement | null;
+  /** Highlighted after "수정된 오더 보기". */
+  highlighted: boolean;
 };
 
 /** One section for every order of a set. The orders' rows stack as one table under a shared header. */
-function LabOrderSetResultSection({ link, members, name, renderMember }: {
+function LabOrderSetResultSection({ link, members, name, renderMember, reveal, highlighted }: {
   link: ReactNode;
   members: LabOrderSetBundle["members"];
   name: string;
   renderMember: (member: LabOrderSetBundle["members"][number], slot: LabOrderSetMemberSlot) => ReactNode;
+  /** "수정된 오더 보기": opens the section and clears its filter. Ids are work item ids. */
+  reveal?: OrderChangeRevealRequest | null;
+  /** Work item ids whose rows are highlighted. */
+  highlighted?: ReadonlySet<string>;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [density, setDensity] = useState<EmrTableDensity>("standard");
   const [view, setView] = useState(labResultDefaultView);
+  useOrderChangeRevealResponse(reveal, members.map((member) => member.workItemId), () => {
+    setCollapsed(false);
+    setView((current) => current.filter === "all" ? current : { ...current, filter: "all" });
+  });
   const [historyMemberId, setHistoryMemberId] = useState<string | null>(null);
   const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
   const [summaries, setSummaries] = useState<Record<string, LabOrderSetMemberSummary>>({});
@@ -2677,6 +2742,7 @@ function LabOrderSetResultSection({ link, members, name, renderMember }: {
               onSummary: reportSummary,
               position: index === 0 ? "first" : index === orderedMembers.length - 1 ? "last" : "middle",
               statusHost,
+              highlighted: Boolean(highlighted?.has(member.workItemId)),
             })}
           </Fragment>
         ))}
@@ -2758,10 +2824,13 @@ function LabResultDataTable({
   onPhase2Refresh,
   rows,
   stack,
+  highlighted = false,
 }: {
   assigneeName: string;
   /** Set when this table is one order of a set: only the first keeps the header, and the rest continue it. */
   stack?: Pick<LabOrderSetMemberSlot, "name" | "position">;
+  /** Highlights every row of this order after "수정된 오더 보기". */
+  highlighted?: boolean;
   staffInstruction?: string;
   density: EmrTableDensity;
   emptyRowsKind: Extract<EmrEmptyStateKind, "no-data" | "upstream-pending">;
@@ -3029,6 +3098,8 @@ function LabResultDataTable({
       getRowProps={(row) => ({
         className: expandedRowId === row.original.id ? "!border-b-0 [&>[data-slot=table-cell]]:!border-b-0" : undefined,
         "data-testid": "lab-result-row-" + row.original.id,
+        [ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE]: highlighted ? "" : undefined,
+        style: highlighted ? orderNavigationHighlightStyle : undefined,
       })}
     />
     </div>
@@ -4035,6 +4106,14 @@ export function LabContent({
   const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateLabStatus,
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
+  const changeReveal = useOrderChangeReveal();
+  // "수정된 오더 보기" opens and highlights the changed orders' rows.
+  const showOrderChanges = (taskIds: readonly string[]) => {
+    const members = setWorkItems.length > 1 ? setWorkItems : fulfillmentWorkItem ? [fulfillmentWorkItem] : [];
+    const ids = members.filter((item) => item.taskId && taskIds.includes(item.taskId)).map((item) => item.id);
+    changeReveal.reveal(ids);
+    return ids.length > 0;
+  };
   // A set shows its shared status: cancelled only once every order is cancelled.
   const workCancelled = !allowDemoContent && detail?.result.status === "cancelled";
   const statusMembers = setWorkItems.length > 1 ? setWorkItems : fulfillmentWorkItem ? [fulfillmentWorkItem] : [];
@@ -4055,7 +4134,9 @@ export function LabContent({
     pending: !allowDemoContent && fulfillmentQueue.status === "loading" && !fulfillmentWorkItem,
   });
   const effectiveDetail = detail && sheet.result ? { ...detail, result: sheet.result } : null;
-  usePageReadiness(fulfillmentQueue.status === "loading" || (!allowDemoContent && Boolean(fulfillmentWorkItem) && (persistedResult.status === "loading" || phase2.status === "loading")), `${workspaceId}:${selectedDate}:${queryLabResultId ?? selectedLabResultId}:${entry.show ? "entry" : "instruction"}`);
+  // Only the first read covers the page. After 담당하기 the open sheet keeps showing while the queue
+  // and the findings access are read again; inputs stay paused until that access arrives.
+  usePageReadiness((fulfillmentQueue.status === "loading" && !fulfillmentWorkItem) || (!allowDemoContent && Boolean(fulfillmentWorkItem) && (persistedResult.status === "loading" || (phase2.status === "loading" && !phase2.reloading))), `${workspaceId}:${selectedDate}:${queryLabResultId ?? selectedLabResultId}:${entry.show ? "entry" : "instruction"}`);
   const initialAssignment = {
     assigneeName: detail?.technicianName ?? "미지정",
     resultId: detail?.result.id ?? "",
@@ -4258,6 +4339,8 @@ export function LabContent({
     <LabResultInputSection
       key={`${workspaceId}:${displayDetail.result.id}:rows`}
       setMember={setMember}
+      reveal={changeReveal.request}
+      highlighted={Boolean(fulfillmentWorkItem && changeReveal.highlighted.has(fulfillmentWorkItem.id))}
       routeResultId={detail?.result.id ?? selectedLabResultId ?? displayDetail.result.id}
       assigneeName={
         allowDemoContent
@@ -4454,7 +4537,8 @@ export function LabContent({
 
       <ScrollArea data-slot="lab-result-scroll-area" className="min-h-0 flex-1">
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)}
+            onShowOrderChanges={showOrderChanges} />
           <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="임상병리" />
           {workCancelled ? <div role="status" data-testid="lab-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
             취소된 검사입니다. 결과를 입력할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
@@ -4467,6 +4551,8 @@ export function LabContent({
                 key={`${workspaceId}:${displayDetail.result.id}:set`}
                 name={orderSet.name}
                 members={orderSet.members}
+                reveal={changeReveal.request}
+                highlighted={changeReveal.highlighted}
                 link={<LabResultTableLinkButton
                   date={getOperatingDateFromIso(displayDetail.result.enteredAt ?? displayDetail.result.receivedAt ?? displayDetail.result.collectedAt) ?? new URLSearchParams(routeSearch).get("date") ?? undefined}
                   resultId={displayDetail.result.id}
@@ -4687,6 +4773,8 @@ type ImagingOrderDetailRow = {
   onOpenRecord?: () => void;
   requestedAt: string;
   statusLabel?: string;
+  /** Work item of the order, for "수정된 오더 보기". */
+  workItemId?: string;
 };
 
 const imagingOrderSortLabels = {
@@ -4705,14 +4793,21 @@ function ImagingOrderDetailTable({
   rows: allRows,
   requesterName,
   setSize,
+  reveal,
+  highlighted,
 }: {
   onCopyLink?: () => void;
   rows: ImagingOrderDetailRow[];
   requesterName: string;
   setSize?: number;
+  /** "수정된 오더 보기": clears a status filter that hides a changed order. Ids are work item ids. */
+  reveal?: OrderChangeRevealRequest | null;
+  /** Work item ids whose rows are highlighted. */
+  highlighted?: ReadonlySet<string>;
 }) {
   const [density, setDensity] = useState<EmrTableDensity>("comfortable");
   const [statusFilter, setStatusFilter] = useState(imagingOrderAllStatuses);
+  useOrderChangeRevealResponse(reveal, allRows.flatMap((row) => row.workItemId ?? []), () => setStatusFilter(imagingOrderAllStatuses));
   const [sort, setSort] = useState<ImagingOrderSort>("default");
   // A single order has nothing to narrow or reorder, so only a set shows the filter and sort.
   const showViewControls = Boolean(setSize) && allRows.length > 1;
@@ -4958,10 +5053,15 @@ function ImagingOrderDetailTable({
         overscrollAxes="horizontal"
         table={table}
         viewportMode="content"
-        getRowProps={(row) => ({
-          className: undefined,
-          "data-testid": "imaging-order-detail-row-" + row.original.id,
-        })}
+        getRowProps={(row) => {
+          const changed = Boolean(row.original.workItemId && highlighted?.has(row.original.workItemId));
+          return {
+            className: undefined,
+            "data-testid": "imaging-order-detail-row-" + row.original.id,
+            [ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE]: changed ? "" : undefined,
+            style: changed ? orderNavigationHighlightStyle : undefined,
+          };
+        }}
       />
     </EmrOrderGroupSection>
   );
@@ -5109,6 +5209,14 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
   const workflow = useExaminationWorkflow(workspaceId, actionWorkItem, !allowDemoContent, fulfillmentQueue.status === "loading", updateSharedStatus,
     actionCohort.length > 0 ? actionCohort.flatMap((member) => member.taskId ?? []) : undefined);
   const instructionReview = workflow.review;
+  const changeReveal = useOrderChangeReveal();
+  // "수정된 오더 보기" highlights the changed orders' rows.
+  const showOrderChanges = (taskIds: readonly string[]) => {
+    const members = setWorkItems.length > 1 ? setWorkItems : fulfillmentWorkItem ? [fulfillmentWorkItem] : [];
+    const ids = members.filter((item) => item.taskId && taskIds.includes(item.taskId)).map((item) => item.id);
+    changeReveal.reveal(ids);
+    return ids.length > 0;
+  };
   const actor = useLabAutosaveActorScope();
   // A set shows its shared status: cancelled only once every order is cancelled.
   const workCancelled = !allowDemoContent && detail?.study.status === "cancelled";
@@ -5141,7 +5249,11 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
     ? nextRecordItem ?? setWorkItems.find((item) => item.id === recordDialog.saved.at(-1)) ?? recordOpened
     : recordOpened;
   const openRecord = (id: string | undefined) => { if (id) setRecordDialog({ id, saved: [] }); };
-  usePageReadiness(fulfillmentQueue.status === "loading", `${workspaceId}:${selectedDate}:${queryImagingStudyId ?? selectedImagingStudyId}:${entry.show ? "entry" : "instruction"}`);
+  // The saved record says how its work stands, so the header need not wait for the queue read.
+  const showSavedRecord = (context: ExecutionContext) => fulfillmentQueue.applySaved([context.isCurrentAttempt && context.status === "completed"
+    ? { id: context.workItemId, rowRevision: context.workItemRevision, status: "completed" } : null]);
+  // Only the first read covers the page; later reads refresh the open sheet in place.
+  usePageReadiness(fulfillmentQueue.status === "loading" && !fulfillmentWorkItem, `${workspaceId}:${selectedDate}:${queryImagingStudyId ?? selectedImagingStudyId}:${entry.show ? "entry" : "instruction"}`);
   const initialAssignment = {
     assigneeName: detail?.radiologistName ?? "미지정",
     status: getInitialImagingReadingStatus(detail?.study.status),
@@ -5324,6 +5436,7 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
           onOpenRecord: () => openRecord(item.id),
           requestedAt: item.createdAt ?? detail.study.requestedAt,
           statusLabel: item.pauseReason ? "일시중지" : getStatusLabel("imagingStudy", mapFulfillmentToImagingStatus(item.status, "requested")),
+          workItemId: item.id,
         }] : [];
       })
     : [{
@@ -5334,6 +5447,7 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
         name: detail.order?.displayName ?? detail.study.bodyPart,
         onOpenRecord: fulfillmentWorkItem ? () => setSingleRecordOpen(true) : undefined,
         requestedAt: detail.study.requestedAt,
+        workItemId: fulfillmentWorkItem?.id,
       }];
 
   const summaryAction = (
@@ -5440,7 +5554,7 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
                   recordOpen={singleRecordOpen}
                   onRecordOpenChange={setSingleRecordOpen}
                   taskId={fulfillmentWorkItem.taskId ?? undefined} taskAttemptNo={fulfillmentWorkItem.taskAttemptNo ?? undefined} workItemRevision={fulfillmentWorkItem.rowRevision}
-                  onSaved={fulfillmentQueue.refresh}
+                  onSaved={showSavedRecord}
                   activityLabel="판독"
                   assignedToUserId={fulfillmentWorkItem.assignedToUserId}
                   assignedToDisplayName={fulfillmentWorkItem.assignedToDisplayName}
@@ -5499,7 +5613,8 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
         className="min-h-0 flex-1"
       >
         <div data-slot="instruction-result-scroll-content" className={cn("flex flex-col gap-4 pb-10 pt-4", !documentLayout && "px-4")}>
-          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)} />
+          <TaskInstructionReview controller={instructionReview} overallPlacement="external" orderType={fulfillmentWorkItem?.queueType === "lab" ? "임상병리" : "영상"} readOnly={Boolean(actionWorkItem?.pauseReason)}
+            onShowOrderChanges={showOrderChanges} />
           <WorkStatusChangeDialog notice={statusNotice.notice} onClose={statusNotice.close} orderType="영상" />
           {workCancelled ? <div role="status" data-testid="imaging-cancelled-notice" className="rounded-lg border border-border bg-card px-4 py-3 emr-text-dense text-muted-foreground">
             취소된 영상 검사입니다. 판독을 진행할 수 없습니다.{cancelReason?.trim() ? <span className="mt-1 block whitespace-pre-wrap break-words text-foreground">취소 사유: {cancelReason}</span> : null}
@@ -5509,6 +5624,8 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
             rows={orderRows}
             requesterName={requesterName}
             setSize={orderSet?.members.length}
+            reveal={changeReveal.request}
+            highlighted={changeReveal.highlighted}
           />
           <ImagingReadingSections
             study={detail.study}
@@ -5528,11 +5645,11 @@ export function ImagingContent({ workspaceId, hasRightPanel, onNavigateWorkspace
         ownershipKey={`${recordItem.assignedToUserId}:${recordItem.canManage}:${recordItem.status}:${recordItem.rowRevision}`}
         subject={`세트 ${orderSet.members.length}건 중 ${orderSet.members.findIndex((member) => member.workItemId === recordItem.id) + 1}번째 · ${orderSet.members.find((member) => member.workItemId === recordItem.id)?.name ?? ""}`}
         onOpenChange={(open) => { if (!open) setRecordDialog(null); }}
-        onSaved={async () => {
+        onSaved={async (context) => {
           // Saving a first record completes that order; a correction stays on the order it corrects.
           if (recordItem.status === "in_progress")
             setRecordDialog((current) => current && { ...current, saved: [...current.saved, recordItem.id] });
-          await fulfillmentQueue.refresh();
+          await showSavedRecord(context);
         }}
       /> : null}
     </div>

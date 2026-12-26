@@ -9,11 +9,28 @@ import type {
 } from "@/features/fulfillment/instruction-contract";
 
 import type { OrderRerequestChange, TaskInstructionReview } from "@/features/fulfillment/task-instruction-review-contract";
-import { splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
+import { formatQuantityChange, splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
+
+const objectAt = (value: unknown, key: string): Record<string, unknown> | undefined => {
+  const next = value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
+  return next && typeof next === "object" && !Array.isArray(next) ? (next as Record<string, unknown>) : undefined;
+};
+
+/** English product name from the order's dispensing lineage (master product), when it adds to the item name. */
+export function getProductName(source: unknown, itemName: string): string | undefined {
+  const lineage = objectAt(objectAt(source, "dispensingLineage"), "dispensingProfileSnapshot");
+  const reference = objectAt(objectAt(source, "dispensingAuthoritySnapshot"), "productReference");
+  const name = [lineage?.englishProductName, reference?.productName].find(
+    (value): value is string => typeof value === "string" && value.trim() !== "",
+  )?.trim();
+  return name && name !== itemName.trim() ? name : undefined;
+}
 
 export type InstructionViewItem = {
   id: string;
   name: string;
+  /** Licensed (English) product name, shown beside the Korean item name when it differs. */
+  productName?: string;
   dose: string;
   doseUnit: string;
   frequency: string;
@@ -33,6 +50,8 @@ export type InstructionViewItem = {
   change: "added" | "modified" | "existing";
   canAssign: boolean;
   canComplete: boolean;
+  /** A completed item the user may put back in progress. */
+  canReopen?: boolean;
   previous?: Partial<InstructionViewItem>;
 };
 export type InstructionViewOrder = {
@@ -51,7 +70,7 @@ export type InstructionViewEvent = {
   changes: { itemId: string; field: string; before: string; after: string }[];
 };
 export type InstructionViewAction = {
-  type: "assign" | "complete";
+  type: "assign" | "complete" | "reopen";
   itemId?: string;
   assignees?: string[];
 };
@@ -246,6 +265,7 @@ export function createInstructionView(document: InstructionDocument) {
       hasResult: item.hasResult,
       id: item.id,
       name: item.name,
+      productName: getProductName(item.sourceSnapshot, item.name),
       status: item.status,
       assignees: item.assigneeId ? [item.assigneeId] : [],
       change: Object.keys(previous).length
@@ -255,6 +275,7 @@ export function createInstructionView(document: InstructionDocument) {
           : "existing",
       canAssign: !readOnly && item.canAssign,
       canComplete: !readOnly && item.canComplete,
+      canReopen: !readOnly && item.status === "completed" && item.canReopen,
       previous,
     };
   });
@@ -402,7 +423,47 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
   return result;
 }
 
-export type InstructionHistoryChange = { key: string; label: string; before: string; after: string };
+export type InstructionHistoryChange = {
+  key: string;
+  label: string;
+  before: string;
+  after: string;
+  /** Order item the change belongs to; empty for the set's common instruction. */
+  itemName?: string;
+  /** The request quantity that followed from this change, shown after it. */
+  detail?: string;
+};
+
+/**
+ * "조제 메모: …" lines of the note column, by name, in order. A line without a
+ * name continues the memo above it, or is the order's own instruction when first.
+ */
+export function splitInstructionNote(value: string | undefined) {
+  const parts = new Map<string, string>();
+  let label: string = orderFieldLabels.instruction;
+  for (const line of (value ?? "").split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed === "—") continue;
+    const match = /^([^:]{1,30}):\s?(.*)$/.exec(trimmed);
+    if (match) label = match[1];
+    const text = match ? match[2] : trimmed;
+    parts.set(label, parts.has(label) ? `${parts.get(label)}\n${text}` : text);
+  }
+  return parts;
+}
+
+/** Memos of a changed note, unchanged ones too, so a row can mark only the memos that changed. */
+export function diffInstructionNote(before: string | undefined, after: string | undefined) {
+  const previous = splitInstructionNote(before);
+  const current = splitInstructionNote(after);
+  const labels = [...new Set([...current.keys(), ...previous.keys()])];
+  return labels.map(label => ({
+    label,
+    before: previous.get(label) ?? "",
+    after: current.get(label) ?? "",
+    changed: previous.get(label) !== current.get(label),
+  }));
+}
 
 /**
  * Revision history rows with the shared field names and units joined to their
@@ -420,6 +481,8 @@ export function formatInstructionHistoryChanges(
   const blank = (value: string) => (value && value !== "—" ? value : "");
   for (const [itemId, changes] of byItem) {
     const item = items.find(candidate => candidate.id === itemId);
+    const itemName = item?.name;
+    const start = rows.length;
     const find = (field: string) => changes.find(change => change.field === field);
     const paired = new Set<string>();
     const pair = (amountKey: "dose" | "total", unitKey: "doseUnit" | "totalUnit", label: string) => {
@@ -431,15 +494,34 @@ export function formatInstructionHistoryChanges(
       const currentUnit = blank(item?.[unitKey] ?? "");
       const before = formatOrderQuantity(blank(amount ? amount.before : currentAmount), unit ? blank(unit.before) : currentUnit, "없음");
       const after = formatOrderQuantity(blank(amount ? amount.after : currentAmount), unit ? blank(unit.after) : currentUnit, "없음");
-      if (before !== after) rows.push({ key: `${itemId}:${amountKey}`, label, before, after });
+      if (before !== after) rows.push({ key: `${itemId}:${amountKey}`, label, before, after, itemName });
     };
     pair("dose", "doseUnit", orderFieldLabels.dose);
     pair("total", "totalUnit", queueType === "dispensing" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity);
     for (const change of changes) {
       if (paired.has(change.field)) continue;
-      const label = change.field === "instruction" ? "공통 지시" : getOrderFieldLabel(change.field);
+      // The note column holds several memos; only the ones that changed are listed, by their own names.
+      if (change.field === "note") {
+        for (const part of diffInstructionNote(change.before, change.after)) {
+          if (!part.changed) continue;
+          rows.push({ key: `${itemId}:note:${part.label}`, label: part.label, before: part.before || "없음", after: part.after || "없음", itemName });
+        }
+        continue;
+      }
+      // The history stands apart from the table, so a dispensing frequency says what it is the frequency of.
+      const label = change.field === "instruction" ? "공통 지시"
+        : change.field === "frequency" && queueType === "dispensing" ? "복용 빈도"
+        : getOrderFieldLabel(change.field);
       const value = (raw: string) => blank(formatInstructionValue(change.field, raw)) || "없음";
-      rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after) });
+      rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after), itemName });
+    }
+    // A request quantity that follows from a new 일수 or 빈도 is shown on that line: "일수 3 → 5 (요청 조제량 3 → 5 TAB)".
+    const own = rows.slice(start);
+    const quantity = own.find(row => row.key === `${itemId}:total`);
+    const cause = own.find(row => row.key === `${itemId}:days`) ?? own.find(row => row.key === `${itemId}:frequency`);
+    if (quantity && cause) {
+      cause.detail = `${quantity.label} ${formatQuantityChange(quantity.before, quantity.after)}`;
+      rows.splice(rows.indexOf(quantity), 1);
     }
   }
   return rows;

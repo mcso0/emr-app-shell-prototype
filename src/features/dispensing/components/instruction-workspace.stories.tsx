@@ -6,6 +6,8 @@ import type { InstructionItem } from "@/features/fulfillment/instruction-contrac
 import type { InstructionIntent } from "../use-fulfillment-instruction";
 import { InstructionActions, InstructionBody, InstructionDocumentOutputMenu } from "./instruction-workspace";
 
+const detailInputs = syntheticInstruction.items[0].plan.detailInputs as Record<string, unknown>;
+
 const mixedStatuses: Array<[string, InstructionItem["status"]]> = [
   ["합성 다", "in_progress"],
   ["합성 가", "paused"],
@@ -26,6 +28,7 @@ function Example({
   queueType = "dispensing",
   displayConditions = false,
   width = 1100,
+  detailedHistory = false,
   onOpenChart,
   onCopyLink,
 }: {
@@ -38,6 +41,7 @@ function Example({
   queueType?: typeof syntheticInstruction.queueType;
   displayConditions?: boolean;
   width?: number;
+  detailedHistory?: boolean;
   onOpenChart: () => void;
   onCopyLink: () => void;
 }) {
@@ -60,6 +64,8 @@ function Example({
     ] : structuredClone(single ? syntheticInstruction.items.slice(0, 1) : syntheticInstruction.items)
       .map((item, index) => splitRoutes && index === 1 ? {
         ...item, plan: { ...item.plan, detailInputs: { ...item.plan.detailInputs as object, route: "topical" } },
+      } : detailedHistory && index === 0 ? {
+        ...item, plan: { ...item.plan, detailInputs: { ...detailInputs, durationDays: 5, totalQuantity: 5, guardianNote: "식후 바로 먹여 주세요." } },
       } : item),
     changes: splitRoutes ? [
       ...syntheticInstruction.changes,
@@ -69,6 +75,16 @@ function Example({
         orderId: syntheticInstruction.items[1].orderId,
         before: { calculationOutputs: { internalValue: 1 } },
         after: { calculationOutputs: { internalValue: 2 } },
+      },
+    ] : detailedHistory ? [
+      ...syntheticInstruction.changes,
+      // #14: a new 일수 that also changed the request quantity, and one memo of the note column.
+      {
+        ...syntheticInstruction.changes[0],
+        id: "synthetic-days-change",
+        createdAt: "2026-10-27T03:00:00Z",
+        before: { detailInputs: { ...detailInputs, durationDays: 3, totalQuantity: 3, guardianNote: "식후 30분에 먹여 주세요." }, instruction: syntheticInstruction.items[0].instruction },
+        after: { detailInputs: { ...detailInputs, durationDays: 5, totalQuantity: 5, guardianNote: "식후 바로 먹여 주세요." }, instruction: syntheticInstruction.items[0].instruction },
       },
     ] : syntheticInstruction.changes,
   }));
@@ -191,9 +207,18 @@ export const SetInstruction: Story = {
     await userEvent.click(
       within(body.getByRole("dialog")).getByRole("button", { name: "완료" }),
     );
-    await expect(
-      canvas.getByRole("button", { name: "합성 품목 A 완료" }),
-    ).toBeDisabled();
+    // A completed row button stays pressable and reopens only that item.
+    const completedA = canvas.getByRole("button", { name: "합성 품목 A 완료" });
+    await expect(completedA).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(completedA);
+    const rowReopen = within(await body.findByRole("dialog", { name: "합성 품목 A 완료를 취소하시겠습니까?" }));
+    await expect(rowReopen.getByText("이 항목만 진행중으로 돌아갑니다.")).toBeVisible();
+    await userEvent.click(rowReopen.getByRole("button", { name: "완료 취소" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toHaveAttribute("aria-pressed", "false"));
+    await userEvent.click(canvas.getByRole("button", { name: "합성 품목 A 완료" }));
+    await waitFor(() => expect(body.getByRole("dialog")).toBeVisible());
+    await userEvent.click(within(body.getByRole("dialog")).getByRole("button", { name: "완료" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toHaveAttribute("aria-pressed", "true"));
     const completion = within(canvas.getByRole("group", { name: "조제 완료 보조 작업" }));
     await expect(completion.getByRole("button", { name: "조제 완료" })).toBeEnabled();
     await userEvent.click(completion.getByRole("button", { name: "업무 상태 변경" }));
@@ -202,7 +227,7 @@ export const SetInstruction: Story = {
     await userEvent.click(reopen.getByRole("radio", { name: "합성 품목 A" }));
     await userEvent.click(reopen.getByRole("button", { name: "진행 중으로 변경" }));
     await expect(canvas.getByRole("button", { name: "합성 품목 A 완료" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "합성 완료 품목 완료" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "합성 완료 품목 완료" })).toHaveAttribute("aria-pressed", "true");
     await waitFor(() =>
       expect(body.queryByRole("dialog")).not.toBeInTheDocument(),
     );
@@ -253,7 +278,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   const groups = [
     ["새로 추가", ["합성 대기"]],
     ["수정됨", ["합성 수정"]],
-    ["변경 없음", original],
+    ["대기", original],
     ["완료", ["합성 완료"]],
     ["취소됨", ["합성 취소", "합성 반려"]],
   ] as const;
@@ -290,8 +315,8 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
   await expect(canvas.getByText("1/8 완료")).toBeVisible();
 
   await userEvent.click(canvas.getByRole("button", { name: /^필터,/ }));
-  await clickMenuOption("변경 없음");
-  const activeFilter = canvas.getByRole("button", { name: "필터, 변경 없음, 조건 1개 적용 중" });
+  await clickMenuOption("대기");
+  const activeFilter = canvas.getByRole("button", { name: "필터, 대기, 조건 1개 적용 중" });
 
   for (const [label, order] of [
     ["오더명 오름차순", ["합성 가", "합성 나", "합성 다"]],
@@ -305,7 +330,7 @@ const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) 
     await waitFor(() => expect(visibleNames()).toEqual(order));
   }
   await userEvent.click(activeFilter);
-  const selectedGroup = await body.findByRole("menuitemradio", { name: "변경 없음", checked: true });
+  const selectedGroup = await body.findByRole("menuitemradio", { name: "대기", checked: true });
   await expect(selectedGroup).toHaveAttribute("aria-checked", "true");
   await clickMenuOption("전체");
   await waitFor(() => expect(visibleNames()).toEqual(allNames));
@@ -334,9 +359,21 @@ export const HistoryByRoute: Story = {
     await expect(within(topical).queryByRole("button", { name: "수정이력" })).not.toBeInTheDocument();
     await expect(topical.querySelector("[data-instruction-history-divider]")).toBeNull();
     await expect(oral.querySelector("[data-instruction-history-divider]")).toBeVisible();
+    // The tooltip of a changed quantity names the field, the change with its unit, and the difference.
+    const changedDose = oral.querySelector<HTMLElement>('[data-instruction-change="dose"]');
+    if (!changedDose) throw new Error("Expected a changed dose");
+    await userEvent.hover(changedDose);
+    const tooltip = await waitFor(() => {
+      const element = canvasElement.ownerDocument.querySelector<HTMLElement>('[data-slot="instruction-change-tooltip"]');
+      if (!element) throw new Error("Expected the change tooltip");
+      return element;
+    });
+    await expect(tooltip).toHaveTextContent(/^1회 용량수정 내용0\.25 → 0\.5 \S+수정 차이\+0\.25 \S+$/);
+    await userEvent.unhover(changedDose);
     await userEvent.click(within(oral).getByRole("button", { name: "수정이력" }));
     const dialog = await body.findByRole("dialog", { name: "수정 이력" });
     await expect(dialog).toHaveTextContent(/1회 용량0\.25 \S+→에서 0\.5 \S+/);
+    await waitFor(() => expect(within(dialog).getByRole("heading", { name: "합성 품목 A" })).toBeVisible());
     await expect(dialog).not.toHaveTextContent(/오후|오전/);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -355,6 +392,42 @@ export const HistoryByRoute: Story = {
     const topicalHistory = await body.findByRole("dialog", { name: "수정 이력" });
     await expect(topicalHistory).toHaveTextContent("세트 공통 지시사항입니다.→에서 변경된 공통 지시");
     await expect(topicalHistory).not.toHaveTextContent("1회 용량");
+  },
+};
+export const HistoryShowsChangedCells: Story = {
+  args: { detailedHistory: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    // #8: the row note marks only the memo that changed; the other memos read as usual.
+    const changedNotes = canvasElement.querySelectorAll('[data-instruction-note-change="note"]');
+    await expect(changedNotes).toHaveLength(1);
+    await expect(changedNotes[0]).toHaveTextContent("보호자 전달 메모: 식후 30분에 먹여 주세요. → 식후 바로 먹여 주세요.");
+    await expect(changedNotes[0]).not.toHaveTextContent("오더별 지시");
+    await expect(changedNotes[0].closest("td")).toHaveTextContent("오더별 지시: 합성 지시사항입니다.");
+    await expect(canvas.getByRole("button", { name: "보호자 전달 메모 식후 바로 먹여 주세요., 변경 내용 보기" })).toBeVisible();
+    // A changed line reads like a changed cell: no band behind it, the old value in gray.
+    for (const line of canvasElement.querySelectorAll<HTMLElement>("[data-instruction-note-change]")) {
+      await expect(getComputedStyle(line).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      await expect(getComputedStyle(line.firstElementChild!).color).not.toBe(getComputedStyle(line.children[1]).color);
+    }
+    await userEvent.click(canvas.getByRole("button", { name: "수정이력" }));
+    const dialog = await body.findByRole("dialog", { name: "수정 이력" });
+    const events = within(dialog).getAllByTestId("instruction-revision-event");
+    await expect(events).toHaveLength(2);
+    const latest = within(events[0]);
+    // When and who, the item it changed, and only the changed cells by their screen names.
+    await waitFor(() => expect(latest.getByRole("heading", { name: "합성 품목 A" })).toBeVisible());
+    await expect(events[0]).toHaveTextContent(/10\.27 · 12:00 · .+ 요청/);
+    await expect(latest.queryByText("수정", { exact: true })).not.toBeInTheDocument();
+    const grid = latest.getByLabelText("조제 오더 변경 내용");
+    await expect(grid).toHaveTextContent(/일수3\S*→에서 5\S*\(요청 조제량 3 → 5 \S+\)/);
+    await expect(grid).toHaveTextContent("보호자 전달 메모식후 30분에 먹여 주세요.→에서 식후 바로 먹여 주세요.");
+    await expect(grid).not.toHaveTextContent("오더별 지시");
+    await expect(within(grid).queryByText("요청 조제량", { exact: true })).not.toBeInTheDocument();
+    // The older edit has its own date and time on the same timeline.
+    await expect(events[1]).toHaveTextContent(/10\.\d{2} · \d{2}:\d{2} · .+ 요청/);
+    await expect(dialog).not.toHaveTextContent("오더 수정");
   },
 };
 export const ReadOnly: Story = {
@@ -448,12 +521,15 @@ export const CommonInstruction: Story = {
     await expect(
       canvas.getAllByText("변경된 공통 지시", { exact: true })[0],
     ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "합성 품목 A 완료" }),
-    ).toBeDisabled();
-    await expect(
-      canvas.getByRole("button", { name: "합성 품목 B 완료" }),
-    ).toBeDisabled();
+    // After the whole task is completed the row buttons stay pressed; pressing one offers to reopen that item and the task.
+    const completedA = canvas.getByRole("button", { name: "합성 품목 A 완료" });
+    await expect(completedA).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("button", { name: "합성 품목 B 완료" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(completedA);
+    const rowReopen = within(await body.findByRole("dialog", { name: "합성 품목 A 완료를 취소하시겠습니까?" }));
+    await expect(rowReopen.getByText("이 항목과 조제 업무가 진행중으로 돌아갑니다.")).toBeVisible();
+    await userEvent.click(rowReopen.getByRole("button", { name: "닫기" }));
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
   },
 };
 
@@ -527,4 +603,35 @@ export const LongInstructionRows: Story = {
       })) },
     assignees: [], loading: false, busy: false, error: null, refresh: () => {}, mutate: async () => false,
   }} /></div>,
+};
+
+const guidanceValues = [
+  { medicationInstruction: "with_meal", storageMethod: "room_temp_light_protected" },
+  { medicationInstruction: "any_time", storageMethod: "refrigerated_light_protected" },
+  { medicationInstruction: "before_meal", storageMethod: "refrigerated" },
+  { medicationInstruction: "after_meal", storageMethod: "room_temp" },
+];
+
+/** Every 복용 시점 and 보관 value stays readable when the columns shrink to their minimum width. */
+export const GuidanceValuesFit: Story = {
+  render: () => <div style={{ width: 760, maxWidth: "100%" }}><InstructionBody workspaceId="synthetic-guidance-values" onChanged={() => {}} controller={{
+    document: { ...structuredClone(syntheticInstruction), changes: [],
+      items: guidanceValues.map((values, index) => {
+        const id = `synthetic-guidance-${index}`;
+        return {
+          ...structuredClone(syntheticInstruction.items[0]), id, orderId: id, taskId: id, name: `합성 품목 ${index + 1}`,
+          plan: { detailInputs: { ...detailInputs, ...values } },
+        };
+      }) },
+    assignees: [], loading: false, busy: false, error: null, refresh: () => {}, mutate: async () => false,
+  }} /></div>,
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    const texts = (column: string) => Array.from(canvasElement.querySelectorAll<HTMLElement>(`td[data-column-id="${column}"] [data-emr-cell-text-mode]`));
+    await waitFor(() => expect(texts("medicationGuide").map((text) => text.textContent)).toEqual(["식사와 함께", "시간 무관", "식전", "식후"]));
+    await expect(texts("storage").map((text) => text.textContent)).toEqual(["실온·차광", "냉장·차광", "냉장", "실온"]);
+    for (const text of [...texts("medicationGuide"), ...texts("storage")]) {
+      await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    }
+  },
 };

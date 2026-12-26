@@ -15,6 +15,10 @@ import {
   type ChartOrderSetSelectionIntent,
   type SupabaseOrderCatalogRpcClient,
 } from "@/features/hospital-admin/server-order-catalog";
+import {
+  loadOrderCatalogEnglishNames,
+  type OrderCatalogEnglishNameClient,
+} from "@/features/hospital-admin/server-order-catalog-english-names";
 import { demoClientSessionIdHeader } from "@/features/auth/demo-actor";
 import { createClient } from "@/lib/supabase/server";
 
@@ -85,7 +89,20 @@ export async function GET(request: Request, { params }: RouteContext) {
     selectionIntent,
   });
 
-  return Response.json(result, { status: result.status });
+  // Names for the composition dialog only. They travel beside the preview, never inside it:
+  // the saved order snapshot accepts a fixed list of keys. Applying a selection needs no names.
+  const itemEnglishNames = result.ok && result.preview && client && !selectionIntent.items.length
+    ? await loadOrderCatalogEnglishNames(
+        client as unknown as OrderCatalogEnglishNameClient,
+        workspaceId,
+        result.preview.items.map((item) => item.workspaceCatalogItemId),
+      )
+    : undefined;
+
+  return Response.json(
+    itemEnglishNames ? { ...result, itemEnglishNames } : result,
+    { status: result.status },
+  );
 }
 
 function parseSelectionIntent(value: string | null): ChartOrderSetSelectionIntent | null {

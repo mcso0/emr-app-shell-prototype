@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/clinical/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/clinical/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -274,13 +275,13 @@ export function LabResultAttachmentArea({ result, row, attachments: sourceAttach
     }
   };
   const deleteDialog = <Dialog open={Boolean(currentDelete)} onOpenChange={open => { if (!open && !deleteRequest.current) { setPendingDelete(null); setDeleteError(null); } }}>
-    <DialogContent className="sm:max-w-md" initialFocus={cancelDelete} finalFocus={() =>
-      document.querySelector<HTMLElement>("[data-testid='lab-viewer-delete']") ?? returnFocus()}>
-      <DialogTitle>첨부 파일 삭제</DialogTitle>
-      <p className="emr-text-dense">{currentDelete?.name}을(를) 삭제하시겠습니까? 목록에서 바로 사라지고 복구할 수 없습니다.</p>
-      {deleteError ? <p role="alert" className="text-destructive">{deleteError}</p> : null}
-      <div className="flex justify-end gap-2"><Button ref={cancelDelete} variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setDeleteError(null); }}>취소</Button><Button pending={deleting} variant="destructive" disabled={deleting} onClick={() => void deleteAttachment()}>{deleting ? "삭제 중" : "삭제"}</Button></div>
-    </DialogContent>
+    <EmrDialogShell variant="confirm" title="첨부 파일 삭제" initialFocus={cancelDelete} finalFocus={() =>
+      document.querySelector<HTMLElement>("[data-testid='lab-viewer-delete']") ?? returnFocus()}
+      description={`${currentDelete?.name ?? ""}을(를) 삭제하시겠습니까? 목록에서 바로 사라지고 복구할 수 없습니다.`}
+      secondaryAction={<Button ref={cancelDelete} variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setDeleteError(null); }}>취소</Button>}
+      primaryAction={<Button pending={deleting} variant="destructive" disabled={deleting} onClick={() => void deleteAttachment()}>{deleting ? "삭제 중" : "삭제"}</Button>}>
+      {deleteError ? <p role="alert" className="emr-text-dense text-destructive">{deleteError}</p> : null}
+    </EmrDialogShell>
   </Dialog>;
   const visibleTasks = tasks.filter(task => task.loading || task.status !== "queued");
   const itemCount = attachments.length + visibleTasks.length;
@@ -603,16 +604,15 @@ export function LabOverallFinding({ result, phase2, readStatus, refresh, paused 
 }
 
 export function LabResultHistoryDialog({ open, onOpenChange, result, events }: { open: boolean; onOpenChange: (open: boolean) => void; result: LabResult; events: LabResultHistoryEvent[] }) {
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="max-h-[min(85vh,760px)] overflow-y-auto sm:max-w-2xl">
-    <DialogTitle>검사 결과 수정 이력</DialogTitle>
-    <p className="emr-text-metadata text-muted-foreground">{result.resultName} · 이전 오더와 결과를 읽기 전용으로 확인할 수 있습니다.</p>
+  return <Dialog open={open} onOpenChange={onOpenChange}><EmrDialogShell variant="wide-form" title="검사 결과 수정 이력"
+    description={`${result.resultName} · 이전 오더와 결과를 읽기 전용으로 확인할 수 있습니다.`}>
     {events.length ? <ol className="space-y-3">{events.map((event, index) => <li key={`${event.createdAt}:${index}`} className="rounded-md border p-3 emr-text-dense">
       <div className="font-medium">{event.kind === "retest_requested" ? "재검 요청 전 결과" : event.kind === "overall_changed" ? "종합소견 수정" : `${result.rows.find(row => row.id === event.rowId)?.analyteName ?? event.after?.name ?? event.rowId ?? "검사 항목"} 수정`}</div>
       <div className="mt-1 emr-text-metadata text-muted-foreground">{formatTime(event.createdAt)} · {event.actorName ?? "담당자 정보 없음"}</div>
       {event.kind === "retest_requested" ? <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-[var(--emr-surface-muted)] p-2 emr-text-metadata">{renderRetestSnapshot(event.after)}</pre>
         : <div className="mt-2 grid gap-2 sm:grid-cols-2"><HistorySnapshot label="이전" value={event.before} /><HistorySnapshot label="변경" value={event.after} /></div>}
     </li>)}</ol> : <p className="py-8 text-center emr-text-dense text-muted-foreground">기록된 수정 이력이 없습니다.</p>}
-  </DialogContent></Dialog>;
+  </EmrDialogShell></Dialog>;
 }
 function HistorySnapshot({ label, value }: { label: string; value: Record<string, unknown> | null }) {
   return <div className="min-w-0 rounded bg-[var(--emr-surface-muted)] p-2"><span className="emr-text-metadata text-muted-foreground">{label}</span><pre className="mt-1 overflow-x-auto whitespace-pre-wrap emr-text-metadata">{value ? Object.entries(value).map(([key, item]) => `${key}: ${item ?? "-"}`).join("\n") : "-"}</pre></div>;

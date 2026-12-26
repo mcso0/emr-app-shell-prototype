@@ -72,7 +72,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
@@ -82,7 +81,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { getConfirmedOrderSaveNotice } from "./confirmed-order-save-notice";
+import { applyConfirmedOrderSavedTaskStatus, getConfirmedOrderSaveNotice } from "./confirmed-order-save-notice";
 import {
   CdsActionsCheckCircleIcon,
   CdsActionsCheckIcon,
@@ -319,7 +318,25 @@ import { SoapAutosaveCoordinator } from "@/features/chart/chart-soap-autosave-co
 import { reconcileChartOrderConfirmationRows } from "@/features/chart/chart-order-confirmation-readback";
 import { createChartOrderDraftSaveExecutor } from "@/features/chart/chart-order-draft-save-executor";
 import { getChartOrderDraftStatusText } from "@/features/chart/chart-order-draft-presentation";
+import {
+  buildChartOrderExistingIndex,
+  findChartOrderSetBatchDuplicates,
+  getChartCatalogSourceKey,
+  getChartDraftRowCatalogSourceKey,
+  getChartOrderSetPreviewItemName,
+  isChartOrderSetChildIncluded,
+  pickChartOrderEditTarget,
+  type ChartOrderExistingIndex,
+  type ChartOrderExistingIndexEntry,
+} from "@/features/chart/chart-order-duplicates";
+import { ChartOrderDuplicateDialog } from "./components/chart-order-duplicate-dialog";
+import {
+  ChartOrderSetConfigurationDialog,
+  type ChartOrderSetConfigurationEntry,
+  type ChartOrderSetConfigurationSelection,
+} from "./components/chart-order-set-configuration-dialog";
 import { useChartOrderDraftSession, chartOrderContinuousSaveDelayMs } from "@/features/chart/use-chart-order-draft-session";
+import { getChartOrderCanonicalDefaults, getChartOrderClinicalType } from "@/features/chart/chart-order-clinical-contract";
 import type { ChartOrderDraftRow, ChartOrderDraftRouteResponse } from "@/features/chart/chart-order-draft-types";
 import { chartOrderExpectedEtagHeader } from "@/features/chart/order-version-contract";
 import {
@@ -374,7 +391,7 @@ import type {
   WorkspaceSlotAvailabilityProviderProps,
 } from "@/types/emr";
 import type {
-  ChartOrderCatalogSearchRow,
+  ChartOrderCatalogRow,
   ChartOrderSetPreview,
   ChartOrderSetPreviewItem,
   ChartOrderSetSelectionIntent,
@@ -388,7 +405,6 @@ import {
   getClinicalOrderFieldSchema,
   CLINICAL_ORDER_TYPES,
   isClinicalOrderType,
-  resolveClinicalOrderMasterContract,
   validateClinicalOrderDetailInputs,
   isDeferredChartPlan,
   type ClinicalOrderFieldDefinition,
@@ -416,6 +432,7 @@ import type {
 } from "@/features/chart/server-order-actual-dispense-core";
 import type { FulfillmentEligibleAssignee } from "@/features/fulfillment/server-fulfillment-assignee-core";
 import { formatOrderFrequency, formatOrderUnit } from "@/lib/clinical/order-display-format";
+import { ORDER_NAVIGATION_HIGHLIGHT_MS, orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
 import {
   calculatePlanOrderCharge,
   getPlanOrderSelectableUnits,
@@ -431,7 +448,6 @@ import type {
   EmrOrderStatus,
   EmrOrderType,
   Encounter,
-  ServiceItemType,
   SoapNote,
   SoapBlockDocument,
   SoapBlockDocumentV2,
@@ -628,6 +644,8 @@ type ChartOrderSetPreviewRouteResponse =
       ok: true;
       status: number;
       preview: ChartOrderSetPreview;
+      /** English product name by catalog item id, for display only. */
+      itemEnglishNames?: Record<string, string>;
     }
   | {
       ok: false;
@@ -1166,6 +1184,13 @@ function replaceLiveChartSelection({
       ? ""
       : `${window.location.pathname}${window.location.search}`;
 
+  // The queue can answer after the user moved to another screen; don't pull them back.
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname !== href.split("?")[0]
+  ) {
+    return;
+  }
   if (currentHref !== href) router.replace(href, { scroll: false });
 }
 
@@ -4987,72 +5012,72 @@ function SoapPanel({
         open={systemPickerOpen}
         onOpenChange={handleSystemPickerOpenChange}
       >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>S/O 추가</DialogTitle>
-            <DialogDescription>
-              추가할 진단계통을 선택해주세요. 여러 개 선택할 수 있습니다.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="relative">
-            <CdsActionsSearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              autoFocus
-              aria-label="진단계통 검색"
-              className="pl-9"
-              placeholder="진단계통 검색"
-              value={systemSearch}
-              onChange={(event) => setSystemSearch(event.target.value)}
-            />
-          </div>
-          <div
-            aria-label="진단계통 선택"
-            className="max-h-72 overflow-y-auto rounded-lg border border-[var(--emr-border-default)]"
-            role="group"
-          >
-            {filteredDiagnosisSystems.length ? filteredDiagnosisSystems.map((system) => {
-              const systemId = system.systemId ?? system.id;
-              const alreadyExists = existingSystemIds.has(systemId);
-              const selected = selectedSystemIds.includes(systemId);
-              return (
-                <div
-                  key={systemId}
-                  className="flex min-h-11 items-center gap-3 border-b border-[var(--emr-border-default)] px-3 last:border-b-0"
-                >
-                  <Checkbox
-                    aria-label={`${system.name} 진단계통`}
-                    checked={selected}
-                    disabled={alreadyExists || !canAddSystemScopes}
-                    onCheckedChange={(checked) => {
-                      setSelectedSystemIds((current) => checked
-                        ? current.includes(systemId) ? current : [...current, systemId]
-                        : current.filter((id) => id !== systemId));
-                    }}
-                  />
-                  <span className="min-w-0 flex-1 truncate emr-text-body">{system.name}</span>
-                  {alreadyExists ? (
-                    <span className="shrink-0 emr-text-metadata text-muted-foreground">이미 추가됨</span>
-                  ) : null}
-                </div>
-              );
-            }) : (
-              <p className="px-3 py-8 text-center emr-text-body text-muted-foreground">
-                {diagnosisCatalogStatus === "loading"
-                  ? "진단계통을 불러오는 중입니다."
-                  : "검색 결과가 없습니다."}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => handleSystemPickerOpenChange(false)}>취소</Button>
+        <EmrDialogShell
+          variant="form"
+          title="S/O 추가"
+          description="추가할 진단계통을 선택해주세요. 여러 개 선택할 수 있습니다."
+          secondaryAction={<Button variant="outline" onClick={() => handleSystemPickerOpenChange(false)}>취소</Button>}
+          primaryAction={
             <Button
               disabled={!canAddSystemScopes || selectedSystemIds.length === 0}
               onClick={addSelectedSystemScopes}
             >
               추가{selectedSystemIds.length ? ` (${selectedSystemIds.length})` : ""}
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          }
+        >
+          <div className="grid gap-3">
+            <div className="relative">
+              <CdsActionsSearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                autoFocus
+                aria-label="진단계통 검색"
+                className="pl-9"
+                placeholder="진단계통 검색"
+                value={systemSearch}
+                onChange={(event) => setSystemSearch(event.target.value)}
+              />
+            </div>
+            <div
+              aria-label="진단계통 선택"
+              className="max-h-72 overflow-y-auto rounded-lg border border-[var(--emr-border-default)]"
+              role="group"
+            >
+              {filteredDiagnosisSystems.length ? filteredDiagnosisSystems.map((system) => {
+                const systemId = system.systemId ?? system.id;
+                const alreadyExists = existingSystemIds.has(systemId);
+                const selected = selectedSystemIds.includes(systemId);
+                return (
+                  <div
+                    key={systemId}
+                    className="flex min-h-11 items-center gap-3 border-b border-[var(--emr-border-default)] px-3 last:border-b-0"
+                  >
+                    <Checkbox
+                      aria-label={`${system.name} 진단계통`}
+                      checked={selected}
+                      disabled={alreadyExists || !canAddSystemScopes}
+                      onCheckedChange={(checked) => {
+                        setSelectedSystemIds((current) => checked
+                          ? current.includes(systemId) ? current : [...current, systemId]
+                          : current.filter((id) => id !== systemId));
+                      }}
+                    />
+                    <span className="min-w-0 flex-1 truncate emr-text-body">{system.name}</span>
+                    {alreadyExists ? (
+                      <span className="shrink-0 emr-text-metadata text-muted-foreground">이미 추가됨</span>
+                    ) : null}
+                  </div>
+                );
+              }) : (
+                <p className="px-3 py-8 text-center emr-text-body text-muted-foreground">
+                  {diagnosisCatalogStatus === "loading"
+                    ? "진단계통을 불러오는 중입니다."
+                    : "검색 결과가 없습니다."}
+                </p>
+              )}
+            </div>
+          </div>
+        </EmrDialogShell>
       </Dialog>
     </section>
   );
@@ -5704,13 +5729,6 @@ const chartOrderFieldOptionLabels: Record<string, string> = {
   direct_quantity: "재료·용액 사용량 직접 계획",
 };
 
-function getChartOrderClinicalType(row: ChartOrderDraftRow) {
-  return (
-    row.runtimeRow?.clinicalOrderType ??
-    getChartOrderCanonicalDefaults(row.order).clinicalOrderType
-  );
-}
-
 function isChartOrderConfirmedRow(row: ChartOrderDraftRow) {
   return isChartOrderPresentationConfirmed(row);
 }
@@ -5771,12 +5789,6 @@ function getChartOrderSetPreviewItemDisplayName(
     (value): value is string => typeof value === "string" && value.length > 0,
   );
   return displayName ?? item.workspaceCatalogItemId;
-}
-
-function isChartOrderSetChildIncluded(child: ChartOrderDraftRow) {
-  if (child.runtimeRow?.rowType !== "set_child") return true;
-  if (child.setChildIncluded !== undefined) return child.setChildIncluded;
-  return child.runtimeRow.appliedSnapshot.selected !== false;
 }
 
 type ChartOrderSortKey =
@@ -5901,20 +5913,6 @@ const chartOrderColumnVisibility = {
     chartOrderInlineFieldColumns.map((field) => [`detail-${field.key}`, ["dose", "doseUnit"].includes(field.key)]),
   ),
 };
-
-function getChartOrderCanonicalDefaults(order: EmrOrder) {
-  const categoryGroup: ServiceItemType =
-    order.categoryGroup ??
-    (order.orderType === "dispensing" ? "medication" : order.orderType);
-  const immediateComplete =
-    categoryGroup === "consultation" || categoryGroup === "misc";
-  return resolveClinicalOrderMasterContract({
-    categoryGroup,
-    defaultDestinationModule: immediateComplete ? null : order.orderType,
-    defaultTaskRequired: !immediateComplete,
-    billingReflectionEnabled: true,
-  });
-}
 
 const getChartOrderDraftRows = (
   orderGroups: ChartOrderGroup[],
@@ -6211,25 +6209,6 @@ function buildChartOrderSetPreviewFromRuntime(
     calculationOutputs: snapshot.calculationOutputs,
   };
 }
-
-const getChartCatalogSourceKey = (row: ChartOrderCatalogSearchRow) =>
-  row.workspaceCatalogItemId ??
-  row.appliedSnapshot.workspaceCatalogItemId ??
-  row.sourcePresetId;
-
-const getChartDraftRowCatalogSourceKey = (row: ChartOrderDraftRow) => {
-  if (row.catalogSearchRow)
-    return getChartCatalogSourceKey(row.catalogSearchRow);
-  if (row.runtimeRow?.rowType === "set" && row.runtimeRow.sourceSetId)
-    return row.runtimeRow.sourceSetId;
-
-  const legacyCatalogId = row.order.id.match(
-    /^catalog-(?:individual|set)-(.+)$/,
-  );
-  if (legacyCatalogId?.[1]) return legacyCatalogId[1];
-
-  return row.order.workspaceCatalogItemId ?? row.order.serviceItemId;
-};
 
 const applyPersistedOrderActions = (
   rows: ChartOrderDraftRow[],
@@ -7951,8 +7930,6 @@ type ChartOrderSetChildMotion = "enter" | "exit";
 // Match --motion-panel-enter/--motion-panel-exit, which the setChild animations use.
 const CHART_ORDER_SET_CHILD_ENTER_MS = 160;
 const CHART_ORDER_SET_CHILD_EXIT_MS = 120;
-// How long an order opened from a work screen stays highlighted, like the quick-add highlight.
-const CHART_ORDER_NAVIGATION_HIGHLIGHT_MS = 2000;
 
 function ChartOrderSetChildCount({
   childRows,
@@ -8334,6 +8311,25 @@ function ChartOrderTable({
     });
     return latest;
   }, [executionTasks]);
+  // The same order given more than once (another time of day): each confirmed line shows
+  // when it was confirmed so the two lines can be told apart.
+  const repeatedOrderTimeLabels = useMemo(() => {
+    const firstRequestedAt = new Map<string, string>();
+    executionTasks.forEach((task) => {
+      const current = firstRequestedAt.get(task.orderId);
+      if (!current || task.createdAt < current) firstRequestedAt.set(task.orderId, task.createdAt);
+    });
+    const index = buildChartOrderExistingIndex(rows, { firstRequestedAtByOrderId: firstRequestedAt });
+    const labels = new Map<string, string>();
+    index.forEach((entries) => {
+      const topLevel = entries.filter((entry) => !entry.setName);
+      if (topLevel.length < 2) return;
+      topLevel.forEach((entry) => {
+        if (entry.timeLabel) labels.set(entry.orderId, entry.timeLabel);
+      });
+    });
+    return labels;
+  }, [executionTasks, rows]);
   const getPrimaryEditAction = (
     orderRow: ChartOrderDraftRow,
   ): "amend" | "re_request" | null => {
@@ -8731,6 +8727,15 @@ function ChartOrderTable({
               >
                 {order.displayName}
               </EmrTableCellText>
+              {repeatedOrderTimeLabels.has(order.id) ? (
+                <span
+                  className="shrink-0 emr-text-metadata text-[var(--emr-text-tertiary)]"
+                  data-testid={`chart-order-repeat-time-${order.id}`}
+                  title="같은 오더를 여러 번 내렸습니다. 확정 시각입니다."
+                >
+                  {repeatedOrderTimeLabels.get(order.id)}
+                </span>
+              ) : null}
               {isSetParent ? (
                 <>
                   <ChartOrderSetChildCount
@@ -9541,6 +9546,7 @@ function ChartOrderTable({
       actorUserId,
       prebillingSavingOrderIds,
       orderTableMaxSize,
+      repeatedOrderTimeLabels,
       writeDisabled,
       draftWriteDisabled,
     ],
@@ -10002,7 +10008,7 @@ function ChartOrderTable({
                 }[setChildMotionByParentId[row.original.runtimeRow.parentOrderId] ?? ""],
             ),
             style: row.original.order.id === highlightedOrderId && !invalidOrderIds.has(row.original.order.id)
-              ? { "--emr-table-row-state-surface": "var(--emr-status-info-bg)" } as CSSProperties
+              ? orderNavigationHighlightStyle
               : undefined,
             "data-dirty": isChartOrderDraftRowDirty(row.original)
               ? "true"
@@ -10708,7 +10714,7 @@ function ChartOrderMutationDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[min(88vh,760px)] max-w-2xl overflow-hidden p-0">
+      <DialogContent className="max-h-[min(88vh,760px)] overflow-hidden p-0 sm:max-w-[720px]">
         <DialogHeader className="border-b border-[var(--emr-border-default)] px-5 py-4 pr-12">
           <DialogTitle>
             {row.order.displayName} · {chartOrderMutationLabels[draft.action]}
@@ -10990,7 +10996,7 @@ function ChartUnavailableAlert({
 }
 
 function mapCatalogCategoryToOrderType(
-  row: ChartOrderCatalogSearchRow,
+  row: ChartOrderCatalogRow,
 ): EmrOrderType {
   const type = row.clinicalOrderType ?? row.appliedSnapshot.clinicalOrderType;
   if (type === "clinical_lab" || type === "external_lab") return "lab";
@@ -11001,16 +11007,17 @@ function mapCatalogCategoryToOrderType(
   return "treatment";
 }
 
-function getCatalogCandidateInstruction(row: ChartOrderCatalogSearchRow) {
-  if (row.rowType === "set")
-    return "Order 세트 구성은 서버 preview에서 확인합니다.";
+function getCatalogCandidateInstruction(row: ChartOrderCatalogRow) {
+  // A set parent's instruction is saved as the set's common instruction and
+  // shown on every child in the work sheets, so it must start empty.
+  if (row.rowType === "set") return undefined;
 
   const type = row.clinicalOrderType ?? row.appliedSnapshot.clinicalOrderType;
   if (!type) return "업무유형 미설정";
   return `${CLINICAL_ORDER_FIELD_SCHEMAS[type].label} · ${row.executionMode === "immediate_complete" ? "차트 기록" : "업무 전달"}`;
 }
 
-function getCatalogCandidatePriceLabel(row: ChartOrderCatalogSearchRow) {
+function getCatalogCandidatePriceLabel(row: ChartOrderCatalogRow) {
   if (row.rowType === "set") {
     if (row.sourceSetAmountBasis === "included_order_sum") {
       return "구성 항목 합계";
@@ -11068,6 +11075,9 @@ function getChartOrderPersistenceErrorMessage(error?: string) {
       return "가격 범위를 확인해 주세요.";
     case "order_set_price_unset":
       return "가격이 설정되지 않은 오더는 저장할 수 없습니다.";
+    case "order_set_member_species_incompatible":
+    case "clinical_master_dispensing_species_incompatible":
+      return "환자 종에 맞지 않는 약이 포함되어 있습니다. 해당 약을 빼고 다시 저장해 주세요.";
     case "order_set_member_unavailable":
     case "order_set_composition_review_required":
     case "catalog_revision_requires_refresh":
@@ -11136,7 +11146,7 @@ function hasSameChartOrderSelection(left: string[], right: string[]) {
 }
 
 function isCatalogCandidateTargetingPatient(
-  row: ChartOrderCatalogSearchRow,
+  row: ChartOrderCatalogRow,
   patientSpecies: ChartBundle["patient"]["species"],
 ) {
   const normalizedSpecies =
@@ -11157,7 +11167,7 @@ function buildChartOrderDraftRowFromCatalog({
 }: {
   bundle: ChartBundle;
   chartId: string;
-  row: ChartOrderCatalogSearchRow;
+  row: ChartOrderCatalogRow;
   setSelectionIntent?: ChartOrderSetSelectionIntent;
   setPreview?: ChartOrderSetPreview;
   sortOrder: number;
@@ -11279,7 +11289,7 @@ function createChartOrderDraftId() {
 }
 
 type ChartOrderCatalogCategory =
-  "all" | ChartOrderCatalogSearchRow["categoryGroup"];
+  "all" | ChartOrderCatalogRow["categoryGroup"];
 type ChartOrderCatalogStatus =
   "idle" | "loading" | "ready" | "denied" | "error";
 
@@ -11312,26 +11322,26 @@ function ChartOrderCatalogDialog({
   onReturnFocus,
   bundle,
   candidates,
-  initialSelectedCatalogSourceKeys,
-  lockedCatalogSourceKeys,
+  existingIndex,
   open,
   status,
   onApply,
+  onEditExisting,
   onOpenChange,
   onRetry,
 }: {
   initialQuery?: string;
   onReturnFocus?: () => HTMLElement | false;
   bundle: ChartBundle;
-  candidates: ChartOrderCatalogSearchRow[];
-  initialSelectedCatalogSourceKeys: readonly string[];
-  lockedCatalogSourceKeys: Set<string>;
+  candidates: ChartOrderCatalogRow[];
+  /** Orders already in this chart. They stay selectable: picking one again asks first. */
+  existingIndex: ChartOrderExistingIndex;
   open: boolean;
   status: ChartOrderCatalogStatus;
-  onApply: (
-    rows: ChartOrderCatalogSearchRow[],
-    selectedSourceKeys: Set<string>,
-  ) => void;
+  /** The rows picked in this session only; the dialog always opens empty. */
+  onApply: (rows: ChartOrderCatalogRow[]) => void;
+  /** "기존 오더 수정하기" for a repeated dispensing order. The caller closes this dialog. */
+  onEditExisting?: (entry: ChartOrderExistingIndexEntry) => void;
   onOpenChange: (open: boolean) => void;
   onRetry: () => void;
 }) {
@@ -11348,13 +11358,14 @@ function ChartOrderCatalogDialog({
     }
   }
   const [selectedRows, setSelectedRows] = useState<
-    ChartOrderCatalogSearchRow[]
+    ChartOrderCatalogRow[]
   >([]);
-  const [deselectedInitialSourceKeys, setDeselectedInitialSourceKeys] =
-    useState<Set<string>>(() => new Set());
+  const [duplicatePrompt, setDuplicatePrompt] = useState<{
+    row: ChartOrderCatalogRow;
+    entries: readonly ChartOrderExistingIndexEntry[];
+  } | null>(null);
   const firstCategoryRef = useRef<HTMLButtonElement>(null);
   const candidateScrollRef = useRef<HTMLDivElement>(null);
-  const initializedSelectionRef = useRef(false);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const sensors = useSensors(
@@ -11404,23 +11415,10 @@ function ChartOrderCatalogDialog({
       }),
     [categoryCandidates, normalizedQuery],
   );
-  const initialSelectedSourceKeySet = useMemo(
-    () => new Set(initialSelectedCatalogSourceKeys),
-    [initialSelectedCatalogSourceKeys],
+  const selectedSourceKeys = useMemo(
+    () => new Set(selectedRows.map(getChartCatalogSourceKey)),
+    [selectedRows],
   );
-  const selectedSourceKeys = useMemo(() => {
-    const keys = new Set(
-      initialSelectedCatalogSourceKeys.filter(
-        (sourceKey) => !deselectedInitialSourceKeys.has(sourceKey),
-      ),
-    );
-    selectedRows.forEach((row) => keys.add(getChartCatalogSourceKey(row)));
-    return keys;
-  }, [
-    deselectedInitialSourceKeys,
-    initialSelectedCatalogSourceKeys,
-    selectedRows,
-  ]);
   // The catalog can contain hundreds of rows; keep rendering bounded inside the dialog.
   // eslint-disable-next-line react-hooks/incompatible-library
   const candidateVirtualizer = useVirtualizer({
@@ -11444,26 +11442,6 @@ function ChartOrderCatalogDialog({
   }, [searchOpen]);
 
   useEffect(() => {
-    if (!open) {
-      initializedSelectionRef.current = false;
-      return;
-    }
-    if (status !== "ready" || initializedSelectionRef.current) return;
-
-    const candidateBySourceKey = new Map(
-      candidates.map((row) => [getChartCatalogSourceKey(row), row]),
-    );
-    setSelectedRows(
-      initialSelectedCatalogSourceKeys.flatMap((sourceKey) => {
-        const row = candidateBySourceKey.get(sourceKey);
-        return row ? [row] : [];
-      }),
-    );
-    setDeselectedInitialSourceKeys(new Set());
-    initializedSelectionRef.current = true;
-  }, [candidates, initialSelectedCatalogSourceKeys, open, status]);
-
-  useEffect(() => {
     if (!open || status !== "ready") return;
     const frame = requestAnimationFrame(() => candidateVirtualizer.measure());
     return () => cancelAnimationFrame(frame);
@@ -11475,8 +11453,7 @@ function ChartOrderCatalogDialog({
     setQuery("");
     setSearchOpen(false);
     setSelectedRows([]);
-    setDeselectedInitialSourceKeys(new Set());
-    initializedSelectionRef.current = false;
+    setDuplicatePrompt(null);
   };
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) resetDialogState();
@@ -11495,31 +11472,31 @@ function ChartOrderCatalogDialog({
     setSearchOpen(false);
     candidateVirtualizer.scrollToOffset(0);
   };
-  const toggleSelectedRow = (row: ChartOrderCatalogSearchRow) => {
+  const toggleSelectedRow = (row: ChartOrderCatalogRow) => {
     const sourceKey = getChartCatalogSourceKey(row);
-    if (lockedCatalogSourceKeys.has(sourceKey)) return;
     if (selectedSourceKeys.has(sourceKey)) {
       setSelectedRows((currentRows) =>
         currentRows.filter(
           (currentRow) => getChartCatalogSourceKey(currentRow) !== sourceKey,
         ),
       );
-      if (initialSelectedSourceKeySet.has(sourceKey)) {
-        setDeselectedInitialSourceKeys((currentKeys) =>
-          new Set(currentKeys).add(sourceKey),
-        );
-      }
       return;
     }
-
+    const entries = existingIndex.get(sourceKey);
+    if (entries?.length) {
+      setDuplicatePrompt({ row, entries });
+      return;
+    }
     setSelectedRows((currentRows) => [...currentRows, row]);
-    setDeselectedInitialSourceKeys((currentKeys) => {
-      if (!currentKeys.has(sourceKey)) return currentKeys;
-      const nextKeys = new Set(currentKeys);
-      nextKeys.delete(sourceKey);
-      return nextKeys;
-    });
   };
+  const duplicateEditTarget =
+    duplicatePrompt &&
+    onEditExisting &&
+    duplicatePrompt.row.rowType === "individual" &&
+    (duplicatePrompt.row.clinicalOrderType ??
+      duplicatePrompt.row.appliedSnapshot.clinicalOrderType) === "dispensing"
+      ? pickChartOrderEditTarget(duplicatePrompt.entries)
+      : undefined;
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -11572,7 +11549,7 @@ function ChartOrderCatalogDialog({
     });
   };
   const confirmSelection = () => {
-    onApply(selectedRows, selectedSourceKeys);
+    onApply(selectedRows);
     resetDialogState();
     onOpenChange(false);
   };
@@ -11710,13 +11687,13 @@ function ChartOrderCatalogDialog({
                 {candidateVirtualizer.getVirtualItems().map((virtualRow) => {
                   const row = visibleCandidates[virtualRow.index];
                   const sourceKey = getChartCatalogSourceKey(row);
-                  const locked = lockedCatalogSourceKeys.has(sourceKey);
+                  const present = existingIndex.has(sourceKey);
                   const selected = selectedSourceKeys.has(sourceKey);
                   return (
                     <ClassificationExplorerOption
-                      aria-label={`${row.displayName} ${
-                        locked ? "이미 확정됨" : selected ? "선택 해제" : "선택"
-                      }`}
+                      aria-label={`${row.displayName}${
+                        present ? " 이미 추가됨," : ""
+                      } ${selected ? "선택 해제" : "선택"}`}
                       className={orderCatalogDialogStyles.candidateOption}
                       data-active={
                         virtualRow.index === activeCandidateIndex && searchOpen
@@ -11724,7 +11701,7 @@ function ChartOrderCatalogDialog({
                           : undefined
                       }
                       data-testid={`chart-order-catalog-candidate-${row.sourcePresetId}`}
-                      disabled={locked}
+                      data-present={present ? "true" : undefined}
                       id={`chart-order-catalog-option-${sourceKey}`}
                       key={sourceKey}
                       label={row.displayName}
@@ -11739,11 +11716,21 @@ function ChartOrderCatalogDialog({
                       }}
                       variant="result"
                       trailing={
-                        <span
-                          className={orderCatalogDialogStyles.candidatePrice}
-                        >
-                          {getCatalogCandidatePriceLabel(row)}
-                        </span>
+                        <>
+                          {present ? (
+                            <span
+                              className={orderCatalogDialogStyles.candidatePresent}
+                              data-testid={`chart-order-catalog-present-${row.sourcePresetId}`}
+                            >
+                              추가됨
+                            </span>
+                          ) : null}
+                          <span
+                            className={orderCatalogDialogStyles.candidatePrice}
+                          >
+                            {getCatalogCandidatePriceLabel(row)}
+                          </span>
+                        </>
                       }
                     />
                   );
@@ -11777,12 +11764,7 @@ function ChartOrderCatalogDialog({
             <ClassificationExplorerReviewHeading
               count={selectedRows.length}
               label="선택한 오더"
-              onClear={() => {
-                setSelectedRows([]);
-                setDeselectedInitialSourceKeys(
-                  new Set(initialSelectedCatalogSourceKeys),
-                );
-              }}
+              onClear={() => setSelectedRows([])}
             />
           }
         >
@@ -11847,236 +11829,80 @@ function ChartOrderCatalogDialog({
         <span aria-live="polite" className="sr-only">
           {liveStatusText}
         </span>
+        {duplicatePrompt ? <ChartOrderDuplicateDialog
+          open
+          title={duplicatePrompt?.row.rowType === "set" ? "이미 추가된 세트입니다" : "이미 추가된 오더입니다"}
+          description={
+            duplicatePrompt ? (
+              <>
+                ‘{duplicatePrompt.row.displayName}’
+                {duplicatePrompt.row.rowType === "set" ? " 세트가" : " 오더가"} 이 차트에
+                이미 있습니다. 다른 시간대에 한 번 더 내리려면 ‘한 번 더 추가’를 눌러 주세요.
+                {duplicateEditTarget && selectedRows.length
+                  ? ` 기존 오더를 수정하면 이번에 선택한 오더 ${selectedRows.length}개는 추가되지 않습니다.`
+                  : null}
+              </>
+            ) : null
+          }
+          entries={duplicatePrompt ? [...duplicatePrompt.entries] : []}
+          editExisting={
+            duplicateEditTarget && onEditExisting
+              ? {
+                  onClick: () => {
+                    const target = duplicateEditTarget;
+                    resetDialogState();
+                    onOpenChange(false);
+                    onEditExisting(target);
+                  },
+                }
+              : undefined
+          }
+          onAddAgain={() => {
+            const row = duplicatePrompt?.row;
+            setDuplicatePrompt(null);
+            if (row) setSelectedRows((currentRows) => [...currentRows, row]);
+          }}
+          onCancel={() => setDuplicatePrompt(null)}
+        /> : null}
       </EmrDialogShell>
     </Dialog>
   );
 }
-function ChartOrderSetConfigurationDialog({
-  onReturnFocus,
-  candidate,
-  error,
-  loading,
-  open,
-  preview,
-  rangeInput,
-  onApply,
-  onOpenChange,
-  onPreview,
-  onRangeInputChange,
-}: {
-  onReturnFocus?: () => HTMLElement | false;
-  candidate: ChartOrderCatalogSearchRow | null;
-  error?: string;
-  loading: boolean;
-  open: boolean;
-  preview: ChartOrderSetPreview | null;
-  rangeInput: string;
-  onApply: (intent: ChartOrderSetSelectionIntent) => void;
-  onOpenChange: (open: boolean) => void;
-  onPreview: (rangeInput?: number) => void;
-  onRangeInputChange: (value: string) => void;
-}) {
-  const [items, setItems] = useState<ChartOrderSetPreviewItemState[]>(
-    () =>
-      preview?.items.map((item) => ({
-        revisionItemId: item.revisionItemId,
-        selected: item.selected,
-        quantity: String(item.quantity),
-        quantitySource: item.quantitySource,
-        displayName:
-          typeof item.appliedSnapshot?.appliedDisplayName === "string"
-            ? item.appliedSnapshot.appliedDisplayName
-            : typeof item.appliedSnapshot?.inHospitalOrderName === "string"
-              ? item.appliedSnapshot.inHospitalOrderName
-              : typeof item.appliedSnapshot?.standardOrderName === "string"
-                ? item.appliedSnapshot.standardOrderName
-                : typeof item.appliedSnapshot?.displayName === "string"
-                  ? item.appliedSnapshot.displayName
-                  : item.workspaceCatalogItemId,
-      })) ?? [],
-  );
-
-  const isRangePrice =
-    (preview?.set.rangeBasis ?? candidate?.sourceSetRangeBasis) !== null &&
-    (preview?.set.amountBasis ?? candidate?.sourceSetAmountBasis) ===
-      "range_price";
-  const hasRangeInput =
-    isRangePrice &&
-    rangeInput.trim() !== "" &&
-    Number.isFinite(Number(rangeInput));
-  const hasSelectedItem = items.some((item) => item.selected);
-  const hasInvalidQuantity = items.some(
-    (item) =>
-      !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0,
-  );
-  const title =
-    preview?.set.displayName ?? candidate?.displayName ?? "Order 세트";
-  const disabled =
-    loading ||
-    !hasSelectedItem ||
-    hasInvalidQuantity ||
-    (isRangePrice && !hasRangeInput);
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-0 p-0" finalFocus={onReturnFocus}>
-        <DialogHeader className="border-b px-5 py-4">
-          <DialogTitle>{title} 구성 선택</DialogTitle>
-          <DialogDescription>
-            구성 항목을 선택하고 적용 수량을 입력해 주세요. 고정 1회 수량은
-            변경할 수 없습니다.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3 p-5">
-          {isRangePrice ? (
-            <label className="grid gap-1 emr-text-metadata">
-              <span className="font-medium">가격 범위 입력</span>
-              <Input
-                aria-label="Order 세트 가격 범위 입력"
-                inputMode="decimal"
-                min="0"
-                step="0.001"
-                value={rangeInput}
-                onChange={(event) => onRangeInputChange(event.target.value)}
-                placeholder={
-                  preview?.set.rangeBasis === "patient_weight_kg"
-                    ? "환자 체중(kg)"
-                    : "범위 값"
-                }
-              />
-              <span className="text-muted-foreground">
-                {preview?.set.rangeBasis === "patient_weight_kg"
-                  ? "환자 체중(kg)을 입력해 주세요."
-                  : "적용할 수치 범위를 입력해 주세요."}
-              </span>
-            </label>
-          ) : null}
-
-          {preview ? (
-            <div className="grid max-h-[360px] gap-2 overflow-y-auto rounded-[var(--emr-radius-control)] border p-2">
-              {preview.items.map((previewItem) => {
-                const item = items.find(
-                  (candidateItem) =>
-                    candidateItem.revisionItemId === previewItem.revisionItemId,
-                );
-                if (!item) return null;
-                const quantityDisabled = item.quantitySource === "fixed_one";
-
-                return (
-                  <div
-                    key={previewItem.revisionItemId}
-                    className="grid grid-cols-[auto_minmax(0,1fr)_7rem] items-center gap-2 rounded-md border bg-card px-3 py-2"
-                  >
-                    <EmrTableCheckbox
-                      aria-label={`${item.displayName} 구성 선택`}
-                      checked={item.selected}
-                      disabled={loading}
-                      onCheckedChange={(checked) =>
-                        setItems((current) =>
-                          current.map((currentItem) =>
-                            currentItem.revisionItemId === item.revisionItemId
-                              ? { ...currentItem, selected: Boolean(checked) }
-                              : currentItem,
-                          ),
-                        )
-                      }
-                    />
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">
-                        {item.displayName}
-                      </div>
-                      <div className="emr-text-metadata text-muted-foreground">
-                        {quantityDisabled ? "고정 1회" : "적용 수량 입력 가능"}
-                      </div>
-                    </div>
-                    <Input
-                      aria-label={`${item.displayName} 구성 수량`}
-                      data-row-interactive="true"
-                      disabled={loading || quantityDisabled}
-                      inputMode="decimal"
-                      min="0.001"
-                      step="0.001"
-                      value={item.quantity}
-                      onChange={(event) =>
-                        setItems((current) =>
-                          current.map((currentItem) =>
-                            currentItem.revisionItemId === item.revisionItemId
-                              ? { ...currentItem, quantity: event.target.value }
-                              : currentItem,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="rounded-md border bg-muted/20 p-3 emr-text-metadata text-muted-foreground">
-              {isRangePrice
-                ? "범위 값을 입력한 뒤 미리보기를 불러와 주세요."
-                : "구성 미리보기를 불러오는 중입니다."}
-            </div>
-          )}
-
-          {error ? (
-            <EmrInlineAlert
-              severity="error"
-              title="Order 세트를 적용할 수 없습니다"
-            >
-              {error}
-            </EmrInlineAlert>
-          ) : null}
-
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              취소
-            </Button>
-            {!preview ? (
-              <Button pending={loading}
-                disabled={loading || (isRangePrice && !hasRangeInput)}
-                onClick={() =>
-                  onPreview(
-                    isRangePrice && hasRangeInput
-                      ? Number(rangeInput)
-                      : undefined,
-                  )
-                }
-              >
-                {loading ? "불러오는 중" : "구성 미리보기"}
-              </Button>
-            ) : (
-              <Button
-                disabled={disabled}
-                onClick={() => {
-                  const selectionIntent = {
-                    items: items.map((item) => ({
-                      revisionItemId: item.revisionItemId,
-                      selected: item.selected,
-                      quantity: Number(item.quantity),
-                    })),
-                    ...(isRangePrice ? { rangeInput: Number(rangeInput) } : {}),
-                  } satisfies ChartOrderSetSelectionIntent;
-                  onApply(selectionIntent);
-                }}
-              >
-                구성 적용
-              </Button>
-            )}
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
+/** Most set names already end in "세트", so the word is added only when it is missing. */
+function getChartOrderSetToastName(displayName: string) {
+  const name = displayName.trim();
+  return name.endsWith("세트") ? name : `${name} 세트`;
 }
 
-type ChartOrderSetPreviewItemState = {
-  displayName: string;
-  quantity: string;
-  quantitySource: ChartOrderSetPreviewItem["quantitySource"];
-  revisionItemId: string;
-  selected: boolean;
+/** Names one set, and counts them when several were picked together. */
+function getChartOrderSetsToastName(sets: ReadonlyArray<{ displayName: string }>) {
+  return sets.length === 1 ? getChartOrderSetToastName(sets[0].displayName) : `세트 ${sets.length}개`;
+}
+
+type ChartOrderSetConfiguration = ChartOrderSetConfigurationEntry & {
+  row: ChartOrderCatalogRow;
 };
+
+function getChartOrderSetPreviewErrorMessage(
+  result: Extract<ChartOrderSetPreviewRouteResponse, { ok: false }>,
+) {
+  if (
+    result.denialReason === "permission_missing" ||
+    result.denialReason === "workspace_membership_missing"
+  )
+    return "오더 수정 권한이 없어 Order 세트를 확인하지 못했습니다.";
+  if (result.denialReason === "unauthenticated")
+    return "로그인 후 Order 세트를 확인해 주세요.";
+  if (result.error === "order_set_range_input_required")
+    return "가격 범위 값을 입력해 주세요.";
+  if (result.error === "order_set_range_no_match")
+    return "입력한 범위에 맞는 가격 구간이 없습니다.";
+  if (result.error === "order_set_empty_selection")
+    return "Order 세트에 선택된 구성 항목이 없습니다.";
+  if (result.error === "preview_failed" || result.error === "db_read_failed")
+    return "잠시 후 다시 시도해 주세요.";
+  return getChartOrderPersistenceErrorMessage(result.error);
+}
 
 const applyEncounterOrderDrafts = applyPersistedOrderDrafts;
 const applyEncounterOrderActions = applyPersistedOrderActions;
@@ -12298,7 +12124,7 @@ const OrderArea = memo(function OrderArea({
   useEffect(() => () => { catalogRequestSequenceRef.current += 1; }, []);
   const catalogCacheKey = JSON.stringify([actorKey, bundle.encounter.workspaceId]);
   const prefetchedCatalogScopeRef = useRef<string | undefined>(undefined);
-  const [catalogRows, setCatalogRows] = useState<ChartOrderCatalogSearchRow[]>(
+  const [catalogRows, setCatalogRows] = useState<ChartOrderCatalogRow[]>(
     () => getFreshChartOrderCatalog(catalogCacheKey) ?? [],
   );
   const [catalogSearchStatus, setCatalogSearchStatus] =
@@ -12324,17 +12150,10 @@ const OrderArea = memo(function OrderArea({
     setCatalogDialogOpen(false);
   }, [catalogActorScope]);
 
-  const [catalogSelectionQueue, setCatalogSelectionQueue] = useState<
-    ChartOrderCatalogSearchRow[]
-  >([]);
-  const [setCandidate, setSetCandidate] =
-    useState<ChartOrderCatalogSearchRow | null>(null);
-  const [setPreview, setSetPreview] = useState<ChartOrderSetPreview | null>(
-    null,
-  );
-  const [setRangeInput, setSetRangeInput] = useState("");
-  const [setPreviewError, setSetPreviewError] = useState<string | undefined>();
-  const [setPreviewLoading, setSetPreviewLoading] = useState(false);
+  // Every set picked together stays here until the dialog adds them all at once.
+  const [setConfigurations, setSetConfigurations] = useState<ChartOrderSetConfiguration[]>([]);
+  const [setConfigurationOpen, setSetConfigurationOpen] = useState(false);
+  const [setConfigurationApplying, setSetConfigurationApplying] = useState(false);
   const [unavailableAction, setUnavailableAction] = useState<{
     action: ChartUnavailableAction;
     targetName?: string;
@@ -12364,29 +12183,24 @@ const OrderArea = memo(function OrderArea({
     () => draftRows.filter(isChartOrderTopLevelRow),
     [draftRows],
   );
-  const catalogDialogSelection = useMemo(() => {
-    const initialSelectedSourceKeys: string[] = [];
-    const lockedSourceKeys = new Set<string>();
-
-    draftRows.forEach((row) => {
-      const sourceKey = getChartDraftRowCatalogSourceKey(row);
-      if (!sourceKey) return;
-      if (isChartOrderConfirmedRow(row) || !isChartOrderTopLevelRow(row)) {
-        lockedSourceKeys.add(sourceKey);
-        return;
-      }
-      if (!initialSelectedSourceKeys.includes(sourceKey)) {
-        initialSelectedSourceKeys.push(sourceKey);
-      }
+  // Confirmation time of each order = when its first work request was created.
+  const firstRequestedAtByOrderId = useMemo(() => {
+    const times = new Map<string, string>();
+    (orderExecution?.tasks ?? []).forEach((task) => {
+      const current = times.get(task.orderId);
+      if (!current || task.createdAt < current) times.set(task.orderId, task.createdAt);
     });
-
-    return {
-      initialSelectedSourceKeys: initialSelectedSourceKeys.filter(
-        (sourceKey) => !lockedSourceKeys.has(sourceKey),
-      ),
-      lockedSourceKeys,
-    };
-  }, [draftRows]);
+    return times;
+  }, [orderExecution?.tasks]);
+  // Orders already in this chart, for the "추가됨" mark and the repeat confirmation.
+  const existingOrderIndex = useMemo(
+    () => buildChartOrderExistingIndex(draftRows, { firstRequestedAtByOrderId }),
+    [draftRows, firstRequestedAtByOrderId],
+  );
+  const [quickDuplicatePrompt, setQuickDuplicatePrompt] = useState<{
+    row: ChartOrderCatalogRow;
+    entries: readonly ChartOrderExistingIndexEntry[];
+  } | null>(null);
   const orderRootId = useCallback(
     (row: ChartOrderDraftRow) =>
       row.runtimeRow?.parentOrderId ?? row.order.id,
@@ -12533,6 +12347,31 @@ const OrderArea = memo(function OrderArea({
   useEffect(() => {
     if (handledFocusOrderId) onFocusOrderHandled?.();
   }, [handledFocusOrderId, onFocusOrderHandled]);
+  /** Shows one order in the table (clearing a hiding filter, opening its set) and highlights it briefly. */
+  const revealOrderRow = (orderId: string) => {
+    const row = draftRowsRef.current.find((candidate) => candidate.order.id === orderId);
+    if (!row) return;
+    if (!visibleOrderRows.includes(row)) setOrderFilter("all");
+    const parentOrderId = row.runtimeRow?.rowType === "set_child" ? row.runtimeRow.parentOrderId : undefined;
+    if (parentOrderId && setExpansionOverrides[parentOrderId] === false) {
+      setSetExpansionOverrides((current) => ({ ...current, [parentOrderId]: true }));
+    }
+    setNavigationHighlightOrderId(row.order.id);
+  };
+  /** "기존 오더 수정하기": a confirmed order opens its edit dialog; a draft is edited in the table. */
+  const openExistingOrderEdit = (entry: ChartOrderExistingIndexEntry) => {
+    const row = draftRowsRef.current.find((candidate) => candidate.order.id === entry.orderId);
+    if (!row) return;
+    if (
+      isChartOrderConfirmedRow(row) &&
+      !chartCompleted &&
+      supportsConfirmedOrderEdit(getChartOrderClinicalType(row))
+    ) {
+      setConfirmedEditId(row.order.id);
+      return;
+    }
+    revealOrderRow(row.order.id);
+  };
   useEffect(() => {
     if (navigationHighlightOrderId && collapsed) onCollapsedChange(false);
   }, [collapsed, navigationHighlightOrderId, onCollapsedChange]);
@@ -12542,18 +12381,16 @@ const OrderArea = memo(function OrderArea({
       document.querySelector<HTMLElement>(`[data-testid="chart-order-row-${CSS.escape(navigationHighlightOrderId)}"]`)
         ?.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
     });
-    const timer = window.setTimeout(() => setNavigationHighlightOrderId(undefined), CHART_ORDER_NAVIGATION_HIGHLIGHT_MS);
+    const timer = window.setTimeout(() => setNavigationHighlightOrderId(undefined), ORDER_NAVIGATION_HIGHLIGHT_MS);
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
   }, [navigationHighlightOrderId]);
-  const quickAddExistingKeys = useMemo(() => new Set(draftRows.map(getChartDraftRowCatalogSourceKey)), [draftRows]);
-  const quickAddConfirmedKeys = useMemo(() => new Set(draftRows.filter(isChartOrderConfirmedRow).map(getChartDraftRowCatalogSourceKey)), [draftRows]);
   const quickAddCandidates = useMemo(() => {
     const query = quickAddQuery.trim().toLocaleLowerCase();
     if (!query || catalogSearchStatus !== "ready") return [];
-    const rank = (row: ChartOrderCatalogSearchRow) => {
+    const rank = (row: ChartOrderCatalogRow) => {
       const name = row.displayName.toLocaleLowerCase();
       return name === query ? 0 : name.startsWith(query) ? 1 : 2;
     };
@@ -12562,9 +12399,8 @@ const OrderArea = memo(function OrderArea({
       [row.displayName, row.billingName].some((name) => name.toLocaleLowerCase().includes(query)),
     ).sort((left, right) => rank(left) - rank(right));
   }, [bundle.patient.species, catalogRows, catalogSearchStatus, quickAddQuery]);
-  const quickAddEligibleIndexes = quickAddCandidates.flatMap((row, index) =>
-    quickAddExistingKeys.has(getChartCatalogSourceKey(row)) ? [] : [index],
-  );
+  // Orders already in the chart stay selectable: picking one asks before adding it again.
+  const quickAddEligibleIndexes = quickAddCandidates.map((_row, index) => index);
   const quickAddActive = quickAddEligibleIndexes.includes(quickAddActiveIndex)
     ? quickAddActiveIndex : (quickAddEligibleIndexes[0] ?? -1);
   useEffect(() => {
@@ -13042,7 +12878,7 @@ const OrderArea = memo(function OrderArea({
     if (restoreFocus) requestAnimationFrame(() => quickAddTriggerRef.current?.focus({ preventScroll: true }));
   };
   const returnToQuickAdd = () => {
-    if (!quickAddReturn || setCandidate || catalogDialogOpen || writeDisabled || !draftRowsRef.current.length) return false;
+    if (!quickAddReturn || setConfigurationOpen || catalogDialogOpen || writeDisabled || !draftRowsRef.current.length) return false;
     setQuickAddOpen(true);
     requestAnimationFrame(() => quickAddInputRef.current?.focus({ preventScroll: true }));
     return quickAddInputRef.current ?? false;
@@ -13055,28 +12891,25 @@ const OrderArea = memo(function OrderArea({
     setCatalogDialogOpen(true);
     void loadCatalogRows();
   };
+  /** Also makes every preview still on its way for this batch stale. */
   const resetSetConfiguration = () => {
     setPreviewRequestSequenceRef.current += 1;
-    setSetCandidate(null);
-    setSetPreview(null);
-    setSetRangeInput("");
-    setSetPreviewError(undefined);
-    setSetPreviewLoading(false);
+    setSetConfigurationOpen(false);
+    setSetConfigurationApplying(false);
   };
+  /** Closing the dialog adds none of the picked sets. */
   const closeSetConfiguration = () => {
+    resetSetConfiguration();
+    // Cancel, the close button, Escape and an outside click all end here, so each one says nothing was added.
+    toast.info(`${getChartOrderSetsToastName(setConfigurations)}를 추가하지 않았습니다`);
     if (quickAddReturn) setQuickAddOpen(true);
     quickAddPendingSourceKeysRef.current.clear();
-    setCatalogSelectionQueue([]);
-    resetSetConfiguration();
   };
-  const requestSetPreview = async (
-    row: ChartOrderCatalogSearchRow,
+  const loadSetPreview = (
+    row: ChartOrderCatalogRow,
     selectionIntent: ChartOrderSetSelectionIntent,
-  ) => {
-    const requestSequence = ++setPreviewRequestSequenceRef.current;
-    setSetPreviewLoading(true);
-    setSetPreviewError(undefined);
-    const result = await loadChartOrderSetPreview({
+  ) =>
+    loadChartOrderSetPreview({
       actorHeaders,
       encounterId: bundle.encounter.id,
       orderSetId: row.sourceSetId ?? row.sourcePresetId,
@@ -13084,29 +12917,33 @@ const OrderArea = memo(function OrderArea({
       selectionIntent,
       workspaceId: bundle.encounter.workspaceId,
     });
-    if (requestSequence !== setPreviewRequestSequenceRef.current) return undefined;
-    setSetPreviewLoading(false);
-    if (!result.ok) {
-      setSetPreviewError(
-        result.denialReason === "permission_missing" ||
-          result.denialReason === "workspace_membership_missing"
-          ? "오더 수정 권한이 없어 Order 세트를 확인하지 못했습니다."
-          : result.denialReason === "unauthenticated"
-            ? "로그인 후 Order 세트를 확인해 주세요."
-            : result.error === "order_set_range_input_required"
-              ? "가격 범위 값을 입력해 주세요."
-              : result.error === "order_set_range_no_match"
-                ? "입력한 범위에 맞는 가격 구간이 없습니다."
-                : result.error === "order_set_empty_selection"
-                  ? "Order 세트에 선택된 구성 항목이 없습니다."
-                  : getChartOrderPersistenceErrorMessage(result.error),
-      );
-      return undefined;
-    }
-    setSetPreview(result.preview);
-    return result.preview;
+  const updateSetConfiguration = (
+    key: string,
+    change: Partial<ChartOrderSetConfiguration>,
+  ) =>
+    setSetConfigurations((current) =>
+      current.map((entry) => (entry.key === key ? { ...entry, ...change } : entry)),
+    );
+  /** Loads the default composition of one picked set. The other sets keep what the user checked. */
+  const requestSetPreview = async (
+    { key, row }: Pick<ChartOrderSetConfiguration, "key" | "row">,
+    rangeInput?: number,
+  ) => {
+    const batch = setPreviewRequestSequenceRef.current;
+    updateSetConfiguration(key, { loading: true, error: undefined });
+    const result = await loadSetPreview(
+      row,
+      rangeInput === undefined ? { items: [] } : { items: [], rangeInput },
+    );
+    if (batch !== setPreviewRequestSequenceRef.current) return;
+    updateSetConfiguration(
+      key,
+      result.ok
+        ? { loading: false, preview: result.preview, englishNames: result.itemEnglishNames }
+        : { loading: false, error: getChartOrderSetPreviewErrorMessage(result) },
+    );
   };
-  const appendCatalogRowsToDraft = (rows: ChartOrderCatalogSearchRow[]) => {
+  const appendCatalogRowsToDraft = (rows: ChartOrderCatalogRow[]) => {
     if (!rows.length) return;
     const firstSortOrder = draftRowsRef.current.length + 1;
     const appendedRows = rows.map((row, index) =>
@@ -13124,32 +12961,45 @@ const OrderArea = memo(function OrderArea({
     setDraftRows((currentRows) => [...currentRows, ...appendedRows]);
     toast.info(`선택한 Order ${appendedRows.length}개를 추가했어요 · 저장 중`);
   };
-  const processCatalogSelection = (rows: ChartOrderCatalogSearchRow[]) => {
-    const nextSetIndex = rows.findIndex((row) => row.rowType === "set");
-    const immediateRows =
-      nextSetIndex === -1 ? rows : rows.slice(0, nextSetIndex);
-    appendCatalogRowsToDraft(immediateRows);
+  /** Individual orders go in right away; all picked sets open together in one dialog. */
+  const processCatalogSelection = (rows: ChartOrderCatalogRow[]) => {
+    appendCatalogRowsToDraft(rows.filter((row) => row.rowType !== "set"));
+    const setRows = rows.filter((row) => row.rowType === "set");
+    if (!setRows.length) return;
 
-    if (nextSetIndex === -1) {
-      return;
-    }
-
-    const row = rows[nextSetIndex];
-    setCatalogSelectionQueue(rows.slice(nextSetIndex + 1));
-    setSetCandidate(row);
-    setSetPreview(null);
-    setSetPreviewError(undefined);
-    setSetRangeInput("");
+    const batch = ++setPreviewRequestSequenceRef.current;
+    const configurations = setRows.map((row, index): ChartOrderSetConfiguration => ({
+      key: `${batch}-${index}`,
+      row,
+      displayName: row.displayName,
+      isRangePrice: row.sourceSetAmountBasis === "range_price",
+      rangeBasis: row.sourceSetRangeBasis,
+      rangeInput: "",
+      preview: null,
+      loading: false,
+    }));
+    setSetConfigurations(configurations);
+    setSetConfigurationApplying(false);
+    setSetConfigurationOpen(true);
     setCatalogDialogOpen(false);
     if (collapsed) onCollapsedChange(false);
-    if (row.sourceSetAmountBasis !== "range_price") {
-      void requestSetPreview(row, { items: [] });
-    }
+    configurations.forEach((entry) => {
+      if (!entry.isRangePrice) void requestSetPreview(entry);
+    });
   };
-  const addQuickCandidate = (candidate: ChartOrderCatalogSearchRow) => {
+  const addQuickCandidate = (candidate: ChartOrderCatalogRow, { repeatConfirmed = false } = {}) => {
     if (writeDisabled || catalogRefreshingRef.current || catalogRefreshError || catalogSearchStatus !== "ready" || orderDraftSaveState === "loading" || orderDraftSaveState === "conflict") return;
     const key = getChartCatalogSourceKey(candidate);
-    if (quickAddPendingSourceKeysRef.current.has(key) || draftRowsRef.current.some((row) => getChartDraftRowCatalogSourceKey(row) === key)) return;
+    const present = draftRowsRef.current.some((row) => getChartDraftRowCatalogSourceKey(row) === key);
+    // A second Enter before the first add reaches the table is not a repeat the user chose.
+    if (quickAddPendingSourceKeysRef.current.has(key) && !present) return;
+    if (!repeatConfirmed) {
+      const entries = existingOrderIndex.get(key);
+      if (entries?.length) {
+        setQuickDuplicatePrompt({ row: candidate, entries });
+        return;
+      }
+    }
     quickAddPendingSourceKeysRef.current.add(key);
     if (candidate.rowType === "set") {
       setQuickAddReturn(true);
@@ -13179,162 +13029,89 @@ const OrderArea = memo(function OrderArea({
       setQuickAddActiveIndex(quickAddEligibleIndexes[(current + offset + quickAddEligibleIndexes.length) % quickAddEligibleIndexes.length]);
     }
   };
-  const applyCatalogSelection = (
-    rows: ChartOrderCatalogSearchRow[],
-    selectedSourceKeys: Set<string>,
-  ) => {
+  /** Adds exactly what was picked this time. Repeats were confirmed in the dialog; each becomes a new order. */
+  const applyCatalogSelection = (rows: ChartOrderCatalogRow[]) => {
     if (writeDisabled || draftWriteDisabled) return;
-    const currentRows = draftRowsRef.current;
-    const childRowsByParentId = new Map<string, ChartOrderDraftRow[]>();
-    currentRows.forEach((row) => {
-      const parentOrderId = row.runtimeRow?.parentOrderId;
-      if (!parentOrderId) return;
-      childRowsByParentId.set(parentOrderId, [
-        ...(childRowsByParentId.get(parentOrderId) ?? []),
-        row,
-      ]);
-    });
-    const knownParentIds = new Set(
-      currentRows.filter(isChartOrderTopLevelRow).map((row) => row.order.id),
-    );
-    const groups = currentRows.flatMap((row) => {
-      if (
-        row.runtimeRow?.parentOrderId &&
-        knownParentIds.has(row.runtimeRow.parentOrderId)
-      ) {
-        return [];
-      }
-      return [[row, ...(childRowsByParentId.get(row.order.id) ?? [])]];
-    });
-    const isSelectableCatalogGroup = (group: ChartOrderDraftRow[]) => {
-      const root = group[0];
-      const sourceKey = getChartDraftRowCatalogSourceKey(root);
-      return (
-        isChartOrderTopLevelRow(root) &&
-        !isChartOrderConfirmedRow(root) &&
-        sourceKey !== undefined &&
-        !catalogDialogSelection.lockedSourceKeys.has(sourceKey)
-      );
-    };
-    const selectableGroups = groups.filter(isSelectableCatalogGroup);
-    const existingGroupBySourceKey = new Map(
-      selectableGroups.flatMap((group) => {
-        const sourceKey = getChartDraftRowCatalogSourceKey(group[0]);
-        return sourceKey ? [[sourceKey, group] as const] : [];
-      }),
-    );
-    const orderedExistingSourceKeys = rows
-      .map(getChartCatalogSourceKey)
-      .filter(
-        (sourceKey) =>
-          selectedSourceKeys.has(sourceKey) &&
-          existingGroupBySourceKey.has(sourceKey),
-      );
-    existingGroupBySourceKey.forEach((_group, sourceKey) => {
-      if (
-        selectedSourceKeys.has(sourceKey) &&
-        !orderedExistingSourceKeys.includes(sourceKey)
-      ) {
-        orderedExistingSourceKeys.push(sourceKey);
-      }
-    });
-    const orderedExistingGroups = orderedExistingSourceKeys.flatMap(
-      (sourceKey) => {
-        const group = existingGroupBySourceKey.get(sourceKey);
-        return group ? [group] : [];
-      },
-    );
-    const firstSelectableGroupIndex = groups.findIndex(
-      isSelectableCatalogGroup,
-    );
-    const fixedGroups = groups.filter(
-      (group) => !isSelectableCatalogGroup(group),
-    );
-    const insertionIndex =
-      firstSelectableGroupIndex < 0
-        ? fixedGroups.length
-        : groups
-            .slice(0, firstSelectableGroupIndex)
-            .filter((group) => !isSelectableCatalogGroup(group)).length;
-    const nextGroups = [
-      ...fixedGroups.slice(0, insertionIndex),
-      ...orderedExistingGroups,
-      ...fixedGroups.slice(insertionIndex),
-    ];
-    const reconciledRows = nextGroups.flat().map((row, index) =>
-      isChartOrderConfirmedRow(row)
-        ? row
-        : {
-            ...row,
-            order: { ...row.order, sortOrder: (index + 1) * 10 },
-          },
-    );
-    const existingOrderIds = currentRows.map((row) => row.order.id);
-    const reconciledOrderIds = reconciledRows.map((row) => row.order.id);
-    const existingSelectionChanged = !hasSameChartOrderSelection(
-      existingOrderIds,
-      reconciledOrderIds,
-    );
-    if (existingSelectionChanged) {
-      markDraftTouched("discrete");
-      setDraftRows(reconciledRows);
-      const reconciledOrderIdSet = new Set(reconciledOrderIds);
-      setSelectedOrderIds((current) => {
-        const next = new Set(current);
-        next.forEach((orderId) => {
-          if (!reconciledOrderIdSet.has(orderId)) next.delete(orderId);
-        });
-        return next;
-      });
-    }
-
-    const existingSourceKeys = new Set(
-      currentRows
-        .map((draftRow) => getChartDraftRowCatalogSourceKey(draftRow))
-        .filter((sourceKey): sourceKey is string => Boolean(sourceKey)),
-    );
-    const nextSourceKeys = new Set<string>();
-    const nextRows = rows.filter((row) => {
-      const sourceKey = getChartCatalogSourceKey(row);
-      if (existingSourceKeys.has(sourceKey) || nextSourceKeys.has(sourceKey)) {
-        return false;
-      }
-      nextSourceKeys.add(sourceKey);
-      return true;
-    });
-    if (nextRows.length) processCatalogSelection(nextRows);
+    if (rows.length) processCatalogSelection(rows);
   };
-  const applySetConfiguration = async (
-    selectionIntent: ChartOrderSetSelectionIntent,
+  /** Checked set items that repeat an order in the chart, or an item of another set picked with it. */
+  const findSetMemberDuplicates = (
+    selections: ChartOrderSetConfigurationSelection[],
   ) => {
-    if (writeDisabled || !setCandidate) return;
-    const preview = await requestSetPreview(setCandidate, selectionIntent);
-    if (!preview) return;
-
-    const appendedSetRow = buildChartOrderDraftRowFromCatalog({
-      bundle,
-      chartId: mutationChartId!,
-      row: setCandidate,
-      setPreview: preview,
-      setSelectionIntent: selectionIntent,
-      sortOrder: (draftRowsRef.current.length + 1) * 10,
+    const picked = selections.flatMap((selection) => {
+      const configuration = setConfigurations.find(({ key }) => key === selection.key);
+      return configuration
+        ? [{ ...selection, configuration, setSourceKey: getChartCatalogSourceKey(configuration.row) }]
+        : [];
     });
-    pendingAddedOrderIdsRef.current.add(appendedSetRow.order.id);
+    return findChartOrderSetBatchDuplicates(
+      buildChartOrderExistingIndex(draftRowsRef.current, { firstRequestedAtByOrderId }),
+      picked.map(({ configuration, selectedCatalogItemIds, setSourceKey }) => ({
+        setSourceKey,
+        setName: configuration.displayName,
+        items: (configuration.preview?.items ?? [])
+          .filter((item) => selectedCatalogItemIds.includes(item.workspaceCatalogItemId))
+          .map((item) => ({
+            catalogItemId: item.workspaceCatalogItemId,
+            name: getChartOrderSetPreviewItemName(item),
+          })),
+      })),
+    );
+  };
+  /** Adds every chosen set in one step, or none of them when the server refuses one. */
+  const applySetConfigurations = async (
+    selections: ChartOrderSetConfigurationSelection[],
+  ) => {
+    if (writeDisabled || setConfigurationApplying) return;
+    const picked = selections.flatMap(({ key, intent }) => {
+      const configuration = setConfigurations.find((entry) => entry.key === key);
+      return configuration ? [{ key, intent, row: configuration.row }] : [];
+    });
+    if (!picked.length) return;
+    const batch = setPreviewRequestSequenceRef.current;
+    setSetConfigurationApplying(true);
+    // An earlier error stays until the answer: removing it now would move the dialog under a second click.
+    const results = await Promise.all(
+      picked.map(async (entry) => ({
+        ...entry,
+        result: await loadSetPreview(entry.row, entry.intent),
+      })),
+    );
+    if (batch !== setPreviewRequestSequenceRef.current) return;
+
+    const appendedRows = results.flatMap(({ intent, result, row }, index) =>
+      result.ok
+        ? [
+            buildChartOrderDraftRowFromCatalog({
+              bundle,
+              chartId: mutationChartId!,
+              row,
+              setPreview: result.preview,
+              setSelectionIntent: intent,
+              sortOrder: (draftRowsRef.current.length + 1 + index) * 10,
+            }),
+          ]
+        : [],
+    );
+    if (appendedRows.length < results.length) {
+      setSetConfigurationApplying(false);
+      results.forEach(({ key, result }) => {
+        updateSetConfiguration(key, { error: result.ok ? undefined : getChartOrderSetPreviewErrorMessage(result) });
+      });
+      return;
+    }
+    appendedRows.forEach((row) => pendingAddedOrderIdsRef.current.add(row.order.id));
     markDraftTouched("discrete");
-    setDraftRows((currentRows) => [...currentRows, appendedSetRow]);
-    toast.info(`${setCandidate.displayName} Order 세트를 추가했어요 · 저장 중`);
+    setDraftRows((currentRows) => [...currentRows, ...appendedRows]);
+    toast.info(`${getChartOrderSetsToastName(picked.map(({ row }) => row))}를 추가했어요 · 저장 중`);
     if (quickAddReturn) {
+      const sourceKey = getChartCatalogSourceKey(picked[0].row);
       setQuickAddQuery("");
-      setQuickAddedSourceKey(getChartCatalogSourceKey(setCandidate));
-      setQuickAddHighlightedKey(getChartCatalogSourceKey(setCandidate));
+      setQuickAddedSourceKey(sourceKey);
+      setQuickAddHighlightedKey(sourceKey);
+      setQuickAddOpen(true);
     }
-    const remainingRows = catalogSelectionQueue;
-    if (quickAddReturn && !remainingRows.length) setQuickAddOpen(true);
-    setCatalogSelectionQueue([]);
     resetSetConfiguration();
-    if (remainingRows.length) {
-      window.setTimeout(() => processCatalogSelection(remainingRows), 0);
-    }
   };
   const resetDraftRows = () => {
     if (writeDisabled) return;
@@ -13652,21 +13429,22 @@ const OrderArea = memo(function OrderArea({
     void refreshBillingSummary();
     toast.success("청구 전 값을 저장했습니다.");
   };
-  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean }) => {
+  const handleConfirmedOrderSaved = (context: ConfirmedOrderContext, saved: { clinicalChanged: boolean; billingChange?: string | null }) => {
               const previousRow = committedRows.find(item => item.order.id === context.orderId);
               const notice = getConfirmedOrderSaveNotice({
                 clinicalChanged: saved.clinicalChanged, pendingFinancial: Boolean(context.pendingFinancial),
                 previousTaskStatus: previousRow?.executionTask?.status,
                 previousStatusLabel: previousRow ? getChartOrderStatusLabel(previousRow) : null,
                 assigneeName: previousRow?.executionTask?.assignedToDisplayName,
+                billingChange: saved.billingChange,
               });
-              const update = (rows: ChartOrderDraftRow[]) => rows.map(item => item.order.id === context.orderId ? {
+              const update = (rows: ChartOrderDraftRow[]) => rows.map(item => item.order.id === context.orderId ? applyConfirmedOrderSavedTaskStatus({
                 ...item, detailInputs: context.detailInputs,
                 ...(context.financial ? { billingName: context.financial.billingName, committedBillingName: context.financial.billingName,
                   quantityInput: String(context.financial.billingQuantity), committedQuantityInput: String(context.financial.billingQuantity), unitPrice: context.financial.unitPriceKrw } : {}),
                 runtimeRow: item.runtimeRow ? { ...item.runtimeRow, detailInputs: context.detailInputs, calculationOutputs: context.calculationOutputs,
                   ...(context.financial ? { preBillingOverride: { ...item.runtimeRow.preBillingOverride, ...context.financial }, billingReflectionEnabled: context.financial.billingReflectionEnabled } : {}) } : item.runtimeRow,
-              } : item);
+              }, { taskStatus: context.taskStatus, clinicalChanged: saved.clinicalChanged }) : item);
               setDraftRows(update); setCommittedRows(update); setConfirmedEditId(null); setSelectedOrderIds(new Set());
               void refreshOrderExecution(); void refreshBillingSummary();
               toast.success(notice.title, notice.description ? { description: notice.description } : undefined);
@@ -15523,21 +15301,24 @@ const OrderArea = memo(function OrderArea({
                     <div ref={quickAddResultsRef} id={quickAddListId} role="listbox" aria-label="오더 빠른 검색 결과" className="min-h-0 max-h-72 overflow-y-auto overscroll-contain">
                       {quickAddCandidates.map((candidate, index) => {
                         const sourceKey = getChartCatalogSourceKey(candidate);
-                        const present = quickAddExistingKeys.has(sourceKey);
+                        const present = existingOrderIndex.has(sourceKey);
                         return (
                           <ClassificationExplorerOption
                             key={sourceKey}
                             id={`${quickAddListId}-${index}`}
-                            disabled={present || catalogRefreshing || catalogRefreshError}
-                            aria-disabled={present || catalogRefreshing || catalogRefreshError}
+                            disabled={catalogRefreshing || catalogRefreshError}
+                            aria-disabled={catalogRefreshing || catalogRefreshError}
                             tabIndex={-1}
                             selected={quickAddActive === index}
                             className="h-12 min-h-12 px-3 text-xs"
                             label={<span className="flex min-w-0 items-center gap-2"><span className="shrink-0 text-[var(--emr-text-tertiary)]">{getChartOrderCatalogCategoryLabel(candidate.categoryGroup)}</span><span className="truncate">{candidate.displayName}</span></span>}
-                            trailing={present ? (quickAddConfirmedKeys.has(sourceKey) ? "이미 확정됨" : "이미 추가됨") : candidate.rowType === "set" ? "구성 확인" : candidate.appliedSnapshot.appliedPriceKrw === null ? "가격 확인 필요" : getCatalogCandidatePriceLabel(candidate)}
+                            trailing={<>
+                              {present ? <span className="font-medium text-[var(--emr-text-secondary)]">추가됨</span> : null}
+                              <span>{candidate.rowType === "set" ? "구성 확인" : candidate.appliedSnapshot.appliedPriceKrw === null ? "가격 확인 필요" : getCatalogCandidatePriceLabel(candidate)}</span>
+                            </>}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => addQuickCandidate(candidate)}
-                            onPointerMove={() => { if (!present) setQuickAddActiveIndex(index); }}
+                            onPointerMove={() => setQuickAddActiveIndex(index)}
                           />
                         );
                       })}
@@ -15735,40 +15516,65 @@ const OrderArea = memo(function OrderArea({
           onReturnFocus={quickAddReturn ? returnToQuickAdd : undefined}
           bundle={bundle}
           candidates={catalogRows}
-          initialSelectedCatalogSourceKeys={
-            catalogDialogSelection.initialSelectedSourceKeys
-          }
-          lockedCatalogSourceKeys={catalogDialogSelection.lockedSourceKeys}
+          existingIndex={existingOrderIndex}
           open={catalogDialogOpen}
           status={catalogSearchStatus}
           onApply={applyCatalogSelection}
+          onEditExisting={(entry) => {
+            setQuickAddReturn(false);
+            openExistingOrderEdit(entry);
+          }}
           onOpenChange={setCatalogDialogOpen}
           onRetry={() => void loadCatalogRows()}
         />
         <ChartOrderSetConfigurationDialog
           onReturnFocus={quickAddReturn ? returnToQuickAdd : undefined}
-          key={`${setCandidate?.sourceSetId ?? setCandidate?.sourcePresetId ?? "none"}-${setPreview?.selectionFingerprint ?? "empty"}`}
-          candidate={setCandidate}
-          error={setPreviewError}
-          loading={setPreviewLoading}
-          open={setCandidate !== null}
-          preview={setPreview}
-          rangeInput={setRangeInput}
-          onApply={(selectionIntent) =>
-            void applySetConfiguration(selectionIntent)
-          }
+          applying={setConfigurationApplying}
+          entries={setConfigurations}
+          findMemberDuplicates={findSetMemberDuplicates}
+          open={setConfigurationOpen}
+          onApply={(selections) => void applySetConfigurations(selections)}
           onOpenChange={(open) => {
             if (!open) closeSetConfiguration();
           }}
-          onPreview={(rangeInput) => {
-            if (!setCandidate) return;
-            const selectionIntent =
-              rangeInput === undefined
-                ? { items: [] }
-                : { items: [], rangeInput };
-            void requestSetPreview(setCandidate, selectionIntent);
+          onPreview={(key, rangeInput) => {
+            const configuration = setConfigurations.find((entry) => entry.key === key);
+            if (configuration) void requestSetPreview(configuration, rangeInput);
           }}
-          onRangeInputChange={setSetRangeInput}
+          onRangeInputChange={(key, rangeInput) => updateSetConfiguration(key, { rangeInput })}
+        />
+        <ChartOrderDuplicateDialog
+          open={quickDuplicatePrompt !== null}
+          title={quickDuplicatePrompt?.row.rowType === "set" ? "이미 추가된 세트입니다" : "이미 추가된 오더입니다"}
+          description={quickDuplicatePrompt
+            ? `‘${quickDuplicatePrompt.row.displayName}’${quickDuplicatePrompt.row.rowType === "set" ? " 세트가" : " 오더가"} 이 차트에 이미 있습니다. 다른 시간대에 한 번 더 내리려면 ‘한 번 더 추가’를 눌러 주세요.`
+            : ""}
+          entries={quickDuplicatePrompt ? [...quickDuplicatePrompt.entries] : []}
+          finalFocus={() => quickAddInputRef.current ?? false}
+          editExisting={(() => {
+            const row = quickDuplicatePrompt?.row;
+            if (!row || row.rowType !== "individual" || (row.clinicalOrderType ?? row.appliedSnapshot.clinicalOrderType) !== "dispensing") return undefined;
+            const target = pickChartOrderEditTarget(quickDuplicatePrompt.entries);
+            return target ? {
+              onClick: () => {
+                setQuickDuplicatePrompt(null);
+                closeQuickAdd();
+                openExistingOrderEdit(target);
+              },
+            } : undefined;
+          })()}
+          onAddAgain={() => {
+            const row = quickDuplicatePrompt?.row;
+            setQuickDuplicatePrompt(null);
+            if (!row) return;
+            addQuickCandidate(row, { repeatConfirmed: true });
+            // The dialog took focus from quick-add; continue entry like any other add.
+            if (row.rowType !== "set") setQuickAddOpen(true);
+          }}
+          onCancel={() => {
+            setQuickDuplicatePrompt(null);
+            setQuickAddOpen(true);
+          }}
         />
         <ChartOrderFinanceFooter
           accessibilitySummary={orderFooterAccessibilitySummary}
@@ -15803,7 +15609,7 @@ const OrderArea = memo(function OrderArea({
         />
         <Dialog open={selectedBillingOrderIds.length > 0} onOpenChange={open => { if (!open && !billingRequestPendingRef.current) setSelectedBillingOrderIds([]); }}>
           {selectedBillingOrderIds.length > 0 ? (
-            <EmrDialogShell variant="confirm" title="선택 오더 수납 청구" description="선택한 확정 오더만 수납 청구합니다." showCloseButton={!billingRequesting}
+            <EmrDialogShell variant="form" title="선택 오더 수납 청구" description="선택한 확정 오더만 수납 청구합니다." showCloseButton={!billingRequesting}
               secondaryAction={<Button variant="outline" disabled={billingRequesting} onClick={() => setSelectedBillingOrderIds([])}>취소</Button>}
               primaryAction={<Button pending={billingRequesting} disabled={orderRequestDisabled || billingRequesting || (selectedUnfinishedOrders.length > 0 && !billingUnfinishedAcknowledged)} onClick={() => void commitSelectedBilling()}>{billingRequesting ? "요청 중" : "수납 청구"}</Button>}>
               <p className="rounded-md border bg-muted p-3 text-sm">
@@ -17958,7 +17764,7 @@ export function ChartContent({
         }}
       >
         <EmrDialogShell
-          variant="confirm"
+          variant="form"
           title={callDialogTitle}
           description="진료실을 선택해 환자를 호출하면 즉시 진료가 시작됩니다."
           primaryAction={
@@ -18222,7 +18028,7 @@ export function ChartContent({
         }}
       >
         <EmrDialogShell
-          variant="confirm"
+          variant="form"
           title="진료 취소"
           description="진료 업무를 종료합니다. 복구하면 다시 대기 상태로 돌아갑니다."
           primaryAction={
@@ -18291,7 +18097,7 @@ export function ChartContent({
         }}
       >
         <EmrDialogShell
-          variant="confirm"
+          variant="form"
           title="차트를 진행중으로 되돌립니다"
           description="완료 당시의 내용은 수정 이력에 남습니다."
           primaryAction={

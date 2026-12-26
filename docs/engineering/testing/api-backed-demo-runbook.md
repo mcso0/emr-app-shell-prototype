@@ -88,13 +88,16 @@ Run this before adding a forward migration that depends on workspace membership,
 role, job-position, or synthetic Cheongdam roster tables:
 
 ```bash
-npx supabase start
-npx supabase db reset --local --yes
-npx supabase migration list --local
+npx --yes supabase@2.122.1 start
+npx --yes supabase@2.122.1 db reset --local --yes
+npx --yes supabase@2.122.1 migration list --local
 ```
 
+Pin CLI 2.x: CLI 3.x rejects the `[inbucket]` section of `supabase/config.toml`.
 The reset must apply the full ordered migration directory and `supabase/seed.sql`
-without a foreign-key or missing-column failure. Use the focused static checks
+without a foreign-key or missing-column failure. A rebuilt database has no
+historical dispensing review data; see
+[ENGINEERING-DB-PR-004](../../work/engineering/ENGINEERING-DB-PR-004-clean-migration-replay.md). Use the focused static checks
 alongside it when the replay-sensitive migrations change:
 
 ```bash

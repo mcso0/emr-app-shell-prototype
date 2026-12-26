@@ -21,7 +21,7 @@ export const orderFieldLabels = {
   medicationGuide: "복용 시점",
   storageMethod: "보관",
   storage: "보관",
-  guardianNote: "복약지도",
+  guardianNote: "보호자 전달 메모",
   instruction: "지시사항",
   note: "지시사항",
 } as const satisfies Record<string, string>;
@@ -129,6 +129,18 @@ export function formatOrderEventTime(
   if (at.year !== today.year) return `${at.year}.${at.month}.${at.day} ${time}`;
   if (at.month !== today.month || at.day !== today.day) return `${at.month}.${at.day} ${time}`;
   return time;
+}
+
+/**
+ * Date and time of a history entry, always with its date so entries of
+ * different days read alike: "11.27 · 10:52", another year "2025.11.27 · 10:52".
+ */
+export function formatOrderHistoryTime(value: string | number | Date, now: Date = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const at = seoulParts(date);
+  const year = at.year === seoulParts(now).year ? "" : `${at.year}.`;
+  return `${year}${at.month}.${at.day} · ${at.hour}:${at.minute}`;
 }
 
 /** "송민재 · 15:57" style meta line for who did something and when. */

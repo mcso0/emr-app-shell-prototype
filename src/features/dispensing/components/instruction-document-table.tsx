@@ -16,6 +16,8 @@ import { CdsNavigationArrowDropDownIcon } from "@/components/cds-icons/navigatio
 import { CdsUtilitiesHistoryIcon, CdsUtilitiesSortIcon } from "@/components/cds-icons/utilities-and-misc";
 import { Button } from "@/components/clinical/button";
 import { Separator } from "@/components/clinical/separator";
+import { StateIcon, type StateIconState } from "@/components/clinical/state-icon";
+import { EmrStatusGroupTitle } from "@/components/emr/status-group-title";
 import { EmrDataTable } from "@/components/emr/emr-data-table";
 import { EmrOrderGroupSection } from "@/components/emr/order-group-section";
 import { usePagePortalVisibility } from "@/components/emr/page-loading-boundary";
@@ -29,7 +31,10 @@ import {
   emrTableHeaderToolClassName,
 } from "@/components/emr/table-view-controls";
 import { EmrAssigneeCell, EmrAssigneeIdentity, type EmrAssigneeOption } from "@/components/emr/assignee-picker";
-import { formatOrderEventMeta, orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { formatOrderQuantity, orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
+import { formatQuantityChange, formatQuantityDifference } from "@/features/fulfillment/order-change-summary";
+import { ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE, useOrderChangeRevealResponse, type OrderChangeRevealRequest } from "@/features/fulfillment/use-order-change-reveal";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -41,6 +46,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
+  diffInstructionNote,
   formatInstructionValue,
   type InstructionViewAction as Action,
   type InstructionViewEvent as FlowEvent,
@@ -84,14 +90,16 @@ export function InstructionRowNote({ children }: { children: React.ReactNode }) 
 }
 
 /** Full-width row that holds an {@link InstructionRowNote} below its item row. */
-export function InstructionNoteRow({ id, colSpan, hidden, children }: {
+export function InstructionNoteRow({ id, colSpan, hidden, highlighted, children }: {
   id?: string;
   colSpan: number;
   hidden?: boolean;
+  /** Highlighted with its item row by "수정된 오더 보기". */
+  highlighted?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <TableRow id={id} hidden={hidden} data-instruction-note-row="" className="border-0 bg-[var(--emr-table-data-row-surface)] hover:bg-[var(--emr-table-data-row-surface)] [--emr-table-row-interaction-surface:transparent]! [&[hidden]]:hidden">
+    <TableRow id={id} hidden={hidden} data-instruction-note-row="" style={highlighted ? orderNavigationHighlightStyle : undefined} className="border-0 bg-[var(--emr-table-data-row-surface)] hover:bg-[var(--emr-table-data-row-surface)] [--emr-table-row-interaction-surface:transparent]! [&[hidden]]:hidden">
       <TableCell colSpan={colSpan} className="whitespace-normal px-7 pb-2.5 pt-0">
         {children}
       </TableCell>
@@ -113,12 +121,14 @@ export function useInstructionRowFocus(rootRef: React.RefObject<HTMLElement | nu
   }, [focusedItemId, hidden, rootRef]);
 }
 
-/** Row props that make a linked row focusable and outline it. */
-export function getInstructionRowProps(itemId: string, focusedItemId?: string) {
+/** Row props that make a linked row focusable and outline it, and highlight a revealed change. */
+export function getInstructionRowProps(itemId: string, focusedItemId?: string, highlighted?: boolean) {
   const focused = itemId === focusedItemId;
   return {
     "data-item": itemId,
     "data-instruction-target": focused || undefined,
+    [ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE]: highlighted ? "" : undefined,
+    style: highlighted ? orderNavigationHighlightStyle : undefined,
     tabIndex: focused ? -1 : undefined,
     className: cn(
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]",
@@ -179,12 +189,12 @@ export function fitColumnSizing(
 const orderGroupLabels = {
   added: "새로 추가",
   modified: "수정됨",
-  existing: "변경 없음",
+  existing: "대기",
   completed: "완료",
   cancelled: "취소됨",
 };
-/** Groups that mean the order changed since it was requested. */
-const changeGroups = new Set<OrderGroup>(["added", "modified", "cancelled"]);
+/** Groups that split a card into status subheadings: a change since the request, or a completed row. */
+const sectionGroups = new Set<OrderGroup>(["added", "modified", "cancelled", "completed"]);
 type OrderGroup = keyof typeof orderGroupLabels;
 
 function getOrderGroup(item: Item): OrderGroup {
@@ -195,17 +205,17 @@ function getOrderGroup(item: Item): OrderGroup {
 
 type InstructionFilter = "all" | OrderGroup;
 
-/** Order group markers use the shared status tones, not local colors. */
-const orderGroupMarkerClassName: Record<OrderGroup, string> = {
-  added: "bg-[var(--emr-status-info-text)]",
-  modified: "bg-[var(--emr-status-warning-text)]",
-  existing: "bg-[var(--emr-text-disabled)]",
-  completed: "bg-[var(--emr-status-success-text)]",
-  cancelled: "bg-[var(--emr-status-danger-text)]",
+/** Order group markers are the shared state icons, the same ones the queue and the chart use. */
+const orderGroupState: Record<OrderGroup, StateIconState> = {
+  added: "request",
+  modified: "rework",
+  existing: "to-do",
+  completed: "done",
+  cancelled: "cancel",
 };
 
 function OrderGroupMarker({ group }: { group: OrderGroup }) {
-  return <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[2px]", orderGroupMarkerClassName[group])} />;
+  return <StateIcon state={orderGroupState[group]} />;
 }
 
 const sortLabels = {
@@ -306,6 +316,10 @@ type Props = {
   actorUserId?: string | null;
   busy?: boolean;
   focusedItemId?: string;
+  /** "수정된 오더 보기": opens the cards, filters and notes that hide these items. */
+  reveal?: OrderChangeRevealRequest | null;
+  /** Items highlighted after a reveal. */
+  highlightedItemIds?: ReadonlySet<string>;
   openExecutionHistory?: () => void;
   editSetInstruction?: () => void;
   refresh?: () => void;
@@ -376,11 +390,16 @@ function OrderCard(props: CardContext) {
   // #10②: the card is named for the bundle; item names live in the table.
   const title = o.set ? o.name : `개별 오더 ${o.items.length}건`;
   const single = o.items.length === 1;
-  // #10③④: status subheadings appear only when something changed, and never for a single item.
-  const showSections = !single && o.items.some((item) => changeGroups.has(getOrderGroup(item)));
+  // #10③④: status subheadings appear once a row is added, modified, cancelled or completed, never for a single item.
+  const showSections = !single && o.items.some((item) => sectionGroups.has(getOrderGroup(item)));
 
   const toggleNote = (id: string, expanded: boolean) =>
     setHiddenNotes((ids) => expanded ? [...ids, id] : ids.filter((value) => value !== id));
+  useOrderChangeRevealResponse(props.reveal, o.items.map((item) => item.id), (targets) => {
+    setCollapsed(false);
+    if (filter !== "all" && o.items.some((item) => targets.includes(item.id) && !matchesFilter(item, filter))) setFilter("all");
+    setHiddenNotes((ids) => ids.filter((id) => !targets.includes(id)));
+  });
 
   function clearFilter() {
     setFilter("all");
@@ -528,10 +547,8 @@ function OrderCard(props: CardContext) {
             if (!rows.length) return null;
             return (
               <section key={group} data-instruction-section={group} aria-label={orderGroupLabels[group]}>
-                <div className="flex h-10 items-center gap-1.5 px-1 text-sm font-medium leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
-                  <span className="flex size-6 items-center justify-center"><OrderGroupMarker group={group} /></span>
-                  <span>{orderGroupLabels[group]}</span>
-                  <OrderGroupCount count={rows.length} />
+                <div className="flex h-10 items-center px-1 text-sm leading-5 text-[var(--emr-text-primary)]" data-instruction-section-heading="">
+                  <EmrStatusGroupTitle state={orderGroupState[group]} label={orderGroupLabels[group]} count={rows.length} countVariant="badge" />
                 </div>
                 <InstructionItemTable {...props} rows={rows} density={density} hiddenNotes={hiddenNotes} onToggleNote={toggleNote} />
               </section>
@@ -583,12 +600,26 @@ function hasNote(item: Item, changes: string[]) {
   return Boolean(item.note || item.setInstruction) || changes.some((field) => !tableFields.has(field));
 }
 
-function ChangedValue({ item, field, context }: { item: Item; field: keyof Item; context: TableContext }) {
-  const current = formatInstructionValue(field, item[field]);
-  const before = formatInstructionValue(field, item.previous?.[field]);
-  const recent = [...context.events]
-    .reverse()
-    .find((event) => event.orderId === context.order.id && event.changes?.some((change) => change.itemId === item.id && change.field === field));
+/**
+ * A changed value. Its tooltip names the field, the change and, for a quantity,
+ * the difference; who changed it and when is in the revision history. `part`
+ * names one memo of the note column, so only that memo is shown as changed.
+ */
+function ChangedValue({ item, field, context, part }: {
+  item: Item;
+  field: keyof Item;
+  context: TableContext;
+  part?: { label: string; before: string; after: string };
+}) {
+  const current = part ? part.after || "없음" : formatInstructionValue(field, item[field]);
+  const before = part ? part.before || "없음" : formatInstructionValue(field, item.previous?.[field]);
+  const label = part?.label ?? context.fieldLabels[field];
+  // A quantity carries its unit, which the table keeps in the next column.
+  const unitField = field === "dose" ? "doseUnit" : field === "total" ? "totalUnit" : null;
+  const withUnit = (value: string, unit: string) => formatOrderQuantity(value, unit, value);
+  const beforeQuantity = unitField ? withUnit(before, item.previous?.[unitField] ?? item[unitField]) : before;
+  const currentQuantity = unitField ? withUnit(current, item[unitField]) : current;
+  const difference = unitField ? formatQuantityDifference(beforeQuantity, currentQuantity) : "";
   const inline = ["dose", "total", "frequency"].includes(field);
   return (
     <Tooltip>
@@ -598,8 +629,9 @@ function ChangedValue({ item, field, context }: { item: Item; field: keyof Item;
             type="button"
             data-row-interactive="true"
             data-instruction-change={field}
-            className="inline max-w-full cursor-help whitespace-nowrap rounded-[3px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]"
-            aria-label={`${context.fieldLabels[field]} ${current}, 변경 내용 보기`}
+            className={cn("inline max-w-full cursor-help rounded-[3px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--emr-state-focus-ring)]",
+              part ? "whitespace-pre-wrap" : "whitespace-nowrap")}
+            aria-label={`${label} ${current}, 변경 내용 보기`}
           />
         }
       >
@@ -607,13 +639,16 @@ function ChangedValue({ item, field, context }: { item: Item; field: keyof Item;
         <span className="text-[var(--emr-status-warning-text)]">{current}</span>
       </TooltipTrigger>
       <TooltipContent className="max-w-[340px] whitespace-normal leading-relaxed [overflow-wrap:anywhere]">
-        <div>
-          <div>{context.fieldLabels[field]}: {before} → {current}</div>
-          <small className="mt-1 block opacity-75">
-            {recent
-              ? formatOrderEventMeta(context.names[recent.actor] || recent.actor, recent.at)
-              : "변경 시각 기록 없음"}
-          </small>
+        <div data-slot="instruction-change-tooltip">
+          <div className="font-medium">{label}</div>
+          <dl className="mt-1 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2">
+            <dt className="opacity-75">수정 내용</dt>
+            <dd className="whitespace-pre-wrap tabular-nums">{unitField ? formatQuantityChange(beforeQuantity, currentQuantity) : `${before} → ${current}`}</dd>
+            {difference && <>
+              <dt className="opacity-75">수정 차이</dt>
+              <dd className="tabular-nums">{difference}</dd>
+            </>}
+          </dl>
         </div>
       </TooltipContent>
     </Tooltip>
@@ -668,17 +703,16 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
   return (
     <Button
       type="button"
-      variant="outline"
+      // A completed row uses the shared success button, the same green as the 완료 header status.
+      variant={completed ? "success" : "outline"}
       size="xs"
-      className={cn(
-        "h-6 gap-1 rounded-lg px-2 shadow-[var(--clair-shadow-xs)]",
-        completed && "border-[var(--emr-status-info-border)] bg-[var(--emr-status-info-bg)] text-[var(--emr-status-info-text)] disabled:opacity-100",
-      )}
+      className={cn("h-6 gap-1 rounded-lg px-2 shadow-[var(--clair-shadow-xs)]", completed && "disabled:opacity-100")}
       data-row-interactive="true"
       aria-label={`${item.name} 완료`}
       aria-pressed={completed}
-      disabled={context.busy || context.readOnly || completed || !item.canComplete}
-      onClick={() => context.act(context.order.id, "complete", { itemId: item.id })}
+      // A completed item stays pressable when it can go back in progress; the workspace asks before it does.
+      disabled={context.busy || (completed ? !item.canReopen : context.readOnly || !item.canComplete)}
+      onClick={() => context.act(context.order.id, completed ? "reopen" : "complete", { itemId: item.id })}
     >
       <CdsActionsCheckIcon aria-hidden="true" />
       완료
@@ -686,23 +720,34 @@ function CompleteCell({ item, context }: { item: Item; context: TableContext }) 
   );
 }
 
+/** A changed line reads like a changed cell: its name and new value in orange, the old value in gray, no band. */
+const changedTextClassName = "text-[var(--emr-status-warning-text)]";
+
 function NoteContent({ item, context }: { item: Item; context: TableContext }) {
   const noteChanges = context.changedFields(item).filter((field) => !tableFields.has(field));
   return (
     <InstructionRowNote>
       {item.setInstruction && <p className="mb-1 whitespace-pre-wrap">{item.setInstruction}</p>}
-      {noteChanges.map((field) => (
+      {noteChanges.filter((field) => field !== "note").map((field) => (
         <p
           key={field}
-          className="whitespace-pre-wrap rounded-sm bg-[var(--emr-status-warning-bg)] px-1 text-[var(--emr-status-warning-text)]"
+          className="whitespace-pre-wrap"
           data-instruction-note-change={field}
         >
-          <span>{context.fieldLabels[field]}: </span>
+          <span className={changedTextClassName}>{context.fieldLabels[field]}: </span>
           <span className="text-[var(--emr-text-tertiary)]">{formatInstructionValue(field, item.previous?.[field as keyof Item])} → </span>
-          {field === "note"
-            ? <ChangedValue item={item} field="note" context={context} />
-            : formatInstructionValue(field, item[field as keyof Item])}
+          <span className={changedTextClassName}>{formatInstructionValue(field, item[field as keyof Item])}</span>
         </p>
+      ))}
+      {/* The note holds several memos: only the ones that changed are marked, the rest read as usual. */}
+      {noteChanges.includes("note") && diffInstructionNote(item.previous?.note, item.note).map((part) => part.changed ? (
+        <p key={part.label} className="whitespace-pre-wrap" data-instruction-note-change="note">
+          <span className={changedTextClassName}>{part.label}: </span>
+          <span className="text-[var(--emr-text-tertiary)]">{part.before || "없음"} → </span>
+          <ChangedValue item={item} field="note" context={context} part={part} />
+        </p>
+      ) : (
+        <p key={part.label} className="whitespace-pre-wrap">{part.label}: {part.after}</p>
       ))}
       {item.note && !noteChanges.includes("note") && (
         <p className="whitespace-pre-wrap">{item.note}</p>
@@ -735,7 +780,7 @@ function InstructionItemTable(props: CardContext & {
   hiddenNotes: string[];
   onToggleNote: (id: string, expanded: boolean) => void;
 }) {
-  const { order: o, rows, density, unitWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId } = props;
+  const { order: o, rows, density, unitWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId, highlightedItemIds } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const availableWidth = useElementWidth(surfaceRef);
   // Field names come from the shared order display module; 조제량 단위 (#11) has no shared key.
@@ -782,8 +827,15 @@ function InstructionItemTable(props: CardContext & {
       header: "항목",
       meta: { label: "항목", resize: o.kind === "조제" ? "data-column" : "none", resetSize: ITEM_COLUMN_DEFAULT, rowHeader: true },
       cell: ({ row }) => (
-        <EmrTableCellText tooltipOnOverflow className="text-[var(--emr-text-primary)]" fullText={row.original.name}>
+        <EmrTableCellText
+          tooltipOnOverflow
+          className="text-[var(--emr-text-primary)]"
+          fullText={row.original.productName ? `${row.original.name} · ${row.original.productName}` : row.original.name}
+        >
           {row.original.name}
+          {row.original.productName ? (
+            <span className="text-[var(--emr-text-tertiary)]"> · {row.original.productName}</span>
+          ) : null}
         </EmrTableCellText>
       ),
     },
@@ -829,7 +881,8 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "medicationGuide",
-      size: 88, minSize: 72,
+      // Fits "식사와 함께", the longest of the four fixed values, without clipping.
+      size: 88, minSize: 88,
       enableResizing: false,
       header: orderFieldLabels.medicationGuide,
       meta: { label: orderFieldLabels.medicationGuide, resize: "none" },
@@ -837,7 +890,8 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "storage",
-      size: 88, minSize: 72,
+      // Fits "실온·차광" and "냉장·차광" without clipping.
+      size: 88, minSize: 76,
       enableResizing: false,
       header: orderFieldLabels.storage,
       meta: { label: orderFieldLabels.storage, resize: "none" },
@@ -912,12 +966,12 @@ function InstructionItemTable(props: CardContext & {
         overscrollAxes="horizontal"
         table={table}
         viewportMode="content"
-        getRowProps={(row: Row<Item>) => getInstructionRowProps(row.original.id, focusedItemId)}
+        getRowProps={(row: Row<Item>) => getInstructionRowProps(row.original.id, focusedItemId, highlightedItemIds?.has(row.original.id))}
         renderAfterRow={(row: Row<Item>) => {
           const item = row.original;
           if (!hasNote(item, changedFields(item)) || context.hiddenNotes.includes(item.id)) return null;
           return (
-            <InstructionNoteRow colSpan={row.getVisibleCells().length}>
+            <InstructionNoteRow colSpan={row.getVisibleCells().length} highlighted={highlightedItemIds?.has(item.id)}>
               <NoteContent item={item} context={context} />
             </InstructionNoteRow>
           );

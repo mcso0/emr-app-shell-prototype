@@ -441,10 +441,22 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
     urlStateVersion,
   ]);
 
-  function navigateToTabRoute(route: string | null) {
-    if (!route) return;
+  // The module page renders nothing on the server and this layout owns the content, so a move
+  // inside the workspace only needs the URL. A router push would wait for a server response first.
+  function showWorkspaceRoute(route: string) {
+    // Already there: add no second history entry, but still drop a router move that is in flight.
+    if (route === `${window.location.pathname}${window.location.search}`) {
+      if (pendingTabRouteRef.current !== route) pendingTabRouteRef.current = null;
+      window.history.replaceState(null, "", route);
+      return;
+    }
     pendingTabRouteRef.current = route;
-    router.push(route, { scroll: false });
+    if (route.startsWith(`/w/${workspaceId}/`)) window.history.pushState(null, "", route);
+    else router.push(route, { scroll: false });
+  }
+
+  function navigateToTabRoute(route: string | null) {
+    if (route) showWorkspaceRoute(route);
   }
 
   function handleActivateTab(tabId: string) {
@@ -511,10 +523,7 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
         } else {
           createTab({ workspaceId, moduleId: nextModuleId, route: href });
         }
-        pendingTabRouteRef.current = href;
-        // Same as a module switch: the layout owns the content, so only the URL has to change.
-        if (href.startsWith(`/w/${workspaceId}/`)) window.history.pushState(null, "", href);
-        else router.push(href, { scroll: false });
+        showWorkspaceRoute(href);
       });
       return;
     }
@@ -544,14 +553,7 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
     }
 
     void runWithSavedEditors(() => {
-      pendingTabRouteRef.current = href;
-      // The module page renders nothing on the server and this layout owns the content,
-      // so a module switch only needs the URL. A router push would wait for a server response first.
-      if (href.startsWith(`/w/${workspaceId}/`)) {
-        window.history.pushState(null, "", href);
-      } else {
-        router.push(href, { scroll: false });
-      }
+      showWorkspaceRoute(href);
       pushRoute(href, nextModuleId);
     });
   }
@@ -703,7 +705,8 @@ export function AppShell({ workspaceId, moduleId }: AppShellProps) {
         onSelectWorkspace={handleSelectWorkspace}
       />
       </ChartSearchEditorContext.Provider>
-      {authSession?.role === "supabase" ? <LiveNotificationDelivery
+      {/* Generation 0 is replaced at once when the notification reader starts. */}
+      {authSession?.role === "supabase" && notificationDeliveryGeneration > 0 ? <LiveNotificationDelivery
         key={`${workspaceId}:${authSession.userId}:${notificationDeliveryGeneration}`}
         workspaceId={workspaceId}
         userId={authSession.userId}

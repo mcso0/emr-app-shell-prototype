@@ -318,7 +318,7 @@ export function prepareDocumentFrameStory(compact = false) {
   const previous = useLayoutStore.getState();
   useLayoutStore.setState({
     activeDrawer: null, contentAsideOpen: compact, rightPanelOpen: compact,
-    lastContentPanelOpened: "right", documentWidthModes: {},
+    lastContentPanelOpened: "right",
   });
   return () => useLayoutStore.setState(previous);
 }

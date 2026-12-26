@@ -4,10 +4,12 @@ import {
   formatOrderEventMeta,
   formatOrderEventTime,
   formatOrderFrequency,
+  formatOrderHistoryTime,
   formatOrderQuantity,
   formatOrderUnit,
   getOrderFieldLabel,
 } from "@/lib/clinical/order-display-format";
+import { formatQuantityChange, formatQuantityDifference } from "@/features/fulfillment/order-change-summary";
 
 it("uses one field name across chart, instructions and history", () => {
   expect(getOrderFieldLabel("frequency")).toBe("빈도");
@@ -41,4 +43,20 @@ it("formats event times as HH:mm today and MM.DD HH:mm on other days", () => {
   expect(formatOrderEventTime("not a date", now)).toBe("");
   expect(formatOrderEventMeta("송민재", "2026-12-16T06:57:59Z", now)).toBe("송민재 · 15:57");
   expect(formatOrderEventMeta(null, "2026-12-16T00:05:00+09:00", now)).toBe("00:05");
+});
+
+it("always dates a history entry", () => {
+  const now = new Date("2026-12-16T16:00:00+09:00");
+  expect(formatOrderHistoryTime("2026-12-16T06:57:59Z", now)).toBe("12.16 · 15:57");
+  expect(formatOrderHistoryTime("2025-11-27T10:52:00+09:00", now)).toBe("2025.11.27 · 10:52");
+});
+
+it("shows how much a quantity changed only when the numbers compare", () => {
+  expect(formatQuantityChange("3.22 TAB", "2.47 TAB")).toBe("3.22 → 2.47 TAB");
+  expect(formatQuantityDifference("3.22 TAB", "2.47 TAB")).toBe("-0.75 TAB");
+  expect(formatQuantityDifference("60 TAB", "90 TAB")).toBe("+30 TAB");
+  expect(formatQuantityDifference("0.1", "0.3")).toBe("+0.2");
+  expect(formatQuantityDifference("3 TAB", "5 mL")).toBe("");
+  expect(formatQuantityDifference("없음", "5 TAB")).toBe("");
+  expect(formatQuantityDifference("0.5~1 TAB", "1 TAB")).toBe("");
 });

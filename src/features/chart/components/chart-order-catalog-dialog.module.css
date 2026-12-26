@@ -63,6 +63,13 @@
   text-align: right;
 }
 
+/* Already in this chart; still selectable, so it is a quiet label, not a disabled row. */
+.candidatePresent {
+  color: var(--emr-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .selectedColumn {
   min-height: 260px;
 }

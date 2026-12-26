@@ -165,18 +165,21 @@ async function openLab(page: import("@playwright/test").Page, narrow = true) {
   await expect(page.getByRole("textbox", { name: "HCT 결과값" })).toBeVisible();
   await expect(page.getByTestId("lab-receipt-panel")).toBeHidden();
   await page.waitForLoadState("networkidle");
-  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "wide");
-  if (narrow) await page.getByRole("button", { name: "좁게 보기", exact: true }).click();
+  // Lab opens narrow until the user picks a width.
+  await expect(page.getByTestId("workspace-document")).toHaveAttribute("data-width-mode", "narrow");
+  if (!narrow) await page.getByRole("button", { name: "넓게 보기", exact: true }).click();
 }
 
-test("workspace starts wide and reload resets a manual narrow choice", async ({ page }) => {
-  await openLab(page, false);
+test("lab starts narrow and remembers the user's width choice after reload", async ({ page }) => {
+  await openLab(page);
   const doc = page.getByTestId("workspace-document");
+  await expect(doc).toHaveCSS("max-width", "1120px");
+  await page.getByRole("button", { name: "넓게 보기", exact: true }).click();
+  await expect(doc).toHaveAttribute("data-width-mode", "wide");
   const available = await page.getByTestId("workspace-document-center").evaluate((element) => element.clientWidth - 32);
   await expect.poll(async () => (await doc.boundingBox())!.width).toBe(available);
-  await page.getByRole("button", { name: "좁게 보기", exact: true }).click();
-  await expect(doc).toHaveAttribute("data-width-mode", "narrow");
   await page.reload();
+  await expect(page.getByRole("textbox", { name: "HCT 결과값" })).toBeVisible();
   await expect(doc).toHaveAttribute("data-width-mode", "wide");
   await expect(page.getByRole("button", { name: "좁게 보기", exact: true })).toBeVisible();
 });

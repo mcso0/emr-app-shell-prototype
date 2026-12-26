@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/clinical/skeleton";
 import { useAuthClient } from "@/features/auth/auth-client";
+import { isSupabaseSessionChecking } from "@/features/auth/supabase-session-store";
+import { useSharedReadActorScope } from "@/features/auth/shared-read-actor-scope";
 import { useWorkspaceEntrySplash } from "@/features/auth/workspace-entry-splash-provider";
 import {
   readSessionWorkspacesState,
@@ -16,6 +18,9 @@ import {
   type WorkspaceAccessSnapshot,
   type WorkspaceAuthProvider,
 } from "@/features/auth/workspace-access-contract";
+
+// URL state changes shortly after a successful check reuse its answer.
+const workspaceAccessReuseMs = 30_000;
 
 type AuthGateProps = {
   children: React.ReactNode;
@@ -39,20 +44,26 @@ export function AuthGate({ children, workspaceId }: AuthGateProps) {
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const { hydrated, session, hydrate } = useAuthClient();
+  // Resolve the read actor while access is checked. Screens key on it, so a late
+  // actor would mount them, and send their first requests, twice.
+  useSharedReadActorScope(session);
   const { completeWorkspaceEntrySplash } = useWorkspaceEntrySplash();
   const [workspaceAccess, setWorkspaceAccess] =
-    useState<WorkspaceAccessSnapshot>({
+    useState<WorkspaceAccessSnapshot & { sessionId: string | null }>({
       workspaceId: workspaceId ?? null,
+      sessionId: null,
       status: "checking",
     });
+  const lastServerCheckRef = useRef<{ key: string; at: number } | null>(null);
   const currentWorkspaceId = workspaceId ?? null;
 
   useEffect(() => {
-    hydrate();
+    hydrate({ recheck: true });
   }, [hydrate]);
 
   useEffect(() => {
-    if (!hydrated || session) return;
+    // The check above may have just started; its answer runs this effect again.
+    if (!hydrated || session || isSupabaseSessionChecking()) return;
 
     completeWorkspaceEntrySplash();
     router.replace(buildLoginHref(pathname, search, "session_required"));
@@ -63,11 +74,14 @@ export function AuthGate({ children, workspaceId }: AuthGateProps) {
 
     async function verifyWorkspaceAccess() {
       if (!hydrated || !session) {
+        lastServerCheckRef.current = null;
         return;
       }
 
+      const sessionId = session.id;
+
       if (!workspaceId) {
-        setWorkspaceAccess({ workspaceId: currentWorkspaceId, status: "allowed" });
+        setWorkspaceAccess({ workspaceId: currentWorkspaceId, sessionId, status: "allowed" });
         return;
       }
 
@@ -78,17 +92,22 @@ export function AuthGate({ children, workspaceId }: AuthGateProps) {
 
       if (!shouldVerifyWorkspaceAccessOnServer(authProvider, sessionAccess)) {
         if (!ignore && sessionAccess === "active") {
-          setWorkspaceAccess({ workspaceId: currentWorkspaceId, status: "allowed" });
+          setWorkspaceAccess({ workspaceId: currentWorkspaceId, sessionId, status: "allowed" });
           return;
         }
 
         if (!ignore) {
-          setWorkspaceAccess({ workspaceId: currentWorkspaceId, status: "denied" });
+          setWorkspaceAccess({ workspaceId: currentWorkspaceId, sessionId, status: "denied" });
           completeWorkspaceEntrySplash();
           router.replace(buildLoginHref(pathname, search, "unauthorized"));
         }
         return;
       }
+
+      const checkKey = JSON.stringify([sessionId, workspaceId, pathname]);
+      const lastCheck = lastServerCheckRef.current;
+      if (lastCheck?.key === checkKey && Date.now() - lastCheck.at < workspaceAccessReuseMs) return;
+      lastServerCheckRef.current = null;
 
       try {
         const response = await fetch("/api/workspaces");
@@ -106,7 +125,8 @@ export function AuthGate({ children, workspaceId }: AuthGateProps) {
         if (ignore) return;
 
         if (allowed) {
-          setWorkspaceAccess({ workspaceId: currentWorkspaceId, status: "allowed" });
+          lastServerCheckRef.current = { key: checkKey, at: Date.now() };
+          setWorkspaceAccess({ workspaceId: currentWorkspaceId, sessionId, status: "allowed" });
           return;
         }
       } catch {
@@ -114,7 +134,7 @@ export function AuthGate({ children, workspaceId }: AuthGateProps) {
       }
 
       if (!ignore) {
-        setWorkspaceAccess({ workspaceId: currentWorkspaceId, status: "denied" });
+        setWorkspaceAccess({ workspaceId: currentWorkspaceId, sessionId, status: "denied" });
         completeWorkspaceEntrySplash();
         router.replace(buildLoginHref(pathname, search, "unauthorized"));
       }
@@ -139,6 +159,8 @@ export function AuthGate({ children, workspaceId }: AuthGateProps) {
   if (
     !hydrated ||
     !session ||
+    // Access granted to one user never opens the workspace for the next.
+    workspaceAccess.sessionId !== session.id ||
     !isWorkspaceAccessAllowedFor(workspaceAccess, currentWorkspaceId)
   ) {
     return <AuthGateShellSkeleton />;

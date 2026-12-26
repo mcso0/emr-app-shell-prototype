@@ -4,10 +4,12 @@ import { Button } from "@/components/clinical/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
-import { EmrContentHistoryGroup } from "@/components/emr/content-history-list";
-import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
-import { OrderChangeFieldGrid, OrderChangeReason } from "@/features/fulfillment/components/order-change-fields";
+import { ClockIcon } from "@/components/icons";
+import { formatOrderEventTime, formatOrderHistoryTime } from "@/lib/clinical/order-display-format";
+import { OrderChangeFieldGrid } from "@/features/fulfillment/components/order-change-fields";
+import { InstructionContent } from "@/features/fulfillment/components/task-instruction-review";
 import { splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
+import { cn } from "@/lib/utils";
 import type { TaskInstructionReview } from "@/features/fulfillment/task-instruction-review-contract";
 import type { InstructionHistoryChange } from "../instruction-view-model";
 
@@ -36,49 +38,90 @@ export function collectOrderChangeReasons(reviews: readonly TaskInstructionRevie
   return reasons;
 }
 
-const seoulDate = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
-const dateLabel = (value: string) => seoulDate.format(new Date(value)).replace(/\s/g, "").replace(/\.$/, "");
+type Snapshot = TaskInstructionReview["snapshots"][number];
 
-const eventLabel = (changeType?: string) => changeType === "re_request" ? "오더 수정 · 재요청" : "오더 수정";
+/**
+ * The overall instructions in force when the orders were requested or completed,
+ * once per version. They moved here from the change dialog, which only shows what changed.
+ */
+export function collectInstructionSnapshots(reviews: readonly TaskInstructionReview[], taskIds?: readonly string[]) {
+  const seen = new Set<string>();
+  return reviews
+    .filter(review => !taskIds || (review.taskId && taskIds.includes(review.taskId)))
+    .flatMap(review => review.snapshots)
+    .filter(snapshot => snapshot.document.entries.some(entry => entry.kind !== "clinical_edit"))
+    .filter(snapshot => {
+      const key = `${snapshot.phase}:${snapshot.attemptNo ?? ""}:${snapshot.legacy ? "legacy" : ""}:${snapshot.document.versionKey}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
+}
 
-/** 수정 이력: one entry per edit, grouped by date, with the same change fragment as the change alert. */
-export function InstructionRevisionHistoryDialog({ open, onClose, orderName, orderType, events, reasons }: {
+/** Changes of one edit, grouped under the order item they belong to. */
+function groupByItem(changes: readonly InstructionRevisionEvent["changes"][number][]) {
+  return changes.reduce<{ name?: string; changes: InstructionRevisionEvent["changes"][number][] }[]>((groups, change) => {
+    const group = groups.find(candidate => candidate.name === change.itemName);
+    if (group) group.changes.push(change);
+    else groups.push({ name: change.itemName, changes: [change] });
+    return groups;
+  }, []);
+}
+
+/**
+ * 수정 이력: a timeline with one entry per edit, newest first. Each entry says
+ * when and who, then the item it changed and only the changed fields. The time
+ * carries its date, so entries of several days need no date headings.
+ */
+export function InstructionRevisionHistoryDialog({ open, onClose, orderName, orderType, events, reasons, snapshots = [] }: {
   open: boolean;
   onClose: () => void;
   orderName?: string;
   orderType: "조제" | "처치";
   events: readonly InstructionRevisionEvent[];
   reasons: ReadonlyMap<string, string>;
+  /** Request-time instruction records, behind "요청 당시 지시서 보기". */
+  snapshots?: readonly Snapshot[];
 }) {
   const sorted = [...events].sort((a, b) => b.at.localeCompare(a.at));
-  const groups = sorted.reduce<{ date: string; events: InstructionRevisionEvent[] }[]>((result, event) => {
-    const date = dateLabel(event.at);
-    const group = result.at(-1);
-    if (group?.date === date) group.events.push(event);
-    else result.push({ date, events: [event] });
-    return result;
-  }, []);
+  const renderEvent = (event: InstructionRevisionEvent, index: number) => {
+    const items = groupByItem(event.changes);
+    const last = index === sorted.length - 1;
+    // The set's common instruction is edited on this document; everything else is an order the vet requested again.
+    const action = event.changes.every(change => !change.itemName) ? "수정" : "요청";
+    return <li key={event.id} data-testid="instruction-revision-event" className={cn("flex min-w-0 gap-2", !last && "pb-3")}>
+      <div className="relative flex w-4 shrink-0 justify-center pt-3" aria-hidden="true">
+        {!last && <span className="absolute -bottom-6 top-8 w-px bg-[var(--emr-content-history-timeline-line)]" />}
+        <ClockIcon className={cn("size-4", index === 0 ? "text-[var(--emr-text-primary)]" : "text-[var(--emr-content-history-group-title-icon)]")} />
+      </div>
+      <article className="grid min-w-0 flex-1 gap-3 rounded-[var(--emr-content-history-card-radius)] p-3 transition-colors hover:bg-[var(--emr-state-hover)]">
+        <p className="emr-text-metadata leading-4 tabular-nums text-[var(--emr-text-tertiary)]">
+          <time dateTime={event.at}>{formatOrderHistoryTime(event.at)}</time> · {event.actorName} {action}
+        </p>
+        {items.map((group, groupIndex) => <section key={group.name ?? ""} className="grid gap-2" data-testid="instruction-revision-item">
+          {group.name && <h3 className="break-words emr-text-panel-title font-semibold text-[var(--emr-text-primary)]">{group.name}</h3>}
+          <OrderChangeFieldGrid variant="history" fields={group.changes} label={`${orderType} 오더 변경 내용`}
+            reason={groupIndex === items.length - 1 ? reasons.get(new Date(event.at).toISOString()) : undefined} />
+        </section>)}
+      </article>
+    </li>;
+  };
   return <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
-    <EmrDialogShell variant="form" className="sm:max-w-[560px]" title="수정 이력" description={orderName}
+    <EmrDialogShell variant="form" description={orderName}
+      title={<span className="inline-flex items-center gap-2">수정 이력
+        {sorted.length > 0 && <Badge aria-hidden="true" size="count" variant="secondary" className="tabular-nums">{sorted.length}</Badge>}
+      </span>}
       secondaryAction={<Button variant="outline" onClick={onClose}>닫기</Button>}>
-      {groups.length ? <div className="grid gap-4">
-        {groups.map(group => <EmrContentHistoryGroup key={group.date} label={group.date} count={group.events.length}>
-          {group.events.map(event => <article key={event.id} data-testid="instruction-revision-event"
-            className="grid gap-2 rounded-[var(--emr-content-history-card-radius)] p-[var(--emr-content-history-card-padding)]">
-            <header className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3">
-              <time dateTime={event.at} className="tabular-nums emr-text-metadata text-[var(--emr-text-tertiary)]">{formatOrderEventTime(event.at)}</time>
-              <span className="flex min-w-0 items-center gap-2">
-                <Badge variant="secondary" size="sm">{eventLabel(event.changeType)}</Badge>
-              </span>
-              <span className="truncate emr-text-dense font-medium text-[var(--emr-text-primary)]">{event.actorName}</span>
-            </header>
-            <div className="pl-[3.75rem]">
-              <OrderChangeFieldGrid fields={event.changes} label={`${orderType} 오더 변경 내용`} />
-              <OrderChangeReason reason={reasons.get(new Date(event.at).toISOString())} className="mt-2" />
-            </div>
-          </article>)}
-        </EmrContentHistoryGroup>)}
-      </div> : <p className="emr-text-dense text-[var(--emr-text-tertiary)]">수정 이력이 없습니다.</p>}
+      {sorted.length ? <ol>{sorted.map(renderEvent)}</ol>
+        : <p className="emr-text-dense text-[var(--emr-text-tertiary)]">수정 이력이 없습니다.</p>}
+      {snapshots.length > 0 && <details className="mt-4 emr-text-dense" data-testid="instruction-request-snapshots">
+        <summary className="cursor-pointer font-medium">{snapshots.some(snapshot => snapshot.phase === "completed") ? "요청·완료 당시 지시서 보기" : "요청 당시 지시서 보기"}</summary>
+        <div className="mt-3 space-y-4">{snapshots.map((snapshot, index) => <section className="rounded-lg border p-3" key={index}>
+          <h4 className="mb-3 font-medium">{snapshot.legacy ? "이전 경구제 기록 · " : ""}{snapshot.attemptNo ? `${snapshot.attemptNo}회차 · ` : ""}{snapshot.phase === "requested" ? "요청 당시" : "완료 당시"} · {formatOrderEventTime(snapshot.capturedAt)}</h4>
+          <InstructionContent document={snapshot.document} />
+        </section>)}</div>
+      </details>}
     </EmrDialogShell>
   </Dialog>;
 }

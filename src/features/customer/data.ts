@@ -59,28 +59,26 @@ const formatShortDateTime = (dateTime?: string) =>
 const getLatestByTime = <TItem>(items: TItem[], getTime: (item: TItem) => string | undefined) =>
   [...items].sort((a, b) => (getTime(b) ?? "").localeCompare(getTime(a) ?? ""))[0];
 
-const getPatientGuardianLinks = (patientId: string, patientGuardians: PatientGuardian[]) =>
-  patientGuardians.filter((link) => link.patientId === patientId);
-
-const getPatientGuardians = (
-  patientId: string,
-  guardians: Guardian[],
-  patientGuardians: PatientGuardian[]
-) => {
-  const links = getPatientGuardianLinks(patientId, patientGuardians);
-  const guardianIds = new Set(links.map((link) => link.guardianId));
-
-  return guardians.filter((guardian) => guardianIds.has(guardian.id));
+const groupBy = <TItem>(items: TItem[], getKey: (item: TItem) => string) => {
+  const groups = new Map<string, TItem[]>();
+  items.forEach((item) => {
+    const group = groups.get(getKey(item));
+    if (group) group.push(item);
+    else groups.set(getKey(item), [item]);
+  });
+  return groups;
 };
 
-const getPrimaryGuardian = (
-  patientId: string,
-  guardians: Guardian[],
-  patientGuardians: PatientGuardian[]
-) => {
-  const primaryLink = patientGuardians.find((link) => link.patientId === patientId && link.isPrimary);
+/** Finds linked records without scanning the whole list per row, keeping the list's own order. */
+const createLinkedRecordReader = <TItem extends { id: string }>(items: TItem[]) => {
+  const positions = new Map(items.map((item, index) => [item.id, index]));
 
-  return primaryLink ? guardians.find((guardian) => guardian.id === primaryLink.guardianId) : undefined;
+  return (ids: string[]) =>
+    Array.from(new Set(ids))
+      .map((id) => positions.get(id))
+      .filter((position): position is number => position !== undefined)
+      .sort((a, b) => a - b)
+      .map((position) => items[position]);
 };
 
 const getPatientWorkBadges = (patientId: string): CustomerWorkBadge[] => {
@@ -128,15 +126,18 @@ export const getCustomerPatientRows = ({
   patientGuardians: PatientGuardian[];
   patients: Patient[];
   workspaceId?: string;
-}): CustomerPatientRow[] =>
-  patients
+}): CustomerPatientRow[] => {
+  const linksByPatient = groupBy(patientGuardians, (link) => link.patientId);
+  const readGuardians = createLinkedRecordReader(guardians);
+
+  return patients
     .filter((patient) => !workspaceId || patient.workspaceId === workspaceId)
     .map((patient) => {
-    const linkedGuardians = getPatientGuardians(patient.id, guardians, patientGuardians);
-    const primaryGuardian = getPrimaryGuardian(patient.id, guardians, patientGuardians);
-    const primaryLink = patientGuardians.find(
-      (link) => link.patientId === patient.id && link.guardianId === primaryGuardian?.id
-    );
+    const links = linksByPatient.get(patient.id) ?? [];
+    const linkedGuardians = readGuardians(links.map((link) => link.guardianId));
+    const primaryGuardianId = links.find((link) => link.isPrimary)?.guardianId;
+    const primaryGuardian = linkedGuardians.find((guardian) => guardian.id === primaryGuardianId);
+    const primaryLink = links.find((link) => link.guardianId === primaryGuardian?.id);
     const guardianNames = linkedGuardians.map((guardian) => guardian.name).join(", ") || "보호자 미지정";
     const phone = primaryGuardian?.mobilePhone ?? "연락처 미입력";
 
@@ -160,17 +161,6 @@ export const getCustomerPatientRows = ({
       workBadges: getPatientWorkBadges(patient.id),
     };
   });
-
-const getGuardianPatients = (
-  guardianId: string,
-  patients: Patient[],
-  patientGuardians: PatientGuardian[]
-) => {
-  const patientIds = new Set(
-    patientGuardians.filter((link) => link.guardianId === guardianId).map((link) => link.patientId)
-  );
-
-  return patients.filter((patient) => patientIds.has(patient.id));
 };
 
 const getRecentGuardianCs = (guardianId: string, patientIds: Set<string>) =>
@@ -200,11 +190,16 @@ export const getCustomerGuardianRows = ({
   patientGuardians: PatientGuardian[];
   patients: Patient[];
   workspaceId?: string;
-}): CustomerGuardianRow[] =>
-  guardians
+}): CustomerGuardianRow[] => {
+  const linksByGuardian = groupBy(patientGuardians, (link) => link.guardianId);
+  const readPatients = createLinkedRecordReader(patients);
+
+  return guardians
     .filter((guardian) => !workspaceId || guardian.workspaceId === workspaceId)
     .map((guardian) => {
-    const linkedPatients = getGuardianPatients(guardian.id, patients, patientGuardians);
+    const linkedPatients = readPatients(
+      (linksByGuardian.get(guardian.id) ?? []).map((link) => link.patientId)
+    );
     const patientIds = new Set(linkedPatients.map((patient) => patient.id));
     const recentCs = getRecentGuardianCs(guardian.id, patientIds);
     const recentMessage = getRecentGuardianMessage(guardian.id, patientIds);
@@ -229,6 +224,7 @@ export const getCustomerGuardianRows = ({
         .toLowerCase(),
     };
   });
+};
 
 export const filterCustomerRows = <TRow extends { searchText: string }>(rows: TRow[], query: string) => {
   const normalizedQuery = query.trim().toLowerCase();

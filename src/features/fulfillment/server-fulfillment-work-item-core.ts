@@ -163,6 +163,8 @@ export type FulfillmentWorkItem = {
   orderSetName?: string | null;
   orderSetOrderId?: string | null;
   orderSortOrder?: number | null;
+  /** Whether the dispensing or treatment instruction task of this row is finalized; null when it was never opened. */
+  instructionFinalized?: boolean | null;
   orderType: FulfillmentQueueType;
   patientId?: string | null;
   patientName?: string | null;
@@ -248,6 +250,8 @@ export type FulfillmentWorkItemUpdateInput = {
   commandId?: string;
   detailedPhase?: string | null;
   expectedRevision?: number;
+  /** Queue the caller read the item from. Only orders the lookup; access follows the stored item. */
+  queueType?: string | null;
   reason?: string | null;
 };
 
@@ -744,7 +748,7 @@ export async function updateFulfillmentWorkItem({
   notificationEventScopeId,
   notificationPersistenceGateway,
   notificationStateStore,
-  permissionAdapter = createDemoFulfillmentPermissionAdapter(),
+  loadPermissionAdapter = async () => createDemoFulfillmentPermissionAdapter(),
   workItemId,
   workspaceId,
 }: {
@@ -770,7 +774,8 @@ export async function updateFulfillmentWorkItem({
   notificationEventScopeId?: string | null;
   notificationPersistenceGateway?: NotificationPersistenceGateway;
   notificationStateStore?: LiveNotificationStateStore;
-  permissionAdapter?: WorkspacePermissionAdapter;
+  /** Reads the caller's current permissions. It runs next to the item lookup, not before it. */
+  loadPermissionAdapter?: () => Promise<WorkspacePermissionAdapter>;
   workItemId: string | null | undefined;
   workspaceId: string;
 }): Promise<FulfillmentWorkItemUpdateResult> {
@@ -785,11 +790,16 @@ export async function updateFulfillmentWorkItem({
     };
   }
 
-  const workItem = await findWorkItemForPermission({
-    gateway,
-    workItemId: normalized.workItemId,
-    workspaceId,
-  });
+  // Independent reads: which item this is, and what the caller may do.
+  const [workItem, permissionAdapter] = await Promise.all([
+    findWorkItemForPermission({
+      gateway,
+      queueType: normalized.queueType,
+      workItemId: normalized.workItemId,
+      workspaceId,
+    }),
+    loadPermissionAdapter(),
+  ]);
   if (!workItem.ok) return workItem;
 
   const permission = resolveWorkspacePermission(permissionAdapter, {
@@ -852,7 +862,36 @@ export async function updateFulfillmentWorkItem({
     status: 200,
     enforcedBy: "fulfillment-work-item-persistence",
     downstreamSync: downstreamSync.summary,
-    workItems: result.workItems,
+    workItems: result.workItems.map((item) =>
+      item.id === updatedWorkItem.id
+        ? withAssigneeAuthority(item, workItem.workItem, actorUserId, permissionAdapter)
+        : item,
+    ),
+  };
+}
+
+/**
+ * The transition returns the saved row without its assignee name and without whether the
+ * caller still manages it. Both are known here, so the screen can show the saved row as is
+ * instead of waiting for the next queue read. The caller's right to change this queue was
+ * checked before the save. An unknown name is left out, and the caller then reads the queue.
+ */
+function withAssigneeAuthority(
+  saved: FulfillmentWorkItem,
+  before: FulfillmentWorkItem,
+  actorUserId: string | null,
+  permissionAdapter: WorkspacePermissionAdapter,
+): FulfillmentWorkItem {
+  const assigneeId = saved.assignedToUserId ?? null;
+  const assignedToDisplayName = assigneeId === null
+    ? null
+    : assigneeId === before.assignedToUserId
+      ? before.assignedToDisplayName
+      : permissionAdapter.users.find((user) => user.id === assigneeId)?.displayName;
+  return {
+    ...saved,
+    ...(assignedToDisplayName === undefined ? {} : { assignedToDisplayName }),
+    canManage: assigneeId === null || assigneeId === actorUserId,
   };
 }
 
@@ -1636,10 +1675,12 @@ export function createDemoFulfillmentPermissionAdapter() {
 
 async function findWorkItemForPermission({
   gateway,
+  queueType: callerQueueType,
   workItemId,
   workspaceId,
 }: {
   gateway: Pick<FulfillmentWorkItemGateway, "listWorkItems">;
+  queueType?: FulfillmentQueueType;
   workItemId: string;
   workspaceId: string;
 }): Promise<
@@ -1647,12 +1688,16 @@ async function findWorkItemForPermission({
   | { ok: false; status: 409; denialReason: "work_item_unavailable" }
   | { ok: false; status: 500; error: "db_read_failed" }
 > {
-  for (const queueType of [
+  // The caller's queue comes first and the others still follow. A queue the caller may not read
+  // ends the lookup, so the hint also keeps lab from being asked on behalf of an imaging-only role.
+  const queueTypes = new Set<FulfillmentQueueType>([
+    ...(callerQueueType ? [callerQueueType] : []),
     "lab",
     "imaging",
     "dispensing",
     "treatment",
-  ] satisfies FulfillmentQueueType[]) {
+  ]);
+  for (const queueType of queueTypes) {
     const result = await gateway.listWorkItems({ queueType, workItemId, workspaceId });
     if (!result.ok) {
       if (result.status === 409) continue;
@@ -2724,6 +2769,7 @@ function normalizeUpdateInput(
     commandId: trimToUndefined(input.commandId) ?? "",
     detailedPhase: normalizeOptionalField(input.detailedPhase),
     expectedRevision: input.expectedRevision,
+    queueType: isSupportedOrderType(input.queueType) ? input.queueType : undefined,
     reason: normalizeOptionalField(input.reason),
     workItemId: trimToUndefined(workItemId) ?? "",
   };
@@ -3219,6 +3265,7 @@ function mapWorkItemRow(value: unknown): FulfillmentWorkItem | null {
     orderSetName: typeof row.orderSetName === "string" && row.orderSetName.trim() ? row.orderSetName : null,
     orderSetOrderId: typeof row.orderSetOrderId === "string" && row.orderSetOrderId.trim() ? row.orderSetOrderId : null,
     orderSortOrder: typeof row.orderSortOrder === "number" && Number.isFinite(row.orderSortOrder) ? row.orderSortOrder : null,
+    instructionFinalized: typeof row.instructionFinalized === "boolean" ? row.instructionFinalized : null,
     sourceSnapshot: {
       ...sourceSnapshotWithoutLineage,
       ...(dispensingLineage ? { dispensingLineage } : {}),

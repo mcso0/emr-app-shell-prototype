@@ -69,7 +69,8 @@ export function useLabResultPhase2(workspaceId: string, resultId: string | undef
     })();
     return () => controller.abort();
   }, [enabled, key, reload, resultId, workspaceId]);
-  if (!enabled) return { status: "ready" as const, data: null, refresh };
-  if (state.key !== key) return { status: "loading" as const, data: null, refresh };
-  return { ...state, refresh };
+  if (!enabled) return { status: "ready" as const, data: null, reloading: false, refresh };
+  // The same result read again after its work changed hands or status. Its edit access is unknown until then.
+  if (state.key !== key) return { status: "loading" as const, data: null, reloading: Boolean(resultId) && state.data?.resultId === resultId, refresh };
+  return { ...state, reloading: false, refresh };
 }

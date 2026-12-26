@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useLayoutStore } from "@/stores/layout-store";
 import type { ModuleDefinition, ShellComponentProps } from "@/types/emr";
 import { SHELL_LAYOUT } from "./layout-contract";
+import { useDocumentWidthPreference } from "./use-document-width-preference";
 import styles from "./workspace-document-layout.module.css";
 
 type DocumentLayoutContext = {
@@ -201,9 +202,7 @@ export function WorkspaceDocumentLayout({
   const resizeIntent = useRef<{ left: number } | null>(null);
   const pendingFocusReturn = useRef<"left" | "right" | null>(null);
   const reduceMotion = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, serverReducedMotion);
-  const preferenceKey = `${slotProps.workspaceId}:${slotProps.moduleId}`;
-  const widthMode = useLayoutStore((state) => state.documentWidthModes[preferenceKey] ?? "wide");
-  const setWidthMode = useLayoutStore((state) => state.setDocumentWidthMode);
+  const [widthMode, setWidthMode] = useDocumentWidthPreference(slotProps.workspaceId, slotProps.moduleId, config.defaultWidthMode);
   const leftOpen = useLayoutStore((state) => state.contentAsideOpen) && Boolean(slotProps.hasContentAside);
   const rightOpen = useLayoutStore((state) => state.rightPanelOpen) && Boolean(slotProps.hasRightPanel);
   const receiptSliding = slotProps.moduleId === "lab";
@@ -395,7 +394,7 @@ export function WorkspaceDocumentLayout({
       toggleHistory: () => togglePanel("left"), toggleRight: () => togglePanel("right"),
       toggleWidth: () => {
         setAnimateWidth(true);
-        setWidthMode(preferenceKey, narrow ? "wide" : "narrow");
+        setWidthMode(narrow ? "wide" : "narrow");
       },
     }}>
       <div ref={areaRef} onClickCapture={capturePanelClick} data-testid="workspace-document-area" data-presentation={overlay ? "drawer" : "inline"} className="relative grid min-h-0 flex-1 overflow-clip" style={{ gridTemplateColumns: `${inlineLeft ? leftWidth : 0}px minmax(0, 1fr) ${inlineRight ? rightWidth : 0}px` }}>

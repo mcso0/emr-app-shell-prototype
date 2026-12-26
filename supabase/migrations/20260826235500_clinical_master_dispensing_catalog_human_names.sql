@@ -69,6 +69,20 @@ do $block$
 declare
   v_updated_count integer;
 begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '78a57bf0-10a8-47db-9ae1-8a8cff79b2c4'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
   with target_rows as (
     select
       item.workspace_id,
@@ -120,6 +134,20 @@ $block$;
 
 do $block$
 begin
+  -- ENGINEERING-DB-PR-004: a database rebuilt from migrations has neither
+  -- this historical release nor the clair-demo workspace, which only seed.sql
+  -- adds after every migration. Skip only then; any other database runs
+  -- every statement and check below.
+  if not exists (
+    select 1 from master.master_releases fresh_release
+    where fresh_release.id = '78a57bf0-10a8-47db-9ae1-8a8cff79b2c4'::uuid
+  ) and not exists (
+    select 1 from public.workspaces fresh_workspace
+    where fresh_workspace.id = 'clair-demo'
+  ) then
+    raise notice 'fresh replay: historical synthetic rollout data step skipped';
+    return;
+  end if;
   if exists (
     select 1
     from public.order_catalog_items item

@@ -5,7 +5,7 @@ area: design-system
 priority: P1
 target_pr: "UI SDK rollout and follow-ups delivered in #1096–#1098"
 created: 2026-11-16
-last_updated: 2026-11-18
+last_updated: 2026-12-25
 source_docs:
   - docs/design/system/DESIGN.md
   - docs/engineering/current-status.md
@@ -52,8 +52,12 @@ data/migrations, provider calls or release configuration changes.
 
 ## Foundation And Sources
 
-- Exact npm `latest` versions: `@ui-sdk/react` and `@ui-sdk/core`
+- Initial rollout pinned the exact npm `latest` versions: `@ui-sdk/react` and `@ui-sdk/core`
   `0.1.0-beta.3`. The separate `beta` tag is not silently adopted.
+  Since 2026-12-25 both are pinned to `0.1.0-beta.26`: beta.3 rewrote the
+  Combobox input with the previous query on the first keystroke, which broke
+  Hangul composition (`콩` became `ㅋ콩`). `tests/reception-hangul-input.spec.ts`
+  covers the patient and guardian searches with real IME composition.
 - React 19 is already installed. No default UI SDK theme or global provider is
   added. Only the documented `ui-sdk` cascade layer precedes existing CSS.
 - Read the version-matched `node_modules/@ui-sdk/react/docs/llms.txt`, relevant
