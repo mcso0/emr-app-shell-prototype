@@ -336,6 +336,7 @@ import {
   type ChartOrderSetConfigurationSelection,
 } from "./components/chart-order-set-configuration-dialog";
 import { useChartOrderDraftSession, chartOrderContinuousSaveDelayMs } from "@/features/chart/use-chart-order-draft-session";
+import { getChartOrderCanonicalDefaults, getChartOrderClinicalType } from "@/features/chart/chart-order-clinical-contract";
 import type { ChartOrderDraftRow, ChartOrderDraftRouteResponse } from "@/features/chart/chart-order-draft-types";
 import { chartOrderExpectedEtagHeader } from "@/features/chart/order-version-contract";
 import {
@@ -404,7 +405,6 @@ import {
   getClinicalOrderFieldSchema,
   CLINICAL_ORDER_TYPES,
   isClinicalOrderType,
-  resolveClinicalOrderMasterContract,
   validateClinicalOrderDetailInputs,
   isDeferredChartPlan,
   type ClinicalOrderFieldDefinition,
@@ -448,7 +448,6 @@ import type {
   EmrOrderStatus,
   EmrOrderType,
   Encounter,
-  ServiceItemType,
   SoapNote,
   SoapBlockDocument,
   SoapBlockDocumentV2,
@@ -5730,13 +5729,6 @@ const chartOrderFieldOptionLabels: Record<string, string> = {
   direct_quantity: "재료·용액 사용량 직접 계획",
 };
 
-function getChartOrderClinicalType(row: ChartOrderDraftRow) {
-  return (
-    row.runtimeRow?.clinicalOrderType ??
-    getChartOrderCanonicalDefaults(row.order).clinicalOrderType
-  );
-}
-
 function isChartOrderConfirmedRow(row: ChartOrderDraftRow) {
   return isChartOrderPresentationConfirmed(row);
 }
@@ -5921,20 +5913,6 @@ const chartOrderColumnVisibility = {
     chartOrderInlineFieldColumns.map((field) => [`detail-${field.key}`, ["dose", "doseUnit"].includes(field.key)]),
   ),
 };
-
-function getChartOrderCanonicalDefaults(order: EmrOrder) {
-  const categoryGroup: ServiceItemType =
-    order.categoryGroup ??
-    (order.orderType === "dispensing" ? "medication" : order.orderType);
-  const immediateComplete =
-    categoryGroup === "consultation" || categoryGroup === "misc";
-  return resolveClinicalOrderMasterContract({
-    categoryGroup,
-    defaultDestinationModule: immediateComplete ? null : order.orderType,
-    defaultTaskRequired: !immediateComplete,
-    billingReflectionEnabled: true,
-  });
-}
 
 const getChartOrderDraftRows = (
   orderGroups: ChartOrderGroup[],

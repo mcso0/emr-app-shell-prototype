@@ -11,6 +11,7 @@ import { useChartStore } from "./store";
 import { createMockChartOrderBillingSummaryFromMutationRows } from "./chart-order-billing-summary-contract";
 import type { ChartLiveQueueRecord } from "./chart-live-queue";
 import type { ChartPatientHistoryRecord } from "./chart-patient-history";
+import type { ChartOrderCatalogRow } from "@/features/hospital-admin/server-order-catalog-core";
 import type { ChartOrderRuntimeRow } from "./server-order-draft-persistence-core";
 import type { Diagnosis, Encounter, Patient, SoapNote } from "@/types/emr-domain";
 
@@ -55,10 +56,12 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
   let billingAttempts = 0;
   let saveVersion = 0;
   let etag = editable ? `"${"0".repeat(64)}"` : '"synthetic-chart-orders-v1"';
-  const readBillingSummary = () => createMockChartOrderBillingSummaryFromMutationRows({ workspaceId, encounterId: historicalEncounter.id, etag, generatedAt: now, rows: editable ? rows.map(row => ({ ...row, lineTotalSnapshot: Number(row.calculationOutputs.actualDispenseQuantity) * Number(row.unitPriceSnapshot) })) : rows });
+  const readBillingSummary = () => createMockChartOrderBillingSummaryFromMutationRows({ workspaceId, encounterId: historicalEncounter.id, etag, generatedAt: now, rows: editable ? rows.map(row => ({ ...row, lineTotalSnapshot: Number(row.calculationOutputs.actualDispenseQuantity ?? 1) * Number(row.unitPriceSnapshot) })) : rows });
   const requests: Array<{ method: string; url: string; body?: Record<string, unknown> }> = [];
   const unhandled: string[] = [];
   const routes: string[] = [];
+  /** Order catalog rows the add dialog offers. Empty unless a story fills it. */
+  const catalogRows: ChartOrderCatalogRow[] = [];
   let orderHealthy = scenario !== "order-read-error", orderReads = 0, pending = 0, activeOrderReadWorkflows = 0;
   let unmount: (() => void) | undefined;
   function install() {
@@ -113,6 +116,19 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
       if (editable && method === "PATCH" && url.pathname === `${root}/chart/order-drafts`) {
         if (body?.expectedEtag !== etag) return Response.json({ ok: false, status: 412, error: "revision_conflict" }, { status: 412 });
         const inputs = Array.isArray(body.rows) ? body.rows : [];
+        const added = inputs.flatMap((input: { orderId: string; workspaceCatalogItemId?: string; detailInputs: Record<string, unknown>; detailSchemaVersion: number }) => {
+          if (rows.some(row => row.orderId === input.orderId)) return [];
+          const source = catalogRows.find(item => item.workspaceCatalogItemId === input.workspaceCatalogItemId);
+          return source?.clinicalOrderType ? [{ ...rows[0], orderId: input.orderId, orderType: "treatment" as const, clinicalOrderType: source.clinicalOrderType, destinationModule: null, executionMode: "immediate_complete" as const,
+            detailInputs: input.detailInputs, detailSchemaVersion: input.detailSchemaVersion, workspaceCatalogItemId: source.workspaceCatalogItemId ?? null, calculationOutputs: {},
+            unitPriceSnapshot: source.appliedSnapshot.appliedPriceKrw, lineTotalSnapshot: source.appliedSnapshot.appliedPriceKrw ?? 0, appliedSnapshot: { displayName: source.displayName, billingName: source.billingName } }] : [];
+        });
+        if (added.length) {
+          saveVersion++;
+          etag = `"${saveVersion.toString(16).padStart(64, "0")}"`;
+          rows.push(...added);
+          return Response.json({ ok: true, status: 200, rows, etag, billingSummary: readBillingSummary() }, { headers: { ETag: etag } });
+        }
         const draft = inputs[0] as { orderId?: string; detailInputs?: Record<string, unknown> } | undefined;
         const updated = inputs.length === 1 && draft?.orderId === rows[0].orderId && draft.detailInputs
           ? recalculateEditableDispenseRow(rows[0], draft.detailInputs) : null;
@@ -137,7 +153,7 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
         return Response.json({ ok: true, status: 200, summary: readBillingSummary() });
       }
       if (method !== "GET") return Response.json({ ok: false, denialReason: "permission_missing", status: 403 }, { status: 403 });
-      if (editable && url.pathname === `${root}/hospital-admin/order-catalog`) return Response.json({ ok: true, status: 200, rows: [] });
+      if (editable && url.pathname === `${root}/hospital-admin/order-catalog`) return Response.json({ ok: true, status: 200, rows: catalogRows });
       if (url.pathname === `${root}/chart/live-queue`) return Response.json({ ok: true, status: 200, queue: [current], enforcedBy: "chart-live-queue-read" });
       if (url.pathname === `${root}/chart/history` && url.searchParams.get("patientId") === patient.id) return Response.json({ ok: true, status: 200, items: history, totalCount: history.length, nextCursor: null, enforcedBy: "chart-patient-history-read" });
       if (url.pathname === `${root}/chart/consultation-rooms`) return Response.json({ workspaceId, rooms: [] });
@@ -202,5 +218,5 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
       finally { if (globalThis.fetch === interceptor) globalThis.fetch = oldFetch; useMockAuthStore.setState(oldAuth, true); useChartStore.setState(oldChart, true); useLayoutStore.setState(oldLayout, true); usePatientProfileStore.setState(oldProfile, true); window.history.replaceState(window.history.state, "", oldUrl); for (const item of toast.getToasts()) if (!oldToastIds.has(item.id)) toast.dismiss(item.id); }
     };
   }
-  return { editable, workspaceId, chart, current, history, rows, requests, unhandled, routes, install, recoverOrders: () => { orderHealthy = true; }, get orderReads() { return orderReads; }, get activeOrderReadWorkflows() { return activeOrderReadWorkflows; }, setUnmount: (callback: () => void) => { unmount = callback; } };
+  return { editable, workspaceId, chart, current, history, rows, catalogRows, requests, unhandled, routes, install, recoverOrders: () => { orderHealthy = true; }, get orderReads() { return orderReads; }, get activeOrderReadWorkflows() { return activeOrderReadWorkflows; }, setUnmount: (callback: () => void) => { unmount = callback; } };
 }
