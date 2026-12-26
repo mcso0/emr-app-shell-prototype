@@ -604,3 +604,34 @@ export const LongInstructionRows: Story = {
     assignees: [], loading: false, busy: false, error: null, refresh: () => {}, mutate: async () => false,
   }} /></div>,
 };
+
+const guidanceValues = [
+  { medicationInstruction: "with_meal", storageMethod: "room_temp_light_protected" },
+  { medicationInstruction: "any_time", storageMethod: "refrigerated_light_protected" },
+  { medicationInstruction: "before_meal", storageMethod: "refrigerated" },
+  { medicationInstruction: "after_meal", storageMethod: "room_temp" },
+];
+
+/** Every 복용 시점 and 보관 value stays readable when the columns shrink to their minimum width. */
+export const GuidanceValuesFit: Story = {
+  render: () => <div style={{ width: 760, maxWidth: "100%" }}><InstructionBody workspaceId="synthetic-guidance-values" onChanged={() => {}} controller={{
+    document: { ...structuredClone(syntheticInstruction), changes: [],
+      items: guidanceValues.map((values, index) => {
+        const id = `synthetic-guidance-${index}`;
+        return {
+          ...structuredClone(syntheticInstruction.items[0]), id, orderId: id, taskId: id, name: `합성 품목 ${index + 1}`,
+          plan: { detailInputs: { ...detailInputs, ...values } },
+        };
+      }) },
+    assignees: [], loading: false, busy: false, error: null, refresh: () => {}, mutate: async () => false,
+  }} /></div>,
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    const texts = (column: string) => Array.from(canvasElement.querySelectorAll<HTMLElement>(`td[data-column-id="${column}"] [data-emr-cell-text-mode]`));
+    await waitFor(() => expect(texts("medicationGuide").map((text) => text.textContent)).toEqual(["식사와 함께", "시간 무관", "식전", "식후"]));
+    await expect(texts("storage").map((text) => text.textContent)).toEqual(["실온·차광", "냉장·차광", "냉장", "실온"]);
+    for (const text of [...texts("medicationGuide"), ...texts("storage")]) {
+      await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    }
+  },
+};
