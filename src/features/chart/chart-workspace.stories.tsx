@@ -465,6 +465,38 @@ export const SelectedBillingRetry: Story = { args: { scenario: "selected-billing
   await expect(fixture.unhandled).toEqual([]);
 } };
 
+/** A medication-category supply whose work type is "other" stays complete before and after its first save. */
+export const AddMedicationSupply: Story = {
+  args: { scenario: "dispense-edit" },
+  beforeEach: () => {
+    fixture.catalogRows.push({
+      rowType: "individual", sourcePresetId: "synthetic-supply", sourcePresetVersion: "synthetic-v1", displayName: "합성 조제 소모품", billingName: "합성 조제 소모품",
+      categoryGroup: "medication", targetSpecies: ["cat", "dog"], clinicalOrderType: "other", destinationModule: null, executionMode: "immediate_complete",
+      detailSchemaVersion: 2, billingEligible: true, workspaceCatalogItemId: "synthetic-supply", workspaceCatalogRevision: 1,
+      appliedSnapshot: {
+        sourcePresetId: "synthetic-supply", sourcePresetVersion: "synthetic-v1", appliedDisplayName: "합성 조제 소모품", appliedBillingName: "합성 조제 소모품",
+        appliedPriceKrw: 5000, appliedSalesUnit: "per_order", appliedTaxIncluded: true, appliedAmountBasis: "fixed_order_price", billingReflectionEnabled: true,
+        clinicalOrderType: "other", defaultDetailInputsSource: "generic", defaultDetailInputs: { structuredValue: "합성 소모품 처리", description: "합성 포장" },
+      },
+    });
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByRole("textbox", { name: "합성 조제 약품 실 조제량" });
+    const heading = canvas.getByRole("heading", { name: "Plan/Order" });
+    await userEvent.click(within(heading.parentElement!).getByRole("button", { name: "Order 추가" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(await body.findByRole("dialog", { name: "오더 추가" }));
+    await userEvent.click(await dialog.findByTestId("chart-order-catalog-candidate-synthetic-supply"));
+    await userEvent.click(dialog.getByRole("button", { name: "선택 완료" }));
+    await waitFor(() => expect(canvas.getAllByText("합성 조제 소모품").length).toBeGreaterThan(0));
+    await expect(canvas.queryByRole("button", { name: "미입력" })).not.toBeInTheDocument();
+    // The draft saves by itself; an invalid row would hold back every order in the chart.
+    await waitFor(() => expect(fixture.rows).toHaveLength(2), { timeout: 5000 });
+    await expect(fixture.rows[1].detailInputs).toEqual({ structuredValue: "합성 소모품 처리", description: "합성 포장" });
+    await expect(canvas.queryByRole("button", { name: "미입력" })).not.toBeInTheDocument();
+  },
+};
+
 /** Actual chart catalog with empty synthetic rows; no order is applied. */
 export const CatalogFacetKeyboard: Story = { args: { scenario: "dispense-edit" }, play: async ({ canvas, canvasElement }) => {
   await canvas.findByRole("textbox", { name: "합성 조제 약품 실 조제량" });
