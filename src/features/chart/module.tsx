@@ -11883,6 +11883,12 @@ function ChartOrderCatalogDialog({
     </Dialog>
   );
 }
+/** Most set names already end in "세트", so the word is added only when it is missing. */
+function getChartOrderSetToastName(displayName: string) {
+  const name = displayName.trim();
+  return name.endsWith("세트") ? name : `${name} 세트`;
+}
+
 function getSetPreviewItemStates(
   preview: ChartOrderSetPreview | null,
 ): ChartOrderSetPreviewItemState[] {
@@ -13186,11 +13192,12 @@ const OrderArea = memo(function OrderArea({
   /** Cancelling one set's composition skips only that set; later picks of the same batch continue. */
   const closeSetConfiguration = () => {
     const remainingRows = catalogSelectionQueue;
-    const skippedSetName = setCandidate?.displayName;
+    const cancelledSetName = setCandidate?.displayName;
     setCatalogSelectionQueue([]);
     resetSetConfiguration();
+    // Cancel, the close button, Escape and an outside click all end here, so each one says nothing was added.
+    if (cancelledSetName) toast.info(`${getChartOrderSetToastName(cancelledSetName)}를 추가하지 않았습니다`);
     if (remainingRows.length) {
-      if (skippedSetName) toast.info(`${skippedSetName} 세트는 건너뛰었습니다`);
       window.setTimeout(() => processCatalogSelection(remainingRows), 0);
       return;
     }
@@ -13355,7 +13362,7 @@ const OrderArea = memo(function OrderArea({
     pendingAddedOrderIdsRef.current.add(appendedSetRow.order.id);
     markDraftTouched("discrete");
     setDraftRows((currentRows) => [...currentRows, appendedSetRow]);
-    toast.info(`${setCandidate.displayName} Order 세트를 추가했어요 · 저장 중`);
+    toast.info(`${getChartOrderSetToastName(setCandidate.displayName)}를 추가했어요 · 저장 중`);
     if (quickAddReturn) {
       setQuickAddQuery("");
       setQuickAddedSourceKey(getChartCatalogSourceKey(setCandidate));

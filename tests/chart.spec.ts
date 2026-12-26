@@ -12220,6 +12220,7 @@ test("chart order sets apply only checked items, skip one set on cancel and ask 
   await expect(setDialog.getByRole("button", { name: "구성 적용" })).toBeDisabled();
   await expect(setDialog.getByTestId("chart-order-set-empty-selection")).toBeVisible();
   await setDialog.getByRole("button", { name: "이 세트 건너뛰기", exact: true }).click();
+  await expect(page.getByText("구토 기본 세트를 추가하지 않았습니다", { exact: true })).toBeVisible();
 
   // The second set still opens, with the checks the preview gives it.
   await expect(setDialog.getByRole("button", { name: "구성 적용" })).toBeEnabled();
@@ -12234,5 +12235,49 @@ test("chart order sets apply only checked items, skip one set on cancel and ask 
   // Only the second set was added: the skipped first set left no row.
   await expect(page.locator('tr[data-testid^="chart-order-row-"]').filter({ has: page.getByText("세트", { exact: true }) })).toHaveCount(1);
   await expect(page.locator('tr[data-testid^="chart-order-row-"]').filter({ hasText: "구토 세트 B" })).toHaveCount(1);
+  await restoreKongOrderDraftDefaults(page);
+});
+
+test("chart order set tells the user nothing was added however its composition dialog closes", async ({ page }) => {
+  test.setTimeout(90_000);
+  await routeQuickAddCatalog(page);
+  await page.goto(kongScenarioUrl);
+  await restoreKongOrderDraftDefaults(page);
+  const setDialog = page.getByRole("dialog", { name: "구토 기본 세트 구성 선택", exact: true });
+  const notice = page.getByText("구토 기본 세트를 추가하지 않았습니다", { exact: true });
+  const setRows = page.locator('tr[data-testid^="chart-order-row-"]').filter({ hasText: "구토 기본 세트" });
+  const openSetDialog = async () => {
+    await openChartOrderCatalog(page);
+    const dialog = page.getByRole("dialog", { name: "오더 추가" });
+    await searchChartOrderCatalog(dialog, "구토");
+    await page.getByTestId("chart-order-catalog-candidate-set-vomit-basic").click();
+    await confirmChartOrderCatalogSelection(dialog, 1);
+    await expect(setDialog.getByRole("button", { name: "구성 적용" })).toBeEnabled();
+  };
+  const closeActions = [
+    () => setDialog.getByRole("button", { name: "취소", exact: true }).click(),
+    () => setDialog.getByRole("button", { name: "Close", exact: true }).click(),
+    () => page.keyboard.press("Escape"),
+    () => page.mouse.click(8, 8),
+  ];
+
+  for (const close of closeActions) {
+    await openSetDialog();
+    await close();
+    await expect(setDialog).toBeHidden();
+    await expect(notice).toHaveCount(1);
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await expect(setRows).toHaveCount(0);
+    await page.getByRole("button", { name: "토스트 닫기" }).click();
+    await expect(notice).toHaveCount(0);
+  }
+
+  await openSetDialog();
+  await setDialog.getByRole("button", { name: "구성 적용" }).click();
+  await expect(page.getByText("구토 기본 세트를 추가했어요 · 저장 중", { exact: true })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(setRows).toHaveCount(1);
+  // Let the autosave finish, so the reset below does not race it.
+  await expect(page.getByTestId("chart-order-save-status")).toContainText("저장됨", { timeout: 15_000 });
   await restoreKongOrderDraftDefaults(page);
 });
