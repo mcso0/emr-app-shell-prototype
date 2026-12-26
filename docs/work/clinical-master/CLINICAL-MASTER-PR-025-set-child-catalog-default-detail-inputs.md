@@ -14,7 +14,7 @@ source_docs:
   - "docs/engineering/operations/release-environment-policy.md"
 dependencies:
   - "CLINICAL-MASTER-PR-022"
-updated: "2026-12-05"
+updated: "2026-12-25"
 ---
 
 # Order Set Child Catalog Default Detail Inputs
@@ -68,3 +68,5 @@ The set's 12 children were stored with `detail_inputs = {}`. A clinical lab orde
 - 2026-12-05 hosted verification without persistence (owner approved the rolled-back run only): the helper function, the function patch and the contract ran in one transaction on the hosted demo database and the transaction was force-rolled back. Result: `SET_CHILD_DEFAULTS_CONTRACT_ROLLBACK passed {"children": 12}`. All 12 children of a newly added `간담도 평가 검사 조합` took the catalog defaults and schema version and passed the complete-input check; on the second save the emptied child stayed empty and the edited child kept its edit. Readback after rollback: the helper function does not exist, the draft save function is unchanged, no encounter was created, and the 12 reported empty children are untouched.
 - 2026-12-05 hosted apply (owner approved apply plus the 12-row backfill): the migration file ran as written on the hosted demo database with history row `20261205103000`. The 12 empty draft children of the reported set (`간담도 평가 검사 조합`, parent order `6ea368d4-680f-450a-bb00-19fd9466e5bf`) were then filled from the catalog defaults with one statement, after a rolled-back dry run of the same statement. Readback: 12 updated, 12 pass the complete-input check, no empty draft set child remains. The chart screen was not opened to confirm the badge.
 - The chart sends schema version 1 for every new set child. With this change the stored version of a new child comes from the catalog, which also covers treatment items on version 2 or 3.
+- 2026-12-25 follow-up (individual orders, chart client only): an unsaved order took its work type from its category, so a medication-category supply of type `other` (`조제 소모품 포장`, `복약용 주사기`) and the 12 `system_exam` orders showed `미입력` and held back the chart's order autosave. An unsaved row now uses the catalog's work type. No database or master change.
+- 2026-12-25 Cheongdam catalog (owner approved): 11 individual lab orders that duplicate active sets (`cm.order.v4.lab-service.*`) and the test item `pr024b-dispensing-set-compatible` were set to `inactive`. To undo, set them back to `active`. The 30 hospitalization orders still start as `미입력` by design because the ward or cage is chosen per patient.
