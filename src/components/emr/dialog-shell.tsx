@@ -100,6 +100,8 @@ export type EmrDialogShellProps = Omit<
   footer?: ReactNode;
   footerMeta?: ReactNode;
   bodyClassName?: string;
+  /** Fades the end of a scrolling body while more content is below. Not used with `bodyClassName`. */
+  fadeBodyEnd?: boolean;
   headerClassName?: string;
   footerClassName?: string;
   closeAriaLabel?: string;
@@ -111,6 +113,7 @@ export function EmrDialogShell({
   className,
   closeAriaLabel = "다이얼로그 닫기",
   description,
+  fadeBodyEnd = false,
   footer,
   footerClassName,
   footerMeta,
@@ -169,7 +172,7 @@ export function EmrDialogShell({
         // thumb, so a form that grows does not get narrower when the bar appears.
         <ScrollArea
           className="min-h-0"
-          viewportClassName={layout.bodyClassName.replace("min-h-0 overflow-y-auto ", "")}
+          viewportClassName={cn(layout.bodyClassName.replace("min-h-0 overflow-y-auto ", ""), fadeBodyEnd && "scroll-fade-y [--scroll-fade-t-size:0px]")}
         >
           {children}
         </ScrollArea>

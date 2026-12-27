@@ -344,8 +344,8 @@ export const formatInstructionValue = (k: string, v: unknown) =>
           : String(v ?? "없음");
 
 const dispensingChangeLabels: Record<string, string> = {
-  dose: orderFieldLabels.dose,
-  doseUnit: orderFieldLabels.doseUnit,
+  // A change notice stands apart from the table, so a frequency says what it is the frequency of.
+  frequency: "복용 빈도",
   instruction: orderFieldLabels.instruction,
   memo: "메모",
   administrationTiming: "복용 시점",
@@ -394,19 +394,21 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
     const keys = new Set([...Object.keys(beforeInputs), ...Object.keys(afterInputs)]);
     const fields: OrderRerequestChange["fields"] = [];
 
+    const value = (raw: string) => raw === "—" ? "없음" : raw;
     const add = (key: string, label: string, before: string, after: string) => {
-      if (before !== after) fields.push({ key, label, before, after });
+      if (before !== after) fields.push({ key, label, before: value(before), after: value(after) });
     };
-    const quantity = ({ total, totalUnit }: typeof before) =>
-      formatOrderQuantity(total, totalUnit === "—" ? "" : totalUnit);
-    if (dispensing) {
-      add("frequency", orderFieldLabels.frequency, before.frequency, after.frequency);
-      add("requestQuantity", orderFieldLabels.requestQuantity, quantity(before), quantity(after));
-      keys.delete("frequency");
-      if (before.total === text(beforeInputs.totalQuantity) && after.total === text(afterInputs.totalQuantity)) keys.delete("totalQuantity");
-      if (before.totalUnit === text(formatPlanOrderTableUnit(text(beforeInputs.totalQuantityUnit))) &&
-          after.totalUnit === text(formatPlanOrderTableUnit(text(afterInputs.totalQuantityUnit)))) keys.delete("totalQuantityUnit");
-    }
+    const quantity = (amount: string, unit: string) => formatOrderQuantity(amount, unit === "—" ? "" : unit);
+    // In the order of the revision history: what was changed first, then the quantity that follows from it.
+    add("dose", orderFieldLabels.dose, quantity(before.dose, before.doseUnit), quantity(after.dose, after.doseUnit));
+    add("frequency", dispensing ? dispensingChangeLabels.frequency : orderFieldLabels.frequency, before.frequency, after.frequency);
+    add("durationDays", orderFieldLabels.durationDays, before.days, after.days);
+    if (dispensing) add("requestQuantity", orderFieldLabels.requestQuantity, quantity(before.total, before.totalUnit), quantity(after.total, after.totalUnit));
+    else add("totalQuantity", orderFieldLabels.totalQuantity, quantity(before.total, before.totalUnit), quantity(after.total, after.totalUnit));
+    for (const key of ["dose", "doseUnit", "frequency", "durationDays"]) keys.delete(key);
+    if (before.total === text(beforeInputs.totalQuantity) && after.total === text(afterInputs.totalQuantity)) keys.delete("totalQuantity");
+    if (before.totalUnit === text(formatPlanOrderTableUnit(text(beforeInputs.totalQuantityUnit))) &&
+        after.totalUnit === text(formatPlanOrderTableUnit(text(afterInputs.totalQuantityUnit)))) keys.delete("totalQuantityUnit");
 
     for (const key of keys) {
       const label = dispensing && Object.hasOwn(dispensingChangeLabels, key)
@@ -418,7 +420,11 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
       record(plan.calculationOutputs).actualDispenseSource === "manual_override" ? "수동 지정" : "자동 계산";
     if (dispensing) add("requestMode", "조제량 입력 방식", mode(revision.before), mode(revision.after));
 
-    if (fields.length) result.set(item.taskId, { entry, orderName: item.name || document.name, reason, fields });
+    const orderInstruction = (plan: Record<string, unknown>) => text(plan.instruction);
+    add("instruction", "오더별 지시", orderInstruction(revision.before), orderInstruction(revision.after));
+
+    if (fields.length) result.set(item.taskId, { entry, orderName: item.name || document.name,
+      productName: getProductName(item.sourceSnapshot, item.name), reason, fields });
   }
   return result;
 }
@@ -507,9 +513,8 @@ export function formatInstructionHistoryChanges(
         }
         continue;
       }
-      // The history stands apart from the table, so a dispensing frequency says what it is the frequency of.
       const label = change.field === "instruction" ? "공통 지시"
-        : change.field === "frequency" && queueType === "dispensing" ? "복용 빈도"
+        : change.field === "frequency" && queueType === "dispensing" ? dispensingChangeLabels.frequency
         : getOrderFieldLabel(change.field);
       const value = (raw: string) => blank(formatInstructionValue(change.field, raw)) || "없음";
       rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after), ...names });

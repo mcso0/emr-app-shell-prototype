@@ -1,56 +1,11 @@
-import { Fragment, type ReactNode } from "react";
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { formatOrderChangeMoment } from "@/lib/clinical/order-display-format";
 import { cn } from "@/lib/utils";
-import { getQuantityDifference, splitQuantityChange, type OrderChangeField } from "../order-change-summary";
-
-const quantityLabels = new Set<string>([orderFieldLabels.requestQuantity, orderFieldLabels.totalQuantity]);
-const memoLabels = new Set<string>([orderFieldLabels.guardianNote, orderFieldLabels.instruction, "조제 메모", "메모", "공통 지시", "오더별 지시"]);
-
-/** Free-text fields are named, not quoted: the row note and the revision history hold the text. */
-function isMemoField(field: OrderChangeField) {
-  return memoLabels.has(field.label) || [field.before, field.after].some(value => value.includes("\n") || value.length > 40);
-}
-
-function Arrow() {
-  return <><span aria-hidden="true" className="px-1 text-[var(--emr-text-tertiary)]">→</span><span className="sr-only">에서 </span></>;
-}
-
-/**
- * One line per changed order for the change dialog: the order name and its new
- * request quantity first, then what caused it ("일수 3 → 5"), and a memo only by
- * name. The quantity carries no label, as in "Maropitant 정 3 → 5 TAB".
- */
-export function OrderChangeSummary({ name, fields, note }: { name?: string; fields: readonly OrderChangeField[]; note?: string }) {
-  const quantity = fields.filter(field => quantityLabels.has(field.label));
-  const rest = fields.filter(field => !quantityLabels.has(field.label));
-  const parts: ReactNode[] = [
-    ...quantity.map(field => {
-      const value = splitQuantityChange(field.before, field.after);
-      return <span key={field.key} data-slot="order-change-quantity">
-        <span className="sr-only">{field.label} </span>
-        <span className="text-[var(--emr-text-tertiary)]">{value.before}</span><Arrow />
-        <strong className="font-semibold text-[var(--emr-text-primary)]">{value.after}</strong>{value.unit && ` ${value.unit}`}
-      </span>;
-    }),
-    ...rest.map(field => isMemoField(field)
-      ? <span key={field.key} data-slot="order-change-field">{field.label} 변경</span>
-      : <span key={field.key} data-slot="order-change-field">
-        <span className="text-[var(--emr-text-secondary)]">{field.label}</span>{" "}
-        <span className="text-[var(--emr-text-tertiary)]">{field.before}</span><Arrow />
-        <span className="text-[var(--emr-text-primary)]">{field.after}</span>
-      </span>),
-  ];
-  if (!parts.length && note) parts.push(<span key="note" className="whitespace-pre-wrap">{note}</span>);
-  return <p data-slot="order-change-summary" className="min-w-0 break-words emr-text-dense">
-    {name && <span className="mr-2 font-semibold text-[var(--emr-text-primary)]">{name}</span>}
-    {parts.map((part, index) => <Fragment key={index}>
-      {index > 0 && <span aria-hidden="true" className="px-1.5 text-[var(--emr-text-tertiary)]">·</span>}
-      {part}
-    </Fragment>)}
-  </p>;
-}
+import { getQuantityDifference, type OrderChangeField } from "../order-change-summary";
 
 /** Changed fields as a list: 항목 | 이전 → 이후. */
 export function OrderChangeFieldGrid({ fields, label }: { fields: readonly OrderChangeField[]; label: string }) {
@@ -114,4 +69,47 @@ export function OrderChangeReason({ reason }: { reason?: string | null }): React
   return <p data-slot="order-change-reason" className="whitespace-pre-wrap break-words emr-text-dense text-[var(--emr-text-secondary)]">
     <span className="mr-2 font-medium text-[var(--emr-text-primary)]">사유</span>{reason.trim()}
   </p>;
+}
+
+/**
+ * One changed order, the same in the change dialog and the revision history: its
+ * hospital and licensed names, who asked for the change, and the table of changes.
+ */
+export function OrderChangeItem({ name, productName, actorName, actorLabel = "요청자", heading: Heading = "h3", fields, reason, note, label }: {
+  name?: string;
+  productName?: string;
+  actorName?: string | null;
+  actorLabel?: string;
+  heading?: "h3" | "h4";
+  fields: readonly OrderChangeField[];
+  reason?: string | null;
+  /** Change text that could not be read as fields. */
+  note?: string;
+  /** Accessible name of the table. */
+  label: string;
+}) {
+  return <>
+    {(name || actorName) && <div className="flex items-baseline gap-2 pb-2">
+      {name && <Heading className="min-w-0 break-words emr-text-panel-title font-semibold text-[var(--emr-text-primary)]">
+        {name}
+        {productName && <> <span className="emr-text-dense font-normal text-[var(--emr-text-tertiary)]">· {productName}</span></>}
+      </Heading>}
+      {actorName && <p className="ml-auto shrink-0 emr-text-dense text-[var(--emr-text-tertiary)]">
+        {actorLabel} <span className="font-medium text-[var(--emr-text-secondary)]">{actorName}</span>
+      </p>}
+    </div>}
+    {fields.length > 0 && <OrderChangeTable fields={fields} label={label} reason={reason} />}
+    {note && <p className="whitespace-pre-wrap break-words emr-text-dense [[data-slot=table-container]+&]:mt-2">{note}</p>}
+    {!fields.length && <OrderChangeReason reason={reason} />}
+  </>;
+}
+
+/** When orders were changed, kept current while it is on screen: "5분 전 수정 요청 · 10:52". */
+export function OrderChangeMoment({ at, action, dayNamed }: { at: string; action: string; dayNamed?: boolean }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 10_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <time dateTime={at}>{formatOrderChangeMoment(at, action, { now, dayNamed })}</time>;
 }

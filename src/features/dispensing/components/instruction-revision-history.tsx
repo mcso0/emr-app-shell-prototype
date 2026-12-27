@@ -6,7 +6,7 @@ import { EmrDialogShell } from "@/components/emr/dialog-shell";
 import { EmrStatusGroupTitle } from "@/components/emr/status-group-title";
 import { ClockIcon } from "@/components/icons";
 import { formatOrderEventTime, formatOrderHistoryTime } from "@/lib/clinical/order-display-format";
-import { OrderChangeTable } from "@/features/fulfillment/components/order-change-fields";
+import { OrderChangeItem, OrderChangeMoment } from "@/features/fulfillment/components/order-change-fields";
 import { InstructionContent } from "@/features/fulfillment/components/task-instruction-review";
 import { splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
 import { cn } from "@/lib/utils";
@@ -123,20 +123,13 @@ export function InstructionRevisionHistoryDialog({ open, onClose, orderName, ord
             <ClockIcon aria-hidden="true" className={cn("absolute left-0 top-[11px] size-4",
               dayIndex === 0 && index === 0 ? "text-[var(--emr-text-secondary)]" : "text-[var(--emr-text-tertiary)]")} />
             <EmrStatusGroupTitle className="px-2 pt-2.5 emr-text-dense tabular-nums text-[var(--emr-text-tertiary)]" countVariant="badge"
-              label={<><time dateTime={entry.at}>{entry.time}</time> {requested ? "수정 요청" : "수정"}</>}
+              label={<OrderChangeMoment at={entry.at} action={requested ? "수정 요청" : "수정"} dayNamed />}
               count={<><span aria-hidden="true">{entry.orders.length}</span><span className="sr-only">오더 {entry.orders.length}건</span></>} />
             <div className="ml-2 mt-2 grid gap-4">{entry.orders.map((order, orderIndex) => <section key={order.key} data-testid="instruction-revision-item"
               className={cn("min-w-0", orderIndex > 0 && "border-t border-dashed border-[var(--emr-border-default)] pt-4")}>
-              <div className="flex items-baseline gap-2 pb-2">
-                <h4 className="min-w-0 break-words emr-text-panel-title font-semibold text-[var(--emr-text-primary)]">
-                  {order.name ?? "세트 공통 지시"}
-                  {order.productName && <> <span className="emr-text-dense font-normal text-[var(--emr-text-tertiary)]">· {order.productName}</span></>}
-                </h4>
-                <p className="ml-auto shrink-0 emr-text-dense text-[var(--emr-text-tertiary)]">
-                  {order.name ? "요청자" : "수정자"} <span className="font-medium text-[var(--emr-text-secondary)]">{order.actorName}</span>
-                </p>
-              </div>
-              <OrderChangeTable fields={order.changes} label={`${orderType} 오더 변경 내용`} reason={order.reason} />
+              <OrderChangeItem heading="h4" name={order.name ?? "세트 공통 지시"} productName={order.productName}
+                actorLabel={order.name ? "요청자" : "수정자"} actorName={order.actorName}
+                fields={order.changes} label={`${orderType} 오더 변경 내용`} reason={order.reason} />
             </section>)}</div>
           </li>;
         })}</ol>

@@ -79,6 +79,23 @@ export const Default: Story = {
   },
 };
 
+/** Within the hour the time line says how long ago; the day heading stays. */
+export const JustChanged: Story = {
+  args: {
+    reasons: new Map(),
+    events: [0, 5].map(minutes => ({
+      id: `recent-${minutes}`, at: new Date(Date.now() - minutes * 60_000 - 1_000).toISOString(), actorName: "합성 수의사 A",
+      changes: [{ key: "dose", label: "1회 용량", before: "1 TAB", after: "2 TAB", ...itemA }],
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "수정 이력" });
+    const [now, earlier] = within(dialog).getAllByTestId("instruction-revision-event");
+    await waitFor(() => expect(within(now).getByText(/^방금 전 수정 요청 · \d{2}:\d{2}$/)).toBeVisible());
+    await expect(within(earlier).getByText(/^5분 전 수정 요청 · \d{2}:\d{2}$/)).toBeVisible();
+  },
+};
+
 /** Treatment uses the same dialog. */
 export const Treatment: Story = {
   args: {

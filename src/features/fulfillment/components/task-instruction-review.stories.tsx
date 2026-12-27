@@ -11,7 +11,7 @@ import { instructionReviewListSchema, type TaskInstructionReview as Review } fro
 const workspace = "synthetic-instruction-review";
 const first = "71000000-0000-4000-8000-000000000001";
 const second = "71000000-0000-4000-8000-000000000002";
-const editTime = "2026-11-09T11:47:00Z";
+const editTime = new Date(Date.now() - 5 * 60_000 - 1_000).toISOString();
 const before = { detailInputs: { frequency: "bid" }, calculationOutputs: { plannedPracticalTotalQuantity: 6, dispenseUnit: "APPL" } };
 const after = { detailInputs: { frequency: "tid" }, calculationOutputs: { plannedPracticalTotalQuantity: 9, dispenseUnit: "APPL" } };
 const dispensingDocument: InstructionDocument = {
@@ -20,7 +20,24 @@ const dispensingDocument: InstructionDocument = {
   items: [{ ...syntheticInstruction.items[0], taskId: first, orderId: first, name: "합성 조제 오더 A", attemptNo: 2, plan: after }],
   changes: [{ id: "synthetic-edit", orderId: first, createdAt: editTime, actorName: "합성 수의사", changeType: "re_request", before, after }],
 };
-type Scenario = "dispensing-rerequest" | "history-normal" | "multiline" | "normal" | "conflict" | "deleted" | "read-failure" | "late-response" | "legacy-history" | "history-denied" | "history-failure" | "history-late" | "history-wrong-chart";
+// Several orders of one request, edited together: enough to scroll the dialog body.
+const manyOrders = [
+  { name: "합성 품목 A", product: "Synthetic tablet A", unit: "TAB", dose: [3.22, 2.47], total: [45.08, 34.58], memo: ["가루 형태로 조제해주세요.", "알약을 반으로 분할해 가루 형태로 조제해주세요."], reason: "가려움이 줄어 용량을 줄임" },
+  { name: "합성 품목 B", product: "Synthetic powder B", unit: "PKT", dose: [1, 2], total: [14, 28], reason: "" },
+  { name: "합성 품목 C", product: "Synthetic capsule C", unit: "CAP", dose: [1, 0.5], total: [14, 7], reason: "소화 상태가 좋아져 용량을 줄임" },
+  { name: "합성 품목 D", product: "Synthetic tablet D", unit: "TAB", dose: [0.5, 1], total: [7, 14], reason: "" },
+].map((order, index) => ({ ...order, id: `71000000-0000-4000-8000-00000000001${index}` }));
+const manyPlan = (order: typeof manyOrders[number], side: 0 | 1) => ({ detailSchemaVersion: 1,
+  detailInputs: { dose: order.dose[side], doseUnit: order.unit, ...(order.memo && { compoundNote: order.memo[side] }) },
+  calculationOutputs: { plannedPracticalTotalQuantity: order.total[side], dispenseUnit: order.unit } });
+const manyDocument: InstructionDocument = {
+  ...syntheticInstruction,
+  items: manyOrders.map(order => ({ ...syntheticInstruction.items[0], id: order.id, taskId: order.id, orderId: order.id, name: order.name, attemptNo: 2,
+    plan: manyPlan(order, 1), sourceSnapshot: { dispensingAuthoritySnapshot: { productReference: { productName: order.product } } } })),
+  changes: manyOrders.map(order => ({ id: `edit-${order.id}`, orderId: order.id, createdAt: editTime, actorName: "합성 수의사", changeType: "re_request",
+    before: manyPlan(order, 0), after: manyPlan(order, 1) })),
+};
+type Scenario = "dispensing-rerequest" | "dispensing-many" | "history-normal" | "multiline" | "normal" | "conflict" | "deleted" | "read-failure" | "late-response" | "legacy-history" | "history-denied" | "history-failure" | "history-late" | "history-wrong-chart";
 function createFixture(scenario: Scenario) {
   let revision = scenario.includes("history") ? 2 : 1, posts = 0, reads = 0, failed = scenario === "read-failure", held = scenario === "late-response";
   let release: (() => void) | undefined;
@@ -37,6 +54,10 @@ function createFixture(scenario: Scenario) {
         entries: [{ scope: "overall", revision, instruction: scenario === "deleted" ? "" : `${taskId === first ? "첫 작업" : "둘째 작업"} 합성 지시 ${revision}${scenario === "multiline" ? "\n추가 지시" : ""}`, deleted: scenario === "deleted", actorName: "합성 수의사", createdAt: "2026-11-01T03:00:00Z" }] },
       previous: { chartId: "72000000-0000-4000-8000-000000000001", scope: "dispensing", versions: { overall: 0, dispensing: 0 }, versionKey: "0".repeat(64), entries: [] },
     };
+    const many = manyOrders.findIndex(order => order.id === taskId);
+    if (scenario === "dispensing-many" && many >= 0) return { ...base, current: { ...base.current!, versionKey: String(many + 1).repeat(64),
+      entries: [{ scope: "dispensing", kind: "clinical_edit", orderId: taskId, revision: 1, deleted: false, actorName: "합성 수의사", createdAt: editTime,
+        instruction: `1회 용량 변경${manyOrders[many].reason && `\n사유: ${manyOrders[many].reason}`}` }] } };
     if (scenario !== "dispensing-rerequest") return base;
     const current = base.current!;
     return {
@@ -95,7 +116,7 @@ const holdContinuation = () => { let release = () => {}; const promise = new Pro
 function Example({ scenario }: { scenario: Scenario }) {
   const [taskId, setTaskId] = useState(first);
   const [starts, setStarts] = useState(0);
-  const controller = useTaskInstructionReview(workspace, [taskId]);
+  const controller = useTaskInstructionReview(workspace, scenario === "dispensing-many" ? manyOrders.map(order => order.id) : [taskId]);
   return <div className="mx-auto max-w-3xl space-y-4 p-6" data-scenario={scenario}>
     <div className="flex gap-3"><button onClick={async () => { if (await controller.check()) setStarts(count => count + 1); }}>수행 시작</button>
       <button onClick={async () => { if (await controller.check(undefined, undefined, { preferLoaded: true })) setStarts(count => count + 1); }}>읽은 내용으로 시작</button>
@@ -108,7 +129,7 @@ function Example({ scenario }: { scenario: Scenario }) {
     <output aria-label="합성 시작 횟수">{starts}</output>
     <TaskInstructionReview controller={controller} orderChanges={scenario === "dispensing-rerequest"
       ? getOrderRerequestChanges(dispensingDocument, controller.reviews)
-      : undefined} />
+      : scenario === "dispensing-many" ? getOrderRerequestChanges(manyDocument, controller.reviews) : undefined} />
   </div>;
 }
 const meta = {
@@ -278,13 +299,14 @@ export const DispensingRerequest: Story = {
     await expect(banner).not.toHaveTextContent("요청 조제량");
     await expect(banner).not.toHaveTextContent("합성 복용 주기 조정");
     await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
-    // The dialog uses the banner's wording, one line per order, and the editor once at the top.
+    // The dialog uses the banner's wording, the time once at the top, and a table per order.
     const review = within(await body.findByRole("dialog", { name: "수정된 조제 오더 1건이 있습니다" }));
     const fields = review.getByRole("list", { name: "조제 오더 변경 내용" });
-    await waitFor(() => expect(fields).toHaveTextContent(/빈도 BID→에서 TID/));
+    await waitFor(() => expect(fields).toHaveTextContent(/복용 빈도BIDTID요청 조제량6 APPL9 APPL차이 \+3/));
     await expect(within(fields).getAllByRole("listitem")).toHaveLength(1);
     await waitFor(() => expect(review.getByText("합성 복용 주기 조정")).toBeVisible());
-    await expect(review.getByText(/^합성 수의사 · .+ 수정$/)).toBeVisible();
+    await expect(review.getByText(/^5분 전 수정 요청 · \d{2}:\d{2}$/)).toBeVisible();
+    await expect(fields).toHaveTextContent("요청자 합성 수의사");
     await expect(review.getByText(/합성 수행 기록/)).toBeVisible();
     // Request-time records moved to the revision history.
     await expect(review.queryByText("요청·완료 당시 기록")).not.toBeInTheDocument();
@@ -300,6 +322,29 @@ export const DispensingRerequest: Story = {
     await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
     await userEvent.click(within(banner).getByRole("button", { name: "변경 알림 닫기" }));
     await waitFor(() => expect(canvas.queryByRole("status", { name: "수정된 조제 오더 1건이 있습니다" })).not.toBeInTheDocument());
+  },
+};
+
+/** Four orders: the title and the buttons stay, and only the tables scroll. */
+export const ManyChangedOrders: Story = {
+  args: { scenario: "dispensing-many" },
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await canvas.findByRole("status", { name: "수정된 조제 오더 4건이 있습니다" });
+    await userEvent.click(canvas.getByRole("button", { name: "수행 시작" }));
+    const dialog = await body.findByRole("dialog", { name: "수정된 조제 오더 4건이 있습니다" });
+    const orders = await within(dialog).findAllByRole("listitem");
+    await expect(orders).toHaveLength(4);
+    await waitFor(() => expect(within(orders[0]).getByRole("heading", { name: "합성 품목 A · Synthetic tablet A" })).toBeVisible());
+    await expect(within(orders[0]).getByRole("row", { name: /1회 용량/ })).toHaveTextContent("1회 용량3.22 TAB2.47 TAB차이 -0.75");
+    // A memo shows its text before and after, and the reason is the last row.
+    await expect(within(orders[0]).getByRole("row", { name: /메모/ })).toHaveTextContent("가루 형태로 조제해주세요.알약을 반으로 분할해 가루 형태로 조제해주세요.");
+    await expect(within(orders[0]).getAllByRole("row").at(-1)).toHaveTextContent("수정 사유가려움이 줄어 용량을 줄임");
+    await expect(orders[1]).not.toHaveTextContent("수정 사유");
+    await expect(within(dialog).getAllByText(/수정 요청 ·/)).toHaveLength(1);
+    const viewport = dialog.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
+    await expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+    await expect(within(dialog).getByRole("button", { name: "변경 확인" })).toBeVisible();
   },
 };
 

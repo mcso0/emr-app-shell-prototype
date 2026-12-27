@@ -30,6 +30,8 @@ export const instructionReviewTargetId = (item: TaskInstructionReview) => (item.
 export type OrderRerequestChange = {
   entry: EffectiveInstructions["entries"][number];
   orderName: string;
+  /** Licensed (English) product name, when it differs. */
+  productName?: string;
   reason: string;
   fields: { key: string; label: string; before: string; after: string }[];
 };
