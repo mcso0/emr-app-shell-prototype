@@ -12,6 +12,7 @@ export const orderFieldLabels = {
   frequency: "빈도",
   durationDays: "일수",
   days: "일수",
+  doseCount: "회분",
   totalQuantity: "총량",
   totalQuantityUnit: "총량 단위",
   requestQuantity: "요청 조제량",
