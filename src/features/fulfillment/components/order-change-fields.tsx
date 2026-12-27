@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { EmrTableCellText } from "@/components/emr/table-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatOrderChangeMoment } from "@/lib/clinical/order-display-format";
@@ -74,6 +75,8 @@ export function OrderChangeReason({ reason }: { reason?: string | null }): React
 /**
  * One changed order, the same in the change dialog and the revision history: its
  * hospital and licensed names, who asked for the change, and the table of changes.
+ * The names stay on one line: the licensed name at the end is cut first, and a cut
+ * line shows both names on hover.
  */
 export function OrderChangeItem({ name, productName, actorName, actorLabel = "요청자", heading: Heading = "h3", fields, reason, note, label }: {
   name?: string;
@@ -90,9 +93,13 @@ export function OrderChangeItem({ name, productName, actorName, actorLabel = "�
 }) {
   return <>
     {(name || actorName) && <div className="flex items-baseline gap-2 pb-2">
-      {name && <Heading className="min-w-0 break-words emr-text-panel-title font-semibold text-[var(--emr-text-primary)]">
-        {name}
-        {productName && <> <span className="emr-text-dense font-normal text-[var(--emr-text-tertiary)]">· {productName}</span></>}
+      {name && <Heading className="min-w-0">
+        {/* The "…" takes the style of the line, so the line has the licensed name's style. */}
+        <EmrTableCellText tooltipOnOverflow fullText={productName ? `${name} · ${productName}` : name}
+          className="emr-text-dense font-normal text-[var(--emr-text-tertiary)]">
+          <span className="emr-text-panel-title font-semibold text-[var(--emr-text-primary)]">{name}</span>
+          {productName && ` · ${productName}`}
+        </EmrTableCellText>
       </Heading>}
       {actorName && <p className="ml-auto shrink-0 emr-text-dense text-[var(--emr-text-tertiary)]">
         {actorLabel} <span className="font-medium text-[var(--emr-text-secondary)]">{actorName}</span>
