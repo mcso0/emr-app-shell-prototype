@@ -435,6 +435,16 @@ export const LongChangedQuantities: Story = {
     const modified = canvasElement.querySelector<HTMLElement>('[data-instruction-section="modified"]')!;
     const headers = within(modified).getAllByRole("columnheader").map((header) => header.textContent);
     await expect(headers.slice(2, 11)).toEqual(["일수", "빈도", "회분", "1회 용량", "(차이)", "단위", "요청 조제량", "(차이)", "단위"]);
+    // The other tables keep an empty place for the difference, so the same column lines up in all of them.
+    const lefts = (root: Element) =>
+      Array.from(root.querySelectorAll("th[data-column-id]"), (header) => Math.round(header.getBoundingClientRect().left));
+    const others = [...canvasElement.querySelectorAll('[data-instruction-section]:not([data-instruction-section="modified"])')];
+    await expect(others.length).toBeGreaterThan(0);
+    for (const other of others) {
+      await expect(other.querySelector('th[data-column-id="doseDifference"]')).toHaveTextContent(/^$/);
+      await expect(other.querySelector('th[data-column-id="medicationGuide"]')).toHaveTextContent("복약지도");
+      await waitFor(() => expect(lefts(other)).toEqual(lefts(modified)));
+    }
     const differences = (field: string) =>
       Array.from(modified.querySelectorAll(`td[data-column-id="${field}Difference"]`), (cell) => cell.textContent);
     // An unchanged dose stays empty.
@@ -447,10 +457,10 @@ export const LongChangedQuantities: Story = {
       await expect(difference.left - quantity.right).toBeGreaterThanOrEqual(2);
       await expect(difference.left - quantity.right).toBeLessThanOrEqual(6);
     }
-    // The other groups keep their columns.
+    // Only the 수정됨 group names the difference; every group calls both units 단위.
     for (const section of canvasElement.querySelectorAll<HTMLElement>('[data-instruction-section]:not([data-instruction-section="modified"])')) {
       await expect(within(section).queryByRole("columnheader", { name: /차이/ })).not.toBeInTheDocument();
-      await expect(within(section).getByRole("columnheader", { name: "용량 단위" })).toBeInTheDocument();
+      await expect(within(section).getAllByRole("columnheader", { name: "단위" })).toHaveLength(2);
     }
   },
 };
@@ -677,7 +687,7 @@ const guidanceValues = [
   { medicationInstruction: "after_meal", storageMethod: "room_temp" },
 ];
 
-/** Every 복용 시점 and 보관 value stays readable when the columns shrink to their minimum width. */
+/** Every 복약지도 and 보관 value stays readable when the columns shrink to their minimum width. */
 export const GuidanceValuesFit: Story = {
   render: () => <div style={{ width: 760, maxWidth: "100%" }}><InstructionBody workspaceId="synthetic-guidance-values" onChanged={() => {}} controller={{
     document: { ...structuredClone(syntheticInstruction), changes: [],

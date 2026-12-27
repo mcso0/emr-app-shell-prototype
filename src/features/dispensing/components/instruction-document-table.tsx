@@ -250,13 +250,13 @@ const isEmpty = (value: unknown) => value === undefined || value === null || val
 
 /** Unit columns fit their longest label, measured from the rendered cells, so a unit is never clipped. */
 const UNIT_CELL_INSET = 22;
-const UNIT_COLUMN_MIN = 64;
 const FREQUENCY_COLUMN_MIN = 64;
 /** 수정됨 group: the difference sits this close to its quantity, so "2.47 (-0.75)" reads as one value. */
 const DIFFERENCE_GAP = 3;
 const DIFFERENCE_COLUMN_MIN = 52;
-/** 수정됨 group: "단위" replaces "용량 단위", which leaves room for the difference. */
-const SHORT_UNIT_COLUMN_MIN = 58;
+/** Each unit follows its quantity, so the header is only "단위"; the tooltip of a change names which one. */
+const UNIT_HEADER = "단위";
+const UNIT_COLUMN_MIN = 58;
 /** A quantity cell keeps 10px of padding on its left and `DIFFERENCE_GAP` on its right, plus 2px for rounding. */
 const DIFFERENCE_QUANTITY_INSET = 10 + DIFFERENCE_GAP + 2;
 function measureTextWidth(element: Element) {
@@ -265,7 +265,7 @@ function measureTextWidth(element: Element) {
   return range.getBoundingClientRect().width;
 }
 
-/** Finds elements in every table of one kind: the 수정됨 tables, or all the others. */
+/** Finds elements in every instruction table of the document. */
 type TableQuery = (selector: string) => HTMLElement[];
 
 const widest = (minimum: number, elements: HTMLElement[], inset: number) =>
@@ -290,21 +290,17 @@ const measureDifference = (find: TableQuery, field: "dose" | "total") =>
 
 const initialColumnWidths = {
   daysChange: 0, frequency: FREQUENCY_COLUMN_MIN, doseCountChange: 0,
-  doseChange: 0, doseDifference: DIFFERENCE_COLUMN_MIN, doseUnit: 88,
-  totalChange: 0, totalDifference: DIFFERENCE_COLUMN_MIN, totalUnit: 96,
+  doseChange: 0, doseDifference: DIFFERENCE_COLUMN_MIN, doseUnit: UNIT_COLUMN_MIN,
+  totalChange: 0, totalDifference: DIFFERENCE_COLUMN_MIN, totalUnit: UNIT_COLUMN_MIN,
   medicationGuide: 88, storage: 88,
 };
 type MeasuredColumnWidths = typeof initialColumnWidths;
 
-function measureColumnWidths(root: HTMLElement, modified: boolean): MeasuredColumnWidths {
-  const kind = modified ? '[data-instruction-table="modified"]' : '[data-instruction-table="default"]';
-  const find: TableQuery = (selector) => Array.from(root.querySelectorAll<HTMLElement>(kind))
-    .flatMap((table) => Array.from(table.querySelectorAll<HTMLElement>(selector)));
-  // Under the short "단위" header only the values decide the width.
-  const unit = (columnId: string) => modified
-    ? measureCells(find, columnId, SHORT_UNIT_COLUMN_MIN)
-    : measureColumnContent(find, columnId, UNIT_COLUMN_MIN);
+function measureColumnWidths(root: HTMLElement): MeasuredColumnWidths {
+  const find: TableQuery = (selector) => Array.from(root.querySelectorAll<HTMLElement>(selector));
   // A changed text value is a button, not a text cell, so it is measured on its own.
+  const unit = (columnId: "doseUnit" | "totalUnit") =>
+    Math.max(measureCells(find, columnId, UNIT_COLUMN_MIN), measureChange(find, columnId));
   const guidance = (columnId: "medicationGuide" | "storage", minimum: number) =>
     Math.max(measureColumnContent(find, columnId, minimum), measureChange(find, columnId));
   return {
@@ -321,17 +317,17 @@ function measureColumnWidths(root: HTMLElement, modified: boolean): MeasuredColu
 const sameWidths = (left: MeasuredColumnWidths, right: MeasuredColumnWidths) =>
   (Object.keys(left) as (keyof MeasuredColumnWidths)[]).every((key) => left[key] === right[key]);
 
-/** 수정됨 tables hold longer values, so they are measured apart and leave the other tables their room. */
+/** One set of widths for the whole document, so the same column lines up in every table. */
 function useMeasuredColumnWidths(rootRef: React.RefObject<HTMLElement | null>, orders: Order[]) {
-  const [widths, setWidths] = useState({ modified: initialColumnWidths, default: initialColumnWidths });
+  const [widths, setWidths] = useState(initialColumnWidths);
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     let active = true;
     const measure = () => {
       if (!active) return;
-      const next = { modified: measureColumnWidths(root, true), default: measureColumnWidths(root, false) };
-      setWidths((current) => sameWidths(current.modified, next.modified) && sameWidths(current.default, next.default) ? current : next);
+      const next = measureColumnWidths(root);
+      setWidths((current) => sameWidths(current, next) ? current : next);
     };
     measure();
     void document.fonts?.ready.then(measure);
@@ -393,6 +389,8 @@ export function InstructionDocumentTable(p: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   // The item column width is shared by every dispensing table on the document.
   const [itemColumnWidth, setItemColumnWidth] = useState<number>();
+  // One changed order gives every table the difference columns, so the tables keep the same columns.
+  const hasDifference = p.orders.some((order) => order.items.some((item) => getOrderGroup(item) === "modified"));
   const measuredWidths = useMeasuredColumnWidths(rootRef, p.orders);
   useInstructionRowFocus(rootRef, p.focusedItemId);
 
@@ -415,6 +413,7 @@ export function InstructionDocumentTable(p: Props) {
                   itemColumnWidth={itemColumnWidth}
                   onItemColumnWidthChange={setItemColumnWidth}
                   measuredWidths={measuredWidths}
+                  hasDifference={hasDifference}
                 />
               ))}
             </div>
@@ -430,7 +429,9 @@ type CardContext = Props & {
   groupLabel?: string;
   itemColumnWidth?: number;
   onItemColumnWidthChange: (width: number | undefined) => void;
-  measuredWidths: Record<"modified" | "default", MeasuredColumnWidths>;
+  measuredWidths: MeasuredColumnWidths;
+  /** The document has a 수정됨 table, so every table keeps room for the difference. */
+  hasDifference: boolean;
 };
 
 function OrderCard(props: CardContext) {
@@ -844,7 +845,7 @@ function NoteContent({ item, context }: { item: Item; context: TableContext }) {
 const ITEM_COLUMN_DEFAULT = 280;
 
 /**
- * Short vertical rules after 항목 and before 복용 시점 and 담당자 keep the information groups
+ * Short vertical rules after 항목 and before 복약지도 and 담당자 keep the information groups
  * (item · course and quantity · guidance · work) apart, as the approved instruction design does.
  */
 const instructionGroupDividerClassName = [
@@ -867,14 +868,16 @@ const quantityDifferenceClassName = [
   "[&_th:is([data-column-id=doseDifference],[data-column-id=totalDifference])_[data-emr-table-content]>span]:!px-0",
 ].join(" ");
 
-function differenceColumn(field: "dose" | "total", width: number): ColumnDef<Item, unknown> {
+/** Outside the 수정됨 tables the column only keeps the place, without a header or a value. */
+function differenceColumn(field: "dose" | "total", width: number, shown: boolean): ColumnDef<Item, unknown> {
+  const label = shown ? "(차이)" : "";
   return {
     id: `${field}Difference`,
     size: width, minSize: width,
     enableResizing: false,
-    header: "(차이)",
-    meta: { label: "(차이)", resize: "none", cellPadding: "none" },
-    cell: ({ row, table }) => <QuantityDifference item={row.original} field={field} context={getTableContext(table)} />,
+    header: label,
+    meta: { label, resize: "none", cellPadding: "none" },
+    cell: ({ row, table }) => shown ? <QuantityDifference item={row.original} field={field} context={getTableContext(table)} /> : null,
   };
 }
 
@@ -884,7 +887,7 @@ function InstructionItemTable(props: CardContext & {
   hiddenNotes: string[];
   onToggleNote: (id: string, expanded: boolean) => void;
 }) {
-  const { order: o, rows, density, measuredWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId, highlightedItemIds } = props;
+  const { order: o, rows, density, measuredWidths: widths, hasDifference, itemColumnWidth, onItemColumnWidthChange, focusedItemId, highlightedItemIds } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const availableWidth = useElementWidth(surfaceRef);
   // The 수정됨 rows show how much a quantity changed; a card with one changed order has no group title.
@@ -893,6 +896,8 @@ function InstructionItemTable(props: CardContext & {
   const totalLabel = o.kind === "조제" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity;
   const totalUnitLabel = o.kind === "조제" ? "조제량 단위" : orderFieldLabels.totalQuantityUnit;
   const frequencyLabel = orderFieldLabels.frequency;
+  // 식전·식후, not the guardian memo in the expanded row. This table calls it 복약지도, a word for medicine only.
+  const guideLabel = o.kind === "조제" ? "복약지도" : orderFieldLabels.medicationGuide;
   const fieldLabels: Record<string, string> = useMemo(() => ({
     dose: orderFieldLabels.dose,
     doseUnit: orderFieldLabels.doseUnit,
@@ -902,18 +907,16 @@ function InstructionItemTable(props: CardContext & {
     days: orderFieldLabels.days,
     doseCount: orderFieldLabels.doseCount,
     route: orderFieldLabels.route,
-    // 복용 시점 (식전·식후) is a different field from the guardian memo shown in the expanded row.
-    medicationGuide: orderFieldLabels.medicationGuide,
+    medicationGuide: guideLabel,
     storage: orderFieldLabels.storage,
     note: orderFieldLabels.note,
-  }), [frequencyLabel, totalLabel, totalUnitLabel]);
+  }), [frequencyLabel, guideLabel, totalLabel, totalUnitLabel]);
   const changedFields = (item: Item) =>
     Object.keys(fieldLabels).filter((field) =>
       item.previous?.[field as keyof Item] !== undefined &&
       String(item.previous[field as keyof Item]) !== String(item[field as keyof Item]));
 
-  const quantityInset = showDifference ? DIFFERENCE_QUANTITY_INSET - UNIT_CELL_INSET : 0;
-  const widths = measuredWidths[showDifference ? "modified" : "default"];
+  const quantityInset = hasDifference ? DIFFERENCE_QUANTITY_INSET - UNIT_CELL_INSET : 0;
   const doseWidth = widths.doseChange + quantityInset;
   const totalWidth = widths.totalChange + quantityInset;
 
@@ -986,30 +989,30 @@ function InstructionItemTable(props: CardContext & {
       meta: { label: orderFieldLabels.dose, resize: "none", align: "right" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="dose" context={getTableContext(table)} />,
     },
-    ...(showDifference ? [differenceColumn("dose", widths.doseDifference)] : []),
+    ...(hasDifference ? [differenceColumn("dose", widths.doseDifference, showDifference)] : []),
     {
       id: "doseUnit",
       size: widths.doseUnit, minSize: widths.doseUnit,
       enableResizing: false,
-      header: showDifference ? "단위" : orderFieldLabels.doseUnit,
-      meta: { label: showDifference ? "단위" : orderFieldLabels.doseUnit, resize: "none" },
+      header: UNIT_HEADER,
+      meta: { label: UNIT_HEADER, resize: "none" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="doseUnit" context={getTableContext(table)} />,
     },
     {
       id: "total",
-      size: Math.max(showDifference ? 88 : 104, totalWidth), minSize: Math.max(showDifference ? 88 : 96, totalWidth),
+      size: Math.max(hasDifference ? 88 : 104, totalWidth), minSize: Math.max(hasDifference ? 88 : 96, totalWidth),
       enableResizing: false,
       header: totalLabel,
       meta: { label: totalLabel, resize: "none", align: "right" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="total" context={getTableContext(table)} />,
     },
-    ...(showDifference ? [differenceColumn("total", widths.totalDifference)] : []),
+    ...(hasDifference ? [differenceColumn("total", widths.totalDifference, showDifference)] : []),
     {
       id: "totalUnit",
       size: widths.totalUnit, minSize: widths.totalUnit,
       enableResizing: false,
-      header: showDifference ? "단위" : totalUnitLabel,
-      meta: { label: showDifference ? "단위" : totalUnitLabel, resize: "none" },
+      header: UNIT_HEADER,
+      meta: { label: UNIT_HEADER, resize: "none" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="totalUnit" context={getTableContext(table)} />,
     },
     {
@@ -1017,8 +1020,8 @@ function InstructionItemTable(props: CardContext & {
       // Measured, so "식사와 함께" is never clipped and "식후" gives its room to the item name.
       size: Math.max(88, widths.medicationGuide), minSize: widths.medicationGuide,
       enableResizing: false,
-      header: orderFieldLabels.medicationGuide,
-      meta: { label: orderFieldLabels.medicationGuide, resize: "none" },
+      header: guideLabel,
+      meta: { label: guideLabel, resize: "none" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="medicationGuide" context={getTableContext(table)} />,
     },
     {
@@ -1045,7 +1048,7 @@ function InstructionItemTable(props: CardContext & {
       meta: { label: "작업 여부", resize: "none" },
       cell: ({ row, table }) => <CompleteCell item={row.original} context={getTableContext(table)} />,
     },
-  ], [frequencyLabel, o.kind, totalLabel, totalUnitLabel, showDifference, widths, doseWidth, totalWidth]);
+  ], [frequencyLabel, o.kind, totalLabel, guideLabel, hasDifference, showDifference, widths, doseWidth, totalWidth]);
 
   const columnSizing = useMemo(() => fitColumnSizing(
     columns.map((column) => ({ id: column.id!, size: column.size!, minSize: column.minSize! })),
@@ -1086,9 +1089,9 @@ function InstructionItemTable(props: CardContext & {
       className={cn(
         "min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
         instructionGroupDividerClassName,
-        showDifference && quantityDifferenceClassName,
+        hasDifference && quantityDifferenceClassName,
       )}
-      data-instruction-table={showDifference ? "modified" : "default"}
+      data-instruction-table=""
     >
       <EmrDataTable
         aria-label={`${o.set ? o.name : o.items[0].name} ${o.kind === "조제" ? "조제" : "처치"} 지시`}

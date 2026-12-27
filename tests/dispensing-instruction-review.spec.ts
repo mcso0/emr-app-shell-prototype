@@ -929,8 +929,9 @@ test("instruction units fit both columns, the table fits without a scrollbar and
     await expect(tooltips).toHaveCount(0);
   }
 
-  // #11, #17: the two unit columns are named apart and headers stay on one line.
-  for (const name of ["용량 단위", "조제량 단위", "요청 조제량"]) {
+  // #17: headers stay on one line. Each unit follows its quantity under the same short name.
+  await expect(page.getByRole("table").first().getByRole("columnheader", { name: "단위", exact: true })).toHaveCount(2);
+  for (const name of ["단위", "복약지도", "요청 조제량"]) {
     const header = page.getByRole("columnheader", { name, exact: true }).first();
     await expect(header).toBeVisible();
     expect(await header.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(44);
