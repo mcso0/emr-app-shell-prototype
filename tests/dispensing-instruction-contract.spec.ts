@@ -118,15 +118,37 @@ test("dispensing change review keeps set items and successive edits separate", (
   const reviews = [review(second, editedAt, "둘째 품목 변경"), review(first, editedAt, "첫째 품목 변경")];
   const changes = getOrderRerequestChanges(document, reviews);
   expect(changes.get(first.taskId)).toMatchObject({
-    orderName: first.name, reason: "첫째 품목 변경", fields: [{ key: "frequency", before: "bid", after: "tid" }],
+    orderName: first.name, reason: "첫째 품목 변경", fields: [{ key: "frequency", before: "BID", after: "TID" }],
   });
   expect(changes.get(second.taskId)).toMatchObject({
-    orderName: second.name, reason: "둘째 품목 변경", fields: [{ key: "frequency", before: "tid", after: "qid" }],
+    orderName: second.name, reason: "둘째 품목 변경", fields: [{ key: "frequency", before: "TID", after: "QID" }],
   });
   expect(getOrderRerequestChanges(document, [review(first, earlier, "이전 변경")]).get(first.taskId)).toBeNull();
-  expect(getOrderRerequestChanges(document, [review(first, editedAt, "여러 줄\n사유: 원문")]).get(first.taskId)).toBeNull();
+  expect(getOrderRerequestChanges(document, [review(first, editedAt, "여러 줄\n사유: 원문")]).get(first.taskId)).toMatchObject({ reason: "" });
   document.changes.push({ ...firstRevision, id: "duplicate" });
   expect(getOrderRerequestChanges(document, reviews).get(first.taskId)).toBeNull();
+});
+
+test("dispensing change review lists units with their values, then the quantity, the memo and the order instruction", () => {
+  const document = structuredClone(syntheticInstruction);
+  const [item] = document.items;
+  item.attemptNo = 2;
+  item.sourceSnapshot = { dispensingAuthoritySnapshot: { productReference: { productName: "Synthetic tablet" } } };
+  const createdAt = "2026-11-09T11:47:00+00:00";
+  const plan = (dose: number, total: number, compoundNote: string, instruction: string | null) => ({ detailSchemaVersion: 1, instruction,
+    detailInputs: { dose, doseUnit: "tablet", compoundNote }, calculationOutputs: { plannedPracticalTotalQuantity: total, dispenseUnit: "TAB" } });
+  document.changes = [{ id: "edit", orderId: item.orderId, createdAt, actorName: "합성 수의사", changeType: "re_request",
+    before: plan(3.22, 45.08, "가루 조제", null), after: plan(2.47, 34.58, "분할 후 가루 조제", "합성 지시") }];
+  const change = getOrderRerequestChanges(document, [{ taskId: item.taskId, previous: null, snapshots: [], requiresAcknowledgement: true,
+    current: { chartId: "synthetic-chart", scope: "dispensing", versions: {}, versionKey: "a".repeat(64),
+      entries: [{ orderId: item.orderId, scope: "dispensing", kind: "clinical_edit", revision: 1, instruction: "변경", deleted: false, actorName: null, createdAt }] } }]).get(item.taskId);
+  expect(change?.productName).toBe("Synthetic tablet");
+  expect(change?.fields.map(({ label, before, after }) => [label, before, after])).toEqual([
+    ["1회 용량", "3.22 TAB", "2.47 TAB"],
+    ["요청 조제량", "45.08 TAB", "34.58 TAB"],
+    [expect.stringContaining("메모"), "가루 조제", "분할 후 가루 조제"],
+    ["오더별 지시", "없음", "합성 지시"],
+  ]);
 });
 
 test("set instruction is composed for its own children without overwriting individual notes", () => {

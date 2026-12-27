@@ -132,15 +132,49 @@ export function formatOrderEventTime(
 }
 
 /**
- * Date and time of a history entry, always with its date so entries of
- * different days read alike: "11.27 · 10:52", another year "2025.11.27 · 10:52".
+ * Day and time of a history entry, kept apart because a history names each day
+ * once: { day: "2026년 11월 27일", time: "10:52" }.
  */
-export function formatOrderHistoryTime(value: string | number | Date, now: Date = new Date()) {
+export function formatOrderHistoryTime(value: string | number | Date) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return { day: "", time: "" };
+  const at = seoulParts(date);
+  return { day: `${at.year}년 ${Number(at.month)}월 ${Number(at.day)}일`, time: `${at.hour}:${at.minute}` };
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/**
+ * When an order was changed, as a sentence that follows the time passed:
+ * "방금 전 수정 요청 · 10:52", "5분 전 수정 요청 · 10:52", then from one hour on
+ * "오늘 10:52 수정 요청", "어제 10:52 수정 요청", "11월 27일 10:52 수정 요청" and
+ * "2025년 11월 27일 10:52 수정 요청". Under a heading that already names the day
+ * (`dayNamed`) the later forms are just "10:52 수정 요청".
+ */
+export function formatOrderChangeMoment(
+  value: string | number | Date | null | undefined,
+  action: string,
+  { now = new Date(), dayNamed = false }: { now?: Date; dayNamed?: boolean } = {},
+) {
+  if (value === null || value === undefined || value === "") return "";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   const at = seoulParts(date);
-  const year = at.year === seoulParts(now).year ? "" : `${at.year}.`;
-  return `${year}${at.month}.${at.day} · ${at.hour}:${at.minute}`;
+  const time = `${at.hour}:${at.minute}`;
+  const elapsed = now.getTime() - date.getTime();
+  // A device clock slightly behind the server's still reads "방금 전".
+  if (Math.abs(elapsed) < HOUR) {
+    return `${elapsed < MINUTE ? "방금 전" : `${Math.floor(elapsed / MINUTE)}분 전`} ${action} · ${time}`;
+  }
+  if (dayNamed) return `${time} ${action}`;
+  const isSameDay = (other: ReturnType<typeof seoulParts>) =>
+    at.year === other.year && at.month === other.month && at.day === other.day;
+  const today = seoulParts(now);
+  const day = isSameDay(today) ? "오늘"
+    : isSameDay(seoulParts(new Date(now.getTime() - 24 * HOUR))) ? "어제"
+    : `${at.year === today.year ? "" : `${at.year}년 `}${Number(at.month)}월 ${Number(at.day)}일`;
+  return `${day} ${time} ${action}`;
 }
 
 /** "송민재 · 15:57" style meta line for who did something and when. */

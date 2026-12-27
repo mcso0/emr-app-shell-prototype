@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/clinical/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
-import { TaskOrderChangeAlert, TaskOverallInstructionRows, describeOrderChanges, formatOrderChangesMeta, overallInstructionLabel, type TaskOrderChange } from "./task-instruction-callout";
-import { OrderChangeReason, OrderChangeSummary } from "./order-change-fields";
+import { TaskOrderChangeAlert, TaskOverallInstructionRows, describeOrderChanges, overallInstructionLabel, type TaskOrderChange } from "./task-instruction-callout";
+import { OrderChangeItem, OrderChangeMoment } from "./order-change-fields";
 import { instructionReviewTargetId, type OrderRerequestChange, type EffectiveInstructions, type InstructionOrderLabel, type TaskInstructionReview as Review } from "../task-instruction-review-contract";
 import { parseClinicalEditEntry } from "../order-change-summary";
 import type { TaskInstructionReviewController } from "../use-task-instruction-review";
@@ -25,21 +25,13 @@ export function InstructionContent({ document }: { document: EffectiveInstructio
 function reviewOrderChange(item: Review, orderChanges?: ReadonlyMap<string, OrderRerequestChange | null>): TaskOrderChange | null {
   const id = instructionReviewTargetId(item);
   const structured = orderChanges?.get(id);
-  if (structured) return { id, orderName: structured.orderName, fields: structured.fields, reason: structured.reason,
+  if (structured) return { id, orderName: structured.orderName, productName: structured.productName, fields: structured.fields, reason: structured.reason,
     actorName: structured.entry.actorName, createdAt: structured.entry.createdAt };
   const entry = item.current?.entries.find(entry => entry.kind === "clinical_edit" && !entry.deleted);
   if (!entry) return null;
   const parsed = parseClinicalEditEntry(entry);
   if (!parsed.fields.length && !parsed.note) return null;
   return { id, fields: parsed.fields, reason: parsed.reason, note: parsed.note, actorName: entry.actorName, createdAt: entry.createdAt };
-}
-
-/** One changed order in the change dialog: name and new quantity first, then the rest, and the reason if any. */
-function OrderChangeContent({ change }: { change: TaskOrderChange }) {
-  return <div className="grid gap-1">
-    <OrderChangeSummary name={change.orderName} fields={change.fields} note={change.note} />
-    <OrderChangeReason reason={change.reason} />
-  </div>;
 }
 
 const uniqueByVersion = (items: readonly Review[]) => items.filter((item, index) =>
@@ -85,7 +77,7 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
   const changeOrderType = controller.restartOrder ?? orderType;
   const wording = hasChanges ? describeOrderChanges(dialogChanges, changeOrderType) : null;
   const title = wording?.title ?? (controller.restartOrder ? `${controller.restartOrder} 오더 변경 확인` : "총괄 지시사항 확인");
-  const changesMeta = wording ? [formatOrderChangesMeta(dialogChanges), wording.verb].filter(Boolean).join(" ") : "";
+  const changedAt = dialogChanges.map(change => change.createdAt ?? "").sort().at(-1);
   const confirm = async () => {
     const changedIds = dialogChanges.map(change => change.id);
     // Confirming a change goes on to the changed rows, as "수정된 오더 보기" does, as soon as
@@ -102,7 +94,7 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
     </>}
     <Dialog open={controller.open} onOpenChange={open => { if (!open) controller.close(); }}>
       <EmrDialogShell title={title}
-        variant={hasChanges ? "form" : "wide-form"} showCloseButton={!controller.busy}
+        variant={hasChanges ? "form" : "wide-form"} showCloseButton={!controller.busy} fadeBodyEnd
         secondaryAction={<Button variant="outline" disabled={controller.busy} onClick={controller.close}>닫기</Button>}
         primaryAction={!readOnly && (controller.restartOrder || selected.some(item => item.requiresAcknowledgement)) && (
           <Button pending={controller.busy} disabled={controller.busy || controller.loadingRestart || !selected.length}
@@ -111,17 +103,20 @@ export function TaskInstructionReview({ controller, renderInstructions, orderCha
           </Button>
         )}>
         {controller.loadingRestart && <p className="emr-text-dense text-[var(--emr-text-tertiary)]" role="status">변경 내용을 불러오는 중입니다.</p>}
-        {changesMeta && !controller.loadingRestart && <p className="mb-3 emr-text-metadata text-[var(--emr-text-tertiary)]">{wording?.breakdown && `${wording.breakdown} · `}{changesMeta}</p>}
+        {wording && changedAt && !controller.loadingRestart && <p data-slot="order-change-moment" className="mb-2.5 emr-text-dense font-medium tabular-nums text-[var(--emr-text-tertiary)]">
+          {wording.breakdown && `${wording.breakdown} · `}<OrderChangeMoment at={changedAt} action={`${wording.verb} 요청`} />
+        </p>}
         <div aria-label={hasChanges ? `${changeOrderType} 오더 변경 내용` : undefined} role={hasChanges ? "list" : undefined}
           className={hasChanges
-            ? "divide-y divide-[var(--emr-border-default)] [&>section]:py-2.5 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0"
+            ? "grid gap-4 [&>section+section]:border-t [&>section+section]:border-dashed [&>section+section]:border-[var(--emr-border-default)] [&>section+section]:pt-4"
             : "divide-y divide-[var(--emr-border-default)] [&>section]:py-5 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0"}>{(controller.loadingRestart ? [] : reviewItems).map(item => {
           const targetId = instructionReviewTargetId(item);
           const change = reviewOrderChange(item, orderChanges);
           // A change shows only what changed; the request-time records live in the revision history.
           const snapshots = change ? [] : item.snapshots;
-          return <section key={targetId} role={change ? "listitem" : undefined}>
-            {change ? <OrderChangeContent change={change} />
+          return <section key={targetId} className="min-w-0" role={change ? "listitem" : undefined}>
+            {change ? <OrderChangeItem name={change.orderName} productName={change.productName} actorName={change.actorName}
+              fields={change.fields} reason={change.reason} note={change.note} label={`${change.orderName ?? "오더"} 변경 내용`} />
               : <div className="grid gap-4 sm:grid-cols-2"><div className="rounded-lg border p-3"><h3 className="mb-3 emr-text-dense font-medium">이전 확인·요청 당시</h3><InstructionContent document={item.previous} /></div>
                 <div className="rounded-lg border p-3"><h3 className="mb-3 emr-text-dense font-medium">최신 지시</h3><InstructionContent document={item.current} /></div></div>}
             {!!item.current?.partialWork?.length && <section className="mt-3 rounded-lg border p-3 emr-text-dense"><h4 className="mb-2 font-medium">이미 수행한 내용</h4>{item.current.partialWork.map((note, index) => <p className="mb-2 whitespace-pre-wrap" key={index}>{note.attemptNo}회차 · {note.actorName}: {note.note}</p>)}<p className="text-[var(--emr-text-tertiary)]">남은 작업 범위를 확인해 주세요. 이전 수행량을 자동으로 차감하지 않습니다.</p></section>}

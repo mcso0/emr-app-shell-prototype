@@ -53,6 +53,8 @@ Rules:
 - Buttons: 32px (`default` size), right aligned, cancel (`outline`) before the
   main action. Use `destructive` for delete, cancel and other hard-to-undo
   actions.
+- `fadeBodyEnd` fades the end of a scrolling body while more content is below,
+  as in the order change dialog. It does not combine with `bodyClassName`.
 - Title: 16/24 semibold, a question for confirmations. Note: 13/20 tertiary.
 
 ## Variants

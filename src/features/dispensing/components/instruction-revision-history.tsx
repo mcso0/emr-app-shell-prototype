@@ -1,12 +1,12 @@
 "use client";
 
 import { Button } from "@/components/clinical/button";
-import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { EmrDialogShell } from "@/components/emr/dialog-shell";
+import { EmrStatusGroupTitle } from "@/components/emr/status-group-title";
 import { ClockIcon } from "@/components/icons";
 import { formatOrderEventTime, formatOrderHistoryTime } from "@/lib/clinical/order-display-format";
-import { OrderChangeFieldGrid } from "@/features/fulfillment/components/order-change-fields";
+import { OrderChangeItem, OrderChangeMoment } from "@/features/fulfillment/components/order-change-fields";
 import { InstructionContent } from "@/features/fulfillment/components/task-instruction-review";
 import { splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
 import { cn } from "@/lib/utils";
@@ -59,20 +59,41 @@ export function collectInstructionSnapshots(reviews: readonly TaskInstructionRev
     .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
 }
 
-/** Changes of one edit, grouped under the order item they belong to. */
-function groupByItem(changes: readonly InstructionRevisionEvent["changes"][number][]) {
-  return changes.reduce<{ name?: string; changes: InstructionRevisionEvent["changes"][number][] }[]>((groups, change) => {
-    const group = groups.find(candidate => candidate.name === change.itemName);
-    if (group) group.changes.push(change);
-    else groups.push({ name: change.itemName, changes: [change] });
-    return groups;
-  }, []);
+type RevisedOrder = {
+  key: string;
+  name?: string;
+  productName?: string;
+  actorName: string;
+  changes: InstructionHistoryChange[];
+  reason?: string;
+};
+
+/** Newest first: a day, the times it was edited at, and the orders edited at each time. */
+function groupByTime(events: readonly InstructionRevisionEvent[], reasons: ReadonlyMap<string, string>) {
+  const days: { day: string; times: { at: string; time: string; orders: RevisedOrder[] }[] }[] = [];
+  for (const event of [...events].sort((a, b) => b.at.localeCompare(a.at))) {
+    const { day, time } = formatOrderHistoryTime(event.at);
+    if (days.at(-1)?.day !== day) days.push({ day, times: [] });
+    const { times } = days.at(-1)!;
+    if (times.at(-1)?.time !== time) times.push({ at: event.at, time, orders: [] });
+    const { orders } = times.at(-1)!;
+    const edited = new Map<string | undefined, RevisedOrder>();
+    for (const change of event.changes) {
+      const order = edited.get(change.itemName);
+      if (order) order.changes.push(change);
+      else edited.set(change.itemName, {
+        key: `${event.id}:${change.itemName ?? ""}`, name: change.itemName, productName: change.productName,
+        actorName: event.actorName, changes: [change], reason: reasons.get(new Date(event.at).toISOString()),
+      });
+    }
+    orders.push(...edited.values());
+  }
+  return days;
 }
 
 /**
- * 수정 이력: a timeline with one entry per edit, newest first. Each entry says
- * when and who, then the item it changed and only the changed fields. The time
- * carries its date, so entries of several days need no date headings.
+ * 수정 이력, newest first. Each day is named once, each time says how many orders
+ * were edited then, and every order has its requester and a table of what changed.
  */
 export function InstructionRevisionHistoryDialog({ open, onClose, orderName, orderType, events, reasons, snapshots = [] }: {
   open: boolean;
@@ -84,36 +105,35 @@ export function InstructionRevisionHistoryDialog({ open, onClose, orderName, ord
   /** Request-time instruction records, behind "요청 당시 지시서 보기". */
   snapshots?: readonly Snapshot[];
 }) {
-  const sorted = [...events].sort((a, b) => b.at.localeCompare(a.at));
-  const renderEvent = (event: InstructionRevisionEvent, index: number) => {
-    const items = groupByItem(event.changes);
-    const last = index === sorted.length - 1;
-    // The set's common instruction is edited on this document; everything else is an order the vet requested again.
-    const action = event.changes.every(change => !change.itemName) ? "수정" : "요청";
-    return <li key={event.id} data-testid="instruction-revision-event" className={cn("flex min-w-0 gap-2", !last && "pb-3")}>
-      <div className="relative flex w-4 shrink-0 justify-center pt-3" aria-hidden="true">
-        {!last && <span className="absolute -bottom-6 top-8 w-px bg-[var(--emr-content-history-timeline-line)]" />}
-        <ClockIcon className={cn("size-4", index === 0 ? "text-[var(--emr-text-primary)]" : "text-[var(--emr-content-history-group-title-icon)]")} />
-      </div>
-      <article className="grid min-w-0 flex-1 gap-3 rounded-[var(--emr-content-history-card-radius)] p-3 transition-colors hover:bg-[var(--emr-state-hover)]">
-        <p className="emr-text-metadata leading-4 tabular-nums text-[var(--emr-text-tertiary)]">
-          <time dateTime={event.at}>{formatOrderHistoryTime(event.at)}</time> · {event.actorName} {action}
-        </p>
-        {items.map((group, groupIndex) => <section key={group.name ?? ""} className="grid gap-2" data-testid="instruction-revision-item">
-          {group.name && <h3 className="break-words emr-text-panel-title font-semibold text-[var(--emr-text-primary)]">{group.name}</h3>}
-          <OrderChangeFieldGrid variant="history" fields={group.changes} label={`${orderType} 오더 변경 내용`}
-            reason={groupIndex === items.length - 1 ? reasons.get(new Date(event.at).toISOString()) : undefined} />
-        </section>)}
-      </article>
-    </li>;
-  };
+  const days = groupByTime(events, reasons);
+  const timeCount = days.reduce((total, day) => total + day.times.length, 0);
   return <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
     <EmrDialogShell variant="form" description={orderName}
-      title={<span className="inline-flex items-center gap-2">수정 이력
-        {sorted.length > 0 && <Badge aria-hidden="true" size="count" variant="secondary" className="tabular-nums">{sorted.length}</Badge>}
-      </span>}
+      title={<EmrStatusGroupTitle label="수정 이력" labelClassName="font-semibold" countVariant="badge"
+        count={timeCount > 0 ? <span aria-hidden="true">{timeCount}</span> : null} />}
       secondaryAction={<Button variant="outline" onClick={onClose}>닫기</Button>}>
-      {sorted.length ? <ol>{sorted.map(renderEvent)}</ol>
+      {days.length ? days.map((day, dayIndex) => <section key={day.day} data-testid="instruction-revision-day"
+        className={cn(dayIndex > 0 && "mt-6 border-t border-[var(--emr-border-default)] pt-5")}>
+        <h3 className="emr-text-dense font-medium text-[var(--emr-text-tertiary)]">{day.day}</h3>
+        <ol className="mt-1 grid gap-4">{day.times.map((entry, index) => {
+          // The set's common instruction is edited on this document; everything else is an order the vet requested again.
+          const requested = entry.orders.some(order => order.name);
+          return <li key={entry.at} data-testid="instruction-revision-event" className="relative min-w-0 pl-5">
+            {index < day.times.length - 1 && <span aria-hidden="true" className="absolute -bottom-6 left-2 top-8 w-px bg-[var(--emr-content-history-timeline-line)]" />}
+            <ClockIcon aria-hidden="true" className={cn("absolute left-0 top-[11px] size-4",
+              dayIndex === 0 && index === 0 ? "text-[var(--emr-text-secondary)]" : "text-[var(--emr-text-tertiary)]")} />
+            <EmrStatusGroupTitle className="px-2 pt-2.5 emr-text-dense tabular-nums text-[var(--emr-text-tertiary)]" countVariant="badge"
+              label={<OrderChangeMoment at={entry.at} action={requested ? "수정 요청" : "수정"} dayNamed />}
+              count={<><span aria-hidden="true">{entry.orders.length}</span><span className="sr-only">오더 {entry.orders.length}건</span></>} />
+            <div className="ml-2 mt-2 grid gap-4">{entry.orders.map((order, orderIndex) => <section key={order.key} data-testid="instruction-revision-item"
+              className={cn("min-w-0", orderIndex > 0 && "border-t border-dashed border-[var(--emr-border-default)] pt-4")}>
+              <OrderChangeItem heading="h4" name={order.name ?? "세트 공통 지시"} productName={order.productName}
+                actorLabel={order.name ? "요청자" : "수정자"} actorName={order.actorName}
+                fields={order.changes} label={`${orderType} 오더 변경 내용`} reason={order.reason} />
+            </section>)}</div>
+          </li>;
+        })}</ol>
+      </section>)
         : <p className="emr-text-dense text-[var(--emr-text-tertiary)]">수정 이력이 없습니다.</p>}
       {snapshots.length > 0 && <details className="mt-4 emr-text-dense" data-testid="instruction-request-snapshots">
         <summary className="cursor-pointer font-medium">{snapshots.some(snapshot => snapshot.phase === "completed") ? "요청·완료 당시 지시서 보기" : "요청 당시 지시서 보기"}</summary>

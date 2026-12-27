@@ -9,7 +9,7 @@ import type {
 } from "@/features/fulfillment/instruction-contract";
 
 import type { OrderRerequestChange, TaskInstructionReview } from "@/features/fulfillment/task-instruction-review-contract";
-import { formatQuantityChange, splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
+import { splitOrderChangeReason } from "@/features/fulfillment/order-change-summary";
 
 const objectAt = (value: unknown, key: string): Record<string, unknown> | undefined => {
   const next = value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
@@ -344,8 +344,8 @@ export const formatInstructionValue = (k: string, v: unknown) =>
           : String(v ?? "없음");
 
 const dispensingChangeLabels: Record<string, string> = {
-  dose: orderFieldLabels.dose,
-  doseUnit: orderFieldLabels.doseUnit,
+  // A change notice stands apart from the table, so a frequency says what it is the frequency of.
+  frequency: "복용 빈도",
   instruction: orderFieldLabels.instruction,
   memo: "메모",
   administrationTiming: "복용 시점",
@@ -394,19 +394,21 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
     const keys = new Set([...Object.keys(beforeInputs), ...Object.keys(afterInputs)]);
     const fields: OrderRerequestChange["fields"] = [];
 
+    const value = (raw: string) => raw === "—" ? "없음" : raw;
     const add = (key: string, label: string, before: string, after: string) => {
-      if (before !== after) fields.push({ key, label, before, after });
+      if (before !== after) fields.push({ key, label, before: value(before), after: value(after) });
     };
-    const quantity = ({ total, totalUnit }: typeof before) =>
-      formatOrderQuantity(total, totalUnit === "—" ? "" : totalUnit);
-    if (dispensing) {
-      add("frequency", orderFieldLabels.frequency, before.frequency, after.frequency);
-      add("requestQuantity", orderFieldLabels.requestQuantity, quantity(before), quantity(after));
-      keys.delete("frequency");
-      if (before.total === text(beforeInputs.totalQuantity) && after.total === text(afterInputs.totalQuantity)) keys.delete("totalQuantity");
-      if (before.totalUnit === text(formatPlanOrderTableUnit(text(beforeInputs.totalQuantityUnit))) &&
-          after.totalUnit === text(formatPlanOrderTableUnit(text(afterInputs.totalQuantityUnit)))) keys.delete("totalQuantityUnit");
-    }
+    const quantity = (amount: string, unit: string) => formatOrderQuantity(amount, unit === "—" ? "" : unit);
+    // In the order of the revision history: what was changed first, then the quantity that follows from it.
+    add("dose", orderFieldLabels.dose, quantity(before.dose, before.doseUnit), quantity(after.dose, after.doseUnit));
+    add("frequency", dispensing ? dispensingChangeLabels.frequency : orderFieldLabels.frequency, before.frequency, after.frequency);
+    add("durationDays", orderFieldLabels.durationDays, before.days, after.days);
+    if (dispensing) add("requestQuantity", orderFieldLabels.requestQuantity, quantity(before.total, before.totalUnit), quantity(after.total, after.totalUnit));
+    else add("totalQuantity", orderFieldLabels.totalQuantity, quantity(before.total, before.totalUnit), quantity(after.total, after.totalUnit));
+    for (const key of ["dose", "doseUnit", "frequency", "durationDays"]) keys.delete(key);
+    if (before.total === text(beforeInputs.totalQuantity) && after.total === text(afterInputs.totalQuantity)) keys.delete("totalQuantity");
+    if (before.totalUnit === text(formatPlanOrderTableUnit(text(beforeInputs.totalQuantityUnit))) &&
+        after.totalUnit === text(formatPlanOrderTableUnit(text(afterInputs.totalQuantityUnit)))) keys.delete("totalQuantityUnit");
 
     for (const key of keys) {
       const label = dispensing && Object.hasOwn(dispensingChangeLabels, key)
@@ -418,7 +420,11 @@ export function getOrderRerequestChanges(document: InstructionDocument, reviews:
       record(plan.calculationOutputs).actualDispenseSource === "manual_override" ? "수동 지정" : "자동 계산";
     if (dispensing) add("requestMode", "조제량 입력 방식", mode(revision.before), mode(revision.after));
 
-    if (fields.length) result.set(item.taskId, { entry, orderName: item.name || document.name, reason, fields });
+    const orderInstruction = (plan: Record<string, unknown>) => text(plan.instruction);
+    add("instruction", "오더별 지시", orderInstruction(revision.before), orderInstruction(revision.after));
+
+    if (fields.length) result.set(item.taskId, { entry, orderName: item.name || document.name,
+      productName: getProductName(item.sourceSnapshot, item.name), reason, fields });
   }
   return result;
 }
@@ -430,8 +436,8 @@ export type InstructionHistoryChange = {
   after: string;
   /** Order item the change belongs to; empty for the set's common instruction. */
   itemName?: string;
-  /** The request quantity that followed from this change, shown after it. */
-  detail?: string;
+  /** Licensed (English) product name of that item, when it differs. */
+  productName?: string;
 };
 
 /**
@@ -481,8 +487,7 @@ export function formatInstructionHistoryChanges(
   const blank = (value: string) => (value && value !== "—" ? value : "");
   for (const [itemId, changes] of byItem) {
     const item = items.find(candidate => candidate.id === itemId);
-    const itemName = item?.name;
-    const start = rows.length;
+    const names = { itemName: item?.name, productName: item?.productName };
     const find = (field: string) => changes.find(change => change.field === field);
     const paired = new Set<string>();
     const pair = (amountKey: "dose" | "total", unitKey: "doseUnit" | "totalUnit", label: string) => {
@@ -494,7 +499,7 @@ export function formatInstructionHistoryChanges(
       const currentUnit = blank(item?.[unitKey] ?? "");
       const before = formatOrderQuantity(blank(amount ? amount.before : currentAmount), unit ? blank(unit.before) : currentUnit, "없음");
       const after = formatOrderQuantity(blank(amount ? amount.after : currentAmount), unit ? blank(unit.after) : currentUnit, "없음");
-      if (before !== after) rows.push({ key: `${itemId}:${amountKey}`, label, before, after, itemName });
+      if (before !== after) rows.push({ key: `${itemId}:${amountKey}`, label, before, after, ...names });
     };
     pair("dose", "doseUnit", orderFieldLabels.dose);
     pair("total", "totalUnit", queueType === "dispensing" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity);
@@ -504,25 +509,20 @@ export function formatInstructionHistoryChanges(
       if (change.field === "note") {
         for (const part of diffInstructionNote(change.before, change.after)) {
           if (!part.changed) continue;
-          rows.push({ key: `${itemId}:note:${part.label}`, label: part.label, before: part.before || "없음", after: part.after || "없음", itemName });
+          rows.push({ key: `${itemId}:note:${part.label}`, label: part.label, before: part.before || "없음", after: part.after || "없음", ...names });
         }
         continue;
       }
-      // The history stands apart from the table, so a dispensing frequency says what it is the frequency of.
       const label = change.field === "instruction" ? "공통 지시"
-        : change.field === "frequency" && queueType === "dispensing" ? "복용 빈도"
+        : change.field === "frequency" && queueType === "dispensing" ? dispensingChangeLabels.frequency
         : getOrderFieldLabel(change.field);
       const value = (raw: string) => blank(formatInstructionValue(change.field, raw)) || "없음";
-      rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after), itemName });
+      rows.push({ key: `${itemId}:${change.field}`, label, before: value(change.before), after: value(change.after), ...names });
     }
-    // A request quantity that follows from a new 일수 or 빈도 is shown on that line: "일수 3 → 5 (요청 조제량 3 → 5 TAB)".
-    const own = rows.slice(start);
-    const quantity = own.find(row => row.key === `${itemId}:total`);
-    const cause = own.find(row => row.key === `${itemId}:days`) ?? own.find(row => row.key === `${itemId}:frequency`);
-    if (quantity && cause) {
-      cause.detail = `${quantity.label} ${formatQuantityChange(quantity.before, quantity.after)}`;
-      rows.splice(rows.indexOf(quantity), 1);
-    }
+    // The request quantity follows from the dose, 빈도 and 일수, so it is listed after them.
+    const quantity = rows.findIndex(row => row.key === `${itemId}:total`);
+    const cause = rows.findLastIndex(row => [`${itemId}:frequency`, `${itemId}:days`].includes(row.key));
+    if (quantity >= 0 && cause > quantity) rows.splice(cause, 0, ...rows.splice(quantity, 1));
   }
   return rows;
 }

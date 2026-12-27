@@ -109,6 +109,8 @@ export type TaskOrderChange = {
   /** 수정 unless set. Only edits reach the alert today; 취소·추가 share its wording. */
   kind?: TaskOrderChangeKind;
   orderName?: string;
+  /** Licensed (English) product name, when it differs. */
+  productName?: string;
   fields: readonly OrderChangeField[];
   reason: string;
   /** Free text of a change that could not be read as fields. */
