@@ -264,20 +264,34 @@ function measureColumnContent(root: HTMLElement, columnId: string) {
   return Math.max(UNIT_COLUMN_MIN, ...Array.from(texts, (text) => Math.ceil(measureTextWidth(text)) + UNIT_CELL_INSET));
 }
 
-function useUnitColumnWidths(rootRef: React.RefObject<HTMLElement | null>, orders: Order[]) {
-  const [widths, setWidths] = useState({ dose: 88, total: 96 });
+/** Width the longest changed quantity ("178.5 → 143.5") needs in its column; 0 when none changed. */
+function measureChangedQuantity(root: HTMLElement, field: "dose" | "total") {
+  const lines = root.querySelectorAll<HTMLElement>(`td [data-instruction-change="${field}"] > [data-slot="instruction-change-line"]`);
+  return Math.max(0, ...Array.from(lines, (line) => Math.ceil(measureTextWidth(line)) + UNIT_CELL_INSET));
+}
+
+type MeasuredColumnWidths = { doseUnit: number; totalUnit: number; doseChange: number; totalChange: number };
+
+function useMeasuredColumnWidths(rootRef: React.RefObject<HTMLElement | null>, orders: Order[]) {
+  const [widths, setWidths] = useState<MeasuredColumnWidths>({ doseUnit: 88, totalUnit: 96, doseChange: 0, totalChange: 0 });
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     let active = true;
     const measure = () => {
       if (!active) return;
-      const next = { dose: measureColumnContent(root, "doseUnit"), total: measureColumnContent(root, "totalUnit") };
-      setWidths((current) => current.dose === next.dose && current.total === next.total ? current : next);
+      const next: MeasuredColumnWidths = {
+        doseUnit: measureColumnContent(root, "doseUnit"), totalUnit: measureColumnContent(root, "totalUnit"),
+        doseChange: measureChangedQuantity(root, "dose"), totalChange: measureChangedQuantity(root, "total"),
+      };
+      setWidths((current) => (Object.keys(next) as (keyof MeasuredColumnWidths)[]).every((key) => current[key] === next[key]) ? current : next);
     };
     measure();
     void document.fonts?.ready.then(measure);
-    return () => { active = false; };
+    // Opening or filtering a card shows rows that were not there to measure before.
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => { active = false; observer.disconnect(); };
   }, [orders, rootRef]);
   return widths;
 }
@@ -332,7 +346,7 @@ export function InstructionDocumentTable(p: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   // The item column width is shared by every dispensing table on the document.
   const [itemColumnWidth, setItemColumnWidth] = useState<number>();
-  const unitWidths = useUnitColumnWidths(rootRef, p.orders);
+  const measuredWidths = useMeasuredColumnWidths(rootRef, p.orders);
   useInstructionRowFocus(rootRef, p.focusedItemId);
 
   return (
@@ -353,7 +367,7 @@ export function InstructionDocumentTable(p: Props) {
                   groupLabel={showGroupLabel && index === 0 ? title : undefined}
                   itemColumnWidth={itemColumnWidth}
                   onItemColumnWidthChange={setItemColumnWidth}
-                  unitWidths={unitWidths}
+                  measuredWidths={measuredWidths}
                 />
               ))}
             </div>
@@ -369,7 +383,7 @@ type CardContext = Props & {
   groupLabel?: string;
   itemColumnWidth?: number;
   onItemColumnWidthChange: (width: number | undefined) => void;
-  unitWidths: { dose: number; total: number };
+  measuredWidths: MeasuredColumnWidths;
 };
 
 function OrderCard(props: CardContext) {
@@ -635,8 +649,10 @@ function ChangedValue({ item, field, context, part }: {
           />
         }
       >
-        {inline && <span className="text-[var(--emr-text-tertiary)]">{before} → </span>}
-        <span className="text-[var(--emr-status-warning-text)]">{current}</span>
+        <span data-slot="instruction-change-line">
+          {inline && <span className="font-normal text-[var(--emr-text-tertiary)]">{before} → </span>}
+          <span className="text-[var(--emr-status-warning-text)]">{current}</span>
+        </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-[340px] whitespace-normal leading-relaxed [overflow-wrap:anywhere]">
         <div data-slot="instruction-change-tooltip">
@@ -780,7 +796,7 @@ function InstructionItemTable(props: CardContext & {
   hiddenNotes: string[];
   onToggleNote: (id: string, expanded: boolean) => void;
 }) {
-  const { order: o, rows, density, unitWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId, highlightedItemIds } = props;
+  const { order: o, rows, density, measuredWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId, highlightedItemIds } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const availableWidth = useElementWidth(surfaceRef);
   // Field names come from the shared order display module; 조제량 단위 (#11) has no shared key.
@@ -841,7 +857,8 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "dose",
-      size: 88, minSize: 64,
+      // Never narrower than a changed value: a cut digit would read as another dose.
+      size: Math.max(88, measuredWidths.doseChange), minSize: Math.max(64, measuredWidths.doseChange),
       enableResizing: false,
       header: orderFieldLabels.dose,
       meta: { label: orderFieldLabels.dose, resize: "none", align: "right" },
@@ -849,7 +866,7 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "doseUnit",
-      size: unitWidths.dose, minSize: unitWidths.dose,
+      size: measuredWidths.doseUnit, minSize: measuredWidths.doseUnit,
       enableResizing: false,
       header: orderFieldLabels.doseUnit,
       meta: { label: orderFieldLabels.doseUnit, resize: "none" },
@@ -865,7 +882,7 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "total",
-      size: 104, minSize: 96,
+      size: Math.max(104, measuredWidths.totalChange), minSize: Math.max(96, measuredWidths.totalChange),
       enableResizing: false,
       header: totalLabel,
       meta: { label: totalLabel, resize: "none", align: "right" },
@@ -873,7 +890,7 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "totalUnit",
-      size: unitWidths.total, minSize: unitWidths.total,
+      size: measuredWidths.totalUnit, minSize: measuredWidths.totalUnit,
       enableResizing: false,
       header: totalUnitLabel,
       meta: { label: totalUnitLabel, resize: "none" },
@@ -913,7 +930,7 @@ function InstructionItemTable(props: CardContext & {
       meta: { label: "작업 여부", resize: "none" },
       cell: ({ row, table }) => <CompleteCell item={row.original} context={getTableContext(table)} />,
     },
-  ], [frequencyLabel, o.kind, totalLabel, totalUnitLabel, unitWidths.dose, unitWidths.total]);
+  ], [frequencyLabel, o.kind, totalLabel, totalUnitLabel, measuredWidths.doseUnit, measuredWidths.totalUnit, measuredWidths.doseChange, measuredWidths.totalChange]);
 
   const columnSizing = useMemo(() => fitColumnSizing(
     columns.map((column) => ({ id: column.id!, size: column.size!, minSize: column.minSize! })),

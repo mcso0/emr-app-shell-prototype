@@ -29,6 +29,7 @@ function Example({
   displayConditions = false,
   width = 1100,
   detailedHistory = false,
+  longQuantities = false,
   onOpenChart,
   onCopyLink,
 }: {
@@ -42,6 +43,7 @@ function Example({
   displayConditions?: boolean;
   width?: number;
   detailedHistory?: boolean;
+  longQuantities?: boolean;
   onOpenChart: () => void;
   onCopyLink: () => void;
 }) {
@@ -66,8 +68,12 @@ function Example({
         ...item, plan: { ...item.plan, detailInputs: { ...item.plan.detailInputs as object, route: "topical" } },
       } : detailedHistory && index === 0 ? {
         ...item, plan: { ...item.plan, detailInputs: { ...detailInputs, durationDays: 5, totalQuantity: 5, guardianNote: "식후 바로 먹여 주세요." } },
-      } : item),
-    changes: splitRoutes ? [
+      } : longQuantities && index === 0 ? { ...item, plan: { ...item.plan, detailInputs: { ...detailInputs, dose: 10.25, totalQuantity: 143.5 } } } : item),
+    changes: longQuantities ? [{
+      ...syntheticInstruction.changes[0],
+      before: { detailInputs: { ...detailInputs, dose: 12.75, totalQuantity: 178.5 }, instruction: syntheticInstruction.items[0].instruction },
+      after: { detailInputs: { ...detailInputs, dose: 10.25, totalQuantity: 143.5 }, instruction: syntheticInstruction.items[0].instruction },
+    }] : splitRoutes ? [
       ...syntheticInstruction.changes,
       {
         ...syntheticInstruction.changes[0],
@@ -394,6 +400,24 @@ export const HistoryByRoute: Story = {
     await expect(topicalHistory).not.toHaveTextContent("1회 용량");
   },
 };
+/** A changed quantity keeps every digit in view. */
+export const LongChangedQuantities: Story = {
+  args: { longQuantities: true },
+  play: async ({ canvasElement }) => {
+    for (const [field, text] of [["dose", "12.75 → 10.25"], ["total", "178.5 → 143.5"]]) {
+      const changed = canvasElement.querySelector<HTMLElement>(`[data-instruction-change="${field}"]`)!;
+      await expect(changed).toHaveTextContent(text);
+      await waitFor(() => {
+        const cell = changed.closest("td")!.getBoundingClientRect();
+        const range = canvasElement.ownerDocument.createRange();
+        range.selectNodeContents(changed.firstElementChild!);
+        expect(range.getBoundingClientRect().left).toBeGreaterThanOrEqual(cell.left);
+        expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(cell.right);
+      });
+    }
+  },
+};
+
 export const HistoryShowsChangedCells: Story = {
   args: { detailedHistory: true },
   play: async ({ canvasElement }) => {
