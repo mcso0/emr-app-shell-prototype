@@ -19,8 +19,8 @@ export function formatQuantityChange(before: string, after: string) {
   return `${value.before} → ${value.after}${value.unit ? ` ${value.unit}` : ""}`;
 }
 
-/** "-0.75 TAB" or "+2 TAB"; empty when a value is not a plain number or the unit changed too. */
-export function formatQuantityDifference(before: string, after: string) {
+/** How much a quantity changed: "-0.75" or "+2". Empty when a value is not a plain number or the unit changed too. */
+export function getQuantityDifference(before: string, after: string) {
   const value = splitQuantityChange(before, after);
   const plainNumber = /^-?\d+(?:\.(\d+))?$/;
   const from = plainNumber.exec(value.before);
@@ -29,8 +29,14 @@ export function formatQuantityDifference(before: string, after: string) {
   // Round to the decimals that were entered, so 2.47 - 3.22 reads -0.75.
   const decimals = Math.max(from[1]?.length ?? 0, to[1]?.length ?? 0);
   const difference = Number((Number(value.after) - Number(value.before)).toFixed(decimals));
-  if (!difference) return "";
-  return `${difference > 0 ? "+" : ""}${difference}${value.unit ? ` ${value.unit}` : ""}`;
+  return difference ? `${difference > 0 ? "+" : ""}${difference}` : "";
+}
+
+/** The difference with its unit: "-0.75 TAB". */
+export function formatQuantityDifference(before: string, after: string) {
+  const difference = getQuantityDifference(before, after);
+  const { unit } = splitQuantityChange(before, after);
+  return difference && unit ? `${difference} ${unit}` : difference;
 }
 
 const frequencyLabels = new Set(["빈도", "복용 주기", "횟수", "수행 주기"]);

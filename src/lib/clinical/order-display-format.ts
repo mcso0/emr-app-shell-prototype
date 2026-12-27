@@ -132,15 +132,14 @@ export function formatOrderEventTime(
 }
 
 /**
- * Date and time of a history entry, always with its date so entries of
- * different days read alike: "11.27 · 10:52", another year "2025.11.27 · 10:52".
+ * Day and time of a history entry, kept apart because a history names each day
+ * once: { day: "2026년 11월 27일", time: "10:52" }.
  */
-export function formatOrderHistoryTime(value: string | number | Date, now: Date = new Date()) {
+export function formatOrderHistoryTime(value: string | number | Date) {
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
+  if (Number.isNaN(date.getTime())) return { day: "", time: "" };
   const at = seoulParts(date);
-  const year = at.year === seoulParts(now).year ? "" : `${at.year}.`;
-  return `${year}${at.month}.${at.day} · ${at.hour}:${at.minute}`;
+  return { day: `${at.year}년 ${Number(at.month)}월 ${Number(at.day)}일`, time: `${at.hour}:${at.minute}` };
 }
 
 /** "송민재 · 15:57" style meta line for who did something and when. */
