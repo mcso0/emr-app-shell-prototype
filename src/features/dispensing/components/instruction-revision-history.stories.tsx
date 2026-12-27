@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { InstructionRevisionHistoryDialog } from "./instruction-revision-history";
 
 const latestAt = "2026-11-27T01:52:20.000Z";
@@ -93,6 +93,36 @@ export const JustChanged: Story = {
     const [now, earlier] = within(dialog).getAllByTestId("instruction-revision-event");
     await waitFor(() => expect(within(now).getByText(/^방금 전 수정 요청 · \d{2}:\d{2}$/)).toBeVisible());
     await expect(within(earlier).getByText(/^5분 전 수정 요청 · \d{2}:\d{2}$/)).toBeVisible();
+  },
+};
+
+/** Long names stay on one line: the licensed name is cut first, then the hospital name, and never the requester. */
+export const LongOrderNames: Story = {
+  args: {
+    reasons: new Map(),
+    events: [{
+      id: "long", at: latestAt, actorName: "합성 수의사 A",
+      changes: [
+        { itemName: "합성 아목시실린·클라불란산 정", productName: "Synthetic Amoxicillin and Clavulanate Potassium 250/62.5 mg Chewable Tablets for Dogs" },
+        { itemName: "합성 아목시실린·클라불란산칼륨 250/62.5mg 소고기 맛 츄어블 정 소형견 및 고양이용", productName: "Synthetic Chewable Tablets" },
+        itemA,
+      ].map((item, index) => ({ key: `dose-${index}`, label: "1회 용량", before: "1 TAB", after: "2 TAB", ...item })),
+    }],
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "수정 이력" });
+    await waitFor(() => expect(within(dialog).getByRole("heading", { name: /Synthetic tablet A$/ })).toBeVisible());
+    const texts = within(dialog).getAllByTestId("instruction-revision-item")
+      .map(item => item.querySelector<HTMLElement>("h4 [data-emr-cell-text-mode]")!);
+    await expect(new Set(texts.map(text => text.getBoundingClientRect().height)).size).toBe(1);
+    await expect(texts.map(text => text.scrollWidth > text.clientWidth)).toEqual([true, true, false]);
+    for (const requester of within(dialog).getAllByText("합성 수의사 A")) {
+      await expect(requester.getBoundingClientRect().right).toBeLessThanOrEqual(dialog.getBoundingClientRect().right);
+    }
+    // A cut line shows both names.
+    await userEvent.hover(texts[0]);
+    await waitFor(() => expect(body.getByText(/^합성 아목시실린·클라불란산 정 · Synthetic Amoxicillin .* for Dogs$/, { selector: "[data-slot=tooltip-content], [data-slot=tooltip-content] *" })).toBeVisible());
   },
 };
 
