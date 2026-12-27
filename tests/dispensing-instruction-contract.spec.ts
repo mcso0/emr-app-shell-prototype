@@ -234,3 +234,40 @@ test("item shows the English product name beside the Korean item name", () => {
   const view = createInstructionView(document);
   expect(view.orders[0].items.find((item) => item.id === document.items[0].id)?.productName).toBe("Prednicare 1 mg Tablets");
 });
+
+test("회분 is the course dose count: saved value first, then 일수 × 빈도, empty when it cannot be known", () => {
+  const view = (detailInputs: Record<string, unknown>, calculationOutputs: Record<string, unknown> = {}, queueType: "dispensing" | "treatment" = "dispensing") => {
+    const document = structuredClone(syntheticInstruction);
+    document.queueType = queueType;
+    document.changes = [];
+    document.items[0].plan = { detailSchemaVersion: 1, detailInputs, calculationOutputs };
+    return createInstructionView(document).orders[0].items[0].doseCount;
+  };
+  expect(view({ frequency: "bid", durationDays: 7 })).toBe("14");
+  expect(view({ frequency: "bid", durationDays: 7 }, { totalOccurrences: 12 })).toBe("12");
+  expect(view({ frequency: "once", durationDays: 7 })).toBe("1");
+  expect(view({ frequency: "prn", durationDays: 7, maximumAuthorizedCount: 5 })).toBe("5");
+  expect(view({ frequency: "prn", durationDays: 7 })).toBe("—");
+  expect(view({ frequency: "custom", durationDays: 7 })).toBe("—");
+  expect(view({ frequency: "bid" })).toBe("—");
+  expect(view({ frequency: "bid", durationDays: 7 }, {}, "treatment")).toBe("—");
+});
+
+test("a new 일수 marks 회분 in the table, and the history lists only the edited fields", () => {
+  const document = structuredClone(syntheticInstruction);
+  const item = document.items[0];
+  const inputs = { frequency: "bid", durationDays: 7, dose: 1, doseUnit: "T" };
+  const before = { detailInputs: inputs, calculationOutputs: {} };
+  const after = { detailInputs: { ...inputs, durationDays: 14 }, calculationOutputs: {} };
+  item.plan = after;
+  const change = { orderId: item.orderId, actorName: "합성 작성자", changeType: "amendment" };
+  document.changes = [{ ...change, id: "days", createdAt: "2026-10-27T04:00:00Z", before, after }];
+  const view = createInstructionView(document);
+  expect(view.orders[0].items[0]).toMatchObject({ days: "14", doseCount: "28", change: "modified", previous: { days: "7", doseCount: "14" } });
+  expect(view.events[0].changes.map((entry) => entry.field)).toEqual(["days"]);
+
+  // A calculation saved later is not an edit of the order.
+  document.changes = [{ ...change, id: "recalculated", createdAt: "2026-10-27T04:00:00Z", before: { detailInputs: { ...inputs, frequency: "custom" }, calculationOutputs: {} }, after: { detailInputs: { ...inputs, frequency: "custom" }, calculationOutputs: { totalOccurrences: 9 } } }];
+  item.plan = document.changes[0].after;
+  expect(createInstructionView(document).orders[0].items[0]).toMatchObject({ doseCount: "9", previous: {} });
+});

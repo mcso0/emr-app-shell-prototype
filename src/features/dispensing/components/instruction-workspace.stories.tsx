@@ -280,7 +280,14 @@ export const Compact: Story = {
     await expect(args.onCopyLink).toHaveBeenCalledTimes(1);
   },
 };
-export const TreatmentWithHistory: Story = { args: { queueType: "treatment" } };
+export const TreatmentWithHistory: Story = {
+  args: { queueType: "treatment" },
+  play: async ({ canvasElement }) => {
+    // 처치 orders have neither 일수 nor 회분.
+    await expect(canvasElement.querySelector('th[data-column-id="frequency"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('th[data-column-id="days"], th[data-column-id="doseCount"]')).toBeNull();
+  },
+};
 const testFilterAndSort: NonNullable<Story["play"]> = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
@@ -427,7 +434,7 @@ export const LongChangedQuantities: Story = {
     }
     const modified = canvasElement.querySelector<HTMLElement>('[data-instruction-section="modified"]')!;
     const headers = within(modified).getAllByRole("columnheader").map((header) => header.textContent);
-    await expect(headers.slice(2, 9)).toEqual(["1회 용량", "(차이)", "단위", "빈도", "요청 조제량", "(차이)", "단위"]);
+    await expect(headers.slice(2, 11)).toEqual(["일수", "빈도", "회분", "1회 용량", "(차이)", "단위", "요청 조제량", "(차이)", "단위"]);
     const differences = (field: string) =>
       Array.from(modified.querySelectorAll(`td[data-column-id="${field}Difference"]`), (cell) => cell.textContent);
     // An unchanged dose stays empty.
@@ -455,6 +462,10 @@ export const HistoryShowsChangedCells: Story = {
     const body = within(canvasElement.ownerDocument.body);
     // #8: the row note marks only the memo that changed; the other memos read as usual.
     const changedNotes = canvasElement.querySelectorAll('[data-instruction-note-change="note"]');
+    // 일수 and the 회분 it changes read in their own cells, so the note does not repeat them.
+    await expect(canvas.getByRole("button", { name: "일수 5, 변경 내용 보기" })).toHaveTextContent("3 → 5");
+    await expect(canvas.getByRole("button", { name: "회분 10, 변경 내용 보기" })).toHaveTextContent("6 → 10");
+    await expect(canvasElement.querySelector('[data-instruction-note-change="days"]')).toBeNull();
     await expect(changedNotes).toHaveLength(1);
     await expect(changedNotes[0]).toHaveTextContent("보호자 전달 메모: 식후 30분에 먹여 주세요. → 식후 바로 먹여 주세요.");
     await expect(changedNotes[0]).not.toHaveTextContent("오더별 지시");

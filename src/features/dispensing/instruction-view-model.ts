@@ -35,6 +35,8 @@ export type InstructionViewItem = {
   doseUnit: string;
   frequency: string;
   days: string;
+  /** 회분: how many times the whole course is given (7일 BID = 14). */
+  doseCount: string;
   total: string;
   totalUnit: string;
   route: string;
@@ -126,6 +128,23 @@ function text(...values: unknown[]) {
   return "—";
 }
 
+const dailyDoseCounts: Record<string, number> = { sid: 1, bid: 2, tid: 3, qid: 4 };
+
+/**
+ * Total administrations of the course. The saved calculation wins; an order without one follows the
+ * same rule as the server. PRN and custom frequencies have no count unless one was prescribed.
+ */
+function getCourseDoseCount(inputs: Record<string, unknown>, calculation: Record<string, unknown>): number | null {
+  const saved = [calculation.totalOccurrences, inputs.totalOccurrences, inputs.maximumAuthorizedCount]
+    .find((value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0);
+  if (saved !== undefined) return saved;
+  const frequency = String(inputs.frequency ?? "").trim().toLowerCase();
+  if (frequency === "once") return 1;
+  const daily = dailyDoseCounts[frequency];
+  const days = inputs.durationDays;
+  return daily && typeof days === "number" && days > 0 ? days * daily : null;
+}
+
 /** Display saved instructions and the canonical course request. */
 function displayFields(
   plan: Record<string, unknown>,
@@ -171,6 +190,7 @@ function displayFields(
     doseUnit: text(formatOrderUnit(text(inputs.doseUnit))),
     frequency: formatOrderFrequency(text(inputs.frequency)),
     days: text(inputs.durationDays),
+    doseCount: text(queueType === "dispensing" ? getCourseDoseCount(inputs, calculation) : null),
     total: text(
       requestQuantity,
       inputs.totalQuantity,
@@ -247,6 +267,11 @@ export function createInstructionView(document: InstructionDocument) {
             after: after[field],
           };
         });
+      // 회분 follows from 일수 and 빈도: the table marks it, the history lists only what was edited.
+      if (before.doseCount !== after.doseCount) {
+        if (after.doseCount === current.doseCount) previous.doseCount = before.doseCount;
+        else delete previous.doseCount;
+      }
       if (changes.length) {
         names[change.id] = change.actorName ?? "작성자 정보 없음";
         events.push({
@@ -258,6 +283,7 @@ export function createInstructionView(document: InstructionDocument) {
         });
       }
     }
+    if (Object.keys(previous).every((field) => field === "doseCount")) delete previous.doseCount;
     return {
       ...current,
       setInstruction: document.isSet ? document.instruction : undefined,
