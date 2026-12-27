@@ -33,7 +33,7 @@ import {
 import { EmrAssigneeCell, EmrAssigneeIdentity, type EmrAssigneeOption } from "@/components/emr/assignee-picker";
 import { formatOrderQuantity, orderFieldLabels } from "@/lib/clinical/order-display-format";
 import { orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
-import { formatQuantityChange, formatQuantityDifference } from "@/features/fulfillment/order-change-summary";
+import { formatQuantityChange, formatQuantityDifference, getQuantityDifference } from "@/features/fulfillment/order-change-summary";
 import { ORDER_CHANGE_HIGHLIGHT_ATTRIBUTE, useOrderChangeRevealResponse, type OrderChangeRevealRequest } from "@/features/fulfillment/use-order-change-reveal";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -251,6 +251,13 @@ const isEmpty = (value: unknown) => value === undefined || value === null || val
 /** Unit columns fit their longest label, measured from the rendered cells, so a unit is never clipped. */
 const UNIT_CELL_INSET = 22;
 const UNIT_COLUMN_MIN = 64;
+/** 수정됨 group: the difference sits this close to its quantity, so "2.47 (-0.75)" reads as one value. */
+const DIFFERENCE_GAP = 3;
+const DIFFERENCE_COLUMN_MIN = 52;
+/** 수정됨 group: "단위" replaces "용량 단위", which leaves room for the difference. */
+const SHORT_UNIT_COLUMN_MIN = 58;
+/** A quantity cell keeps 10px of padding on its left and `DIFFERENCE_GAP` on its right, plus 2px for rounding. */
+const DIFFERENCE_QUANTITY_INSET = 10 + DIFFERENCE_GAP + 2;
 function measureTextWidth(element: Element) {
   const range = document.createRange();
   range.selectNodeContents(element);
@@ -270,10 +277,34 @@ function measureChangedQuantity(root: HTMLElement, field: "dose" | "total") {
   return Math.max(0, ...Array.from(lines, (line) => Math.ceil(measureTextWidth(line)) + UNIT_CELL_INSET));
 }
 
-type MeasuredColumnWidths = { doseUnit: number; totalUnit: number; doseChange: number; totalChange: number };
+function measureUnitValue(root: HTMLElement, columnId: string) {
+  const texts = root.querySelectorAll<HTMLElement>(`td[data-column-id="${columnId}"] [data-emr-cell-text-mode]`);
+  return Math.max(SHORT_UNIT_COLUMN_MIN, ...Array.from(texts, (text) => Math.ceil(measureTextWidth(text)) + UNIT_CELL_INSET));
+}
+
+function measureDifference(root: HTMLElement, field: "dose" | "total") {
+  const texts = root.querySelectorAll<HTMLElement>(`[data-instruction-difference="${field}"]`);
+  return Math.max(DIFFERENCE_COLUMN_MIN, ...Array.from(texts, (text) => Math.ceil(measureTextWidth(text)) + 10));
+}
+
+type MeasuredColumnWidths = {
+  doseUnit: number;
+  totalUnit: number;
+  doseChange: number;
+  totalChange: number;
+  /** Unit columns under the short "단위" header. */
+  doseUnitShort: number;
+  totalUnitShort: number;
+  doseDifference: number;
+  totalDifference: number;
+};
 
 function useMeasuredColumnWidths(rootRef: React.RefObject<HTMLElement | null>, orders: Order[]) {
-  const [widths, setWidths] = useState<MeasuredColumnWidths>({ doseUnit: 88, totalUnit: 96, doseChange: 0, totalChange: 0 });
+  const [widths, setWidths] = useState<MeasuredColumnWidths>({
+    doseUnit: 88, totalUnit: 96, doseChange: 0, totalChange: 0,
+    doseUnitShort: SHORT_UNIT_COLUMN_MIN, totalUnitShort: SHORT_UNIT_COLUMN_MIN,
+    doseDifference: DIFFERENCE_COLUMN_MIN, totalDifference: DIFFERENCE_COLUMN_MIN,
+  });
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -283,6 +314,8 @@ function useMeasuredColumnWidths(rootRef: React.RefObject<HTMLElement | null>, o
       const next: MeasuredColumnWidths = {
         doseUnit: measureColumnContent(root, "doseUnit"), totalUnit: measureColumnContent(root, "totalUnit"),
         doseChange: measureChangedQuantity(root, "dose"), totalChange: measureChangedQuantity(root, "total"),
+        doseUnitShort: measureUnitValue(root, "doseUnit"), totalUnitShort: measureUnitValue(root, "totalUnit"),
+        doseDifference: measureDifference(root, "dose"), totalDifference: measureDifference(root, "total"),
       };
       setWidths((current) => (Object.keys(next) as (keyof MeasuredColumnWidths)[]).every((key) => current[key] === next[key]) ? current : next);
     };
@@ -614,6 +647,32 @@ function hasNote(item: Item, changes: string[]) {
   return Boolean(item.note || item.setInstruction) || changes.some((field) => !tableFields.has(field));
 }
 
+/** A quantity before and after its change, with the units the table keeps in the next column. */
+function getChangedQuantity(item: Item, field: "dose" | "total") {
+  const unitField = field === "dose" ? "doseUnit" : "totalUnit";
+  const withUnit = (value: unknown, unit: string) => {
+    const text = formatInstructionValue(field, value as Item[typeof field]);
+    return formatOrderQuantity(text, unit, text);
+  };
+  return {
+    before: withUnit(item.previous?.[field], item.previous?.[unitField] ?? item[unitField]),
+    current: withUnit(item[field], item[unitField]),
+  };
+}
+
+/** "(-0.75)" next to a changed quantity. An unchanged one stays empty: a dash would read as a minus sign. */
+function QuantityDifference({ item, field, context }: { item: Item; field: "dose" | "total"; context: TableContext }) {
+  if (!context.changedFields(item).includes(field)) return null;
+  const { before, current } = getChangedQuantity(item, field);
+  const difference = getQuantityDifference(before, current);
+  if (!difference) return null;
+  return (
+    <span data-instruction-difference={field} className="whitespace-nowrap font-normal tabular-nums text-[var(--emr-status-warning-text)]">
+      ({difference})
+    </span>
+  );
+}
+
 /**
  * A changed value. Its tooltip names the field, the change and, for a quantity,
  * the difference; who changed it and when is in the revision history. `part`
@@ -628,12 +687,8 @@ function ChangedValue({ item, field, context, part }: {
   const current = part ? part.after || "없음" : formatInstructionValue(field, item[field]);
   const before = part ? part.before || "없음" : formatInstructionValue(field, item.previous?.[field]);
   const label = part?.label ?? context.fieldLabels[field];
-  // A quantity carries its unit, which the table keeps in the next column.
-  const unitField = field === "dose" ? "doseUnit" : field === "total" ? "totalUnit" : null;
-  const withUnit = (value: string, unit: string) => formatOrderQuantity(value, unit, value);
-  const beforeQuantity = unitField ? withUnit(before, item.previous?.[unitField] ?? item[unitField]) : before;
-  const currentQuantity = unitField ? withUnit(current, item[unitField]) : current;
-  const difference = unitField ? formatQuantityDifference(beforeQuantity, currentQuantity) : "";
+  const quantity = field === "dose" || field === "total" ? getChangedQuantity(item, field) : null;
+  const difference = quantity ? formatQuantityDifference(quantity.before, quantity.current) : "";
   const inline = ["dose", "total", "frequency"].includes(field);
   return (
     <Tooltip>
@@ -659,7 +714,7 @@ function ChangedValue({ item, field, context, part }: {
           <div className="font-medium">{label}</div>
           <dl className="mt-1 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2">
             <dt className="opacity-75">수정 내용</dt>
-            <dd className="whitespace-pre-wrap tabular-nums">{unitField ? formatQuantityChange(beforeQuantity, currentQuantity) : `${before} → ${current}`}</dd>
+            <dd className="whitespace-pre-wrap tabular-nums">{quantity ? formatQuantityChange(quantity.before, quantity.current) : `${before} → ${current}`}</dd>
             {difference && <>
               <dt className="opacity-75">수정 차이</dt>
               <dd className="tabular-nums">{difference}</dd>
@@ -790,6 +845,25 @@ const instructionGroupDividerClassName = [
   "[&_:is(th,td):is([data-column-id=dose],[data-column-id=medicationGuide],[data-column-id=assignee])]:before:content-['']",
 ].join(" ");
 
+/** Pulls the difference up to the quantity it belongs to, in the header and in the rows. */
+const quantityDifferenceClassName = [
+  "[&_:is(th,td):is([data-column-id=dose],[data-column-id=total])_[data-emr-table-content]]:!pr-[3px]",
+  "[&_:is(th,td):is([data-column-id=doseDifference],[data-column-id=totalDifference])_[data-emr-table-content]]:!px-0",
+  "[&_th:is([data-column-id=dose],[data-column-id=total])_[data-emr-table-content]>span]:!pr-0",
+  "[&_th:is([data-column-id=doseDifference],[data-column-id=totalDifference])_[data-emr-table-content]>span]:!px-0",
+].join(" ");
+
+function differenceColumn(field: "dose" | "total", width: number): ColumnDef<Item, unknown> {
+  return {
+    id: `${field}Difference`,
+    size: width, minSize: width,
+    enableResizing: false,
+    header: "(차이)",
+    meta: { label: "(차이)", resize: "none", cellPadding: "none" },
+    cell: ({ row, table }) => <QuantityDifference item={row.original} field={field} context={getTableContext(table)} />,
+  };
+}
+
 function InstructionItemTable(props: CardContext & {
   rows: Item[];
   density: EmrTableDensity;
@@ -799,6 +873,8 @@ function InstructionItemTable(props: CardContext & {
   const { order: o, rows, density, measuredWidths, itemColumnWidth, onItemColumnWidthChange, focusedItemId, highlightedItemIds } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const availableWidth = useElementWidth(surfaceRef);
+  // The 수정됨 rows show how much a quantity changed; a card with one changed order has no group title.
+  const showDifference = rows.length > 0 && rows.every((item) => getOrderGroup(item) === "modified");
   // Field names come from the shared order display module; 조제량 단위 (#11) has no shared key.
   const totalLabel = o.kind === "조제" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity;
   const totalUnitLabel = o.kind === "조제" ? "조제량 단위" : orderFieldLabels.totalQuantityUnit;
@@ -820,6 +896,13 @@ function InstructionItemTable(props: CardContext & {
     Object.keys(fieldLabels).filter((field) =>
       item.previous?.[field as keyof Item] !== undefined &&
       String(item.previous[field as keyof Item]) !== String(item[field as keyof Item]));
+
+  const quantityInset = showDifference ? DIFFERENCE_QUANTITY_INSET - UNIT_CELL_INSET : 0;
+  const doseWidth = measuredWidths.doseChange + quantityInset;
+  const totalWidth = measuredWidths.totalChange + quantityInset;
+  const doseUnitWidth = showDifference ? measuredWidths.doseUnitShort : measuredWidths.doseUnit;
+  const totalUnitWidth = showDifference ? measuredWidths.totalUnitShort : measuredWidths.totalUnit;
+  const { doseDifference: doseDifferenceWidth, totalDifference: totalDifferenceWidth } = measuredWidths;
 
   const columns = useMemo<ColumnDef<Item, unknown>[]>(() => [
     {
@@ -858,18 +941,19 @@ function InstructionItemTable(props: CardContext & {
     {
       id: "dose",
       // Never narrower than a changed value: a cut digit would read as another dose.
-      size: Math.max(88, measuredWidths.doseChange), minSize: Math.max(64, measuredWidths.doseChange),
+      size: Math.max(88, doseWidth), minSize: Math.max(64, doseWidth),
       enableResizing: false,
       header: orderFieldLabels.dose,
       meta: { label: orderFieldLabels.dose, resize: "none", align: "right" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="dose" context={getTableContext(table)} />,
     },
+    ...(showDifference ? [differenceColumn("dose", doseDifferenceWidth)] : []),
     {
       id: "doseUnit",
-      size: measuredWidths.doseUnit, minSize: measuredWidths.doseUnit,
+      size: doseUnitWidth, minSize: doseUnitWidth,
       enableResizing: false,
-      header: orderFieldLabels.doseUnit,
-      meta: { label: orderFieldLabels.doseUnit, resize: "none" },
+      header: showDifference ? "단위" : orderFieldLabels.doseUnit,
+      meta: { label: showDifference ? "단위" : orderFieldLabels.doseUnit, resize: "none" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="doseUnit" context={getTableContext(table)} />,
     },
     {
@@ -882,18 +966,19 @@ function InstructionItemTable(props: CardContext & {
     },
     {
       id: "total",
-      size: Math.max(104, measuredWidths.totalChange), minSize: Math.max(96, measuredWidths.totalChange),
+      size: Math.max(showDifference ? 88 : 104, totalWidth), minSize: Math.max(showDifference ? 88 : 96, totalWidth),
       enableResizing: false,
       header: totalLabel,
       meta: { label: totalLabel, resize: "none", align: "right" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="total" context={getTableContext(table)} />,
     },
+    ...(showDifference ? [differenceColumn("total", totalDifferenceWidth)] : []),
     {
       id: "totalUnit",
-      size: measuredWidths.totalUnit, minSize: measuredWidths.totalUnit,
+      size: totalUnitWidth, minSize: totalUnitWidth,
       enableResizing: false,
-      header: totalUnitLabel,
-      meta: { label: totalUnitLabel, resize: "none" },
+      header: showDifference ? "단위" : totalUnitLabel,
+      meta: { label: showDifference ? "단위" : totalUnitLabel, resize: "none" },
       cell: ({ row, table }) => <InstructionValue item={row.original} field="totalUnit" context={getTableContext(table)} />,
     },
     {
@@ -930,7 +1015,7 @@ function InstructionItemTable(props: CardContext & {
       meta: { label: "작업 여부", resize: "none" },
       cell: ({ row, table }) => <CompleteCell item={row.original} context={getTableContext(table)} />,
     },
-  ], [frequencyLabel, o.kind, totalLabel, totalUnitLabel, measuredWidths.doseUnit, measuredWidths.totalUnit, measuredWidths.doseChange, measuredWidths.totalChange]);
+  ], [frequencyLabel, o.kind, totalLabel, totalUnitLabel, showDifference, doseWidth, totalWidth, doseUnitWidth, totalUnitWidth, doseDifferenceWidth, totalDifferenceWidth]);
 
   const columnSizing = useMemo(() => fitColumnSizing(
     columns.map((column) => ({ id: column.id!, size: column.size!, minSize: column.minSize! })),
@@ -971,6 +1056,7 @@ function InstructionItemTable(props: CardContext & {
       className={cn(
         "min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
         instructionGroupDividerClassName,
+        showDifference && quantityDifferenceClassName,
       )}
       data-instruction-table=""
     >
