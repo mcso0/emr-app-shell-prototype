@@ -29,6 +29,7 @@ function Example({
   displayConditions = false,
   width = 1100,
   detailedHistory = false,
+  longQuantities = false,
   onOpenChart,
   onCopyLink,
 }: {
@@ -42,6 +43,7 @@ function Example({
   displayConditions?: boolean;
   width?: number;
   detailedHistory?: boolean;
+  longQuantities?: boolean;
   onOpenChart: () => void;
   onCopyLink: () => void;
 }) {
@@ -66,8 +68,22 @@ function Example({
         ...item, plan: { ...item.plan, detailInputs: { ...item.plan.detailInputs as object, route: "topical" } },
       } : detailedHistory && index === 0 ? {
         ...item, plan: { ...item.plan, detailInputs: { ...detailInputs, durationDays: 5, totalQuantity: 5, guardianNote: "식후 바로 먹여 주세요." } },
+      } : longQuantities && index === 0 ? {
+        ...item, name: "합성 아목시실린·클라불란산 250/62.5mg 츄어블 정", plan: { ...item.plan, detailInputs: { ...detailInputs, dose: 10.25, totalQuantity: 143.5 } },
+      } : longQuantities && index === 1 ? {
+        ...item, plan: { ...item.plan, detailInputs: { ...detailInputs, frequency: "bid", totalQuantity: 28 } },
       } : item),
-    changes: splitRoutes ? [
+    changes: longQuantities ? [{
+      ...syntheticInstruction.changes[0],
+      before: { detailInputs: { ...detailInputs, dose: 12.75, totalQuantity: 178.5 }, instruction: syntheticInstruction.items[0].instruction },
+      after: { detailInputs: { ...detailInputs, dose: 10.25, totalQuantity: 143.5 }, instruction: syntheticInstruction.items[0].instruction },
+    }, {
+      ...syntheticInstruction.changes[0],
+      id: "synthetic-total-change",
+      orderId: syntheticInstruction.items[1].orderId,
+      before: { detailInputs: { ...detailInputs, frequency: "sid", totalQuantity: 14 } },
+      after: { detailInputs: { ...detailInputs, frequency: "bid", totalQuantity: 28 } },
+    }] : splitRoutes ? [
       ...syntheticInstruction.changes,
       {
         ...syntheticInstruction.changes[0],
@@ -394,6 +410,44 @@ export const HistoryByRoute: Story = {
     await expect(topicalHistory).not.toHaveTextContent("1회 용량");
   },
 };
+/** A changed quantity keeps every digit in view, and the 수정됨 group shows how much it changed. */
+export const LongChangedQuantities: Story = {
+  args: { longQuantities: true },
+  play: async ({ canvasElement }) => {
+    for (const [field, text] of [["dose", "12.75 → 10.25"], ["total", "178.5 → 143.5"]]) {
+      const changed = canvasElement.querySelector<HTMLElement>(`[data-instruction-change="${field}"]`)!;
+      await expect(changed).toHaveTextContent(text);
+      await waitFor(() => {
+        const cell = changed.closest("td")!.getBoundingClientRect();
+        const range = canvasElement.ownerDocument.createRange();
+        range.selectNodeContents(changed.firstElementChild!);
+        expect(range.getBoundingClientRect().left).toBeGreaterThanOrEqual(cell.left);
+        expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(cell.right);
+      });
+    }
+    const modified = canvasElement.querySelector<HTMLElement>('[data-instruction-section="modified"]')!;
+    const headers = within(modified).getAllByRole("columnheader").map((header) => header.textContent);
+    await expect(headers.slice(2, 9)).toEqual(["1회 용량", "(차이)", "단위", "빈도", "요청 조제량", "(차이)", "단위"]);
+    const differences = (field: string) =>
+      Array.from(modified.querySelectorAll(`td[data-column-id="${field}Difference"]`), (cell) => cell.textContent);
+    // An unchanged dose stays empty.
+    await expect(differences("dose").sort()).toEqual(["", "(-2.5)"]);
+    await expect(differences("total").sort()).toEqual(["(+14)", "(-35)"]);
+    // The difference reads as part of its quantity and never covers it.
+    for (const field of ["dose", "total"]) {
+      const quantity = modified.querySelector(`[data-instruction-change="${field}"]`)!.getBoundingClientRect();
+      const difference = modified.querySelector(`[data-instruction-difference="${field}"]`)!.getBoundingClientRect();
+      await expect(difference.left - quantity.right).toBeGreaterThanOrEqual(2);
+      await expect(difference.left - quantity.right).toBeLessThanOrEqual(6);
+    }
+    // The other groups keep their columns.
+    for (const section of canvasElement.querySelectorAll<HTMLElement>('[data-instruction-section]:not([data-instruction-section="modified"])')) {
+      await expect(within(section).queryByRole("columnheader", { name: /차이/ })).not.toBeInTheDocument();
+      await expect(within(section).getByRole("columnheader", { name: "용량 단위" })).toBeInTheDocument();
+    }
+  },
+};
+
 export const HistoryShowsChangedCells: Story = {
   args: { detailedHistory: true },
   play: async ({ canvasElement }) => {
