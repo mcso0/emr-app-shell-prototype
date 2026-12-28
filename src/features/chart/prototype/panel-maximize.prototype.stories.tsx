@@ -18,6 +18,7 @@ import { Separator } from "@/components/clinical/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
 import { EmrDocumentAssigneeChip } from "@/components/emr/instruction-header-stack";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
@@ -53,7 +54,7 @@ import {
 import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
 
 type PanelKey = "soap" | "assessment" | "history" | "order";
-type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide" | "soap-ref-closed" | "soap-narrow" | "soap-narrow-ref" | "soap-read-error" | "order-add-rest" | "order-add-search" | "order-add-added" | "order-add-empty" | "order-add-sheet" | "order-add-base-search" | "order-add-base-empty";
+type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide" | "soap-ref-menu" | "soap-ref-closed" | "soap-narrow" | "soap-narrow-ref" | "soap-read-error" | "order-add-rest" | "order-add-search" | "order-add-added" | "order-add-empty" | "order-add-sheet" | "order-add-base-search" | "order-add-base-empty";
 /** 예외 경우 시안용 데이터 묶음. */
 type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders" | "sets";
 const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" || panel === "order-add-empty" || panel === "order-add-base-empty" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
@@ -310,6 +311,11 @@ const edge = "first:!pl-3 last:!pr-3";
 function ReferencePanel(props: React.ComponentProps<typeof ChartWorkspacePanel>) {
   return <ChartWorkspacePanel {...props} className={`[&_[data-slot=chart-panel-actions]]:opacity-100 ${props.className ?? ""}`} />;
 }
+/** S/O 참고 칸의 패널: 머리줄과 내용을 구분선으로 나눈다. 머리줄은 패널 도구줄과 같은 44px, 세로 가운데. */
+const dividedHeader = "[&>div:first-child]:h-11 [&>div:first-child]:min-h-11 [&>div:first-child]:border-b [&>div:first-child]:border-[var(--emr-border-default)] [&>div:first-child]:py-0";
+function DividedReferencePanel(props: React.ComponentProps<typeof ChartWorkspacePanel>) {
+  return <ReferencePanel {...props} className={`${dividedHeader} ${props.className ?? ""}`} />;
+}
 /** 참고 칸의 날짜 고르기: 기록이 있는 날짜만 담은 공용 Select. 닫힌 모습은 날짜만 보여 준다. */
 function ReferenceDateSelect({ label, value, options, open }: { label: string; value: string; options: Array<{ value: string; detail?: string }>; open?: boolean }) {
   const todayDate = today.slice(0, 10);
@@ -329,13 +335,36 @@ function ReferenceDateSelect({ label, value, options, open }: { label: string; v
     </Select>
   );
 }
+/** 참고 패널 머리줄 동작: [날짜 드롭다운] | 복사 아이콘 버튼(툴팁) · 더보기(⋯) 메뉴. 버튼은 차트 패널 머리줄의 아이콘 버튼과 같은 모양. */
+const panelIconButtonClassName = "size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] [&_svg]:!size-4";
+function ReferenceActions({ select, name, goTo, pasteDisabled, menuOpen }: { select?: ReactNode; name: string; goTo?: string; pasteDisabled?: boolean; menuOpen?: boolean }) {
+  return (
+    <>
+      {select}
+      {select ? <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-center" /> : null}
+      {pasteDisabled
+        ? <Button type="button" variant="ghost" size="icon-xs" className={panelIconButtonClassName} aria-label="본문에 붙여넣기" disabled><CdsActionsCopyIcon /></Button>
+        : <ChartPanelIconButton label="본문에 붙여넣기" iconSize="md" onClick={() => undefined}><CdsActionsCopyIcon /></ChartPanelIconButton>}
+      <DropdownMenu open={menuOpen}>
+        <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" className={panelIconButtonClassName} aria-label={`${name} 더보기`} />}>
+          <CdsFilesMoreHorizontalIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem className="cursor-pointer" disabled={pasteDisabled}>S/O에 붙여넣기</DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer" disabled={pasteDisabled}>전체 복사하기</DropdownMenuItem>
+          {goTo ? <><DropdownMenuSeparator /><DropdownMenuItem className="cursor-pointer">{goTo}</DropdownMenuItem></> : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+}
 function PanelTextAction({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   return <Button type="button" variant="outline" size="xs" className="h-7 gap-1 rounded-lg bg-card px-2" disabled={disabled}>{children}</Button>;
 }
 /** 참고 패널 안의 빈 상태: 공용 EmrEmptyState를 패널 본문 가운데에 둔다. */
 function PanelEmpty({ fill, ...props }: { fill?: boolean } & Pick<React.ComponentProps<typeof EmrEmptyState>, "title" | "description" | "primaryAction" | "kind">) {
   return (
-    <div className={`flex items-center justify-center border-t border-[var(--emr-border-default)] px-4 ${fill ? "h-full" : "py-6"}`}>
+    <div className={`flex items-center justify-center px-4 ${fill ? "h-full" : "py-6"}`}>
       <EmrEmptyState surface="widget" size={fill ? "md" : "sm"} icon={fill ? undefined : false} reserveActionSpace={false} className="max-w-[320px] [&_p]:[text-wrap:balance] [&_p]:[word-break:keep-all]" {...props} />
     </div>
   );
@@ -361,7 +390,7 @@ const pendingLabRows: Array<[string, string, string, "requested" | "progress"]> 
   ["혈청 화학 15종", "-", "-", "progress"],
   ["cPL", "-", "200 이하", "requested"],
 ];
-function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference = true }: { ready: boolean; state?: "full" | "first-visit" | "partial" | "read-error"; bodyWidth?: "narrow" | "wide"; reference?: boolean }) {
+function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference = true, menuOpen }: { ready: boolean; state?: "full" | "first-visit" | "partial" | "read-error"; bodyWidth?: "narrow" | "wide"; reference?: boolean; menuOpen?: boolean }) {
   const slotRef = useRealPanel("Subject/Object", ready);
   // 본문 폭: 좁게는 위 도구줄과 같은 폭(818px)으로 가운데에 두고, 넓게는 패널 전체 폭을 쓴다.
   const [tabRow, setTabRow] = useState<HTMLElement | null>(null);
@@ -404,26 +433,30 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
         <RealPanelSlot slotRef={slotRef} />
         {/* 세로가 짧은 화면: 지난 차트 S/O는 280px 아래로 줄지 않고, 칸 전체를 세로로 넘겨 본다. */}
         <div id="proto-soap-reference" hidden={!reference} className="grid min-h-0 gap-2 overflow-y-auto [scrollbar-width:none]" style={{ gridTemplateRows: firstVisit ? "repeat(3, minmax(0, 1fr))" : readError ? "minmax(0, 1fr) minmax(0, 1fr) auto" : "minmax(280px, 1fr) auto auto" }}>
-          <ReferencePanel
+          <DividedReferencePanel
             title="지난 차트 S/O"
             actions={firstVisit || readError ? undefined : (
-              <>
-                <ReferenceDateSelect label="지난 차트 날짜" value={shown.at.slice(0, 10)} open={partial || undefined} options={priorVisits.filter(visit => !partial || visit !== prior).map(visit => ({ value: visit.at.slice(0, 10), detail: `${visit.visit} · ${visit.diagnoses[0]}` }))} />
-                <PanelTextAction>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>
-              </>
+              <ReferenceActions
+                name="지난 차트 S/O"
+                goTo="해당 차트로 이동하기"
+                menuOpen={menuOpen || undefined}
+                select={<ReferenceDateSelect label="지난 차트 날짜" value={shown.at.slice(0, 10)} open={partial || undefined} options={priorVisits.filter(visit => !partial || visit !== prior).map(visit => ({ value: visit.at.slice(0, 10), detail: `${visit.visit} · ${visit.diagnoses[0]}` }))} />}
+              />
             )}
           >
             {readError ? <PanelEmpty fill kind="read-error" title="지난 차트를 불러오지 못했습니다" description="본문은 계속 작성할 수 있습니다." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} />
               : firstVisit ? <PanelEmpty fill kind="no-data" title="지난 차트가 없습니다" description="첫 방문 환자입니다. 다음 방문부터 지난 S/O를 여기서 볼 수 있습니다." />
               : <ReadOnlySoap note={{ subjective: shown.s, objective: shown.o, assessment: shown.a, plan: shown.p }} scope="proto-prior-soap" />}
-          </ReferencePanel>
-          <ReferencePanel
+          </DividedReferencePanel>
+          <DividedReferencePanel
             title="검사 결과"
             actions={firstVisit || readError ? undefined : (
-              <>
-                <ReferenceDateSelect label="검사일" value={today.slice(0, 10)} options={[{ value: today.slice(0, 10), detail: "오늘" }, { value: "2026-12-25" }, { value: "2026-11-30" }]} />
-                <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>
-              </>
+              <ReferenceActions
+                name="검사 결과"
+                goTo="해당 결과지로 이동하기"
+                pasteDisabled={partial}
+                select={<ReferenceDateSelect label="검사일" value={today.slice(0, 10)} options={[{ value: today.slice(0, 10), detail: "오늘" }, { value: "2026-12-25" }, { value: "2026-11-30" }]} />}
+              />
             )}
           >
             {readError ? <PanelEmpty fill kind="read-error" title="검사 결과를 불러오지 못했습니다" description="잠시 후 다시 시도해 주세요." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} /> :
@@ -455,8 +488,8 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
                 ))}
               </TableBody>
             </Table>}
-          </ReferencePanel>
-          <ReferencePanel title="바이탈" actions={firstVisit ? undefined : <PanelTextAction>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}>
+          </DividedReferencePanel>
+          <DividedReferencePanel title="바이탈" actions={firstVisit ? undefined : <ReferenceActions name="바이탈" />}>
             {firstVisit ? <PanelEmpty fill kind="no-data" title="오늘 바이탈 기록이 없습니다" primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">바이탈 입력</Button>} /> :
             <Table aria-label="바이탈 비교" density="compact" layout="fill">
               <TableHeader>
@@ -478,7 +511,7 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
                 ))}
               </TableBody>
             </Table>}
-          </ReferencePanel>
+          </DividedReferencePanel>
         </div>
       </div>
     </MaximizedDialog>
@@ -737,10 +770,8 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow, add }: { read
     <MaximizedDialog panel="order" actions={<><HeaderIconAction label="Order 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="Plan/Order 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
       {emptyHost ? createPortal(
         add ? (
-          <div className="flex flex-col items-center gap-4">
-            <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" reserveActionSpace={false} title="등록된 오더가 없습니다" description="오더명으로 바로 검색해 추가해 주세요." />
-            <div style={{ width: 560 }}><OrderAddComposer state="hint" /></div>
-          </div>
+          // 오더가 없을 때는 지금 운영처럼 버튼이 바로 '상세 오더' 창을 연다(입력 줄은 오더가 생긴 뒤부터).
+          <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" title="등록된 오더가 없습니다" description="오더를 추가해 주세요." primaryAction={<OrderAddButton />} />
         ) : <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" title="등록된 오더가 없습니다" description="오더를 추가해 주세요." primaryAction={<Button type="button" variant="outline" size="sm">+ Order</Button>} />,
         emptyHost,
       ) : null}
@@ -873,31 +904,41 @@ function OrderAddComposer({ state, side = "bottom", maxRows }: { state: AddState
     </Command>
   );
 }
-/** 기본 차트 화면(크게 보기 아님)의 Plan/Order: 세로가 짧아도 같은 입력 줄을 쓴다. 결과 목록은 패널 안에 들어오는 줄 수(여기서는 5줄)까지만 보이고 넘치면 스크롤한다. */
+/**
+ * 기본 차트 화면(크게 보기 아님)의 Plan/Order.
+ * 오더가 있을 때: 지금 운영 그대로 입력 줄을 연다. 표가 끝까지 내려가고, 표 아래에 입력 줄만의 한 줄(위 테두리가 있는 띠)이 잡혀 오더 줄을 가리지 않는다.
+ *   그 줄 안의 입력 칸만 새 구성으로 바꾸고, 결과 목록은 위로 연다(5줄까지, 넘치면 스크롤).
+ * 오더가 없을 때: 지금 운영 그대로 버튼이 바로 '상세 오더' 창을 연다.
+ */
 function OrderAddBase({ ready, empty }: { ready: boolean; empty?: boolean }) {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   useEffect(() => {
     if (!ready) return;
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    void (async () => {
+      await wait(600);
       if (empty) {
-        // 오더가 없을 때: 빈 상태 문구 대신 표의 첫 줄 자리에 입력 줄이 열리고 결과는 아래로.
         const real = document.querySelector<HTMLElement>('[data-testid="chart-order-empty-state"]');
-        const host = real?.parentElement;
-        if (!real || !host) return;
-        real.style.display = "none";
-        setAt({ left: 57, top: host.getBoundingClientRect().top + 8 });
-      } else {
-        // 오더가 있을 때: 지금의 '+ Order' 자리(표 아래쪽에 붙어 있음)에서 열리고 결과는 위로.
-        const real = document.querySelector<HTMLElement>('[data-testid="chart-order-quick-add"]');
-        if (!real) return;
-        const box = real.getBoundingClientRect();
-        real.style.visibility = "hidden";
-        setAt({ left: box.left, top: box.bottom - 32 });
+        const button = real?.querySelector<HTMLButtonElement>("button");
+        if (!button) return;
+        // 버튼 이름만 바꾼 안으로 맞춘다.
+        for (const node of Array.from(button.childNodes)) if (node.nodeType === Node.TEXT_NODE && node.textContent?.includes("Order")) node.textContent = node.textContent.replace(/\+?\s*Order/, "오더 추가");
+        button.click();
+        return;
       }
-    }, 600);
-    return () => window.clearTimeout(timer);
+      const real = document.querySelector<HTMLElement>('[data-testid="chart-order-quick-add"]');
+      real?.querySelector<HTMLButtonElement>("button")?.click();
+      await wait(1400);
+      if (!real || cancelled) return;
+      const box = real.getBoundingClientRect();
+      real.style.visibility = "hidden";
+      // 운영의 입력 전 안내 팝오버는 새 구성의 결과 목록이 대신한다.
+      for (const node of document.querySelectorAll<HTMLElement>('[data-slot="popover-content"]')) if (node.parentElement) node.parentElement.style.display = "none";
+      setAt({ left: box.left, top: box.top });
+    })();
+    return () => { cancelled = true; };
   }, [ready, empty]);
-  return at ? <div style={{ position: "fixed", left: at.left, top: at.top, width: 560, zIndex: 30 }}><OrderAddComposer state="results" side={empty ? "bottom" : "top"} maxRows={5} /></div> : null;
+  return at ? <div style={{ position: "fixed", left: at.left, top: at.top, width: 560, zIndex: 30 }}><OrderAddComposer state="results" side="top" maxRows={5} /></div> : null;
 }
 function OrderAddButton({ disabled }: { disabled?: boolean }) {
   return <Button type="button" variant="outline" size="sm" disabled={disabled}><CdsActionsPlusIcon aria-hidden="true" className="size-4" />오더 추가</Button>;
@@ -973,6 +1014,7 @@ function Example({ panel }: { panel: StoryPanel }) {
         {panel === "soap-ref-closed" || panel === "soap-narrow" ? <SoapMaximized ready={ready} reference={false} /> : null}
         {panel === "soap-narrow-ref" ? <SoapMaximized ready={ready} /> : null}
         {panel === "soap-read-error" ? <SoapMaximized ready={ready} state="read-error" /> : null}
+        {panel === "soap-ref-menu" ? <SoapMaximized ready={ready} menuOpen /> : null}
         {panel === "soap-empty" ? <SoapMaximized ready={ready} state="first-visit" /> : null}
         {panel === "soap-partial" ? <SoapMaximized ready={ready} state="partial" /> : null}
         {panel === "order-empty" || panel === "order-empty-amount" ? <OrderMaximized ready={ready} amountOpen={panel === "order-empty-amount"} state="no-orders" /> : null}
@@ -1014,6 +1056,7 @@ export const SoapRefClosed: Story = { args: { panel: "soap-ref-closed" } };
 export const SoapNarrow: Story = { args: { panel: "soap-narrow" } };
 export const SoapNarrowRef: Story = { args: { panel: "soap-narrow-ref" } };
 export const SoapReadError: Story = { args: { panel: "soap-read-error" } };
+export const SoapRefMenu: Story = { args: { panel: "soap-ref-menu" } };
 export const SoapEmpty: Story = { args: { panel: "soap-empty" } };
 export const SoapPartial: Story = { args: { panel: "soap-partial" } };
 export const OrderEmpty: Story = { args: { panel: "order-empty" } };
