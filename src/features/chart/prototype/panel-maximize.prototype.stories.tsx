@@ -1,6 +1,6 @@
 /* Local design prototype for "패널 크게 보기". Not for commit. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
@@ -42,10 +42,10 @@ import {
 import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
 
 type PanelKey = "soap" | "assessment" | "history" | "order";
-type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many";
+type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set";
 /** 예외 경우 시안용 데이터 묶음. */
-type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders";
-const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" ? "no-orders" : panel === "order-many" ? "many-orders" : "default";
+type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders" | "sets";
+const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
 const panelTitle: Record<PanelKey, string> = { soap: "Subject/Object", assessment: "Assessment", history: "History", order: "Plan/Order" };
 
 /* ---------- 합성 데이터 (실제 환자 아님) ---------- */
@@ -126,6 +126,13 @@ const manyDrugSeed: typeof drugSeed = [
   { name: "비타민 B12", billing: "코발라민 주사", dose: 0.5, frequency: "sid", days: 1, price: 8800 },
 ];
 
+/** 세트 오더 시안용: 세트 이름과 그 안에 묶일 오더 이름. */
+const setSeed: Array<{ name: string; children: string[] }> = [
+  { name: "췌장염 기본 검사 세트", children: ["CBC (전혈구 검사)", "혈청 화학 15종", "전해질 검사", "cPL 검사", "복부 초음파"] },
+  { name: "췌장염 조제 세트", children: ["파모티딘", "메트로니다졸", "우루소데옥시콜산"] },
+  { name: "입원 수액 처치 세트", children: ["정맥 카테터 장착", "수액 처치 (H/S 250 mL)", "입원 모니터링 (12시간)"] },
+];
+
 /** 오더 검색 시안용 합성 카탈로그. */
 const catalogSeed: Array<{ group: "consultation" | "medication" | "treatment" | "lab" | "imaging"; type: "consultation" | "clinical_lab" | "imaging" | "dispensing" | "treatment"; name: string; price: number }> = [
   { group: "imaging", type: "imaging", name: "복부 초음파 (정밀)", price: 99000 },
@@ -167,10 +174,28 @@ function installProtoFixture(variant: Variant = "default") {
     const detailInputs = { ...template.detailInputs, dose: seed.dose, frequency: seed.frequency, durationDays: seed.days, totalQuantity: count };
     fixture.rows.push({ ...template, orderId: `98000000-0000-4000-8004-0000000003${String(index).padStart(2, "0")}`, detailInputs, quantity: count, unitPriceSnapshot: seed.price, lineTotalSnapshot: seed.price * count, appliedSnapshot: { ...template.appliedSnapshot, displayName: seed.name, billingName: seed.billing, detailInputs }, calculationOutputs: { ...template.calculationOutputs, totalOccurrences: count, actualDispenseQuantity: count, calculatedDispenseQuantity: count, theoreticalTotalQuantity: count, plannedPracticalTotalQuantity: count, totalRequiredDispenseQuantity: count } } as typeof template);
   }
-  for (const [index, seed] of [...orderSeed, ...(variant === "many-orders" ? manyOrderSeed : [])].entries()) {
+  for (const [index, seed] of [...orderSeed, ...(variant === "many-orders" ? manyOrderSeed : variant === "sets" ? manyOrderSeed.filter(row => row.name === "입원 모니터링 (12시간)") : [])].entries()) {
     fixture.rows.push({ ...template, orderId: `98000000-0000-4000-8004-0000000002${String(index).padStart(2, "0")}`, orderType: seed.type === "lab" ? "lab" : seed.type === "imaging" ? "imaging" : "treatment", clinicalOrderType: seed.type === "lab" ? "clinical_lab" : seed.type, destinationModule: seed.type === "lab" ? "lab" : seed.type === "imaging" ? "imaging" : "treatment", detailInputs: {}, calculationInputs: {}, calculationOutputs: {}, dispensingLineage: null, quantity: 1, quantitySource: "fixed_one", unitPriceSnapshot: seed.price, lineTotalSnapshot: seed.price, appliedSnapshot: { displayName: seed.name, billingName: seed.name, standardOrderName: seed.name }, appliedPriceSnapshot: {}, orderConfirmationStatus: "confirmed", status: seed.status, billingCandidateStatus: "candidate_created" } as typeof template);
   }
   if (variant === "no-orders") fixture.rows.length = 0;
+  if (variant === "sets") {
+    const nameOf = (row: typeof template) => String((row.appliedSnapshot as { displayName?: string }).displayName ?? "");
+    const next: Array<typeof template> = [];
+    for (const [setIndex, set] of setSeed.entries()) {
+      const setId = `98000000-0000-4000-8004-0000000009${String(setIndex).padStart(2, "0")}`;
+      const source = { sourceSetId: `synthetic-set-${setIndex}`, sourceSetRevisionId: `synthetic-set-revision-${setIndex}`, sourceSetRevisionNo: 1, sourceSetVersion: "synthetic-v1" };
+      next.push({ ...template, ...source, orderId: setId, rowType: "set", orderType: "set", clinicalOrderType: "other", destinationModule: null, executionMode: "aggregate", billingEligible: false, billingReflectionEnabled: false, detailInputs: {}, calculationInputs: {}, calculationOutputs: {}, dispensingLineage: null, quantity: 1, quantitySource: "fixed_one", unitPriceSnapshot: 0, lineTotalSnapshot: 0, parentOrderId: null, sourceSetRevisionItemId: null, workspaceCatalogItemId: null, appliedSnapshot: { displayName: set.name, billingName: set.name, amountBasis: "included_order_sum", billingReflectionEnabled: false, items: [], rowType: "set" }, appliedPriceSnapshot: {}, orderConfirmationStatus: "confirmed", status: "requested" } as unknown as typeof template);
+      for (const [childIndex, childName] of set.children.entries()) {
+        const child = fixture.rows.find(row => nameOf(row) === childName);
+        if (!child) continue;
+        next.push({ ...child, ...source, rowType: "set_child", parentOrderId: setId, sourceSetRevisionItemId: `synthetic-set-item-${setIndex}-${childIndex}`, appliedSnapshot: { ...child.appliedSnapshot, rowType: "set_child", selected: true, billingReflectionEnabled: true, priceKrw: child.unitPriceSnapshot } } as unknown as typeof template);
+      }
+    }
+    const grouped = new Set(setSeed.flatMap(set => set.children));
+    const rest = fixture.rows.filter(row => !grouped.has(nameOf(row)));
+    fixture.rows.length = 0;
+    fixture.rows.push(...next, ...rest);
+  }
   for (const [index, seed] of catalogSeed.entries()) {
     const id = `synthetic-catalog-${index}`;
     fixture.catalogRows.push({
@@ -314,7 +339,7 @@ function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "ful
     <MaximizedDialog panel="soap" visit={firstVisit ? "초진" : "재진"} actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_476px] gap-2">
         <RealPanelSlot slotRef={slotRef} />
-        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2">
+        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2" style={firstVisit ? { gridTemplateRows: "repeat(3, minmax(0, 1fr))" } : undefined}>
           <ReferencePanel
             title="지난 차트 S/O"
             actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 넣기</PanelTextAction>}
@@ -335,9 +360,28 @@ function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "ful
               : partial ? <PanelEmpty fill kind="no-data" title="이 차트에는 S/O 기록이 없습니다" description="위 화살표로 다른 날짜의 차트를 볼 수 있습니다." />
               : <ReadOnlySoap note={{ subjective: prior.s, objective: prior.o, assessment: prior.a, plan: prior.p }} scope="proto-prior-soap" />}
           </ReferencePanel>
-          <ReferencePanel title={<>검사 결과 <span className="font-normal text-muted-foreground">오늘</span></>} actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 넣기</PanelTextAction>}>
-            {firstVisit ? <PanelEmpty kind="no-data" title="오늘 검사 결과가 없습니다" description="검사 오더의 결과가 나오면 여기에 표시됩니다." /> :
-            <Table aria-label="오늘 검사 결과" density="compact" layout="fill">
+          <ReferencePanel
+            title="검사 결과"
+            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 넣기</PanelTextAction>}
+            toolbar={firstVisit ? undefined :
+              <div className="flex w-full min-w-0 items-center gap-2">
+                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="이전 검사일"><CdsNavigationChevronLeftIcon /></Button>
+                <Select defaultValue="today">
+                  <SelectTrigger aria-label="검사일 선택" size="sm" className="min-w-0 flex-1 rounded-lg bg-card px-2 emr-control-text-compact [&_svg]:size-3">
+                    오늘 ({dateLabel(today)}) · {partial ? "3항목 · 결과 대기" : "5항목 · 높음 3"}
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="today">오늘 ({dateLabel(today)})</SelectItem>
+                    <SelectItem value="1">26.12.25 · 4항목</SelectItem>
+                    <SelectItem value="2">26.12.07 · 2항목</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="다음 검사일" disabled><CdsNavigationChevronRightIcon /></Button>
+              </div>
+            }
+          >
+            {firstVisit ? <PanelEmpty fill kind="no-data" title="검사 결과가 없습니다" description="검사 오더의 결과가 나오면 여기에 표시됩니다." /> :
+            <Table aria-label="검사 결과" density="compact" layout="fill">
               <TableHeader>
                 <TableRow>
                   <TableHead className={edge}>항목</TableHead>
@@ -366,7 +410,7 @@ function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "ful
             </Table>}
           </ReferencePanel>
           <ReferencePanel title="바이탈" actions={firstVisit ? undefined : <PanelTextAction>본문에 넣기</PanelTextAction>}>
-            {firstVisit ? <PanelEmpty kind="no-data" title="오늘 바이탈 기록이 없습니다" primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">바이탈 입력</Button>} /> :
+            {firstVisit ? <PanelEmpty fill kind="no-data" title="오늘 바이탈 기록이 없습니다" primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">바이탈 입력</Button>} /> :
             <Table aria-label="바이탈 비교" density="compact" layout="fill">
               <TableHeader>
                 <TableRow>
@@ -525,8 +569,9 @@ function typeInto(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
-function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: boolean; amountOpen: boolean; state?: "full" | "no-orders" | "many-orders"; flow?: "quick-add" | "catalog" }) {
+function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: boolean; amountOpen: boolean; state?: "full" | "no-orders" | "many-orders" | "sets"; flow?: "quick-add" | "catalog" }) {
   const noOrders = state === "no-orders";
+  const [emptyHost, setEmptyHost] = useState<HTMLElement | null>(null);
   // 시안 전용: 옮긴 뒤에는 클릭이 전달되지 않으므로, 금액 상세는 옮기기 전에 먼저 연다.
   const [moveReady, setMoveReady] = useState(false);
   useEffect(() => {
@@ -564,12 +609,18 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: bo
       })();
       return () => { cancelled = true; };
     }
+    if (state === "sets") {
+      // 시안 전용: 세트 하나는 접힌 모습으로 보여 준다.
+      document.querySelector<HTMLButtonElement>('button[aria-label="입원 수액 처치 세트 세트 접기"]')?.click();
+      const timer = window.setTimeout(() => setMoveReady(true), 900);
+      return () => window.clearTimeout(timer);
+    }
     if (!amountOpen) { setMoveReady(true); return; }
     const button = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(node => node.textContent?.trim() === "금액 상세" && !node.disabled);
     button?.click();
     const timer = window.setTimeout(() => setMoveReady(true), 700);
     return () => window.clearTimeout(timer);
-  }, [ready, amountOpen, flow]);
+  }, [ready, amountOpen, flow, state]);
   const slotRef = useRealPanel("Plan/Order", moveReady);
   useEffect(() => {
     if (!moveReady) return;
@@ -577,6 +628,11 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: bo
     if (!slot) return;
     const moved = slot.querySelector<HTMLElement>(":scope > section");
     if (moved && flow) moved.style.cssText = "";
+    if (noOrders) {
+      // 넓은 영역에서는 같은 빈 상태를 전체 작업 영역용 크기(xl)로 보여 준다.
+      const real = slot.querySelector<HTMLElement>('[data-testid="chart-order-empty-state"]');
+      if (real?.parentElement) { real.style.display = "none"; setEmptyHost(real.parentElement); }
+    }
     const buttons = Array.from(slot.querySelectorAll<HTMLButtonElement>("button"));
     // 총괄 지시사항은 위 줄에 항상 보이므로 도구줄의 같은 버튼은 숨긴다.
     const instruction = buttons.find(node => node.textContent?.trim() === "총괄 지시사항");
@@ -618,6 +674,10 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: bo
         expandLabel="총괄 지시사항"
         actions={<Button type="button" variant="outline" size="xs" className="bg-card">수정</Button>}
       />}
+      {emptyHost ? createPortal(
+        <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" title="등록된 오더가 없습니다" description="오더를 추가해 주세요." primaryAction={<Button type="button" variant="outline" size="sm">+ Order</Button>} />,
+        emptyHost,
+      ) : null}
       <RealPanelSlot slotRef={slotRef} className={`flex-1 ${amountOpen ? "[&>section]:relative [&>section]:pr-[361px]" : ""}`} />
     </MaximizedDialog>
   );
@@ -650,6 +710,7 @@ function Example({ panel }: { panel: StoryPanel }) {
         {panel === "soap-partial" ? <SoapMaximized ready={ready} state="partial" /> : null}
         {panel === "order-empty" || panel === "order-empty-amount" ? <OrderMaximized ready={ready} amountOpen={panel === "order-empty-amount"} state="no-orders" /> : null}
         {panel === "order-many" ? <OrderMaximized ready={ready} amountOpen={false} state="many-orders" /> : null}
+        {panel === "order-set" ? <OrderMaximized ready={ready} amountOpen={false} state="sets" /> : null}
         {panel === "order-quick-add" ? <OrderMaximized ready={ready} amountOpen={false} flow="quick-add" /> : null}
         {panel === "order-catalog" ? <OrderMaximized ready={ready} amountOpen={false} flow="catalog" /> : null}
         {panel === "assessment" ? <AssessmentMaximized ready={ready} /> : null}
@@ -680,5 +741,6 @@ export const SoapPartial: Story = { args: { panel: "soap-partial" } };
 export const OrderEmpty: Story = { args: { panel: "order-empty" } };
 export const OrderEmptyAmount: Story = { args: { panel: "order-empty-amount" } };
 export const OrderMany: Story = { args: { panel: "order-many" } };
+export const OrderSet: Story = { args: { panel: "order-set" } };
 export const OrderQuickAdd: Story = { args: { panel: "order-quick-add" } };
 export const OrderCatalog: Story = { args: { panel: "order-catalog" } };
