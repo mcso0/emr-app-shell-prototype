@@ -147,9 +147,9 @@ of the panel, so the panel's own dialogs keep their backdrops and stacking.
   list with a double-clicked retry, a failed save and one retry, a short window,
   크게 보기 and its Escape order, a conflict, leaving during a slow list read.
 - PR 3 `tests/chart.spec.ts`: the quick-add tests follow the new names, width and
-  row, and two of them double-click the retry button. Thirteen of the 35 renamed
-  tests fail for reasons outside this change; ten were re-run on `main` and fail at
-  the same step there.
+  row, and two of them double-click the retry button. Twelve of the 35 renamed
+  tests fail for reasons outside this change; all twelve were re-run on `main` and
+  fail at the same step there.
 - PR 3 is not covered on a signed-in hosted chart with the real catalog.
 
 ## Notes
