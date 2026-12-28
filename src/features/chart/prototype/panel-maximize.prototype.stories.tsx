@@ -1,0 +1,528 @@
+/* Local design prototype for "패널 크게 보기". Not for commit. */
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { fn } from "storybook/test";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { getModule } from "@/modules/registry";
+import { WorkspaceDocumentLayout } from "@/shell/workspace-document-layout";
+import { Toaster } from "@/components/ui/sonner";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/clinical/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/clinical/input";
+import { Separator } from "@/components/clinical/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
+import { EmrDocumentAssigneeChip, EmrDocumentNoteRow } from "@/components/emr/instruction-header-stack";
+import { EmrStatusBadge } from "@/components/emr/status-badge";
+import { CdsActionsPlusIcon, CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
+import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
+import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
+import { ChartSlotAvailabilityProvider } from "../module";
+import { createChartWorkspaceFixture } from "../chart-workspace.stories.fixture";
+import { ChartPanelIconButton, ChartWorkspacePanel } from "../components/chart-figma-workspace";
+import { ChartAssessmentTable, type ChartAssessmentDiagnosis } from "../components/chart-assessment-table";
+import { ChartDiagnosisHistoryItem } from "../components/chart-diagnosis-history-item";
+import { ChartSoapLiveBlockEditor } from "../components/chart-soap-live-block-editor";
+import { createLegacySoapTemplateBlocks } from "../components/chart-soap-block-schema";
+import {
+  ClassificationExplorerChoiceList,
+  ClassificationExplorerColumn,
+  ClassificationExplorerHeading,
+  ClassificationExplorerList,
+  ClassificationExplorerOption,
+  ClassificationExplorerSearchHeader,
+} from "../components/classification-explorer-ui";
+import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
+
+type PanelKey = "soap" | "assessment" | "history" | "order";
+type StoryPanel = PanelKey | "order-amount" | "none";
+const panelTitle: Record<PanelKey, string> = { soap: "Subject/Object", assessment: "Assessment", history: "History", order: "Plan/Order" };
+
+/* ---------- 합성 데이터 (실제 환자 아님) ---------- */
+const today = "2026-12-28T05:00:00Z";
+const vet = "송민재";
+const priorVisits: Array<{ at: string; vet: string; visit: string; purpose: string; diagnoses: string[]; s: string; o: string; a: string; p: string }> = [
+  { at: "2026-12-25T02:10:00Z", vet: "이수지", visit: "재진", purpose: "구토, 식욕 부진", diagnoses: ["급성 위장염"], s: "전날 저녁부터 구토 2회. 사료를 절반만 먹음. 이물 섭취 가능성은 없다고 함.", o: "BW 12.1 kg, BT 38.9°C, HR 118, RR 26. 복부 촉진 시 경미한 불편감. 탈수 5% 미만.", a: "급성 위장염 의심. 췌장염 감별 필요.", p: "마로피턴트 SC, 위장 보호제 3일 처방. 증상 지속 시 췌장 평가 패널 권장." },
+  { at: "2026-12-19T06:30:00Z", vet: "송민재", visit: "재진", purpose: "귀 재검", diagnoses: ["우측 외이염", "말라세지아 감염"], s: "귀 털기와 긁는 행동이 줄었음. 귀 세정은 이틀에 한 번 시행.", o: "우측 외이도 발적 감소, 삼출물 소량. 도말 검사에서 말라세지아 소수 확인.", a: "우측 외이염 호전 중.", p: "점이제 7일 추가. 2주 뒤 재검." },
+  { at: "2026-12-07T01:20:00Z", vet: "송민재", visit: "재진", purpose: "피부 가려움", diagnoses: ["알레르기성 피부염"], s: "발을 핥고 겨드랑이를 긁음. 최근 간식을 바꿈.", o: "액와부와 지간 홍반. 2차 감염 소견 없음.", a: "알레르기성 피부염 재발.", p: "오클라시티닙 14일. 식이 제한 교육." },
+  { at: "2026-11-30T03:00:00Z", vet: "이수지", visit: "재진", purpose: "정기 건강검진", diagnoses: ["치주염", "경도 비만"], s: "특이 증상 없음. 활동량 평소와 같음.", o: "BCS 6/9. 치석 중등도, 치은 발적. 혈액 검사 정상 범위.", a: "치주염 2기. 경도 비만.", p: "스케일링 예약 권장. 체중 관리 식이 안내." },
+  { at: "2026-09-26T05:40:00Z", vet: "송민재", visit: "재진", purpose: "피부 가려움", diagnoses: ["알레르기성 피부염"], s: "산책 후 배 쪽을 긁음.", o: "복부 홍반과 구진.", a: "알레르기성 피부염.", p: "약욕과 항히스타민 7일." },
+  { at: "2026-08-10T02:00:00Z", vet: "이수지", visit: "재진", purpose: "발 절뚝거림", diagnoses: ["좌측 앞발 패드 표재성 자극"], s: "산책 후 왼쪽 앞발을 들고 걸음.", o: "좌측 앞발 패드 표재성 찰과상. 이물 없음.", a: "패드 표재성 자극.", p: "소독 후 보호 연고. 3일 산책 제한." },
+  { at: "2026-07-07T04:15:00Z", vet: "송민재", visit: "초진", purpose: "귀 냄새", diagnoses: ["우측 외이염"], s: "귀에서 냄새가 나고 머리를 자주 흔듦.", o: "우측 외이도 발적과 갈색 삼출물.", a: "우측 외이염.", p: "귀 세정과 점이제 10일." },
+];
+const todayDiagnoses: Diagnosis[] = [
+  { id: "syn-dx-1", encounterId: "", diagnosisText: "급성 췌장염", diagnosisType: "suspected", systemId: "sys-gi", systemLabel: "소화기계", isPrimary: true, sortOrder: 0, createdByUserId: "synthetic-chart-vet", createdAt: today },
+  { id: "syn-dx-2", encounterId: "", diagnosisText: "급성 위장염", diagnosisType: "suspected", systemId: "sys-gi", systemLabel: "소화기계", sortOrder: 1, createdByUserId: "synthetic-chart-vet", createdAt: today },
+  { id: "syn-dx-3", encounterId: "", diagnosisText: "치주염", diagnosisType: "confirmed", systemId: "sys-dental", systemLabel: "구강/치과", sortOrder: 2, createdByUserId: "synthetic-chart-vet", createdAt: today },
+];
+const catalogSystems = [["소화기계", 42], ["피부/외피계", 37], ["구강/치과", 18], ["근골격계", 29], ["비뇨기계", 21], ["심혈관계", 16], ["호흡기계", 14], ["내분비계", 12], ["안과", 23], ["신경계", 11]] as const;
+const catalogGroups = [["췌장 질환", 6], ["위 질환", 9], ["소장·대장 질환", 12], ["간·담도 질환", 8], ["식도 질환", 4], ["항문 질환", 3]] as const;
+const catalogDiagnoses = ["급성 췌장염", "만성 췌장염", "외분비 췌장 기능 부전", "췌장 농양", "췌장 가성 낭종", "췌장 선암종"];
+const orderSeed: Array<{ type: "lab" | "imaging" | "treatment"; name: string; price: number; status: string }> = [
+  { type: "lab", name: "CBC (전혈구 검사)", price: 22000, status: "completed" },
+  { type: "lab", name: "혈청 화학 15종", price: 66000, status: "completed" },
+  { type: "lab", name: "전해질 검사", price: 16500, status: "completed" },
+  { type: "lab", name: "아밀라아제 검사", price: 13300, status: "completed" },
+  { type: "lab", name: "리파아제 검사", price: 13300, status: "completed" },
+  { type: "lab", name: "cPL 검사", price: 44000, status: "in_progress" },
+  { type: "imaging", name: "복부 초음파", price: 77000, status: "requested" },
+  { type: "imaging", name: "복부 방사선 2컷", price: 44000, status: "requested" },
+  { type: "treatment", name: "정맥 카테터 장착", price: 16500, status: "completed" },
+  { type: "treatment", name: "수액 처치 (H/S 250 mL)", price: 33000, status: "in_progress" },
+];
+const drugSeed: Array<{ name: string; billing: string; dose: number; frequency: "sid" | "bid"; days: number; price: number }> = [
+  { name: "파모티딘", billing: "파모티딘 정", dose: 6, frequency: "bid", days: 3, price: 1100 },
+  { name: "메트로니다졸", billing: "메트로니다졸 정", dose: 120, frequency: "bid", days: 3, price: 1200 },
+  { name: "우루소데옥시콜산", billing: "우루사 정", dose: 120, frequency: "bid", days: 7, price: 900 },
+  { name: "프로바이오틱스", billing: "유산균 산제", dose: 1, frequency: "sid", days: 7, price: 800 },
+];
+
+function installProtoFixture() {
+  const fixture = createChartWorkspaceFixture("confirmed-edit");
+  const patient = fixture.current.patient as unknown as Record<string, unknown>;
+  Object.assign(patient, { name: "콩이", species: "dog", sex: "female", breed: "Bichon frise", birthDate: "2019-10-02" });
+  Object.assign(fixture.chart, { subjective: "어제 저녁부터 구토 3회, 오늘 아침 사료를 거부함. 이틀 전 삼겹살을 먹었다고 함.", objective: "BW 12.0 kg, BT 39.2°C, HR 123, RR 28. 상복부 촉진 시 통증 반응. 탈수 5%.", assessment: "급성 췌장염 의심. 급성 위장염 감별 필요.", plan: "췌장 평가 패널과 복부 초음파 진행. 수액 처치 후 항구토제, 위장 보호제 처방. 3일 뒤 재진.", authorDisplayName: vet, clinicalAt: today, createdAt: today, updatedAt: today } satisfies Partial<SoapNote>);
+  const baseEncounter = fixture.current.encounter;
+  Object.assign(baseEncounter, { checkedInAt: today, visitPurpose: "구토, 식욕 부진" });
+  for (const [index, visit] of priorVisits.entries()) {
+    const encounter: Encounter = { ...baseEncounter, id: `98000000-0000-4000-8001-0000000001${String(index).padStart(2, "0")}`, encounterNo: `SYN-P${index}`, status: "completed", checkedInAt: visit.at, completedAt: visit.at, createdAt: visit.at, updatedAt: visit.at, visitPurpose: visit.purpose };
+    const chart: SoapNote = { ...fixture.chart, id: `98000000-0000-4000-8002-0000000001${String(index).padStart(2, "0")}`, encounterId: encounter.id, authorDisplayName: visit.vet, subjective: visit.s, objective: visit.o, assessment: visit.a, plan: visit.p, status: "signed", signedAt: visit.at, clinicalAt: visit.at, createdAt: visit.at, updatedAt: visit.at };
+    fixture.history.push({ encounter, chart, veterinarianName: visit.vet, diagnoses: visit.diagnoses.map(diagnosisText => ({ diagnosisText })) });
+  }
+  const template = fixture.rows[0];
+  Object.assign(template, { appliedSnapshot: { ...template.appliedSnapshot, displayName: "마로피턴트 (세레니아)", billingName: "마로피턴트 주사" }, requestedByDisplayName: vet });
+  for (const [index, seed] of drugSeed.entries()) {
+    const count = seed.days * (seed.frequency === "bid" ? 2 : 1);
+    const detailInputs = { ...template.detailInputs, dose: seed.dose, frequency: seed.frequency, durationDays: seed.days, totalQuantity: count };
+    fixture.rows.push({ ...template, orderId: `98000000-0000-4000-8004-0000000003${String(index).padStart(2, "0")}`, detailInputs, quantity: count, unitPriceSnapshot: seed.price, lineTotalSnapshot: seed.price * count, appliedSnapshot: { ...template.appliedSnapshot, displayName: seed.name, billingName: seed.billing, detailInputs }, calculationOutputs: { ...template.calculationOutputs, totalOccurrences: count, actualDispenseQuantity: count, calculatedDispenseQuantity: count, theoreticalTotalQuantity: count, plannedPracticalTotalQuantity: count, totalRequiredDispenseQuantity: count } } as typeof template);
+  }
+  for (const [index, seed] of orderSeed.entries()) {
+    fixture.rows.push({ ...template, orderId: `98000000-0000-4000-8004-0000000002${String(index).padStart(2, "0")}`, orderType: seed.type === "lab" ? "lab" : seed.type === "imaging" ? "imaging" : "treatment", clinicalOrderType: seed.type === "lab" ? "clinical_lab" : seed.type, destinationModule: seed.type === "lab" ? "lab" : seed.type === "imaging" ? "imaging" : "treatment", detailInputs: {}, calculationInputs: {}, calculationOutputs: {}, dispensingLineage: null, quantity: 1, quantitySource: "fixed_one", unitPriceSnapshot: seed.price, lineTotalSnapshot: seed.price, appliedSnapshot: { displayName: seed.name, billingName: seed.name, standardOrderName: seed.name }, appliedPriceSnapshot: {}, orderConfirmationStatus: "confirmed", status: seed.status, billingCandidateStatus: "candidate_created" } as typeof template);
+  }
+  const restore = fixture.install();
+  const inner = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
+    const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+    if (method === "GET" && url.pathname.endsWith("/chart/diagnoses")) {
+      const rows = todayDiagnoses.map(row => ({ ...row, encounterId: baseEncounter.id }));
+      return Response.json({ ok: true, status: 200, diagnoses: rows, assessments: rows, version: "synthetic-diagnoses-v1" });
+    }
+    return inner(input, init);
+  }) as typeof fetch;
+  return { fixture, restore: async () => { globalThis.fetch = inner; await restore(); } };
+}
+
+/* ---------- 공통 틀 ---------- */
+function useRealPanel(title: string, ready: boolean) {
+  const slotRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const slot = slotRef.current;
+    const section = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="chart-workspace-panel"]')).find(node => node.querySelector("h2")?.textContent?.trim() === title);
+    if (!slot || !section) return;
+    slot.appendChild(section);
+  }, [ready, title]);
+  return slotRef;
+}
+
+/** 실제 패널을 옮겨 담는 자리. 패널 제목 줄은 모달 제목 줄이 대신하므로 숨긴다. */
+function RealPanelSlot({ slotRef, className }: { slotRef: React.RefObject<HTMLDivElement | null>; className?: string }) {
+  return <div ref={slotRef} data-proto-slot="real-panel" className={`h-full min-h-0 min-w-0 [&>section>div:first-child]:hidden ${className ?? ""}`} />;
+}
+
+function MaximizedDialog({ panel, actions, children }: { panel: PanelKey; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <Dialog open modal>
+      <DialogContent
+        motion="none"
+        showCloseButton={false}
+        overlayClassName="bg-transparent"
+        data-proto-maximized={panel}
+        className="left-0 top-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 bg-[var(--emr-surface-workspace)] p-0 shadow-none sm:max-w-none"
+      >
+        <header className="flex h-12 min-h-12 shrink-0 items-center justify-between gap-4 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <DialogTitle className="whitespace-nowrap text-base font-semibold leading-6 text-foreground">{panelTitle[panel]}</DialogTitle>
+            <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-center" />
+            <AnimalPatientAvatar alt="콩이" size="table" className="!size-6" />
+            <span className="whitespace-nowrap emr-text-dense font-semibold text-[var(--emr-text-primary)]">콩이</span>
+            <span className="truncate emr-text-dense text-[var(--emr-text-secondary)]">Bichon frise · 중성화·암컷 · 7세 · 12.00 kg</span>
+            <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-center" />
+            <span className="whitespace-nowrap emr-text-dense font-medium text-[var(--emr-text-secondary)]">차트 26.12.28</span>
+            <Badge variant="outline" size="md" className="rounded-full px-2">재진</Badge>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            <EmrDocumentAssigneeChip name={vet} />
+            <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
+            <Tooltip>
+              <TooltipTrigger render={<Button type="button" variant="outline" size="sm" className="bg-card" data-proto-minimize="true" />}>
+                <CdsNavigationMinimize2Icon data-icon="inline-start" />
+                작게 보기
+              </TooltipTrigger>
+              <TooltipContent side="bottom">원래 화면으로 돌아가기 (Esc)</TooltipContent>
+            </Tooltip>
+          </div>
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pb-4">{children}</div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function HeaderIconAction({ label, children }: { label: string; children: ReactNode }) {
+  return <ChartPanelIconButton label={label} iconSize="md" onClick={() => undefined}>{children}</ChartPanelIconButton>;
+}
+
+function ReadOnlySoap({ note, scope }: { note: Pick<SoapNote, "subjective" | "objective" | "assessment" | "plan">; scope: string }) {
+  const [content] = useState(() => createLegacySoapTemplateBlocks(note as SoapNote));
+  return (
+    <div className="h-full min-h-0 [&_[data-slot=chart-soap-toolbar]]:hidden">
+      <ChartSoapLiveBlockEditor disabled scopeKey={scope} initialContent={content} onDocumentChange={() => undefined} onNotice={() => undefined} onReady={() => undefined} />
+    </div>
+  );
+}
+
+const dateLabel = (iso: string) => `${iso.slice(2, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
+
+/* ---------- 공통 조각 ---------- */
+const edge = "first:!pl-3 last:!pr-3";
+/** 참고용 패널: 실제 패널 틀 그대로, 머리줄 동작만 항상 보이게 한다. */
+function ReferencePanel(props: React.ComponentProps<typeof ChartWorkspacePanel>) {
+  return <ChartWorkspacePanel {...props} className={`[&_[data-slot=chart-panel-actions]]:opacity-100 ${props.className ?? ""}`} />;
+}
+function PanelTextAction({ children }: { children: ReactNode }) {
+  return <Button type="button" variant="outline" size="xs" className="h-7 rounded-lg bg-card px-2">{children}</Button>;
+}
+
+/* ---------- S/O ---------- */
+const vitalRows = [
+  ["체중", "12.00 kg", "12.10 kg", "-0.10"],
+  ["체온", "39.2 °C", "38.9 °C", "+0.3"],
+  ["심박수", "123 bpm", "118 bpm", "+5"],
+  ["호흡", "28 rpm", "26 rpm", "+2"],
+  ["혈압", "123/111 mmHg", "-", "-"],
+];
+const labRows: Array<[string, string, string, "H" | "" | "progress"]> = [
+  ["WBC", "18.2 K/µL", "6.0 ~ 17.0", "H"],
+  ["ALT", "62 U/L", "10 ~ 125", ""],
+  ["아밀라아제", "1,520 U/L", "400 ~ 1,500", "H"],
+  ["리파아제", "890 U/L", "100 ~ 750", "H"],
+  ["cPL", "-", "200 이하", "progress"],
+];
+function SoapMaximized({ ready }: { ready: boolean }) {
+  const slotRef = useRealPanel("Subject/Object", ready);
+  const prior = priorVisits[0];
+  return (
+    <MaximizedDialog panel="soap" actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_476px] gap-2">
+        <RealPanelSlot slotRef={slotRef} />
+        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2">
+          <ReferencePanel
+            title="지난 차트 S/O"
+            actions={<PanelTextAction>본문에 넣기</PanelTextAction>}
+            toolbar={
+              <div className="flex w-full min-w-0 items-center gap-2">
+                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 오래된 차트"><CdsNavigationChevronLeftIcon /></Button>
+                <Select defaultValue="0">
+                  <SelectTrigger aria-label="지난 차트 선택" size="sm" className="min-w-0 flex-1 rounded-lg bg-card px-2 emr-control-text-compact [&_svg]:size-3">
+                    {dateLabel(prior.at)} · {prior.visit} · {prior.vet} · {prior.diagnoses.join(", ")}
+                  </SelectTrigger>
+                  <SelectContent>{priorVisits.map((visit, index) => <SelectItem key={visit.at} value={String(index)}>{dateLabel(visit.at)} · {visit.vet} · {visit.diagnoses.join(", ")}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 최근 차트" disabled><CdsNavigationChevronRightIcon /></Button>
+              </div>
+            }
+          >
+            <ReadOnlySoap note={{ subjective: prior.s, objective: prior.o, assessment: prior.a, plan: prior.p }} scope="proto-prior-soap" />
+          </ReferencePanel>
+          <ReferencePanel title={<>검사 결과 <span className="font-normal text-muted-foreground">오늘</span></>} actions={<PanelTextAction>본문에 넣기</PanelTextAction>}>
+            <Table aria-label="오늘 검사 결과" density="compact" layout="fill">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className={edge}>항목</TableHead>
+                  <TableHead className={`${edge} text-right`}>결과</TableHead>
+                  <TableHead className={`${edge} text-right`}>참고 범위</TableHead>
+                  <TableHead className={`${edge} w-[76px]`}>상태</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {labRows.map(([label, value, range, flag]) => (
+                  <TableRow key={label}>
+                    <TableCell className={`${edge} text-[var(--emr-text-secondary)]`}>{label}</TableCell>
+                    <TableCell className={`${edge} text-right font-medium tabular-nums ${flag === "H" ? "text-[var(--emr-status-danger-text)]" : ""}`}>{value}</TableCell>
+                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-tertiary)]`}>{range}</TableCell>
+                    <TableCell className={edge}>{flag === "progress" ? <EmrStatusBadge label="진행중" marker="none" /> : flag === "H" ? <span className="emr-text-metadata font-medium text-[var(--emr-status-danger-text)]">높음</span> : <span className="emr-text-metadata text-[var(--emr-text-tertiary)]">정상</span>}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ReferencePanel>
+          <ReferencePanel title="바이탈" actions={<PanelTextAction>본문에 넣기</PanelTextAction>}>
+            <Table aria-label="바이탈 비교" density="compact" layout="fill">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className={edge}>항목</TableHead>
+                  <TableHead className={`${edge} text-right`}>오늘 14:02</TableHead>
+                  <TableHead className={`${edge} text-right`}>26.12.25</TableHead>
+                  <TableHead className={`${edge} w-[76px] text-right`}>변화</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {vitalRows.map(([label, now, before, delta]) => (
+                  <TableRow key={label}>
+                    <TableCell className={`${edge} text-[var(--emr-text-secondary)]`}>{label}</TableCell>
+                    <TableCell className={`${edge} text-right font-medium tabular-nums`}>{now}</TableCell>
+                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-secondary)]`}>{before}</TableCell>
+                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-tertiary)]`}>{delta}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ReferencePanel>
+        </div>
+      </div>
+    </MaximizedDialog>
+  );
+}
+
+/* ---------- Assessment ---------- */
+function AssessmentMaximized({ ready }: { ready: boolean }) {
+  const slotRef = useRealPanel("Assessment", ready);
+  const [system, setSystem] = useState("소화기계");
+  const [group, setGroup] = useState("췌장 질환");
+  useEffect(() => {
+    if (!ready) return;
+    const slot = slotRef.current;
+    if (!slot) return;
+    // 크게 보기에서는 분류 검색이 옆에 펼쳐져 있으므로, 도구줄의 "분류 검색" 버튼과 구분선은 숨긴다.
+    const openButton = Array.from(slot.querySelectorAll<HTMLButtonElement>("button")).find(node => node.textContent?.trim() === "분류 검색");
+    if (openButton) { openButton.style.display = "none"; const before = openButton.previousElementSibling as HTMLElement | null; if (before && !before.textContent?.trim()) before.style.display = "none"; if (openButton.parentElement) openButton.parentElement.style.gridTemplateColumns = "auto minmax(0,1fr)"; }
+    // 합성 데이터의 담당 수의사 이름 채우기.
+    for (const cell of slot.querySelectorAll("td")) if (cell.textContent?.trim() === "미정") cell.textContent = vet;
+  }, [ready, slotRef]);
+  return (
+    <MaximizedDialog panel="assessment">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_760px] gap-2">
+        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+          <RealPanelSlot slotRef={slotRef} />
+          <ReferencePanel
+            title="지난 진단"
+            actions={<span className="emr-text-metadata text-[var(--emr-text-tertiary)]">진단명을 누르면 오늘 진단에 추가합니다</span>}
+            toolbar={
+              <div className="relative w-full min-w-0">
+                <CdsActionsSearchIcon aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input aria-label="지난 진단 검색" placeholder="키워드 입력" className="h-7 rounded-lg bg-card px-2 pr-8 emr-control-text-compact" />
+              </div>
+            }
+          >
+            <ScrollArea className="h-full bg-[var(--emr-surface-panel)]" viewportClassName="scroll-fade-y scroll-fade-8">
+              <div className="px-3 pt-2">
+                {priorVisits.map((visit, index) => <ChartDiagnosisHistoryItem key={visit.at} dateLabel={dateLabel(visit.at)} diagnosisNames={visit.diagnoses} encounterId={`proto-prior-${index}`} onSelect={() => undefined} query="" />)}
+              </div>
+            </ScrollArea>
+          </ReferencePanel>
+        </div>
+        <ReferencePanel title="분류 검색" actions={<span className="emr-text-metadata text-[var(--emr-text-tertiary)]">진단명을 누르면 바로 추가합니다</span>}>
+          <div className="grid h-full min-h-0 grid-cols-[186px_186px_minmax(0,1fr)] border-t border-[var(--emr-border-default)] [&>*+*]:border-l [&>*+*]:border-[var(--emr-border-default)]">
+            <ClassificationExplorerColumn label="진단 계통" header={<ClassificationExplorerHeading count={catalogSystems.length} label="진단 계통" />} status="ready">
+              <ClassificationExplorerChoiceList ariaLabel="진단 계통 목록" value={system} options={[{ value: "all", label: "전체", count: 223 }, ...catalogSystems.map(([label, count]) => ({ value: label, label, count }))]} onValueChange={setSystem} />
+            </ClassificationExplorerColumn>
+            <ClassificationExplorerColumn label="질환 구분" header={<ClassificationExplorerHeading count={catalogGroups.length} label="질환 구분" />} status="ready">
+              <ClassificationExplorerChoiceList ariaLabel="질환 구분 목록" value={group} options={[{ value: "all", label: "전체", count: 42 }, ...catalogGroups.map(([label, count]) => ({ value: label, label, count }))]} onValueChange={setGroup} />
+            </ClassificationExplorerColumn>
+            <ClassificationExplorerColumn label="진단명" status="ready" header={<ClassificationExplorerSearchHeader count={catalogDiagnoses.length} label="진단명" disabled={false} placeholder="진단명 검색" query="" searchOpen={false} searching={false} onOpenSearch={() => undefined} onQueryChange={() => undefined} onCloseSearch={() => undefined} />}>
+              <ClassificationExplorerList ariaLabel="진단명 목록">
+                {catalogDiagnoses.map((name, index) => <ClassificationExplorerOption key={name} aria-label={name} title={name} label={name} selected={index === 0} selectedIndicator={index === 0} variant="result" onClick={() => undefined} />)}
+              </ClassificationExplorerList>
+            </ClassificationExplorerColumn>
+          </div>
+        </ReferencePanel>
+      </div>
+    </MaximizedDialog>
+  );
+}
+
+/* ---------- History ---------- */
+const historyOrders = [
+  ["조제", "마로피턴트 (세레니아)", "완료", "1일", "SID", "12 mg", "1", "8,800원"],
+  ["조제", "파모티딘", "완료", "3일", "BID", "6 mg", "6", "6,600원"],
+  ["조제", "메트로니다졸", "완료", "3일", "BID", "120 mg", "6", "7,200원"],
+  ["처치", "피하 수액 (H/S 100 mL)", "완료", "-", "-", "-", "1", "16,500원"],
+];
+function HistoryMaximized({ ready }: { ready: boolean }) {
+  const slotRef = useRealPanel("History", ready);
+  const selected = priorVisits[0];
+  useEffect(() => {
+    if (!ready) return;
+    const first = slotRef.current?.querySelector<HTMLElement>('[data-testid^="chart-diagnosis-history-item-"]');
+    if (first) { first.style.background = "var(--emr-state-selected)"; first.setAttribute("aria-current", "true"); }
+  }, [ready, slotRef]);
+  const diagnoses: ChartAssessmentDiagnosis[] = [{ id: "proto-h-1", encounterId: "proto", diagnosisText: "급성 위장염", diagnosisType: "suspected", catalogMatched: true, isPrimary: true, systemLabel: "소화기계", createdByUserId: "u", createdAt: selected.at, sortOrder: 0 }];
+  return (
+    <MaximizedDialog panel="history">
+      <div className="grid min-h-0 flex-1 grid-cols-[420px_minmax(0,1fr)] gap-2">
+        <RealPanelSlot slotRef={slotRef} />
+        <div className="grid min-h-0 grid-rows-[auto_minmax(0,1.15fr)_minmax(0,1fr)] gap-2">
+          <div className="flex h-11 min-h-11 items-center justify-between gap-3 rounded-lg border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] px-3 shadow-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="whitespace-nowrap text-sm font-semibold leading-5 text-foreground">차트 <span className="text-muted-foreground">{dateLabel(selected.at)}</span></h2>
+              <Badge variant="outline" size="md" className="rounded-full px-2">{selected.visit}</Badge>
+              <Badge variant="secondary" size="md">읽기 전용</Badge>
+              <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-center" />
+              <span className="truncate emr-text-dense text-[var(--emr-text-secondary)]">방문 목적 <span className="font-medium text-[var(--emr-text-primary)]">{selected.purpose}</span></span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <EmrDocumentAssigneeChip name={selected.vet} />
+              <Button type="button" variant="outline" size="sm" className="bg-card">이 차트 열기</Button>
+            </div>
+          </div>
+          <div className="grid min-h-0 grid-cols-2 gap-2">
+            <ReferencePanel title="Subject/Object" actions={<PanelTextAction>오늘 S/O에 넣기</PanelTextAction>}>
+              <div className="h-full border-t border-[var(--emr-border-default)]"><ReadOnlySoap note={{ subjective: selected.s, objective: selected.o, assessment: selected.a, plan: selected.p }} scope="proto-history-soap" /></div>
+            </ReferencePanel>
+            <ReferencePanel title="Assessment" actions={<PanelTextAction>오늘 진단에 추가</PanelTextAction>}>
+              <ChartAssessmentTable diagnoses={diagnoses} emptyState={null} loadingState={null} loading={false} writeDisabled getVeterinarianName={() => selected.vet} onClosedChange={() => undefined} onConfirmedChange={() => undefined} onPrimaryChange={() => undefined} onRemove={() => undefined} />
+            </ReferencePanel>
+          </div>
+          <ReferencePanel title="Plan/Order" actions={<PanelTextAction>같은 오더 다시 내리기</PanelTextAction>}>
+            <Table aria-label="지난 차트 오더" density="standard" layout="fill">
+              <TableHeader>
+                <TableRow>
+                  {["분류", "Order 명", "업무 상태", "일수", "횟수", "처방 용량", "수량", "합계"].map((label, index) => <TableHead key={label} className={`${edge} ${index >= 3 ? "text-right" : ""} ${index === 0 ? "w-[88px]" : index === 2 ? "w-[140px]" : index >= 3 ? "w-[120px]" : ""}`}>{label}</TableHead>)}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {historyOrders.map(row => (
+                  <TableRow key={row[1]}>
+                    <TableCell className={edge}><Badge variant="outline" size="md">{row[0]}</Badge></TableCell>
+                    <TableCell className={`${edge} font-medium`}>{row[1]}</TableCell>
+                    <TableCell className={edge}><EmrStatusBadge label={row[2]} /></TableCell>
+                    {row.slice(3).map((value, index) => <TableCell key={index} className={`${edge} text-right tabular-nums`}>{value}</TableCell>)}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ReferencePanel>
+        </div>
+      </div>
+    </MaximizedDialog>
+  );
+}
+
+/* ---------- Plan/Order ---------- */
+function OrderMaximized({ ready, amountOpen }: { ready: boolean; amountOpen: boolean }) {
+  // 시안 전용: 옮긴 뒤에는 클릭이 전달되지 않으므로, 금액 상세는 옮기기 전에 먼저 연다.
+  const [moveReady, setMoveReady] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    if (!amountOpen) { setMoveReady(true); return; }
+    const button = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(node => node.textContent?.trim() === "금액 상세" && !node.disabled);
+    button?.click();
+    const timer = window.setTimeout(() => setMoveReady(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [ready, amountOpen]);
+  const slotRef = useRealPanel("Plan/Order", moveReady);
+  useEffect(() => {
+    if (!moveReady) return;
+    const slot = slotRef.current;
+    if (!slot) return;
+    const buttons = Array.from(slot.querySelectorAll<HTMLButtonElement>("button"));
+    // 총괄 지시사항은 위 줄에 항상 보이므로 도구줄의 같은 버튼은 숨긴다.
+    const instruction = buttons.find(node => node.textContent?.trim() === "총괄 지시사항");
+    if (instruction) { instruction.style.display = "none"; const before = instruction.previousElementSibling as HTMLElement | null; if (before && !before.textContent?.trim() && before.tagName !== "BUTTON") before.style.display = "none"; }
+    if (!amountOpen) return;
+    const aside = slot.querySelector<HTMLElement>("#chart-order-billing-detail-aside");
+    // 금액 상세가 옆에 고정되면 아래 줄의 같은 청구 버튼은 숨긴다.
+    for (const node of buttons) if (node.textContent?.trim() === "전체 수납 청구" && !aside?.contains(node)) node.style.display = "none";
+    for (const node of buttons) if (node.textContent?.trim() === "금액 상세") node.setAttribute("aria-pressed", "true");
+    // 분류별 금액 카드: 같은 카드와 줄 모양을 그대로 쓴다.
+    const detailSection = Array.from(aside?.querySelectorAll<HTMLElement>("section") ?? []).find(node => node.textContent?.trim().startsWith("오더 상세"));
+    if (detailSection && !aside?.querySelector("[data-proto-category-card]")) {
+      const section = detailSection.cloneNode(true) as HTMLElement;
+      section.setAttribute("data-proto-category-card", "true");
+      const content = section.firstElementChild!.firstElementChild as HTMLElement;
+      const [heading, ...rowNodes] = Array.from(content.children) as HTMLElement[];
+      const headingLeaf = Array.from(heading.querySelectorAll<HTMLElement>("*")).find(node => node.children.length === 0 && node.textContent?.trim()) ?? heading;
+      headingLeaf.textContent = "분류별 금액";
+      const holder = rowNodes.length === 1 && rowNodes[0].children.length > 1 && !rowNodes[0].querySelector(":scope > span, :scope > strong") ? rowNodes[0] : content;
+      const templates = holder === content ? rowNodes : Array.from(holder.children) as HTMLElement[];
+      const template = templates[0];
+      for (const node of templates) node.remove();
+      for (const [label, amount] of [["조제 5건", "36,500 원"], ["임상 6건", "175,100 원"], ["영상 2건", "121,000 원"], ["처치 2건", "49,500 원"]]) {
+        const row = template.cloneNode(true) as HTMLElement;
+        const leaves = Array.from(row.querySelectorAll<HTMLElement>("*")).filter(node => node.children.length === 0 && node.textContent?.trim());
+        if (leaves[0]) leaves[0].textContent = label;
+        if (leaves[leaves.length - 1]) leaves[leaves.length - 1].textContent = amount;
+        holder.appendChild(row);
+      }
+      detailSection.after(section);
+    }
+  }, [moveReady, amountOpen, slotRef]);
+  return (
+    <MaximizedDialog panel="order" actions={<><HeaderIconAction label="Order 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="Plan/Order 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
+      <EmrDocumentNoteRow
+        label="총괄 지시사항"
+        text="췌장염 의심 환자입니다. 검사 채혈 후 수액을 먼저 시작해 주세요. 금식 유지, 구토 시 바로 알려 주세요."
+        meta="송민재 · 14:05"
+        expandLabel="총괄 지시사항"
+        actions={<Button type="button" variant="outline" size="xs" className="bg-card">수정</Button>}
+      />
+      <RealPanelSlot slotRef={slotRef} className={`flex-1 ${amountOpen ? "[&>section]:relative [&>section]:pr-[361px]" : ""}`} />
+    </MaximizedDialog>
+  );
+}
+
+/* ---------- 스토리 ---------- */
+let active: ReturnType<typeof installProtoFixture>;
+function Example({ panel }: { panel: StoryPanel }) {
+  const instance = active.fixture;
+  const [mounted, setMounted] = useState(true);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { instance.setUnmount(() => flushSync(() => setMounted(false))); }, [instance]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const titles = Array.from(document.querySelectorAll('[data-slot="chart-workspace-panel"] h2'), node => node.textContent?.trim());
+      if (["Subject/Object", "Assessment", "History", "Plan/Order"].every(title => titles.includes(title)) && document.querySelector('[data-testid^="chart-order-row-"]')) { window.clearInterval(timer); window.setTimeout(() => setReady(true), 800); }
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, []);
+  const props = { workspaceId: instance.workspaceId, moduleId: "treatment", moduleLabel: "진료/차트", onNavigateWorkspaceSurface: () => undefined };
+  const [router] = useState(() => ({ bfcacheId: "synthetic-chart", back: fn(), forward: fn(), refresh: fn(), prefetch: fn(), push: fn(), replace: fn() }));
+  const [searchParams] = useState(() => new URLSearchParams({ date: "2026-10-11", encounterId: instance.current.encounter.id, chartId: instance.chart.id }));
+  return (
+    <AppRouterContext.Provider value={router}><PathnameContext.Provider value={`/w/${instance.workspaceId}/treatment`}><SearchParamsContext.Provider value={searchParams}>
+      <div className="flex h-[1080px] w-[1920px] max-w-full flex-col" data-proto-ready={ready || undefined}>
+        {mounted ? <ChartSlotAvailabilityProvider {...props}>{availability => <WorkspaceDocumentLayout moduleDefinition={getModule("treatment")} slotProps={{ ...props, ...availability }} />}</ChartSlotAvailabilityProvider> : null}
+        <Toaster />
+        {panel === "soap" ? <SoapMaximized ready={ready} /> : null}
+        {panel === "assessment" ? <AssessmentMaximized ready={ready} /> : null}
+        {panel === "history" ? <HistoryMaximized ready={ready} /> : null}
+        {panel === "order" || panel === "order-amount" ? <OrderMaximized ready={ready} amountOpen={panel === "order-amount"} /> : null}
+      </div>
+    </SearchParamsContext.Provider></PathnameContext.Provider></AppRouterContext.Provider>
+  );
+}
+
+const meta = {
+  title: "Prototype/Chart Panel Maximize",
+  component: Example,
+  args: { panel: "soap" as StoryPanel },
+  parameters: { layout: "fullscreen", nextjs: { appDirectory: false } },
+  beforeEach: () => { active = installProtoFixture(); return active.restore; },
+} satisfies Meta<typeof Example>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+export const Base: Story = { args: { panel: "none" } };
+export const Soap: Story = { args: { panel: "soap" } };
+export const Assessment: Story = { args: { panel: "assessment" } };
+export const History: Story = { args: { panel: "history" } };
+export const Order: Story = { args: { panel: "order" } };
+export const OrderAmount: Story = { args: { panel: "order-amount" } };
