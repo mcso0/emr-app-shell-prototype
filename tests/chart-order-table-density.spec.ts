@@ -108,3 +108,67 @@ test("chart order table changes density and resets to standard on reload", async
   await expect(densityTrigger).toHaveAccessibleName("테이블 보기 밀도: 기본 간격");
   await expect(firstRow).toHaveCSS("height", "40px");
 });
+
+test("chart order toolbar uses icon buttons only while its labels do not fit", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(chartOrderUrl);
+
+  const actions = page.locator('[data-slot="chart-order-toolbar-actions"]');
+  const toolbar = actions.locator("xpath=..");
+  const sort = actions.getByTestId("chart-order-sort");
+  const density = actions.getByRole("button", { name: /^테이블 보기 밀도:/ });
+  const overflow = () =>
+    toolbar.evaluate((element) => element.scrollWidth - element.clientWidth);
+  const setToolbarWidth = (width: number | null) =>
+    toolbar.evaluate((element, next) => {
+      element.style.width = next === null ? "" : `${next}px`;
+    }, width);
+
+  await expect(page.getByTestId("chart-order-footer")).toBeVisible();
+  await expect(sort).toHaveText("정렬");
+  await expect(density).toHaveText("기본 간격");
+  await expect(actions.getByRole("button", { name: /세트 모두|검사결과 분석/ })).toHaveCount(0);
+
+  // The full-label width is the switch point: one pixel less turns on the icons.
+  await setToolbarWidth(400);
+  await expect(sort).toHaveText("");
+  await setToolbarWidth(null);
+  await expect(sort).toHaveText("정렬");
+  const fullWidth = await toolbar.evaluate((element) => {
+    const [tabs, buttons] = Array.from(element.children) as HTMLElement[];
+    const style = getComputedStyle(element);
+    return Math.ceil(
+      tabs.getBoundingClientRect().width +
+        buttons.getBoundingClientRect().width +
+        parseFloat(style.columnGap) +
+        parseFloat(style.paddingLeft) +
+        parseFloat(style.paddingRight),
+    );
+  });
+  await setToolbarWidth(fullWidth);
+  await expect(sort).toHaveText("정렬");
+  expect(await overflow()).toBe(0);
+  await setToolbarWidth(fullWidth - 2);
+  await expect(sort).toHaveText("");
+  await expect(density).toHaveText("");
+  await expect(density).toHaveCSS("width", "28px");
+  await expect(actions.getByRole("button", { name: "검색" })).toHaveCSS("width", "28px");
+  await expect(actions.getByRole("button", { name: "필터" })).toHaveCSS("width", "28px");
+  await expect(actions.getByRole("button", { name: "상세 오더" })).toHaveText("상세 오더");
+  expect(await overflow()).toBe(0);
+
+  await sort.hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("정렬: 기본순");
+  await density.click();
+  await page.getByRole("menuitemradio", { name: "좁은 간격" }).click();
+  await page.keyboard.press("Escape");
+  await expect(density).toHaveAccessibleName("테이블 보기 밀도: 좁은 간격");
+  await expect(density).toHaveText("");
+
+  await setToolbarWidth(null);
+  await expect(density).toHaveText("좁은 간격");
+  await expect(sort).toHaveText("정렬");
+});

@@ -27,6 +27,7 @@ import orderScrollStyles from "./chart-order-scroll.module.css";
 
 import { CdsAlertsLoaderIcon } from "@/components/cds-icons/alerts-and-status";
 import { useChartOrderQuickAddLayout } from "./use-chart-order-quick-add-layout";
+import { useToolbarOverflow } from "./use-toolbar-overflow";
 
 import { readPersistedOrderDefaults } from "@/features/hospital-admin/persisted-order-defaults";
 import { LabResultProfileSelection } from "@/features/lab-imaging/components/result-profile-selection";
@@ -97,7 +98,6 @@ import {
   CdsNavigationChevronDownIcon,
   CdsNavigationChevronRightIcon,
   CdsNavigationChevronUpIcon,
-  CdsNavigationChevronsDownIcon,
 } from "@/components/cds-icons/navigation";
 import {
   CdsFilesCalendarIcon,
@@ -11948,7 +11948,6 @@ const OrderArea = memo(function OrderArea({
   orderGroups: ChartOrderGroup[];
   writeDisabled: boolean;
 }) {
-  const compactToolbarActions = useWorkspaceDocumentLayout()?.narrow ?? false;
   const [orderDraftReadError, setOrderDraftReadError] = useState(false);
   const [initialOrderReadCompleted, setInitialOrderReadCompleted] = useState(false);
   const writeDisabled = inheritedWriteDisabled || !chartId || orderDraftReadError;
@@ -12234,6 +12233,9 @@ const OrderArea = memo(function OrderArea({
         ? topLevelOrderRows.length
         : orderCountByType[tab.value].size,
   }));
+  const orderSortLabel = orderSortState
+    ? `정렬: ${chartOrderSortLabels[orderSortState.key]} ${orderSortState.direction === "asc" ? "오름차순" : "내림차순"}`
+    : "정렬: 기본순";
   const pendingRemovalRowsVisible =
     orderDraftSaveState === "error" || orderDraftSaveState === "conflict";
   // The table rebuilds its column and row models when these identities
@@ -12279,52 +12281,33 @@ const OrderArea = memo(function OrderArea({
       ),
     [setExpansionOverrides, visibleSetParentRows],
   );
-  const allVisibleSetsCollapsed =
-    visibleSetParentRows.length > 0 &&
-    collapsedSetOrderIds.size === visibleSetParentRows.length;
   // Child rows fade in after expanding and fade out before collapsing hides them.
-  const applySetExpansion = (orderIds: string[], expanded: boolean) => {
-    if (!orderIds.length) return;
-    const setOverrides = () =>
-      setSetExpansionOverrides((current) => ({
-        ...current,
-        ...Object.fromEntries(orderIds.map((orderId) => [orderId, expanded])),
-      }));
+  const toggleSetExpanded = (orderId: string) => {
+    const expanded = collapsedSetOrderIds.has(orderId);
+    const setOverride = () =>
+      setSetExpansionOverrides((current) => ({ ...current, [orderId]: expanded }));
     const setMotion = (motion: ChartOrderSetChildMotion | null) =>
       setSetChildMotionByParentId((current) => {
         const next = { ...current };
-        orderIds.forEach((orderId) => {
-          if (motion) next[orderId] = motion;
-          else delete next[orderId];
-        });
+        if (motion) next[orderId] = motion;
+        else delete next[orderId];
         return next;
       });
-    orderIds.forEach((orderId) => {
-      window.clearTimeout(setChildMotionTimersRef.current.get(orderId));
-      setChildMotionTimersRef.current.delete(orderId);
-    });
+    window.clearTimeout(setChildMotionTimersRef.current.get(orderId));
+    setChildMotionTimersRef.current.delete(orderId);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setMotion(null);
-      setOverrides();
+      setOverride();
       return;
     }
-    if (expanded) setOverrides();
+    if (expanded) setOverride();
     setMotion(expanded ? "enter" : "exit");
     const timer = window.setTimeout(() => {
-      orderIds.forEach((orderId) => setChildMotionTimersRef.current.delete(orderId));
-      if (!expanded) setOverrides();
+      setChildMotionTimersRef.current.delete(orderId);
+      if (!expanded) setOverride();
       setMotion(null);
     }, expanded ? CHART_ORDER_SET_CHILD_ENTER_MS : CHART_ORDER_SET_CHILD_EXIT_MS);
-    orderIds.forEach((orderId) => setChildMotionTimersRef.current.set(orderId, timer));
-  };
-  const toggleSetExpanded = (orderId: string) => {
-    applySetExpansion([orderId], collapsedSetOrderIds.has(orderId));
-  };
-  const toggleAllSetsExpanded = () => {
-    applySetExpansion(
-      visibleSetParentRows.map((row) => row.order.id),
-      allVisibleSetsCollapsed,
-    );
+    setChildMotionTimersRef.current.set(orderId, timer);
   };
   const quickAddedRow = draftRows.find((row) => getChartDraftRowCatalogSourceKey(row) === quickAddedSourceKey);
   const quickAddedHidden = quickAddedRow && !visibleOrderRows.includes(quickAddedRow);
@@ -12661,6 +12644,10 @@ const OrderArea = memo(function OrderArea({
   );
   const [orderTableDensity, setOrderTableDensity] =
     useState<EmrTableDensity>("standard");
+  const { toolbarRef: orderToolbarRef, compact: compactToolbarActions } =
+    useToolbarOverflow<HTMLDivElement>(
+      [orderSortState?.key, orderTableDensity, ...orderTabItems.map((tab) => tab.count)].join("|"),
+    );
   const handleOrderSort = (key: ChartOrderSortKey) => {
     setOrderSortState((current) => {
       if (current?.key !== key) return { direction: "asc", key };
@@ -14938,7 +14925,7 @@ const OrderArea = memo(function OrderArea({
         inert={collapsed ? true : undefined}
         className={collapsed ? "hidden" : "contents"}
       >
-        <div className="flex h-11 min-h-11 shrink-0 items-center justify-between gap-3 overflow-x-auto border-b border-[var(--emr-border-default)] pl-2.5 pr-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={orderToolbarRef} className="flex h-11 min-h-11 shrink-0 items-center justify-between gap-3 overflow-x-auto border-b border-[var(--emr-border-default)] pl-2.5 pr-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <ToggleGroup
             className="flex min-w-max shrink-0 items-center gap-1 rounded-lg bg-[var(--clair-color-atomic-black-alpha-4)] p-[3px]"
             value={[orderFilter]}
@@ -14977,69 +14964,82 @@ const OrderArea = memo(function OrderArea({
             data-slot="chart-order-toolbar-actions"
             className="flex shrink-0 items-center gap-2"
           >
-            <Button
-              type="button"
-              variant="outline"
-              size={compactToolbarActions ? "icon-sm" : "sm"}
-              className={cn(
-                "rounded-lg bg-card",
-                !compactToolbarActions && "px-2",
-              )}
-              aria-label="검색"
-              title="준비 중"
-              disabled
-            >
-              <CdsActionsSearchIcon
-                data-icon={compactToolbarActions ? undefined : "inline-start"}
-                aria-hidden="true"
-              />
-              {!compactToolbarActions && "검색"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size={compactToolbarActions ? "icon-sm" : "sm"}
-              className={cn(
-                "rounded-lg bg-card",
-                !compactToolbarActions && "px-2",
-              )}
-              aria-label="필터"
-              title="준비 중"
-              disabled
-            >
-              <CdsActionsListFilterIcon
-                data-icon={compactToolbarActions ? undefined : "inline-start"}
-                aria-hidden="true"
-              />
-              {!compactToolbarActions && "필터"}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size={compactToolbarActions ? "icon-sm" : "sm"}
-                    className={cn(
-                      "rounded-lg bg-card",
-                      !compactToolbarActions && "px-2",
-                    )}
-                    aria-label={
-                      orderSortState
-                        ? `정렬, ${chartOrderSortLabels[orderSortState.key]} ${orderSortState.direction === "asc" ? "오름차순" : "내림차순"}`
-                        : "정렬, 기본순"
-                    }
-                    data-testid="chart-order-sort"
+            <Tooltip disabled={!compactToolbarActions}>
+              <TooltipTrigger render={<span className="inline-flex shrink-0" />}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size={compactToolbarActions ? "icon-sm" : "sm"}
+                  className={cn(
+                    "rounded-lg bg-card",
+                    !compactToolbarActions && "px-2",
+                  )}
+                  aria-label="검색"
+                  title="준비 중"
+                  disabled
+                >
+                  <CdsActionsSearchIcon
+                    data-icon={compactToolbarActions ? undefined : "inline-start"}
+                    aria-hidden="true"
                   />
-                }
-              >
-                <CdsUtilitiesSortIcon
-                  data-icon={compactToolbarActions ? undefined : "inline-start"}
-                  aria-hidden="true"
-                />
-                {!compactToolbarActions &&
-                  (orderSortState ? chartOrderSortLabels[orderSortState.key] : "정렬")}
-              </DropdownMenuTrigger>
+                  {!compactToolbarActions && "검색"}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">검색 (준비 중)</TooltipContent>
+            </Tooltip>
+            <Tooltip disabled={!compactToolbarActions}>
+              <TooltipTrigger render={<span className="inline-flex shrink-0" />}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size={compactToolbarActions ? "icon-sm" : "sm"}
+                  className={cn(
+                    "rounded-lg bg-card",
+                    !compactToolbarActions && "px-2",
+                  )}
+                  aria-label="필터"
+                  title="준비 중"
+                  disabled
+                >
+                  <CdsActionsListFilterIcon
+                    data-icon={compactToolbarActions ? undefined : "inline-start"}
+                    aria-hidden="true"
+                  />
+                  {!compactToolbarActions && "필터"}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">필터 (준비 중)</TooltipContent>
+            </Tooltip>
+            <DropdownMenu>
+              <Tooltip disabled={!compactToolbarActions}>
+                <TooltipTrigger
+                  render={<DropdownMenuTrigger render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size={compactToolbarActions ? "icon-sm" : "sm"}
+                      className={cn(
+                        "rounded-lg bg-card",
+                        !compactToolbarActions && "px-2",
+                      )}
+                      aria-label={
+                        orderSortState
+                          ? `정렬, ${chartOrderSortLabels[orderSortState.key]} ${orderSortState.direction === "asc" ? "오름차순" : "내림차순"}`
+                          : "정렬, 기본순"
+                      }
+                      data-testid="chart-order-sort"
+                    />
+                  } />}
+                >
+                  <CdsUtilitiesSortIcon
+                    data-icon={compactToolbarActions ? undefined : "inline-start"}
+                    aria-hidden="true"
+                  />
+                  {!compactToolbarActions &&
+                    (orderSortState ? chartOrderSortLabels[orderSortState.key] : "정렬")}
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{orderSortLabel}</TooltipContent>
+              </Tooltip>
               <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-40">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="px-2">Order 정렬</DropdownMenuLabel>
@@ -15089,40 +15089,10 @@ const OrderArea = memo(function OrderArea({
               className="h-[var(--clair-control-height-sm)] min-h-[var(--clair-control-height-sm)] px-2 py-0 text-xs"
               value={orderTableDensity}
               onValueChange={setOrderTableDensity}
+              iconOnly={compactToolbarActions}
             />
-            <div className="h-5 w-px bg-[var(--emr-border-subtle)]" />
-            {visibleSetParentRows.length > 0 ? (
-              <Button
-                type="button"
-                variant="outline"
-                size={compactToolbarActions ? "icon-sm" : "sm"}
-                className={cn(
-                  "rounded-lg bg-card",
-                  !compactToolbarActions && "px-2",
-                )}
-                aria-label={allVisibleSetsCollapsed ? "세트 모두 펼치기" : "세트 모두 접기"}
-                onClick={toggleAllSetsExpanded}
-              >
-                <CdsNavigationChevronsDownIcon
-                  data-icon={compactToolbarActions ? undefined : "inline-start"}
-                  aria-hidden="true"
-                  className={cn(!allVisibleSetsCollapsed && "rotate-180")}
-                />
-                {!compactToolbarActions &&
-                  (allVisibleSetsCollapsed ? "세트 모두 펼치기" : "세트 모두 접기")}
-              </Button>
-            ) : null}
+            {chartId && <div className="h-5 w-px bg-[var(--emr-border-subtle)]" />}
             {chartId && <OverallInstructionsEditor workspaceId={bundle.encounter.workspaceId} chartId={chartId} disabled={writeDisabled || draftWriteDisabled} defaultScope={orderFilter === "all" ? "overall" : orderFilter} />}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-lg bg-card px-2"
-              title="준비 중"
-              disabled
-            >
-              검사결과 분석
-            </Button>
             <div className="h-5 w-px bg-[var(--emr-border-subtle)]" />
             <Button
               type="button"

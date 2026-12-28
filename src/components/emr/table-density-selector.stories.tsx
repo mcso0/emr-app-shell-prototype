@@ -76,7 +76,7 @@ const surfaceNames = { lab: "검사 결과의 작은 버튼", chart: "차트 Ord
 
 // Compare real caller trigger styles with the shared production table renderer.
 // This intentionally does not claim to mount the private LabResultDataTable/ChartOrderTable.
-function CallerTriggerExample({ surface }: { surface: Surface }) {
+function CallerTriggerExample({ surface, iconOnly }: { surface: Surface; iconOnly?: boolean }) {
   const [density, setDensity] = useState<EmrTableDensity>(surface === "imaging" ? "comfortable" : "standard");
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({ data: patientRows, columns: patientColumns,
@@ -84,7 +84,7 @@ function CallerTriggerExample({ surface }: { surface: Surface }) {
   return <section className="grid min-w-0 gap-3">
     <div className="flex items-center justify-between gap-3">
       <h2 className="text-sm font-semibold">{surfaceNames[surface]}</h2>
-      <EmrTableDensitySelector value={density} onValueChange={setDensity} className={triggerClasses[surface]} />
+      <EmrTableDensitySelector value={density} onValueChange={setDensity} className={triggerClasses[surface]} iconOnly={iconOnly} />
     </div>
     <p className="text-sm text-muted-foreground">버튼과 행 높이 비교용 합성 고객 데이터 · 검사·차트 전체 화면 아님</p>
     <EmrDataTable aria-label="버튼 간격 비교 테이블" className="table-fixed" density={density}
@@ -165,6 +165,18 @@ export const ChartCompact: Story = {
   render: () => <CallerTriggerExample surface="chart" />,
   parameters: { docs: { description: { story: "차트 Order 호출자의 clair-control-height-sm 높이·12px 글자·좌우 8px 여백을 그대로 적용합니다. 합성 고객 행으로 밀도 변화를 비교하며 차트 Order 전체 기능은 포함하지 않습니다." } } },
   play: async ({ canvasElement }) => verifyDensity(canvasElement, "chart"),
+};
+export const ChartIconOnly: Story = {
+  render: () => <CallerTriggerExample surface="chart" iconOnly />,
+  parameters: { docs: { description: { story: "차트 Order 버튼줄의 글자 버튼이 한 줄에 들어가지 않을 때 쓰는 28px 아이콘 버튼입니다. 현재 간격은 접근성 이름과 툴팁으로 알려 줍니다." } } },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: "테이블 보기 밀도: 기본 간격" });
+    expect(trigger).toHaveTextContent("");
+    expect(trigger.getBoundingClientRect().width).toBe(28);
+    expect(trigger.getBoundingClientRect().height).toBe(28);
+    await userEvent.hover(trigger);
+    await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText("간격: 기본 간격")).toBeVisible());
+  },
 };
 export const ImagingStandard: Story = {
   render: () => <CallerTriggerExample surface="imaging" />,

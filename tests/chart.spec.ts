@@ -1366,7 +1366,7 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
     "[data-slot='chart-order-toolbar-actions']",
   );
   const orderToolbarButtons = orderToolbar.getByRole("button");
-  await expect(orderToolbarButtons).toHaveCount(7);
+  await expect(orderToolbarButtons).toHaveCount(6);
   for (const button of await orderToolbarButtons.all()) {
     await expect(button).toHaveCSS("height", "28px");
   }
@@ -11018,12 +11018,9 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   await expect(
     page.getByRole("button", { name: "구토 기본 세트 세트 펼치기" }),
   ).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "세트 모두 펼치기" }).click();
+  await page.getByRole("button", { name: "구토 기본 세트 세트 펼치기" }).click();
   await expect(
     page.getByRole("button", { name: /Maropitant.*세트 제외/ }).first(),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "세트 모두 접기" }),
   ).toBeVisible();
 });
 
