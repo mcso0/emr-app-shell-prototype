@@ -3,7 +3,7 @@ import { instructionCommandSchema, instructionCompletionConfirmation } from "../
 import { executeInstructionRequest } from "../src/features/fulfillment/server-instruction";
 import { syntheticInstruction } from "../src/features/dispensing/instruction-fixtures";
 import type { TaskInstructionReview } from "../src/features/fulfillment/task-instruction-review-contract";
-import { createInstructionView, getOrderRerequestChanges, getInstructionStatusLabel, getProductName } from "../src/features/dispensing/instruction-view-model";
+import { createInstructionView, formatInstructionCopyText, getOrderRerequestChanges, getInstructionStatusLabel, getPlanInstructionRows, getProductName } from "../src/features/dispensing/instruction-view-model";
 
 const command = { action: "complete_all" as const, commandId: "00000000-0000-4000-8000-000000000001", expectedRevision: "revision-a" };
 
@@ -270,4 +270,43 @@ test("a new 일수 marks 회분 in the table, and the history lists only the edi
   document.changes = [{ ...change, id: "recalculated", createdAt: "2026-10-27T04:00:00Z", before: { detailInputs: { ...inputs, frequency: "custom" }, calculationOutputs: {} }, after: { detailInputs: { ...inputs, frequency: "custom" }, calculationOutputs: { totalOccurrences: 9 } } }];
   item.plan = document.changes[0].after;
   expect(createInstructionView(document).orders[0].items[0]).toMatchObject({ doseCount: "9", previous: {} });
+});
+
+const plannedDispensing = {
+  detailInputs: { dose: 5, doseUnit: "mg", route: "PO", frequency: "bid", durationDays: 7, totalQuantity: 14, totalQuantityUnit: "tablet", medicationInstruction: "after_meal", storageMethod: "room_temp" },
+  calculationOutputs: { plannedPracticalTotalQuantity: 14, dispenseUnit: "tablet", totalOccurrences: 14 },
+};
+
+test("a confirmed plan reads like its instruction: same names, order and formats, without raw codes", () => {
+  const lines = (plan: Record<string, unknown>, type: "dispensing" | "treatment") =>
+    getPlanInstructionRows(plan, type).map(({ label, value }) => `${label} ${value}`);
+  expect(lines(plannedDispensing, "dispensing")).toEqual([
+    "일수 7", "빈도 BID", "회분 14", "1회 용량 5 mg", "요청 조제량 14 TAB", "복약지도 식후", "보관 실온", "투여 경로 경구",
+  ]);
+  // The prescribed total stays visible when the amount to prepare differs from it.
+  expect(lines({ ...plannedDispensing, detailInputs: { ...plannedDispensing.detailInputs, totalQuantity: 13.5 } }, "dispensing")).toContain("총량 13.5 TAB");
+  expect(lines({ detailInputs: { frequency: "sid", method: "합성 방법" } }, "treatment")).toEqual(["빈도 SID"]);
+  expect(lines({}, "dispensing")).toEqual([]);
+});
+
+test("copied instruction content has every ordered value under its column name", () => {
+  const document = structuredClone(syntheticInstruction);
+  document.name = "합성 세트";
+  document.items = document.items.slice(0, 2);
+  document.items.forEach((item, index) => {
+    item.name = `합성 품목 ${index + 1}`;
+    item.plan = structuredClone(plannedDispensing);
+    item.instruction = index ? "" : "첫 줄\n둘째 줄";
+  });
+  const order = createInstructionView(document).orders[0];
+  expect(formatInstructionCopyText(order).split("\n").map(line => line.split("\t"))).toEqual([
+    ["합성 세트"],
+    ["항목", "일수", "빈도", "회분", "1회 용량", "요청 조제량", "복약지도", "보관", "지시사항"],
+    ["합성 품목 1", "7", "BID", "14", "5 mg", "14 TAB", "식후", "실온", "오더별 지시: 첫 줄 / 둘째 줄"],
+    ["합성 품목 2", "7", "BID", "14", "5 mg", "14 TAB", "식후", "실온", "—"],
+  ]);
+  // A column no item uses is left out instead of repeating "—".
+  document.items.forEach(item => { item.plan = { detailInputs: { frequency: "sid" } }; item.instruction = ""; });
+  document.queueType = "treatment";
+  expect(formatInstructionCopyText(createInstructionView(document).orders[0]).split("\n")[1]).toBe("항목\t빈도");
 });

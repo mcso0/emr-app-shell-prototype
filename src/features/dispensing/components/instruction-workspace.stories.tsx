@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within, waitFor } from "storybook/test";
+import { expect, fn, spyOn, userEvent, within, waitFor } from "storybook/test";
 import { syntheticInstruction } from "../instruction-fixtures";
 import type { InstructionItem } from "@/features/fulfillment/instruction-contract";
 import type { InstructionIntent } from "../use-fulfillment-instruction";
@@ -262,7 +262,19 @@ export const SingleInstruction: Story = {
     await expect(canvasElement.querySelectorAll("[data-instruction-section-heading]")).toHaveLength(0);
     await userEvent.click(canvas.getByRole("button", { name: /더 보기$/ }));
     await waitFor(async () => expect(await body.findByRole("menuitem", { name: "내용 복사" })).toBeVisible());
-    await userEvent.keyboard("{Escape}");
+    // The copied text carries the same columns as the table, names first.
+    const writeText = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    try {
+      await userEvent.click(body.getByRole("menuitem", { name: "내용 복사" }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      const [, header, row] = String(writeText.mock.calls[0][0]).split("\n").map(line => line.split("\t"));
+      await expect(header[0]).toBe("항목");
+      await expect(header).toContain("빈도");
+      await expect(row[0]).toBe("합성 품목 A");
+      await expect(row).toHaveLength(header.length);
+    } finally {
+      writeText.mockRestore();
+    }
   },
 };
 export const Compact: Story = {

@@ -81,3 +81,11 @@ table changed (#1322): no 일수, other names and order. Both tables now build t
 column changed there changes in both. The table before 담당하기 leaves out 담당자 and 작업 여부,
 and no longer has 투여 경로, which the instruction does not have as a column either. 처치 gains
 빈도 and keeps 처치 계획: 처치 orders have no quantity or course values to show.
+
+Two more places now read the same values from `getInstructionValueRows` in
+`instruction-view-model.ts` (approved by 승욱 the same day):
+
+- 지시서 ⋯ "내용 복사" copies a header row and every ordered value (일수·회분·복약지도·보관 were
+  missing), and leaves out columns no item uses.
+- 수행기록 "확정 계획" uses the instruction's names, order and formats, so BID and 경구 replace the
+  stored codes. 총량 appears only when it differs from 요청 조제량.

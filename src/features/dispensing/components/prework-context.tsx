@@ -16,7 +16,7 @@ import { PatientOrderPrework, type PatientOrderPreworkItem } from "@/features/fu
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
 import type { InstructionDocument } from "@/features/fulfillment/instruction-contract";
 import type { EffectiveInstructions } from "@/features/fulfillment/task-instruction-review-contract";
-import { createInstructionView, getOrderRerequestChanges, hasPendingInstructionRerequest } from "../instruction-view-model";
+import { createInstructionView, getInstructionFieldLabels, getOrderRerequestChanges, hasPendingInstructionRerequest } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
 import {
   InstructionNoteRow,
@@ -24,7 +24,6 @@ import {
   InstructionRowNote,
   createInstructionValueColumns,
   fitColumnSizing,
-  getInstructionFieldLabels,
   getInstructionRowProps,
   instructionFrequencyColumn,
   instructionGroupDividerClassName,

@@ -47,7 +47,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 import {
   diffInstructionNote,
+  formatInstructionCopyText,
   formatInstructionValue,
+  getInstructionFieldLabels,
   type InstructionViewAction as Action,
   type InstructionViewEvent as FlowEvent,
   type InstructionViewItem as Item,
@@ -473,10 +475,7 @@ function OrderCard(props: CardContext) {
       await navigator.clipboard.writeText(
         link
           ? `${location.origin}${location.pathname}#instruction-${encodeURIComponent(o.id)}`
-          : [
-              o.name,
-              ...o.items.map((i) => `${i.name}\t${i.dose} ${i.doseUnit}\t${i.frequency}\t${i.total} ${i.totalUnit}\t${i.note}`),
-            ].join("\n"),
+          : formatInstructionCopyText(o),
       );
       notify(link ? "오더 링크를 복사했습니다." : "오더 내용을 복사했습니다.");
     } catch {
@@ -886,25 +885,6 @@ function differenceColumn(field: "dose" | "total", width: number, shown: boolean
     header: label,
     meta: { label, resize: "none", cellPadding: "none" },
     cell: ({ row, table }) => shown ? <QuantityDifference item={row.original} field={field} context={getValueContext(table)} /> : null,
-  };
-}
-
-/** Field names of the instruction columns, from the shared order display module; 조제량 단위 (#11) has no shared key. */
-export function getInstructionFieldLabels(kind: Order["kind"]): Record<string, string> {
-  const dispensing = kind === "조제";
-  return {
-    dose: orderFieldLabels.dose,
-    doseUnit: orderFieldLabels.doseUnit,
-    total: dispensing ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity,
-    totalUnit: dispensing ? "조제량 단위" : orderFieldLabels.totalQuantityUnit,
-    frequency: orderFieldLabels.frequency,
-    days: orderFieldLabels.days,
-    doseCount: orderFieldLabels.doseCount,
-    route: orderFieldLabels.route,
-    // 식전·식후, not the guardian memo in the expanded row. This table calls it 복약지도, a word for medicine only.
-    medicationGuide: dispensing ? "복약지도" : orderFieldLabels.medicationGuide,
-    storage: orderFieldLabels.storage,
-    note: orderFieldLabels.note,
   };
 }
 

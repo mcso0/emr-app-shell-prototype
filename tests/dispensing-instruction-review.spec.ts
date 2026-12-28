@@ -404,13 +404,22 @@ test("completed execution history is read-only and the document menu preserves c
   await expect(page.getByRole("menuitem", { name: "내용 복사", exact: true })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "수행기록", exact: true })).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "지시서 새로고침", exact: true })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+  await page.getByRole("menuitem", { name: "내용 복사", exact: true }).click();
+  await expect(page.getByText("오더 내용을 복사했습니다.")).toBeVisible();
+  const [title, header, row] = (await page.evaluate(() => navigator.clipboard.readText())).split("\n").map(line => line.split("\t"));
+  expect(title).toEqual(["합성 검증 오더"]);
+  expect(header[0]).toBe("항목");
+  expect(row[0]).toBe("합성 품목 1");
+  expect(row).toHaveLength(header.length);
   const record = page.getByRole("dialog", { name: "실제 수행기록", exact: true });
 
   await page.getByRole("button", { name: "문서 추가 작업" }).click();
   await page.getByRole("menuitem", { name: "수행기록 정정", exact: true }).click();
   await page.getByRole("dialog", { name: "수행기록 정정", exact: true }).getByRole("button", { name: "합성 품목 1", exact: true }).click();
   await expect(record.getByRole("button", { name: "기록 정정", exact: true })).toBeEnabled();
+  // The plan names its amount as the instruction does.
+  await expect(record.getByText("요청 조제량", { exact: true }).locator("..")).toContainText("1 TAB");
   expect(actions).toEqual(["complete_all"]);
 });
 
