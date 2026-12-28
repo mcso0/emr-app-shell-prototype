@@ -104,6 +104,23 @@ function insertPlainText(editor: ChartSoapBlockEditorInstance, text: string) {
   requestAnimationFrame(() => editor.focus());
 }
 
+/**
+ * Adds text as its own paragraph below the line the cursor is on, so a pasted
+ * record never runs into the sentence being written. An empty line is filled
+ * instead of leaving a blank one above the paste.
+ */
+export function insertPlainTextBlock(editor: ChartSoapBlockEditorInstance, text: string) {
+  editor.focus();
+  const cursorBlock = editor.getTextCursorPosition().block;
+  const emptyParagraph = cursorBlock.type === "paragraph" && Array.isArray(cursorBlock.content) && cursorBlock.content.length === 0;
+  const inserted = emptyParagraph
+    ? editor.replaceBlocks([cursorBlock], [{ type: "paragraph", content: text }]).insertedBlocks
+    : editor.insertBlocks([{ type: "paragraph", content: text }], cursorBlock.children.at(-1) ?? cursorBlock, "after");
+  const last = inserted.at(-1);
+  if (last) editor.setTextCursorPosition(last, "end");
+  requestAnimationFrame(() => editor.focus());
+}
+
 export function ChartSoapToolbar({
   allowSoapTemplateCommands,
   editor,

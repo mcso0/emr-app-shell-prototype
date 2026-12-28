@@ -155,6 +155,60 @@ export const PanelMaximizeEmptyOrders: Story = { args: { scenario: "empty-orders
   await expect(maximized.getByTestId("chart-order-empty-state")).toHaveAttribute("data-size", "xl");
   await expect(maximized.getByRole("button", { name: "금액 상세" })).toBeDisabled();
 } };
+async function openSoapReference(canvas: Canvas, body: Canvas) {
+  await userEvent.click(await canvas.findByRole("button", { name: "S/O 크게 보기" }, { timeout: 5000 }));
+  const soap = within(await body.findByRole("dialog", { name: "Subject/Object 크게 보기" }));
+  const toggle = soap.getByRole("button", { name: "참고 기록" });
+  // 화면 폭 1440px부터 처음에 열려 있습니다. 좁은 화면에서는 눌러서 엽니다.
+  if (toggle.getAttribute("aria-pressed") !== "true") await userEvent.click(toggle);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  return { soap, toggle, column: within(await soap.findByRole("complementary", { name: "참고 기록" })) };
+}
+export const PanelMaximizeSoapReferenceReadOnly: Story = { parameters: { docs: { description: { story: "S/O 크게 보기의 \"참고 기록\"은 같은 환자의 그 전 방문 기록만 보여 줍니다. 읽기 전용 차트에서는 붙여넣기가 꺼지고, \"해당 차트로 이동하기\"는 크게 보기를 닫고 그 차트를 엽니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  await waitFor(() => expect(canvas.getByTestId(`chart-order-row-${fixture.rows[0].orderId}`)).toBeVisible(), { timeout: 5000 });
+  const { soap, toggle, column } = await openSoapReference(canvas, body);
+  const past = within(column.getByRole("heading", { name: "지난 차트 S/O" }).closest("section")!);
+  await expect(past.getByRole("combobox", { name: "지난 차트 날짜" })).toHaveTextContent("26.10.07");
+  await expect(past.getByText("합성 관찰 기록")).toBeVisible();
+  await expect(past.getByLabelText("본문을 수정할 수 없어 붙여 넣을 수 없습니다")).toBeVisible();
+  await waitFor(() => expect(column.getByText("검사 결과가 없습니다")).toBeVisible());
+  await waitFor(() => expect(column.getByText("바이탈 기록이 없습니다")).toBeVisible());
+  await userEvent.click(toggle);
+  await waitFor(() => expect(soap.queryByRole("complementary", { name: "참고 기록" })).not.toBeInTheDocument());
+  await userEvent.click(toggle);
+  await expect(soap.getByRole("complementary", { name: "참고 기록" })).toBeVisible();
+  await userEvent.click(past.getByRole("button", { name: "지난 차트 S/O 더보기" }));
+  await userEvent.click(await body.findByRole("menuitem", { name: "해당 차트로 이동하기" }));
+  await waitFor(() => expect(body.queryByRole("dialog", { name: "Subject/Object 크게 보기" })).not.toBeInTheDocument());
+  await waitFor(() => expect(new URL(canvasElement.ownerDocument.defaultView!.location.href).searchParams.get("chartId")).toBe(fixture.history[0].chart!.id));
+  await expect(fixture.requests.filter(request => request.method !== "GET")).toHaveLength(0);
+  await expect(fixture.unhandled.filter(request => /fulfillment|patient-vitals\/history|result-entries|staff/.test(request))).toEqual([]);
+} };
+export const PanelMaximizeSoapReferencePaste: Story = { args: { scenario: "soap-reference" }, parameters: { docs: { description: { story: "작성 중인 차트에서는 지난 차트 S/O, 검사 결과, 바이탈을 S/O 본문에 붙여 넣을 수 있고, 붙여 넣은 내용은 본문과 함께 자동 저장됩니다. 참고 기록을 닫거나 작게 보기로 돌아와도 본문은 그대로입니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  const { soap, toggle, column } = await openSoapReference(canvas, body);
+  const past = within(column.getByRole("heading", { name: "지난 차트 S/O" }).closest("section")!);
+  await expect(past.getByText("합성 지난 보호자 설명")).toBeVisible();
+  await userEvent.click(past.getByRole("button", { name: "본문에 붙여넣기" }));
+  const editor = canvasElement.ownerDocument.querySelector<HTMLElement>("[role=dialog] [contenteditable=true]")!;
+  await waitFor(() => expect(editor).toHaveTextContent("지난 차트 S/O · 26.10.07"));
+  await expect(editor).toHaveTextContent("합성 지난 보호자 설명");
+  const lab = within(column.getByRole("heading", { name: "검사 결과" }).closest("section")!);
+  await waitFor(() => expect(lab.getByText("합성 검사 항목")).toBeVisible());
+  await userEvent.click(lab.getByRole("button", { name: "본문에 붙여넣기" }));
+  await waitFor(() => expect(editor).toHaveTextContent("합성 검사 항목: 18.2 K/µL"));
+  const vital = within(column.getByRole("heading", { name: "바이탈" }).closest("section")!);
+  await waitFor(() => expect(vital.getByRole("table", { name: "바이탈 비교" })).toBeVisible());
+  await waitFor(() => expect(fixture.requests.some(request => request.method === "PATCH" && request.url.endsWith("/chart/soap-notes") && JSON.stringify(request.body).includes("합성 검사 항목"))).toBe(true), { timeout: 8000 });
+  await userEvent.click(toggle);
+  await waitFor(() => expect(soap.queryByRole("complementary", { name: "참고 기록" })).not.toBeInTheDocument());
+  await expect(editor).toHaveTextContent("합성 지난 보호자 설명");
+  await userEvent.click(soap.getByRole("button", { name: "작게 보기" }));
+  await waitFor(() => expect(body.queryByRole("dialog", { name: "Subject/Object 크게 보기" })).not.toBeInTheDocument());
+  await expect(canvasElement.contains(editor)).toBe(true);
+  await expect(editor).toHaveTextContent("지난 차트 S/O · 26.10.07");
+} };
 export const InlineHistorySearch: Story = { play: async ({ canvas }) => {
   await ready(canvas);
   const itemId = `chart-diagnosis-history-item-${fixture.history[0].encounter.id}`;

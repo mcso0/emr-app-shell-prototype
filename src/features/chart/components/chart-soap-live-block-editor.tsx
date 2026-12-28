@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type RefObject } from "react";
 import { useIsPageLoading } from "@/components/emr/page-loading-boundary";
 import { ChartSearchEditorContext } from "@/features/chart/advanced-search/editor-position";
 import { ko } from "@blocknote/core/locales";
@@ -11,7 +11,7 @@ import { uploadSoapAttachment } from "@/features/chart/soap-attachment-client";
 
 import { buildSoapCommandItems, type ChartSoapTemplateStructure } from "./chart-soap-block-commands";
 import { chartSoapBlockSchema, type ChartSoapBlock, type ChartSoapBlockEditorInstance, type ChartSoapPartialBlock } from "./chart-soap-block-schema";
-import { ChartSoapToolbar, type ChartSoapRecordInsertionItem, type ChartSoapRecordSource } from "./chart-soap-toolbar";
+import { ChartSoapToolbar, insertPlainTextBlock, type ChartSoapRecordInsertionItem, type ChartSoapRecordSource } from "./chart-soap-toolbar";
 import styles from "./chart-soap-live-block-editor.module.css";
 
 type MediaKind = "image" | "video";
@@ -85,6 +85,7 @@ export function ChartSoapLiveBlockEditor({
   readyForReturn = false,
   encounterId,
   initialContent,
+  insertTextRef,
   onDocumentChange,
   onNotice,
   onReady,
@@ -105,6 +106,8 @@ export function ChartSoapLiveBlockEditor({
   readyForReturn?: boolean;
   encounterId?: string;
   initialContent: ChartSoapPartialBlock[];
+  /** Receives a function that inserts plain text at the cursor, like "기록 넣기". It is null while editing is locked. */
+  insertTextRef?: RefObject<((text: string) => void) | null>;
   onDocumentChange: (blocks: readonly ChartSoapBlock[]) => void;
   onNotice: (message: string) => void;
   onReady: (blocks: readonly ChartSoapBlock[]) => void;
@@ -191,6 +194,12 @@ export function ChartSoapLiveBlockEditor({
     return () => cancelAnimationFrame(frame);
   }, [bridge, chartId, disabled, editor, encounterId, pageLoading, readyForReturn, scopeKey, workspaceId]);
   useEffect(() => { onReady(editor.document); }, [editor, onReady]);
+  useEffect(() => {
+    if (!insertTextRef) return;
+    const insert = disabled ? null : (text: string) => insertPlainTextBlock(editor, text);
+    insertTextRef.current = insert;
+    return () => { if (insertTextRef.current === insert) insertTextRef.current = null; };
+  }, [disabled, editor, insertTextRef]);
   useEffect(() => { onNoticeRef.current = onNotice; }, [onNotice]);
   useLayoutEffect(() => {
     const nextScope = `${workspaceId ?? ""}:${encounterId ?? ""}`;

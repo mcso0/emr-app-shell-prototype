@@ -676,7 +676,7 @@ export function VitalSection({
   );
 }
 
-function getVitalDefinitions(settings: WorkspaceVitalSettingsSnapshot): VitalDefinition[] {
+export function getVitalDefinitions(settings: WorkspaceVitalSettingsSnapshot): VitalDefinition[] {
   return getEnabledWorkspaceVitalSettings(settings).flatMap<VitalDefinition>((setting) => {
     const preset = settings.presets.find((item) => item.key === setting.key);
     const label = preset?.label ?? setting.key;
@@ -761,7 +761,7 @@ function getVitalDefinitions(settings: WorkspaceVitalSettingsSnapshot): VitalDef
   });
 }
 
-type VitalDefinition = {
+export type VitalDefinition = {
   key: WorkspaceVitalKey;
   label: string;
   icon: ReactNode;
@@ -929,7 +929,7 @@ const vitalDeltaBadgeClassName: Record<VitalDeltaDirection, string> = {
   same: "",
 };
 
-function VitalDeltaIndicator({ delta }: { delta: VitalDelta }) {
+export function VitalDeltaIndicator({ delta }: { delta: VitalDelta }) {
   return (
     <span
       role="img"
