@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/clinical/button";
 import { Tabs, TabsList, TabsTab } from "@/components/clinical/tabs";
+import { Toggle } from "@/components/clinical/toggle";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/clinical/separator";
@@ -24,7 +25,7 @@ import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { CdsActionsCopyIcon, CdsActionsPlusIcon, CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
-import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMaximize2Icon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
+import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMaximize2Icon, CdsNavigationMinimize2Icon, CdsNavigationSidebarIcon } from "@/components/cds-icons/navigation";
 import { ChartSlotAvailabilityProvider } from "../module";
 import { createChartWorkspaceFixture } from "../chart-workspace.stories.fixture";
 import { ChartPanelIconButton, ChartWorkspacePanel } from "../components/chart-figma-workspace";
@@ -43,7 +44,7 @@ import {
 import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
 
 type PanelKey = "soap" | "assessment" | "history" | "order";
-type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide";
+type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide" | "soap-ref-closed" | "soap-narrow" | "soap-narrow-ref" | "soap-read-error";
 /** 예외 경우 시안용 데이터 묶음. */
 type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders" | "sets";
 const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
@@ -238,7 +239,7 @@ function RealPanelSlot({ slotRef, className }: { slotRef: React.RefObject<HTMLDi
   return <div ref={slotRef} data-proto-slot="real-panel" className={`h-full min-h-0 min-w-0 [&>section>div:first-child]:hidden ${className ?? ""}`} />;
 }
 
-function MaximizedDialog({ panel, actions, visit = "재진", children }: { panel: PanelKey; actions?: ReactNode; visit?: string; children: ReactNode }) {
+function MaximizedDialog({ panel, actions, viewToggle, visit = "재진", children }: { panel: PanelKey; actions?: ReactNode; viewToggle?: ReactNode; visit?: string; children: ReactNode }) {
   return (
     <Dialog open modal>
       <DialogContent
@@ -263,6 +264,7 @@ function MaximizedDialog({ panel, actions, visit = "재진", children }: { panel
             {actions}
             <EmrDocumentAssigneeChip name={vet} />
             <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
+            {viewToggle}
             <Tooltip>
               <TooltipTrigger render={<Button type="button" variant="outline" size="sm" className="bg-card" data-proto-minimize="true" />}>
                 <CdsNavigationMinimize2Icon data-icon="inline-start" />
@@ -331,7 +333,7 @@ const pendingLabRows: Array<[string, string, string, "requested" | "progress"]> 
   ["혈청 화학 15종", "-", "-", "progress"],
   ["cPL", "-", "200 이하", "requested"],
 ];
-function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready: boolean; state?: "full" | "first-visit" | "partial"; bodyWidth?: "narrow" | "wide" }) {
+function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference = true }: { ready: boolean; state?: "full" | "first-visit" | "partial" | "read-error"; bodyWidth?: "narrow" | "wide"; reference?: boolean }) {
   const slotRef = useRealPanel("Subject/Object", ready);
   // 본문 폭: 좁게는 위 도구줄과 같은 폭(818px)으로 가운데에 두고, 넓게는 패널 전체 폭을 쓴다.
   const [tabRow, setTabRow] = useState<HTMLElement | null>(null);
@@ -350,8 +352,17 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
   const prior = priorVisits[0];
   const firstVisit = state === "first-visit";
   const partial = state === "partial";
+  const readError = state === "read-error";
   return (
-    <MaximizedDialog panel="soap" visit={firstVisit ? "초진" : "재진"} actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
+    <MaximizedDialog panel="soap" visit={firstVisit ? "초진" : "재진"}
+      viewToggle={
+        // 참고 기록 칸 여닫기: 넓은 화면은 열린 채로, 좁은 화면(1440px 미만)은 닫힌 채로 시작한다.
+        <Toggle size="sm" pressed={reference} onPressedChange={() => undefined} aria-controls="proto-soap-reference" aria-expanded={reference}>
+          <CdsNavigationSidebarIcon className="-scale-x-100" aria-hidden="true" />
+          참고 기록
+        </Toggle>
+      }
+      actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
       {tabRow ? createPortal(
         <Tabs value={bodyWidth} onValueChange={() => undefined} className="shrink-0 justify-end gap-0 pl-4">
           <TabsList aria-label="본문 폭" className="mb-px border-b-0">
@@ -361,13 +372,14 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
         </Tabs>,
         tabRow,
       ) : null}
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_476px] gap-2">
+      <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: reference ? "minmax(0, 1fr) 476px" : "minmax(0, 1fr)" }}>
         <RealPanelSlot slotRef={slotRef} />
-        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2" style={firstVisit ? { gridTemplateRows: "repeat(3, minmax(0, 1fr))" } : undefined}>
+        {/* 세로가 짧은 화면: 지난 차트 S/O는 280px 아래로 줄지 않고, 칸 전체를 세로로 넘겨 본다. */}
+        <div id="proto-soap-reference" hidden={!reference} className="grid min-h-0 gap-2 overflow-y-auto [scrollbar-width:none]" style={{ gridTemplateRows: firstVisit ? "repeat(3, minmax(0, 1fr))" : readError ? "minmax(0, 1fr) minmax(0, 1fr) auto" : "minmax(280px, 1fr) auto auto" }}>
           <ReferencePanel
             title="지난 차트 S/O"
-            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
-            toolbar={firstVisit ? undefined :
+            actions={firstVisit || readError ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
+            toolbar={firstVisit || readError ? undefined :
               <div className="flex w-full min-w-0 items-center gap-2">
                 <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 오래된 차트"><CdsNavigationChevronLeftIcon /></Button>
                 <Select defaultValue="0">
@@ -380,14 +392,15 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
               </div>
             }
           >
-            {firstVisit ? <PanelEmpty fill kind="no-data" title="지난 차트가 없습니다" description="첫 방문 환자입니다. 다음 방문부터 지난 S/O를 여기서 볼 수 있습니다." />
+            {readError ? <PanelEmpty fill kind="read-error" title="지난 차트를 불러오지 못했습니다" description="본문은 계속 작성할 수 있습니다." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} />
+              : firstVisit ? <PanelEmpty fill kind="no-data" title="지난 차트가 없습니다" description="첫 방문 환자입니다. 다음 방문부터 지난 S/O를 여기서 볼 수 있습니다." />
               : partial ? <PanelEmpty fill kind="no-data" title="이 차트에는 S/O 기록이 없습니다" description="위 화살표로 다른 날짜의 차트를 볼 수 있습니다." />
               : <ReadOnlySoap note={{ subjective: prior.s, objective: prior.o, assessment: prior.a, plan: prior.p }} scope="proto-prior-soap" />}
           </ReferencePanel>
           <ReferencePanel
             title="검사 결과"
-            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
-            toolbar={firstVisit ? undefined :
+            actions={firstVisit || readError ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
+            toolbar={firstVisit || readError ? undefined :
               <div className="flex w-full min-w-0 items-center gap-2">
                 <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="이전 검사일"><CdsNavigationChevronLeftIcon /></Button>
                 <Select defaultValue="today">
@@ -404,7 +417,8 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
               </div>
             }
           >
-            {firstVisit ? <PanelEmpty fill kind="no-data" title="검사 결과가 없습니다" description="검사 오더의 결과가 나오면 여기에 표시됩니다." /> :
+            {readError ? <PanelEmpty fill kind="read-error" title="검사 결과를 불러오지 못했습니다" description="잠시 후 다시 시도해 주세요." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} /> :
+            firstVisit ? <PanelEmpty fill kind="no-data" title="검사 결과가 없습니다" description="검사 오더의 결과가 나오면 여기에 표시됩니다." /> :
             <Table aria-label="검사 결과" density="compact" layout="fill">
               <TableHeader>
                 <TableRow>
@@ -722,6 +736,9 @@ function Example({ panel }: { panel: StoryPanel }) {
         <Toaster />
         {panel === "soap" ? <SoapMaximized ready={ready} /> : null}
         {panel === "soap-wide" ? <SoapMaximized ready={ready} bodyWidth="wide" /> : null}
+        {panel === "soap-ref-closed" || panel === "soap-narrow" ? <SoapMaximized ready={ready} reference={false} /> : null}
+        {panel === "soap-narrow-ref" ? <SoapMaximized ready={ready} /> : null}
+        {panel === "soap-read-error" ? <SoapMaximized ready={ready} state="read-error" /> : null}
         {panel === "soap-empty" ? <SoapMaximized ready={ready} state="first-visit" /> : null}
         {panel === "soap-partial" ? <SoapMaximized ready={ready} state="partial" /> : null}
         {panel === "order-empty" || panel === "order-empty-amount" ? <OrderMaximized ready={ready} amountOpen={panel === "order-empty-amount"} state="no-orders" /> : null}
@@ -753,6 +770,10 @@ export const History: Story = { args: { panel: "history" } };
 export const Order: Story = { args: { panel: "order" } };
 export const OrderAmount: Story = { args: { panel: "order-amount" } };
 export const SoapWide: Story = { args: { panel: "soap-wide" } };
+export const SoapRefClosed: Story = { args: { panel: "soap-ref-closed" } };
+export const SoapNarrow: Story = { args: { panel: "soap-narrow" } };
+export const SoapNarrowRef: Story = { args: { panel: "soap-narrow-ref" } };
+export const SoapReadError: Story = { args: { panel: "soap-read-error" } };
 export const SoapEmpty: Story = { args: { panel: "soap-empty" } };
 export const SoapPartial: Story = { args: { panel: "soap-partial" } };
 export const OrderEmpty: Story = { args: { panel: "order-empty" } };
