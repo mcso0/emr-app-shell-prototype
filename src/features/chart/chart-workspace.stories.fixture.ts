@@ -65,6 +65,8 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
   const routes: string[] = [];
   /** Order catalog rows the add dialog offers. Empty unless a story fills it. */
   const catalogRows: ChartOrderCatalogRow[] = [];
+  /** The order catalog answers with this status. A story sets 503 or 403 to show the read failing. */
+  let catalogStatus = 200;
   let orderHealthy = scenario !== "order-read-error", orderReads = 0, pending = 0, activeOrderReadWorkflows = 0;
   let unmount: (() => void) | undefined;
   function install() {
@@ -169,7 +171,9 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
         { id: "synthetic-vital-2", encounterId: activeEncounter.id, patientId: patient.id, measuredAt: "2026-10-11T00:10:00Z", weightKg: 4.2, temperatureC: 38.6 },
         { id: "synthetic-vital-1", encounterId: priorEncounter.id, patientId: patient.id, measuredAt: "2026-10-07T00:10:00Z", weightKg: 4.1, temperatureC: 38.9 },
       ] : [] });
-      if (editable && url.pathname === `${root}/hospital-admin/order-catalog`) return Response.json({ ok: true, status: 200, rows: catalogRows });
+      if (editable && url.pathname === `${root}/hospital-admin/order-catalog`) return catalogStatus === 200
+        ? Response.json({ ok: true, status: 200, rows: catalogRows })
+        : Response.json({ ok: false, status: catalogStatus, error: "synthetic_catalog_unavailable" }, { status: catalogStatus });
       if (url.pathname === `${root}/chart/live-queue`) return Response.json({ ok: true, status: 200, queue: [current], enforcedBy: "chart-live-queue-read" });
       if (url.pathname === `${root}/chart/history` && url.searchParams.get("patientId") === patient.id) return Response.json({ ok: true, status: 200, items: history, totalCount: history.length, nextCursor: null, enforcedBy: "chart-patient-history-read" });
       if (url.pathname === `${root}/chart/consultation-rooms`) return Response.json({ workspaceId, rooms: [] });
@@ -234,5 +238,5 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
       finally { if (globalThis.fetch === interceptor) globalThis.fetch = oldFetch; useMockAuthStore.setState(oldAuth, true); useChartStore.setState(oldChart, true); useLayoutStore.setState(oldLayout, true); usePatientProfileStore.setState(oldProfile, true); window.history.replaceState(window.history.state, "", oldUrl); for (const item of toast.getToasts()) if (!oldToastIds.has(item.id)) toast.dismiss(item.id); }
     };
   }
-  return { editable, workspaceId, chart, current, history, rows, catalogRows, requests, unhandled, routes, install, recoverOrders: () => { orderHealthy = true; }, get orderReads() { return orderReads; }, get activeOrderReadWorkflows() { return activeOrderReadWorkflows; }, setUnmount: (callback: () => void) => { unmount = callback; } };
+  return { editable, workspaceId, chart, current, history, rows, catalogRows, setCatalogStatus: (status: number) => { catalogStatus = status; }, requests, unhandled, routes, install, recoverOrders: () => { orderHealthy = true; }, get orderReads() { return orderReads; }, get activeOrderReadWorkflows() { return activeOrderReadWorkflows; }, setUnmount: (callback: () => void) => { unmount = callback; } };
 }

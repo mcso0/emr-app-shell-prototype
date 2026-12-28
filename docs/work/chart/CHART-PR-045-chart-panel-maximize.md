@@ -6,6 +6,7 @@ priority: P1
 updated: 2026-12-28
 source_docs:
   - docs/design/system/dialog-shell-rules.md
+  - docs/design/screens/chart/planning/plan-order-quick-add/spec.md
 ---
 
 # Chart Panels Open In A Full-Screen 크게 보기
@@ -34,7 +35,7 @@ Three pull requests, each merged only after 승욱 approves it.
 1. The 크게 보기 frame for both panels (PR #1325, no database change).
 2. The S/O reference column: earlier chart S/O, lab results, vitals (no database
    change).
-3. The redesigned order-add input.
+3. The recomposed order entry (no database change).
 
 ## Behavior (PR 1)
 
@@ -83,6 +84,32 @@ Three pull requests, each merged only after 승욱 approves it.
 - No database change. The open or closed choice is kept only while the panel stays
   mounted; it is not remembered across visits.
 
+## Decisions For The Order Entry (승욱, 2026-12-28)
+
+- The category is a filter in place: shared Badge tags in the popup, and the chosen
+  one shows inside the input with an `×`. It is removed by that `×`, by Backspace
+  on an empty input, or by pressing the tag again.
+- An added order is announced by the existing toast. No confirmation line or undo
+  under the input.
+- One name, `상세 오더`, for the full catalog: toolbar, dialog and popup button.
+- With no orders, the button opens `상세 오더` directly, as before.
+- The input keeps the existing row under the table (52px). Only the input width
+  (340px to 560px) and the result list change. Results open above in the chart.
+- The input must not look detached from the table in 크게 보기: a sparse table
+  gets the same table-wide row right under its last order.
+- Chosen without an explicit answer and open to change: single-choice category,
+  dialog title `상세 오더`, button name `오더 추가`, results below the row in
+  크게 보기 (eight rows), the reason beside a disabled button, the key hint line.
+
+## Behavior (PR 3)
+
+The owning contract is the 2026-12-28 amendment in
+`docs/design/screens/chart/planning/plan-order-quick-add/spec.md`. In short: the
+entry is named `오더 추가`, opens a 560px input in a table-wide row, filters by
+one category tag, lists five results (eight in 크게 보기) with billing name,
+`추가됨` and price, and says why its button is disabled. A retry keeps its notice
+in place until the answer arrives.
+
 ## Implementation Note
 
 `ChartPanelMaximize` always renders the panel into one stable element and moves that
@@ -111,10 +138,28 @@ of the panel, so the panel's own dialogs keep their backdrops and stacking.
 - PR 2 is not covered on a signed-in hosted chart: real lab results and vitals in the
   column need a check after release.
 
+- PR 3 Storybook: Features/Chart/Actual Workspace stories Order Entry Search And
+  Add, Category Filter, Detailed Order Handoff, Catalog Error And Retry, Catalog
+  Denied, Read Only Reason and Panel Maximize Order Entry.
+- PR 3 mock-mode app with the catalog answered by the test (hand-driven run at
+  1920×1080): double click on the button, Enter twice, continuous add and autosave,
+  Escape and reopen, the three ways to drop a category, `상세 오더` and back, a stale
+  list with a double-clicked retry, a failed save and one retry, a short window,
+  크게 보기 and its Escape order, a conflict, leaving during a slow list read.
+- PR 3 `tests/chart.spec.ts`: the quick-add tests follow the new names, width and
+  row, and two of them double-click the retry button. Thirteen of the 35 renamed
+  tests fail for reasons outside this change; ten were re-run on `main` and fail at
+  the same step there.
+- PR 3 is not covered on a signed-in hosted chart with the real catalog.
+
 ## Notes
 
 - `useDocumentWidthPreference` reads the session again when it mounts. Inside the S/O
   panel that restarted the chart's readers in a loop in mock mode, so the panel passes
   `readSession: false`.
+- The catalog row carries no item count for a set, so a set result still says
+  `구성 확인` and not the count drawn on the canvas.
+- The toolbar `상세 오더` and the popup's `상세 오더` share one accessible name while
+  the popup is open. Tests scope the lookup to the popup.
 - With the cursor in the S/O body, the first Escape leaves the text (the editor's own
   behavior) and the second closes 크게 보기.

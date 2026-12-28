@@ -5197,7 +5197,7 @@ export function HospitalAdminDrawer({ workspaceId }: ShellComponentProps) {
                   creatingNewOrder
                     ? hospitalCreatedDispensing
                       ? `${draft.standardName} 항목이 이 워크스페이스 전용 검토 대기 오더로 등록됩니다. 수의사 승인 전에는 차트 검색에 표시되지 않습니다.`
-                      : `${draft.standardName} 항목이 이 병원의 Order Catalog에 등록되고, 저장 후 차트의 Order 추가 검색 후보로 표시됩니다.`
+                      : `${draft.standardName} 항목이 이 병원의 Order Catalog에 등록되고, 저장 후 차트의 오더 추가 검색 후보로 표시됩니다.`
                     : hospitalCreatedDispensing
                       ? "변경값은 새 revision과 검토 대기로 저장됩니다. 새 차트 오더부터 적용되고, 미확정 초안·확정·조제·청구 snapshot은 자동으로 바뀌지 않습니다."
                       : "병원관리 Order Catalog와 차트 선택 후보에 변경값이 반영됩니다. 새 차트 오더부터 적용되며 미확정 초안과 이미 확정된 과거 Order snapshot은 유지됩니다."

@@ -97,7 +97,6 @@ import {
 } from "@/components/cds-icons/actions-and-controls";
 import {
   CdsNavigationChevronDownIcon,
-  CdsNavigationChevronRightIcon,
   CdsNavigationChevronUpIcon,
   CdsNavigationSidebarIcon,
 } from "@/components/cds-icons/navigation";
@@ -10182,7 +10181,8 @@ function ChartOrderTable({
                     disabled={writeDisabled || draftWriteDisabled}
                     onClick={onAddOrder}
                   >
-                    + Order
+                    <CdsActionsPlusIcon aria-hidden="true" className="size-4" />
+                    오더 추가
                   </Button>
                 )
               }
@@ -10197,7 +10197,7 @@ function ChartOrderTable({
         ) : null}
         </div>
         <div ref={quickAddDockRef} hidden aria-hidden="true" data-testid="chart-order-quick-add-dock"
-          className="pointer-events-none absolute inset-x-0 z-[25] border-t border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]" />
+          className="pointer-events-none absolute inset-x-0 z-[25] border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] data-[placement=dock]:border-t data-[placement=inline]:border-b" />
         {showQuickAdd ? (
           <div
             ref={quickAddComposerRef}
@@ -11696,8 +11696,8 @@ function ChartOrderCatalogDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <EmrDialogShell
         variant="wide-form"
-        title="오더 추가"
-        closeAriaLabel="오더 추가 닫기"
+        title="상세 오더"
+        closeAriaLabel="상세 오더 닫기"
         className={orderCatalogDialogStyles.dialog}
         bodyClassName={orderCatalogDialogStyles.body}
         headerClassName={orderCatalogDialogStyles.header}
@@ -12248,8 +12248,12 @@ const OrderArea = memo(function OrderArea({
   const [quickAddRequested, setQuickAddOpen] = useState(false);
   const quickAddOpen = quickAddRequested && draftRows.length > 0 && !writeDisabled;
   const [quickAddQuery, setQuickAddQuery] = useState("");
+  /** One category at a time, like the detailed order dialog. */
+  const [quickAddCategory, setQuickAddCategory] = useState<ChartOrderCatalogRow["categoryGroup"]>();
   const [quickAddActiveIndex, setQuickAddActiveIndex] = useState(-1);
   const [quickAddedSourceKey, setQuickAddedSourceKey] = useState<string>();
+  /** An order was added since the entry field was opened, so the hint asks for the next one. */
+  const [quickAddContinuing, setQuickAddContinuing] = useState(false);
   const [quickAddHighlightedKey, setQuickAddHighlightedKey] = useState<string>();
   const quickAddResultsRef = useRef<HTMLDivElement>(null);
   const quickAddInputRef = useRef<HTMLInputElement>(null);
@@ -12258,6 +12262,17 @@ const OrderArea = memo(function OrderArea({
   const quickAddPendingSourceKeysRef = useRef(new Set<string>());
   const quickAddOrderIds = useMemo(() => draftRows.map((row) => row.order.id), [draftRows]);
   const quickAddListId = useId();
+  const quickAddCategoryLabel = quickAddCategory ? getChartOrderCatalogCategoryLabel(quickAddCategory) : undefined;
+  /** Why the add button is off, shown beside it. */
+  const quickAddDisabledReason = orderDraftSaveState === "conflict"
+    ? "다른 기기의 변경과 충돌했습니다. 위 안내에서 서버 값을 다시 불러온 뒤 추가해 주세요."
+    : orderDraftReadError
+      ? "오더 정보를 불러오지 못했습니다. 위 안내에서 다시 불러온 뒤 추가해 주세요."
+      : orderDraftSaveState === "loading"
+        ? "오더를 불러오는 중입니다."
+        : writeDisabled || draftWriteDisabled
+          ? chartCompleted ? "완료된 차트에는 오더를 추가할 수 없습니다." : "현재 상태에서는 오더를 추가할 수 없습니다."
+          : undefined;
   const setPreviewRequestSequenceRef = useRef(0);
   useEffect(() => () => { setPreviewRequestSequenceRef.current += 1; }, []);
   const catalogRequestSequenceRef = useRef(0);
@@ -12273,6 +12288,8 @@ const OrderArea = memo(function OrderArea({
     );
   const [catalogRefreshing, setCatalogRefreshing] = useState(false);
   const [catalogRefreshError, setCatalogRefreshError] = useState(false);
+  // A retry keeps its notice in place until the answer arrives, so nothing else moves under the pointer.
+  const [catalogRetrying, setCatalogRetrying] = useState(false);
   const catalogRefreshingRef = useRef(false);
   const catalogActorScope = JSON.stringify(actorHeaders ?? {});
   const catalogActorScopeRef = useRef(catalogActorScope);
@@ -12511,18 +12528,26 @@ const OrderArea = memo(function OrderArea({
       window.clearTimeout(timer);
     };
   }, [navigationHighlightOrderId]);
-  const quickAddCandidates = useMemo(() => {
+  /** `rows` is what the list shows. `matchCount` ignores the category, so an empty category can say what it hides. */
+  const quickAddSearch = useMemo(() => {
     const query = quickAddQuery.trim().toLocaleLowerCase();
-    if (!query || catalogSearchStatus !== "ready") return [];
+    if ((!query && !quickAddCategory) || catalogSearchStatus !== "ready") return { rows: [], matchCount: 0 };
     const rank = (row: ChartOrderCatalogRow) => {
       const name = row.displayName.toLocaleLowerCase();
       return name === query ? 0 : name.startsWith(query) ? 1 : 2;
     };
-    return catalogRows.filter((row) =>
+    const matches = catalogRows.filter((row) =>
       isCatalogCandidateTargetingPatient(row, bundle.patient.species) &&
-      [row.displayName, row.billingName].some((name) => name.toLocaleLowerCase().includes(query)),
-    ).sort((left, right) => rank(left) - rank(right));
-  }, [bundle.patient.species, catalogRows, catalogSearchStatus, quickAddQuery]);
+      (!query || [row.displayName, row.billingName].some((name) => name.toLocaleLowerCase().includes(query))),
+    );
+    // A category alone lists that category in catalog order.
+    if (query) matches.sort((left, right) => rank(left) - rank(right));
+    return {
+      rows: quickAddCategory ? matches.filter((row) => row.categoryGroup === quickAddCategory) : matches,
+      matchCount: matches.length,
+    };
+  }, [bundle.patient.species, catalogRows, catalogSearchStatus, quickAddCategory, quickAddQuery]);
+  const quickAddCandidates = quickAddSearch.rows;
   // Orders already in the chart stay selectable: picking one asks before adding it again.
   const quickAddEligibleIndexes = quickAddCandidates.map((_row, index) => index);
   const quickAddActive = quickAddEligibleIndexes.includes(quickAddActiveIndex)
@@ -12998,6 +13023,7 @@ const OrderArea = memo(function OrderArea({
     setQuickAddReturn(false);
     setQuickAddOpen(true);
     setQuickAddActiveIndex(-1);
+    setQuickAddContinuing(false);
     void loadCatalogRows({ reuse: true, force: true });
   };
   const closeQuickAdd = (restoreFocus = false) => {
@@ -13010,6 +13036,14 @@ const OrderArea = memo(function OrderArea({
     setQuickAddOpen(true);
     requestAnimationFrame(() => quickAddInputRef.current?.focus({ preventScroll: true }));
     return quickAddInputRef.current ?? false;
+  };
+  const retryCatalogRows = async (options?: { reuse?: boolean; force?: boolean }) => {
+    setCatalogRetrying(true);
+    try {
+      await loadCatalogRows(options);
+    } finally {
+      setCatalogRetrying(false);
+    }
   };
   const openDetailedOrderSearch = () => {
     if (writeDisabled || draftWriteDisabled) return;
@@ -13136,9 +13170,15 @@ const OrderArea = memo(function OrderArea({
       setQuickAddQuery("");
       setQuickAddActiveIndex(-1);
       setQuickAddedSourceKey(key);
+      setQuickAddContinuing(true);
       setQuickAddHighlightedKey(key);
     }
     processCatalogSelection([candidate]);
+  };
+  const chooseQuickAddCategory = (category: ChartOrderCatalogRow["categoryGroup"] | undefined) => {
+    setQuickAddCategory(category);
+    setQuickAddActiveIndex(-1);
+    if (quickAddResultsRef.current) quickAddResultsRef.current.scrollTop = 0;
   };
   const handleQuickAddKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -13149,6 +13189,9 @@ const OrderArea = memo(function OrderArea({
     } else if (event.key === "Enter") {
       event.preventDefault();
       if (quickAddActive >= 0) addQuickCandidate(quickAddCandidates[quickAddActive]);
+    } else if (event.key === "Backspace" && !quickAddQuery && quickAddCategory) {
+      event.preventDefault();
+      chooseQuickAddCategory(undefined);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!quickAddEligibleIndexes.length) return;
@@ -13236,6 +13279,7 @@ const OrderArea = memo(function OrderArea({
       const sourceKey = getChartCatalogSourceKey(picked[0].row);
       setQuickAddQuery("");
       setQuickAddedSourceKey(sourceKey);
+      setQuickAddContinuing(true);
       setQuickAddHighlightedKey(sourceKey);
       setQuickAddOpen(true);
     }
@@ -14986,7 +15030,7 @@ const OrderArea = memo(function OrderArea({
       variant="ghost"
       size="icon-xs"
       className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] disabled:opacity-100 [&_svg]:!size-4"
-      aria-label="Order 추가"
+      aria-label="오더 추가"
       disabled={writeDisabled || draftWriteDisabled}
       onClick={openCatalogDialog}
     >
@@ -15369,15 +15413,17 @@ const OrderArea = memo(function OrderArea({
                       <Input
                         ref={quickAddInputRef}
                         role="combobox"
-                        aria-label="오더 빠른 검색"
+                        aria-label="오더 검색"
                         aria-autocomplete="list"
                         aria-expanded={quickAddOpen}
                         aria-controls={quickAddCandidates.length ? quickAddListId : undefined}
                         aria-activedescendant={quickAddActive >= 0 ? `${quickAddListId}-${quickAddActive}` : undefined}
                         autoComplete="off"
-                        placeholder="오더명·청구명 검색"
+                        placeholder={quickAddCategoryLabel ? `${quickAddCategoryLabel} 안에서 검색` : "오더명·청구명 검색"}
                         value={quickAddQuery}
-                        className="bg-[var(--emr-surface-panel)] pr-9"
+                        className="bg-[var(--emr-surface-panel)] pl-8 pr-9"
+                        // The chosen category sits inside the field, so the text starts after it.
+                        style={quickAddCategoryLabel ? { paddingLeft: "calc(var(--chart-order-add-chip-width, 48px) + 38px)" } : undefined}
                         onKeyDownCapture={(event) => { if (event.key === "Escape") handleQuickAddKeyDown(event); }}
                         onKeyDown={handleQuickAddKeyDown}
                         onChange={({ target: { value } }) => {
@@ -15385,8 +15431,29 @@ const OrderArea = memo(function OrderArea({
                           setQuickAddActiveIndex(-1);
                         }}
                       />
+                      <CdsActionsSearchIcon aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--emr-text-tertiary)]" />
+                      {quickAddCategoryLabel ? (
+                        <span
+                          ref={(node) => { node?.parentElement?.style.setProperty("--chart-order-add-chip-width", `${node.offsetWidth}px`); }}
+                          className="absolute left-8 top-1/2 inline-flex -translate-y-1/2"
+                        >
+                          <Badge variant="secondary" size="sm" className="gap-0.5 pr-0.5">
+                            {quickAddCategoryLabel}
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              aria-label={`${quickAddCategoryLabel} 분류 빼기`}
+                              className="inline-flex size-4 items-center justify-center rounded-sm text-[var(--emr-text-tertiary)] hover:bg-[var(--emr-state-hover)]"
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={(event) => { event.stopPropagation(); chooseQuickAddCategory(undefined); }}
+                            >
+                              <CdsActionsXIcon aria-hidden="true" />
+                            </button>
+                          </Badge>
+                        </span>
+                      ) : null}
                       <EmrIconButton
-                        aria-label="빠른 검색 닫기"
+                        aria-label="오더 검색 닫기"
                         iconSize="md"
                         className="absolute right-1 top-1/2 size-[var(--clair-control-height-sm)] -translate-y-1/2"
                         onClick={(event) => { event.stopPropagation(); closeQuickAdd(true); }}
@@ -15395,79 +15462,158 @@ const OrderArea = memo(function OrderArea({
                       </EmrIconButton>
                     </>
                   ) : (
-                    <Button
-                      ref={quickAddTriggerRef}
-                      aria-label="Order 추가"
-                      disabled={writeDisabled || draftWriteDisabled || orderDraftSaveState === "loading" || orderDraftSaveState === "conflict"}
-                      size="sm"
-                      variant="outline"
-                    >
-                      <CdsActionsPlusIcon aria-hidden="true" className="size-4" />
-                      Order
-                    </Button>
+                    <div className={cn("flex min-w-0 items-center gap-2 rounded-md bg-[var(--emr-surface-panel)]", quickAddDisabledReason && "pr-2")}>
+                      <Button
+                        ref={quickAddTriggerRef}
+                        className="shrink-0"
+                        disabled={quickAddDisabledReason !== undefined}
+                        size="sm"
+                        variant="outline"
+                      >
+                        <CdsActionsPlusIcon aria-hidden="true" className="size-4" />
+                        오더 추가
+                      </Button>
+                      {quickAddDisabledReason ? (
+                        <span data-testid="chart-order-quick-add-reason" className="min-w-0 truncate emr-text-metadata text-[var(--emr-text-tertiary)]">{quickAddDisabledReason}</span>
+                      ) : null}
+                    </div>
                   )}
                 </PopoverTrigger>
                 <EmrPopoverShell
                   width="anchor"
                   align="start"
-                  side="top"
-                  sideOffset={8}
+                  // The chart panel is short, so results open upwards. The full-screen view has room below.
+                  side={maximized ? "bottom" : "top"}
+                  sideOffset={maximized ? 14 : 8}
                   initialFocus={false}
                   finalFocus={false}
                   className="max-h-[var(--available-height)]"
-                  aria-label="오더 빠른 추가"
+                  aria-label="오더 추가"
                   bodyClassName="flex min-h-0 flex-col gap-0 overflow-hidden p-0"
-
-                >
-                  {catalogRefreshing ? <div role="status" className="flex items-center gap-1 px-3 py-2 text-xs text-[var(--emr-text-tertiary)]"><CdsAlertsLoaderIcon className="size-3 animate-spin motion-reduce:animate-none" />최신 목록 확인 중</div> : null}
-                  {catalogRefreshError ? <EmrInlineAlert className="m-3" severity="warning" title="최신 목록을 확인하지 못했습니다." action={<Button size="xs" variant="outline" onClick={() => void loadCatalogRows({ reuse: true, force: true })}>다시 시도</Button>}>다시 확인한 뒤 오더를 추가해 주세요.</EmrInlineAlert> : null}
-                  {quickAddQuery.trim() && catalogSearchStatus === "ready" ? (
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <span className="flex items-center gap-1.5 text-xs"><strong>검색 결과</strong><span className="text-[var(--emr-text-tertiary)]">{quickAddCandidates.length}건</span></span>
-                      <Button size="xs" variant="ghost" onClick={openDetailedOrderSearch}>
-                        상세 검색<CdsNavigationChevronRightIcon data-icon="inline-end" />
-                      </Button>
+                  footer={
+                    <div className="flex items-center gap-3 emr-text-metadata text-[var(--emr-text-tertiary)]">
+                      <span>↑↓ 이동</span><span>Enter 추가</span><span>Esc 닫기</span>
                     </div>
+                  }
+                >
+                  {catalogRefreshing && !catalogRetrying ? <div role="status" className="flex items-center gap-1 px-3 py-2 text-xs text-[var(--emr-text-tertiary)]"><CdsAlertsLoaderIcon className="size-3 animate-spin motion-reduce:animate-none" />최신 목록 확인 중</div> : null}
+                  {catalogRefreshError || (catalogRetrying && catalogRefreshing) ? (
+                    <EmrInlineAlert className="m-3 mb-0" severity="warning" title="최신 목록을 확인하지 못했습니다." action={<Button size="xs" variant="outline" pending={catalogRetrying} onClick={() => void retryCatalogRows({ reuse: true, force: true })}>다시 시도</Button>}>
+                      다시 확인한 뒤 오더를 추가해 주세요.
+                    </EmrInlineAlert>
                   ) : null}
-                  {catalogSearchStatus === "loading" || catalogSearchStatus === "idle" ? (
-                    <div role="status" className="flex items-center gap-1 p-3 text-xs text-[var(--emr-text-tertiary)]"><CdsAlertsLoaderIcon className="size-3 animate-spin motion-reduce:animate-none" />검색 목록을 준비하고 있습니다.</div>
-                  ) : catalogSearchStatus === "error" || catalogSearchStatus === "denied" ? (
+                  {(catalogSearchStatus === "loading" && !catalogRetrying) || catalogSearchStatus === "idle" ? (
+                    <div role="status" className="flex items-center gap-1.5 p-3 emr-text-metadata text-[var(--emr-text-tertiary)]"><CdsAlertsLoaderIcon className="size-3 animate-spin motion-reduce:animate-none" />오더 목록을 불러오는 중입니다.</div>
+                  ) : catalogSearchStatus !== "ready" ? (
                     <EmrInlineAlert
                       className="m-3"
                       severity={catalogSearchStatus === "denied" ? "warning" : "error"}
-                      title={catalogSearchStatus === "denied" ? "오더 검색 권한이 없습니다." : "오더를 불러오지 못했습니다."}
-                      action={catalogSearchStatus === "error" ? <Button size="sm" variant="outline" onClick={() => void loadCatalogRows()}>다시 시도</Button> : undefined}
-                    />
-                  ) : !quickAddQuery.trim() ? (
-                    <p className="px-3 py-3 text-xs text-[var(--emr-text-tertiary)]">오더명 또는 청구명을 입력해 주세요.</p>
-                  ) : !quickAddCandidates.length ? (
-                    <EmrEmptyState kind="no-search-results" surface="widget" icon={false} reserveActionSpace={false} size="sm" title="검색 결과가 없습니다" description="다른 이름이나 청구명으로 검색해 주세요." />
+                      title={catalogSearchStatus === "denied" ? "오더 검색 권한이 없습니다." : "오더 목록을 불러오지 못했습니다."}
+                      action={catalogSearchStatus === "denied" ? undefined : <Button size="sm" variant="outline" pending={catalogRetrying} onClick={() => void retryCatalogRows()}>다시 시도</Button>}
+                    >
+                      {catalogSearchStatus === "denied" ? "워크스페이스 관리자에게 권한을 확인해 주세요." : "잠시 후 다시 시도해 주세요."}
+                    </EmrInlineAlert>
                   ) : (
-                    <div ref={quickAddResultsRef} id={quickAddListId} role="listbox" aria-label="오더 빠른 검색 결과" className="min-h-0 max-h-72 overflow-y-auto overscroll-contain">
-                      {quickAddCandidates.map((candidate, index) => {
-                        const sourceKey = getChartCatalogSourceKey(candidate);
-                        const present = existingOrderIndex.has(sourceKey);
-                        return (
-                          <ClassificationExplorerOption
-                            key={sourceKey}
-                            id={`${quickAddListId}-${index}`}
-                            disabled={catalogRefreshing || catalogRefreshError}
-                            aria-disabled={catalogRefreshing || catalogRefreshError}
-                            tabIndex={-1}
-                            selected={quickAddActive === index}
-                            className="h-12 min-h-12 px-3 text-xs"
-                            label={<span className="flex min-w-0 items-center gap-2"><span className="shrink-0 text-[var(--emr-text-tertiary)]">{getChartOrderCatalogCategoryLabel(candidate.categoryGroup)}</span><span className="truncate">{candidate.displayName}</span></span>}
-                            trailing={<>
-                              {present ? <span className="font-medium text-[var(--emr-text-secondary)]">추가됨</span> : null}
-                              <span>{candidate.rowType === "set" ? "구성 확인" : candidate.appliedSnapshot.appliedPriceKrw === null ? "가격 확인 필요" : getCatalogCandidatePriceLabel(candidate)}</span>
-                            </>}
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => addQuickCandidate(candidate)}
-                            onPointerMove={() => setQuickAddActiveIndex(index)}
-                          />
-                        );
-                      })}
-                    </div>
+                    <>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2">
+                        <div role="group" aria-label="오더 분류" className="flex min-w-0 flex-wrap items-center gap-1">
+                          {chartOrderCatalogCategories.map(({ label, value }) => value === "all" ? null : (
+                            <button
+                              key={value}
+                              type="button"
+                              aria-pressed={value === quickAddCategory}
+                              className="inline-flex cursor-pointer rounded-[var(--radius-chip)] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-[pressed=false]:hover:bg-[var(--emr-state-hover)]"
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={() => chooseQuickAddCategory(value === quickAddCategory ? undefined : value)}
+                            >
+                              <Badge variant={value === quickAddCategory ? "default" : "outline"} size="sm">{label}</Badge>
+                            </button>
+                          ))}
+                        </div>
+                        <Button type="button" size="xs" variant="ghost" className="shrink-0" onClick={openDetailedOrderSearch}>
+                          <CdsActionsPlusIcon data-icon="inline-start" aria-hidden="true" />상세 오더
+                        </Button>
+                      </div>
+                      {!quickAddQuery.trim() && !quickAddCategoryLabel ? (
+                        <p className="px-3 pb-3 emr-text-metadata text-[var(--emr-text-tertiary)]">
+                          {quickAddContinuing ? "이어서 추가할 오더명 또는 청구명을 입력해 주세요." : "오더명 또는 청구명을 입력해 주세요."} 분류를 누르면 그 분류 안에서만 찾습니다.
+                        </p>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1.5 border-t border-[var(--emr-border-default)] px-3 pb-1 pt-2 text-xs">
+                            <strong>{quickAddQuery.trim() ? "검색 결과" : `${quickAddCategoryLabel} 오더`}</strong>
+                            <span className="text-[var(--emr-text-tertiary)]">{quickAddCandidates.length}건</span>
+                          </div>
+                          {quickAddCandidates.length ? (
+                            <div
+                              ref={quickAddResultsRef}
+                              id={quickAddListId}
+                              role="listbox"
+                              aria-label="오더 검색 결과"
+                              // Five 36px rows in the chart panel, eight in the full-screen view; more scroll.
+                              className={cn("min-h-0 overflow-y-auto overscroll-contain p-1", maximized ? "max-h-[296px]" : "max-h-[188px]")}
+                            >
+                              {quickAddCandidates.map((candidate, index) => {
+                                const sourceKey = getChartCatalogSourceKey(candidate);
+                                const present = existingOrderIndex.has(sourceKey);
+                                return (
+                                  <ClassificationExplorerOption
+                                    key={sourceKey}
+                                    id={`${quickAddListId}-${index}`}
+                                    disabled={catalogRefreshing || catalogRefreshError}
+                                    aria-disabled={catalogRefreshing || catalogRefreshError}
+                                    tabIndex={-1}
+                                    selected={quickAddActive === index}
+                                    className="h-9 min-h-9 px-2 text-xs"
+                                    label={
+                                      <span className="flex min-w-0 items-center gap-2">
+                                        <Badge variant="outline" size="sm">{getChartOrderCatalogCategoryLabel(candidate.categoryGroup)}</Badge>
+                                        <span className="truncate">{candidate.displayName}</span>
+                                        {candidate.billingName && candidate.billingName !== candidate.displayName ? (
+                                          <span className="truncate font-normal text-[var(--emr-text-tertiary)]">{candidate.billingName}</span>
+                                        ) : null}
+                                        {present ? <Badge variant="secondary" size="sm">추가됨</Badge> : null}
+                                      </span>
+                                    }
+                                    trailing={
+                                      <span className="tabular-nums">
+                                        {candidate.rowType === "set" ? "구성 확인" : candidate.appliedSnapshot.appliedPriceKrw === null ? "가격 확인 필요" : getCatalogCandidatePriceLabel(candidate)}
+                                      </span>
+                                    }
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => addQuickCandidate(candidate)}
+                                    onPointerMove={() => setQuickAddActiveIndex(index)}
+                                  />
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="flex justify-center px-3 pb-3 pt-1">
+                              {quickAddCategoryLabel && quickAddQuery.trim() && quickAddSearch.matchCount > 0 ? (
+                                <EmrEmptyState
+                                  kind="no-filter-results"
+                                  surface="widget"
+                                  icon={false}
+                                  reserveActionSpace={false}
+                                  size="sm"
+                                  title={`${quickAddCategoryLabel} 분류에는 결과가 없습니다`}
+                                  description={`분류를 빼면 ${quickAddSearch.matchCount}건이 있습니다.`}
+                                  primaryAction={
+                                    <Button type="button" variant="outline" size="xs" className="bg-card" onMouseDown={(event) => event.preventDefault()} onClick={() => chooseQuickAddCategory(undefined)}>
+                                      분류 빼고 보기
+                                    </Button>
+                                  }
+                                />
+                              ) : quickAddQuery.trim() ? (
+                                <EmrEmptyState kind="no-search-results" surface="widget" icon={false} reserveActionSpace={false} size="sm" title="검색 결과가 없습니다" description="다른 이름이나 청구명으로 검색하거나 상세 오더에서 찾아 주세요." />
+                              ) : (
+                                <EmrEmptyState kind="no-filter-results" surface="widget" icon={false} reserveActionSpace={false} size="sm" title={`${quickAddCategoryLabel} 분류에는 오더가 없습니다`} description="다른 분류를 고르거나 상세 오더에서 찾아 주세요." />
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </>
                   )}
                 </EmrPopoverShell>
               </Popover>

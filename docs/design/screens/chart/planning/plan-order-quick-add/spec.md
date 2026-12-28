@@ -5,8 +5,8 @@ description: "A reviewable append-only order search flow below existing chart or
 status: "implemented"
 area: "chart"
 tags: [chart, plan-order, quick-add, prototype]
-related_work: [CHART-PR-035]
-last_updated: "2026-09-08"
+related_work: [CHART-PR-035, CHART-PR-045]
+last_updated: "2026-12-28"
 ---
 
 # Plan/Order Quick Add
@@ -26,6 +26,43 @@ release was separately authorized on 2026-09-07 after local result review; exact
 candidate, check, Preview and smoke evidence still gate delivery.
 The previously authorized temporary share applies only to the isolated synthetic
 prototype directory, not repository or app publication.
+
+## 2026-12-28 amendment: order entry recomposition
+
+승욱 reviewed a recomposed entry on the design canvas on 2026-12-28 and asked
+for it to be built ([CHART-PR-045](../../../../../work/chart/CHART-PR-045-chart-panel-maximize.md),
+step 3). Where this section differs from the sections below, this section wins.
+Everything it does not mention still holds: append-only draft path, ranking,
+IME guard, duplicate handling, set preview, catalog revalidation, save feedback.
+
+- Names: the trigger is `오더 추가` (was `+ Order`), the composer popup is
+  `오더 추가`, and the full catalog is `상세 오더` everywhere: toolbar button,
+  dialog title and the ghost button inside the popup (was `상세 검색`).
+- Zero orders: unchanged. The empty-state `오더 추가` button opens `상세 오더`.
+- Open width: 560px from 12px inside the `분류` column, or less when the table
+  is narrower. It no longer follows the pinned `Order 명` column.
+- Band: while open, the input always sits in a 52px table-wide band. A sparse
+  table draws it right under the last row with a bottom border; an overflowing
+  table pins it to the viewport bottom with a top border and trailing clearance.
+- Category filter: the popup's first row holds one shared Badge tag per catalog
+  category, single choice. A chosen tag appears as a chip inside the input with
+  an `×`. Remove it with that `×`, Backspace on an empty input, or the tag again.
+  A category without a query lists that category in catalog order.
+- Results: 36px rows with category, order name, billing name when it differs,
+  `추가됨` for orders already in the chart, and price. Five rows in the chart
+  panel; eight in the full-screen view, where the popup opens below the band.
+- Feedback: an empty category offers `분류 빼고 보기` when other categories
+  match. A hint line `↑↓ 이동 · Enter 추가 · Esc 닫기` closes the popup.
+- Disabled trigger: the reason is written beside it (conflict, read failure,
+  loading, completed chart).
+- Retry: a lookup or refresh retry keeps its notice in place with a pending
+  button until the answer arrives, so a fast second press cannot land on a
+  control that moved under the pointer.
+
+Chosen without an explicit answer from 승욱 and open to change: single-choice
+category, dialog title `상세 오더`, trigger name `오더 추가`, the band for sparse
+tables, results below in the full-screen view, the reason beside a disabled
+trigger, and the hint line.
 
 ## Goal and evidence
 

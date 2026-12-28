@@ -11,7 +11,15 @@ type EntrySession = {
   lockedTop: number | null;
 };
 
-/** Geometry for the chart's quick entry, outside the pinned table scroll canvas. */
+/** The open entry field is this wide, or as wide as the table surface allows. */
+const OPEN_WIDTH = 560;
+
+/**
+ * Geometry for the chart's order entry, outside the pinned table scroll canvas.
+ *
+ * While the field is open it sits in a band as wide as the table: right under the
+ * last order when the orders fit, pinned to the bottom of the table when they do not.
+ */
 export function useChartOrderQuickAddLayout({
   visible,
   open,
@@ -73,22 +81,21 @@ export function useChartOrderQuickAddLayout({
       return;
     }
     const category = surface.querySelector<HTMLElement>('thead [data-column-id="orderType"]');
-    const name = surface.querySelector<HTMLElement>('thead [data-column-id="displayName"]');
     const body = surface.querySelector("tbody");
     let dockTop = 0;
     let naturalTop = 0;
     let frame = 0;
     const updatePosition = (resizeNotification = false) => {
-      if (!category || !name) return;
+      if (!category) return;
       const bounds = surface.getBoundingClientRect();
       const categoryBounds = category.getBoundingClientRect();
       const viewportBottom = owner.getBoundingClientRect().top - bounds.top + owner.clientHeight;
       const left = Math.max(12, categoryBounds.left - bounds.left + 12);
-      const right = Math.min(bounds.width, name.getBoundingClientRect().right - bounds.left) - 12;
+      const available = Math.max(0, bounds.width - left - 12);
       const applyWidth = () => {
         composer.style.left = `${left}px`;
-        composer.style.width = open ? `${Math.max(0, right - left)}px` : "max-content";
-        composer.style.maxWidth = `${Math.max(0, bounds.width - left - 12)}px`;
+        composer.style.width = open ? `${Math.min(OPEN_WIDTH, available)}px` : "max-content";
+        composer.style.maxWidth = `${available}px`;
       };
       if (open) applyWidth();
       const height = composer.offsetHeight;
@@ -108,9 +115,10 @@ export function useChartOrderQuickAddLayout({
       if (!open) applyWidth();
       composer.style.top = `${top}px`;
       if (dock) {
-        dock.hidden = !(open && overflowing);
+        dock.hidden = !open;
+        dock.dataset.placement = overflowing ? "dock" : "inline";
         dock.style.top = `${Math.max(headerBottom, top - 8)}px`;
-        dock.style.bottom = `${Math.max(0, bounds.height - viewportBottom)}px`;
+        dock.style.bottom = `${Math.max(0, bounds.height - Math.min(viewportBottom, top + height + 12))}px`;
       }
       if (nextClearance !== clearance) {
         if (resizeNotification) {
@@ -136,7 +144,7 @@ export function useChartOrderQuickAddLayout({
       });
     }
     const observer = new ResizeObserver(() => updatePosition(true));
-    [surface, composer, owner, category, name, body].forEach((node) => { if (node) observer.observe(node); });
+    [surface, composer, owner, category, body].forEach((node) => { if (node) observer.observe(node); });
     const updateAfterScroll = () => updatePosition();
     surface.addEventListener("scroll", updateAfterScroll, true);
     return () => {

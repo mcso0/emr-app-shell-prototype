@@ -3462,7 +3462,7 @@ test("hospital admin order drawer creates a new workspace catalog order", async 
   await expect(drawer.getByRole("button", { name: "저장" })).toBeEnabled();
   await drawer.getByRole("button", { name: "저장" }).click();
   await expect(page.getByRole("dialog")).toContainText(
-    "차트의 Order 추가 검색 후보로 표시됩니다",
+    "차트의 오더 추가 검색 후보로 표시됩니다",
   );
   await page.getByRole("button", { name: "등록" }).click();
 
