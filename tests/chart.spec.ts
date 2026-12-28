@@ -1192,7 +1192,11 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
     await expect(button).toHaveCSS("border-radius", "8px");
     await expect(button).toHaveCSS("color", "rgb(23, 23, 23)");
   }
-  await expect(subjectActionButtons.nth(1)).toBeDisabled();
+  await expect(subjectActionButtons.nth(1)).toHaveAttribute(
+    "aria-label",
+    "S/O 크게 보기",
+  );
+  await expect(subjectActionButtons.nth(1)).toBeEnabled();
   await expect(subjectActionButtons.nth(1)).toHaveCSS("opacity", "1");
   for (const index of [0, 1]) {
     await expect(subjectActionButtons.nth(index).locator("svg")).toHaveCSS(
@@ -1217,6 +1221,10 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
     "aria-label",
     "Assessment 패널 접기",
   );
+  // Only S/O and Plan/Order open in 크게 보기.
+  await expect(
+    assessmentPanel.getByRole("button", { name: /크게 보기/ }),
+  ).toHaveCount(0);
 
   await assessmentPanel.getByRole("textbox", { name: "진단명 검색" }).click();
   await page.mouse.move(1, 1);
@@ -1231,6 +1239,9 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
   await expect(
     historyPanel.locator("[data-slot='chart-panel-actions'] button").nth(0),
   ).toHaveAttribute("aria-label", "History 패널 접기");
+  await expect(
+    historyPanel.getByRole("button", { name: /크게 보기/ }),
+  ).toHaveCount(0);
 
   const orderPanel = panels.filter({
     has: page.getByRole("heading", { name: "Plan/Order" }),
@@ -1287,7 +1298,11 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
     await expect(button).toHaveCSS("border-radius", "8px");
     await expect(button).toHaveCSS("color", "rgb(23, 23, 23)");
   }
-  await expect(orderActionButtons.nth(1)).toBeDisabled();
+  await expect(orderActionButtons.nth(1)).toHaveAttribute(
+    "aria-label",
+    "Plan/Order 크게 보기",
+  );
+  await expect(orderActionButtons.nth(1)).toBeEnabled();
   await expect(orderActionButtons.nth(1)).toHaveCSS("opacity", "1");
   for (const index of [0, 1]) {
     await expect(orderActionButtons.nth(index).locator("svg")).toHaveCSS(

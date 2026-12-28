@@ -8,7 +8,7 @@ import { Button } from "@/components/clinical/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ChartCollapsiblePanel, ChartPanelCollapseButton } from "./chart-collapsible-panel-group";
-import { ChartPanelActionGroup, ChartPanelIconButton } from "./chart-figma-workspace";
+import { ChartPanelActionGroup, ChartPanelMaximizeButton } from "./chart-figma-workspace";
 import { ChartLineTabGroup } from "./chart-line-tab-group";
 
 import { createDefaultSoapTemplateBlocks, createSystemSoapTemplateBlocks, type ChartSoapBlock, type ChartSoapPartialBlock } from "./chart-soap-block-schema";
@@ -125,7 +125,7 @@ function LiveEditorHarness({
         <h1>Subject/Object</h1>
         <ChartPanelActionGroup>
           <ChartPanelCollapseButton contentId={contentId} label="S/O" panelId="soap" onCollapse={() => setCollapsed(true)} />
-          <ChartPanelIconButton label="패널 확대 준비 중" disabled />
+          <ChartPanelMaximizeButton panelLabel="S/O" onClick={() => undefined} />
           <Button size="icon-xs" variant="ghost" aria-label="S/O 추가" title="진단계통 카탈로그 조회 전" disabled><CdsActionsPlusIcon /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button size="icon-xs" variant="ghost" aria-label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></Button>} />

@@ -78,6 +78,7 @@ export function ChartSoapLiveBlockEditor({
   allowSoapTemplateCommands = true,
   uploadAttachment = uploadSoapAttachment,
   disabled = false,
+  bodyLayout,
   reserveToolbarSpace = false,
   chartId,
   scopeKey,
@@ -96,6 +97,8 @@ export function ChartSoapLiveBlockEditor({
   uploadAttachment?: typeof uploadSoapAttachment;
   disabled?: boolean;
   /** Keeps the toolbar height while editing is locked only briefly, so the document does not jump. */
+  /** 크게 보기에서 본문을 읽기 좋은 폭으로 가운데에 두거나(narrow) 전체 폭으로 둔다(wide). */
+  bodyLayout?: "maximized-narrow" | "maximized-wide";
   reserveToolbarSpace?: boolean;
   chartId?: string;
   scopeKey?: string;
@@ -291,7 +294,7 @@ export function ChartSoapLiveBlockEditor({
   };
 
   return (
-    <div onFocusCapture={(event) => { if (event.target instanceof HTMLElement && event.target.isContentEditable) editedHere.current = true; }} className={styles.editorBoundary} data-soap-editor-boundary data-read-only={disabled ? "true" : "false"} data-toolbar-space={!disabled || reserveToolbarSpace ? "true" : "false"} onKeyDownCapture={onToggleKeyDown} onDropCapture={onFileDrop} onPasteCapture={onFilePaste}>
+    <div onFocusCapture={(event) => { if (event.target instanceof HTMLElement && event.target.isContentEditable) editedHere.current = true; }} className={styles.editorBoundary} data-soap-editor-boundary data-body-layout={bodyLayout} data-read-only={disabled ? "true" : "false"} data-toolbar-space={!disabled || reserveToolbarSpace ? "true" : "false"} onKeyDownCapture={onToggleKeyDown} onDropCapture={onFileDrop} onPasteCapture={onFilePaste}>
       {!disabled ? <ChartSoapToolbar
         allowSoapTemplateCommands={allowSoapTemplateCommands}
         editor={editor}

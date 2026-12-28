@@ -35,6 +35,7 @@ export function ChartOrderFinanceFooter({
   accessibilitySummary,
   canRequestBilling,
   confirmationCounts,
+  detailsDisabled = false,
   drawerOpen,
   error,
   displayState,
@@ -53,6 +54,8 @@ export function ChartOrderFinanceFooter({
     invalid: number;
     ready: number;
   };
+  /** No orders, so there is no amount to break down. */
+  detailsDisabled?: boolean;
   drawerOpen: boolean;
   error?: string;
   displayState: ChartOrderBillingAmountDisplayState;
@@ -135,6 +138,7 @@ export function ChartOrderFinanceFooter({
             className="!shadow-none"
             aria-expanded={drawerOpen}
             aria-controls="chart-order-billing-detail-aside"
+            disabled={detailsDisabled}
             onClick={onOpenDetails}
           >
             금액 상세

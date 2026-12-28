@@ -186,6 +186,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/clinical/skeleton";
 import { SegmentedControl } from "@/components/clinical/segmented-control";
+import { useDocumentWidthPreference } from "@/shell/use-document-width-preference";
 import { Switch } from "@/components/clinical/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -247,7 +248,7 @@ import {
   ChartActionBar,
   ChartPanelActionGroup,
   ChartPanelActions,
-  ChartPanelIconButton,
+  ChartPanelMaximizeButton,
   ChartPatientContextBar,
   ChartWorkspacePanel,
   chartWorkspacePanelClassName,
@@ -294,6 +295,13 @@ import { useChartBillingSummaryRealtime } from "@/features/chart/chart-order-bil
 import { ChartLineTabGroup } from "@/features/chart/components/chart-line-tab-group";
 import { ChartSoapLiveBlockEditor } from "@/features/chart/components/chart-soap-live-block-editor";
 import type { ChartSoapRecordInsertionItem, ChartSoapRecordSource } from "@/features/chart/components/chart-soap-toolbar";
+import {
+  ChartPanelMaximize,
+  ChartPanelMaximizedHeader,
+  chartPanelMaximizedBodyClassName,
+  isSameChartPanelMaximizeContext,
+  type ChartPanelMaximizeContext,
+} from "@/features/chart/components/chart-panel-maximize";
 import {
   createLegacySoapTemplateBlocks,
   createSystemSoapTemplateBlocks,
@@ -4406,6 +4414,7 @@ function SoapPanel({
   encounterId,
   chartId,
   loading,
+  maximizeContext,
   readError,
   onRetryRead,
   onCollapse,
@@ -4425,6 +4434,7 @@ function SoapPanel({
   encounterId: string;
   chartId?: string;
   loading: boolean;
+  maximizeContext: ChartPanelMaximizeContext;
   readError: boolean;
   onRetryRead: () => void;
   onCollapse: () => void;
@@ -4436,6 +4446,9 @@ function SoapPanel({
   writeDisabled: boolean;
   workspaceId: string;
 }) {
+  const [maximized, setMaximized] = useState(false);
+  // 크게 보기의 본문 폭. The reading width is remembered per user; the chart's own panel always uses the full width.
+  const [bodyWidth, setBodyWidth] = useDocumentWidthPreference(workspaceId, "treatment:soap-maximized", "narrow", { readSession: false });
   const [systemPickerOpen, setSystemPickerOpen] = useState(false);
   const [systemSearch, setSystemSearch] = useState("");
   const [selectedSystemIds, setSelectedSystemIds] = useState<string[]>([]);
@@ -4815,70 +4828,89 @@ function SoapPanel({
                     soapNote?.updatedAt,
                 );
 
+  const panelActions = (
+    <>
+      <Button
+      ref={systemPickerTriggerRef}
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      aria-label="S/O 추가"
+      title="S/O 추가"
+      disabled={!canAddSystemScopes}
+      className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] disabled:opacity-50 [&_svg]:!size-4"
+      onClick={() => handleSystemPickerOpenChange(true)}
+    >
+      <CdsActionsPlusIcon />
+    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="SOAP 작업"
+            className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] [&_svg]:!size-4"
+          >
+            <CdsFilesMoreHorizontalIcon />
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuItem
+          className="h-8 cursor-pointer"
+          disabled={writeDisabled}
+          onClick={() => setResetDialogOpen(true)}
+        >
+          <CdsActionsRotateCcwIcon data-icon="inline-start" />
+          내용 초기화
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="h-8" disabled>
+          이미지 · 동영상 연동 준비 중
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+    </>
+  );
+
   return (
+    <ChartPanelMaximize maximized={maximized} onMaximizedChange={setMaximized} title="Subject/Object">
+    <div className={maximized ? "flex min-h-0 flex-1 flex-col" : "contents"}>
+    {maximized ? (
+      <ChartPanelMaximizedHeader
+        title="Subject/Object"
+        context={maximizeContext}
+        actions={panelActions}
+        onMinimize={() => setMaximized(false)}
+      />
+    ) : null}
+    <div className={maximized ? chartPanelMaximizedBodyClassName : "contents"}>
     <section
       data-slot="chart-workspace-panel"
       className={chartWorkspacePanelClassName}
     >
-      <div className="relative z-30 flex h-[38px] min-h-[38px] shrink-0 items-center justify-between gap-3 px-3 pt-2 pb-0.5">
-        <h2
-          aria-label="Subject/Object"
-          className="min-w-0 truncate text-sm font-semibold leading-5 text-foreground"
-        >
-          Subject/Object
-        </h2>
-        <ChartPanelActionGroup>
-          <ChartPanelCollapseButton
-            contentId={collapseContentId}
-            label="S/O"
-            onCollapse={onCollapse}
-            panelId="soap"
-          />
-          <ChartPanelIconButton label="패널 확대 준비 중" disabled />
-          <Button
-            ref={systemPickerTriggerRef}
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="S/O 추가"
-            title="S/O 추가"
-            disabled={!canAddSystemScopes}
-            className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] disabled:opacity-50 [&_svg]:!size-4"
-            onClick={() => handleSystemPickerOpenChange(true)}
+      {maximized ? null : (
+        <div className="relative z-30 flex h-[38px] min-h-[38px] shrink-0 items-center justify-between gap-3 px-3 pt-2 pb-0.5">
+          <h2
+            aria-label="Subject/Object"
+            className="min-w-0 truncate text-sm font-semibold leading-5 text-foreground"
           >
-            <CdsActionsPlusIcon />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="SOAP 작업"
-                  className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] [&_svg]:!size-4"
-                >
-                  <CdsFilesMoreHorizontalIcon />
-                </Button>
-              }
+            Subject/Object
+          </h2>
+          <ChartPanelActionGroup>
+            <ChartPanelCollapseButton
+              contentId={collapseContentId}
+              label="S/O"
+              onCollapse={onCollapse}
+              panelId="soap"
             />
-            <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem
-                className="h-8 cursor-pointer"
-                disabled={writeDisabled}
-                onClick={() => setResetDialogOpen(true)}
-              >
-                <CdsActionsRotateCcwIcon data-icon="inline-start" />
-                내용 초기화
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="h-8" disabled>
-                이미지 · 동영상 연동 준비 중
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </ChartPanelActionGroup>
-      </div>
+            <ChartPanelMaximizeButton panelLabel="S/O" onClick={() => setMaximized(true)} />
+            {panelActions}
+          </ChartPanelActionGroup>
+        </div>
+      )}
 
       <div
         data-slot="chart-soap-toolbar"
@@ -4892,6 +4924,18 @@ function SoapPanel({
             onValueChange={setActiveSoapId}
           />
         </div>
+        {maximized ? (
+          <div className="flex shrink-0 items-center gap-2 pl-3">
+            <span className="emr-text-metadata text-[var(--emr-text-tertiary)]">본문 폭</span>
+            <SegmentedControl
+              size="xs"
+              aria-label="본문 폭"
+              value={bodyWidth}
+              onValueChange={(value) => setBodyWidth(value === "wide" ? "wide" : "narrow")}
+              items={[{ value: "narrow", label: "좁게" }, { value: "wide", label: "넓게" }]}
+            />
+          </div>
+        ) : null}
       </div>
 
       {readError ? (
@@ -4986,6 +5030,7 @@ function SoapPanel({
           allowSoapTemplateCommands={false}
           disabled={writeDisabled}
           reserveToolbarSpace={!readOnly && !isSigned}
+          bodyLayout={maximized ? (bodyWidth === "wide" ? "maximized-wide" : "maximized-narrow") : undefined}
           initialContent={editorContent}
           onDocumentChange={handleDocumentChange}
           onNotice={(message) => toast.info(message)}
@@ -5080,6 +5125,9 @@ function SoapPanel({
         </EmrDialogShell>
       </Dialog>
     </section>
+    </div>
+    </div>
+    </ChartPanelMaximize>
   );
 }
 function AssessmentPanel({
@@ -7986,6 +8034,7 @@ function ChartOrderTable({
   loading,
   onDeleteOrder,
   onFlushDraft,
+  maximized = false,
   onAddOrder,
   onConfirmOrder,
   onConfirmSelected,
@@ -8051,6 +8100,8 @@ function ChartOrderTable({
   hasAnyRows: boolean;
   invalidOrderIds: Set<string>;
   loading: boolean;
+  /** 크게 보기: the empty state fills a whole screen, so it uses the workspace size. */
+  maximized?: boolean;
   onAddOrder: () => void;
   onConfirmOrder: (orderId: string, trigger: HTMLElement) => void;
   onConfirmSelected: (trigger: HTMLElement) => void;
@@ -10031,9 +10082,12 @@ function ChartOrderTable({
               description={
                 hasAnyRows
                   ? "분류나 필터를 바꾸면 오더가 다시 보입니다."
-                  : undefined
+                  : maximized && !(writeDisabled || draftWriteDisabled)
+                    ? "오더를 추가해 주세요."
+                    : undefined
               }
-              icon={hasAnyRows ? undefined : false}
+              icon={hasAnyRows || maximized ? undefined : false}
+              size={maximized ? "xl" : undefined}
               kind={hasAnyRows ? "no-filter-results" : "no-data"}
               primaryAction={
                 hasAnyRows ? undefined : (
@@ -11917,6 +11971,7 @@ const OrderArea = memo(function OrderArea({
   collapseContentId,
   collapsed,
   loading,
+  maximizeContext,
   focusOrderId,
   onCollapsedChange,
   onFocusOrderHandled,
@@ -11939,6 +11994,7 @@ const OrderArea = memo(function OrderArea({
   /** An order to reveal and highlight once, e.g. after "오더 차트로 이동" from a work screen. */
   focusOrderId?: string | null;
   loading: boolean;
+  maximizeContext: ChartPanelMaximizeContext;
   onCollapsedChange: (collapsed: boolean) => void;
   onFocusOrderHandled?: () => void;
   onNavigateToBilling?: (invoiceId?: string, orderIds?: string[]) => void;
@@ -11948,6 +12004,7 @@ const OrderArea = memo(function OrderArea({
   orderGroups: ChartOrderGroup[];
   writeDisabled: boolean;
 }) {
+  const [maximized, setMaximized] = useState(false);
   const [orderDraftReadError, setOrderDraftReadError] = useState(false);
   const [initialOrderReadCompleted, setInitialOrderReadCompleted] = useState(false);
   const writeDisabled = inheritedWriteDisabled || !chartId || orderDraftReadError;
@@ -14838,15 +14895,93 @@ const OrderArea = memo(function OrderArea({
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [billingDrawerOpen]);
+  const panelActions = (
+    <>
+      <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] disabled:opacity-100 [&_svg]:!size-4"
+      aria-label="Order 추가"
+      disabled={writeDisabled || draftWriteDisabled}
+      onClick={openCatalogDialog}
+    >
+      <CdsActionsPlusIcon />
+    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] [&_svg]:!size-4"
+            aria-label="Plan/Order 작업"
+            onClick={() => {
+              if (collapsed) onCollapsedChange(false);
+            }}
+          >
+            <CdsFilesMoreHorizontalIcon />
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem
+          className="cursor-pointer"
+          onClick={() => setUnavailableAction({ action: "order-print" })}
+        >
+          Order 출력 · 준비 중
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="cursor-pointer"
+          disabled={writeDisabled || !hasDraftChanges}
+          onClick={resetDraftRows}
+        >
+          변경 취소
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="cursor-pointer"
+          disabled={writeDisabled || !canUpdateOrders}
+          onClick={() => void commitDraftRows()}
+        >
+          Order 업데이트
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+    </>
+  );
+  // With no orders there is no amount to break down, so 금액 상세 is off and its column stays closed.
+  const amountDetailOpen = billingDrawerOpen && draftRows.length > 0;
+  const escapeMaximized = () => {
+    // 금액 상세 closes first; the next Escape leaves 크게 보기.
+    if (!amountDetailOpen) return false;
+    setBillingDrawerOpen(false);
+    return true;
+  };
   return (
+    <ChartPanelMaximize maximized={maximized} onEscape={escapeMaximized} onMaximizedChange={setMaximized} title="Plan/Order">
+    <div className={maximized ? "flex min-h-0 flex-1 flex-col" : "contents"}>
+    {maximized ? (
+      <ChartPanelMaximizedHeader
+        title="Plan/Order"
+        context={maximizeContext}
+        actions={panelActions}
+        onMinimize={() => setMaximized(false)}
+      />
+    ) : null}
+    <div className={maximized ? chartPanelMaximizedBodyClassName : "contents"}>
     <section
       data-slot="chart-workspace-panel"
       data-collapsed={collapsed ? "true" : "false"}
       className={cn(
         chartWorkspacePanelClassName,
         "group/chart-collapsible-panel relative",
+        // 크게 보기 keeps 금액 상세 beside the table instead of over it.
+        maximized && amountDetailOpen && "pr-[calc(var(--emr-chart-order-amount-detail-width)+1px)]",
       )}
     >
+      {maximized ? null : (
       <div
         className={cn(
           "flex h-[38px] min-h-[38px] shrink-0 items-center justify-between gap-3 pl-2.5 pr-3",
@@ -14864,61 +14999,17 @@ const OrderArea = memo(function OrderArea({
             onCollapse={() => onCollapsedChange(!collapsed)}
             panelId="order"
           />
-          <ChartPanelIconButton label="패널 확대 준비 중" disabled />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] disabled:opacity-100 [&_svg]:!size-4"
-            aria-label="Order 추가"
-            disabled={writeDisabled || draftWriteDisabled}
-            onClick={openCatalogDialog}
-          >
-            <CdsActionsPlusIcon />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] [&_svg]:!size-4"
-                  aria-label="Plan/Order 작업"
-                  onClick={() => {
-                    if (collapsed) onCollapsedChange(false);
-                  }}
-                >
-                  <CdsFilesMoreHorizontalIcon />
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem
-                className="cursor-pointer"
-                onClick={() => setUnavailableAction({ action: "order-print" })}
-              >
-                Order 출력 · 준비 중
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="cursor-pointer"
-                disabled={writeDisabled || !hasDraftChanges}
-                onClick={resetDraftRows}
-              >
-                변경 취소
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="cursor-pointer"
-                disabled={writeDisabled || !canUpdateOrders}
-                onClick={() => void commitDraftRows()}
-              >
-                Order 업데이트
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ChartPanelMaximizeButton
+            panelLabel="Plan/Order"
+            onClick={() => {
+              if (collapsed) onCollapsedChange(false);
+              setMaximized(true);
+            }}
+          />
+          {panelActions}
         </ChartPanelActionGroup>
       </div>
+      )}
       <div
         id={collapseContentId}
         aria-hidden={collapsed || undefined}
@@ -15335,6 +15426,7 @@ const OrderArea = memo(function OrderArea({
             intendedAssigneeSavingOrderIds={intendedAssigneeSavingOrderIds}
             invalidOrderIds={confirmationInvalidOrderIds}
             loading={orderLoading}
+            maximized={maximized}
             onAddOrder={openCatalogDialog}
             onConfirmOrder={confirmSingleOrder}
             onConfirmSelected={confirmSelectedOrders}
@@ -15550,7 +15642,8 @@ const OrderArea = memo(function OrderArea({
           accessibilitySummary={orderFooterAccessibilitySummary}
           canRequestBilling={canRequestBilling}
           confirmationCounts={orderConfirmationCounts}
-          drawerOpen={billingDrawerOpen}
+          detailsDisabled={draftRows.length === 0}
+          drawerOpen={amountDetailOpen}
           displayState={billingAmountDisplayState}
           error={billingError}
           freshness="fresh"
@@ -15570,7 +15663,7 @@ const OrderArea = memo(function OrderArea({
           error={billingError}
           freshness="fresh"
           hasAuthoritativeSummary={hasAuthoritativeBillingSummary}
-          open={billingDrawerOpen}
+          open={amountDetailOpen}
           requesting={billingRequesting}
           summary={effectiveBillingSummary}
           onClose={() => setBillingDrawerOpen(false)}
@@ -15745,8 +15838,25 @@ const OrderArea = memo(function OrderArea({
         </Dialog>
       </div>
     </section>
+    </div>
+    </div>
+    </ChartPanelMaximize>
   );
-});
+}, areOrderAreaPropsEqual);
+
+/** The 크게 보기 top-row text is rebuilt on every chart render; compare it by value so the panel stays memoized. */
+function areOrderAreaPropsEqual<Props extends { maximizeContext: ChartPanelMaximizeContext }>(
+  previous: Props,
+  next: Props,
+) {
+  const keys = Object.keys(next) as (keyof Props)[];
+  if (keys.length !== Object.keys(previous).length) return false;
+  return keys.every((key) =>
+    key === "maximizeContext"
+      ? isSameChartPanelMaximizeContext(previous.maximizeContext, next.maximizeContext)
+      : Object.is(previous[key], next[key]),
+  );
+}
 
 function ChartPreflightLine({
   emphasis = false,
@@ -17541,6 +17651,20 @@ export function ChartContent({
   const chartHistoryEncounterCount = new Set(
     chartHistoryRows.map((row) => row.encounter.id),
   ).size;
+  const chartVisitLabel = chartHistoryEncounterCount > 1 ? "재진" : "초진";
+  const chartDoctorName = effectiveLatestSoap ? effectiveLatestSoap.authorDisplayName ?? getChartStaffName(effectiveLatestSoap.authorUserId) ?? (effectiveLatestSoap.authorUserId ? "작성자 이름 미확인" : "작성자 미기록") : getChartBundleVeterinarianName(currentBundle);
+  // 크게 보기 covers the chart header, so its top row repeats whose chart is open.
+  const panelMaximizeContext: ChartPanelMaximizeContext = {
+    patientName: currentBundle.patient.name,
+    patientMeta: [
+      currentBundle.patient.breed ?? getSpeciesLabel(currentBundle.patient),
+      getPatientSexLabel(currentBundle.patient),
+      getPatientDisplayAge(currentBundle.patient),
+    ].join(" · "),
+    chartDate,
+    visitLabel: chartVisitLabel,
+    doctorName: chartDoctorName,
+  };
   const visibleHistoryStatus = allowMockFallback
     ? ("ready" as const)
     : chartHistoryScopeMatches
@@ -17569,7 +17693,7 @@ export function ChartContent({
             <div className={documentLayout ? "-mx-4" : undefined}>
           <ChartActionBar
             chartDate={chartDate}
-            doctorName={effectiveLatestSoap ? effectiveLatestSoap.authorDisplayName ?? getChartStaffName(effectiveLatestSoap.authorUserId) ?? (effectiveLatestSoap.authorUserId ? "작성자 이름 미확인" : "작성자 미기록") : getChartBundleVeterinarianName(currentBundle)}
+            doctorName={chartDoctorName}
             doctorAction={activeChartRevisions?.revisions.length ? (
               <Button size="xs" variant="outline" onClick={() => setChartRevisionDialogOpen(true)}>
                 수정 이력
@@ -17603,7 +17727,7 @@ export function ChartContent({
                 </span>
               </span>
             }
-            visitLabel={chartHistoryEncounterCount > 1 ? "재진" : "초진"}
+            visitLabel={chartVisitLabel}
             widthAction={<WorkspaceDocumentWidthToggle />}
             pendingIndicator={
               isHistoricalReadOnlyView ? (
@@ -18223,6 +18347,7 @@ export function ChartContent({
                 encounterId={bundle.encounter.id}
                 chartId={activeChartId}
                 loading={soapLoading}
+                maximizeContext={panelMaximizeContext}
                 readError={persistedSoapState.chartId === activeChartId && persistedSoapState.encounterId === activeEncounterId && persistedSoapState.status === "error"}
                 onRetryRead={() => {
                   setPersistedSoapState((current) => ({ ...current, status: "loading" }));
@@ -18337,6 +18462,7 @@ export function ChartContent({
               collapseContentId="chart-order-panel-content"
               collapsed={orderPanelCollapsed}
               loading={orderLoading}
+              maximizeContext={panelMaximizeContext}
               focusOrderId={focusOrderId}
               onCollapsedChange={setOrderPanelCollapsed}
               onFocusOrderHandled={handleFocusOrderHandled}

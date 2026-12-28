@@ -207,12 +207,15 @@ export function ChartPanelIconButton({
   disabled = false,
   iconSize = "sm",
   label,
+  maximizeTrigger = false,
   onClick,
 }: {
   children?: ReactNode;
   disabled?: boolean;
   iconSize?: "md" | "sm";
   label: string;
+  /** Marks the button that focus returns to when 크게 보기 closes. */
+  maximizeTrigger?: boolean;
   onClick?: () => void;
 }) {
   const iconSizeClassName =
@@ -262,6 +265,7 @@ export function ChartPanelIconButton({
               iconSizeClassName,
             )}
             aria-label={label}
+            data-chart-panel-maximize-trigger={maximizeTrigger || undefined}
             onClick={onClick}
           />
         }
@@ -273,10 +277,26 @@ export function ChartPanelIconButton({
   );
 }
 
+/** Opens the panel in the full-screen 크게 보기 modal. Only S/O and Plan/Order have one. */
+export function ChartPanelMaximizeButton({
+  onClick,
+  panelLabel,
+}: {
+  onClick: () => void;
+  panelLabel: string;
+}) {
+  return (
+    <ChartPanelIconButton
+      label={`${panelLabel} 크게 보기`}
+      maximizeTrigger
+      onClick={onClick}
+    />
+  );
+}
+
 export function ChartPanelActions({ onMore }: { onMore?: () => void }) {
   return (
     <>
-      <ChartPanelIconButton label="패널 확대 준비 중" disabled />
       <ChartPanelIconButton
         label={onMore ? "더보기" : "더보기 준비 중"}
         disabled={!onMore}
