@@ -17,6 +17,8 @@ const longOrderName = "합성-조제-항목-긴-이름-말줄임과-전체-표�
 type Args = {
   owner: "unassigned" | "mine" | "other";
   firstItemName?: string;
+  /** Two orders with product names, a topical one among them, as a hospital set has. */
+  realisticSet?: boolean;
   treatment?: boolean;
   failOnce?: boolean;
   denied?: boolean;
@@ -102,6 +104,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     owner: "unassigned",
+    realisticSet: false,
     treatment: false,
     failOnce: false,
     denied: false,
@@ -186,6 +189,19 @@ const meta = {
                 : "합성 기존 담당자",
         })),
     };
+    if (args.realisticSet) {
+      const orders = [
+        { name: "Lactulose 시럽", product: "Laxasan 667 mg/ml Syrup for Dogs and Cats", inputs: { dose: 1, doseUnit: "ml", frequency: "bid", durationDays: 7, totalQuantity: 14, totalQuantityUnit: "mL", route: "PO", medicationInstruction: "with_meal", storageMethod: "room_temp_light_protected", guardianNote: "식사와 함께 1회 1mL씩 하루 2회, 7일간 투여하세요." } },
+        { name: "Selamectin 점적용액", product: "Stronghold 60 mg Spot-on Solution for Dogs", inputs: { dose: 1, doseUnit: "pipette", frequency: "once", durationDays: 1, totalQuantity: 1, totalQuantityUnit: "PIP", route: "topical", medicationInstruction: "any_time", storageMethod: "room_temp", guardianNote: "피부를 갈라 1피펫 전량을 도포해 주세요." } },
+      ];
+      document.items.forEach((item, index) => {
+        item.name = orders[index].name;
+        item.plan = { detailSchemaVersion: 1, detailInputs: orders[index].inputs };
+        item.sourceSnapshot = { dispensingAuthoritySnapshot: { productReference: { productName: orders[index].product } } };
+        item.instruction = "";
+        item.assigneeId = document.mainAssigneeId;
+      });
+    }
     globalThis.fetch = async (input, init) => {
       const url = new URL(
         typeof input === "string"
@@ -333,6 +349,27 @@ const meta = {
 } satisfies Meta<typeof Example>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+/** The order columns are the instruction's own, without 담당자 and 작업 여부: nobody has claimed the work yet. */
+export const SameColumnsAsInstruction: Story = {
+  args: { owner: "mine", realisticSet: true },
+  decorators: [Story => <TooltipProvider><Story /></TooltipProvider>],
+  play: async ({ canvas }) => {
+    const orderColumns = (headers: HTMLElement[]) => headers.map(header => header.textContent).slice(1);
+    const prework = within(await canvas.findByRole("region", { name: "요청된 조제 오더" }));
+    const requested = orderColumns(prework.getAllByRole("columnheader"));
+    await expect(requested).toEqual(["항목", "일수", "빈도", "회분", "1회 용량", "단위", "요청 조제량", "단위", "복약지도", "보관"]);
+    const row = prework.getByRole("rowheader", { name: /^Lactulose 시럽/ }).closest("tr")!;
+    await expect(within(row).getAllByRole("cell").slice(1).map(cell => cell.textContent)).toEqual(["7", "BID", "14", "1", "mL", "14", "mL", "식사와 함께", "실온·차광"]);
+    await expect(row).toHaveTextContent("Laxasan 667 mg/ml Syrup for Dogs and Cats");
+    const surface = row.closest<HTMLElement>("[data-slot=table-container]")!;
+    await waitFor(() => expect(surface.scrollWidth).toBeLessThanOrEqual(surface.clientWidth));
+
+    await userEvent.click(await canvas.findByRole("button", { name: "업무 시작하기" }));
+    await canvas.findByRole("heading", { name: "지시서 작업 화면" });
+    const [instruction] = await canvas.findAllByRole("table", { name: /조제 지시$/ });
+    await expect(orderColumns(within(instruction).getAllByRole("columnheader"))).toEqual([...requested, "담당자", "작업 여부"]);
+  },
+};
 export const Overview: Story = {
   parameters: {
     docs: {
@@ -493,6 +530,7 @@ export const Treatment: Story = {
   args: { owner: "other", treatment: true },
   play: async ({ canvas }) => {
     await canvas.findByRole("columnheader", { name: "처치 계획" });
+    await expect(canvas.getByRole("columnheader", { name: "빈도" })).toBeVisible();
     await expect(
       canvas.getByText("담당자", { exact: true }),
     ).toBeVisible();

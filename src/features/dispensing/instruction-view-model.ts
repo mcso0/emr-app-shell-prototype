@@ -145,6 +145,14 @@ function getCourseDoseCount(inputs: Record<string, unknown>, calculation: Record
   return daily && typeof days === "number" && days > 0 ? days * daily : null;
 }
 
+const treatmentPlanValueLabels: Record<string, Record<string, string>> = {
+  procedureCountUnit: { session: "회", site: "부위", tooth: "치아", specimen: "검체", load: "적재 회차" },
+  administrationPolicy: { not_applicable: "해당 없음", separate_medication_order: "별도 약품 오더 연결", direct_quantity: "재료·용액 사용량 직접 계획" },
+};
+
+/** Words for the coded values of a treatment plan, such as session → 회. */
+export const formatTreatmentPlanValue = (key: string, value: string) => treatmentPlanValueLabels[key]?.[value] ?? value;
+
 /** Display saved instructions and the canonical course request. */
 function displayFields(
   plan: Record<string, unknown>,
@@ -174,17 +182,13 @@ function displayFields(
         ? source.detailSchemaVersion
         : undefined,
   );
-  const valueLabels: Record<string, Record<string, string>> = {
-    procedureCountUnit: { session: "회", site: "부위", tooth: "치아", specimen: "검체", load: "적재 회차" },
-    administrationPolicy: { not_applicable: "해당 없음", separate_medication_order: "별도 약품 오더 연결", direct_quantity: "재료·용액 사용량 직접 계획" },
-  };
   const detailLines =
     schema?.fields
       .filter(
         (field) =>
           instructionKeys.has(field.key) && text(inputs[field.key]) !== "—",
       )
-      .map((field) => `${field.label}: ${valueLabels[field.key]?.[text(inputs[field.key])] ?? text(inputs[field.key])}`) ?? [];
+      .map((field) => `${field.label}: ${formatTreatmentPlanValue(field.key, text(inputs[field.key]))}`) ?? [];
   return {
     dose: text(inputs.dose),
     doseUnit: text(formatOrderUnit(text(inputs.doseUnit))),
@@ -368,6 +372,76 @@ export const formatInstructionValue = (k: string, v: unknown) =>
         : k === "storage"
           ? storageLabels[String(v)] || String(v)
           : String(v ?? "없음");
+
+/** Field names of the instruction columns, from the shared order display module; 조제량 단위 (#11) has no shared key. */
+export function getInstructionFieldLabels(kind: InstructionViewOrder["kind"]): Record<string, string> {
+  const dispensing = kind === "조제";
+  return {
+    dose: orderFieldLabels.dose,
+    doseUnit: orderFieldLabels.doseUnit,
+    total: dispensing ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity,
+    totalUnit: dispensing ? "조제량 단위" : orderFieldLabels.totalQuantityUnit,
+    frequency: orderFieldLabels.frequency,
+    days: orderFieldLabels.days,
+    doseCount: orderFieldLabels.doseCount,
+    route: orderFieldLabels.route,
+    // 식전·식후, not the guardian memo in the expanded row. This table calls it 복약지도, a word for medicine only.
+    medicationGuide: dispensing ? "복약지도" : orderFieldLabels.medicationGuide,
+    storage: orderFieldLabels.storage,
+    note: orderFieldLabels.note,
+  };
+}
+
+/**
+ * What was ordered, in the order, names and formats of the instruction columns, for places that
+ * show the same order without the table. A quantity carries its unit; an empty value reads "—".
+ */
+export function getInstructionValueRows(
+  item: Pick<InstructionViewItem, "days" | "frequency" | "doseCount" | "dose" | "doseUnit" | "total" | "totalUnit" | "medicationGuide" | "storage">,
+  kind: InstructionViewOrder["kind"],
+): { field: string; label: string; value: string }[] {
+  const labels = getInstructionFieldLabels(kind);
+  const values: [string, string][] = [
+    // 처치 orders have no 일수 or 회분.
+    ...(kind === "조제" ? [["days", item.days] satisfies [string, string]] : []),
+    ["frequency", item.frequency],
+    ...(kind === "조제" ? [["doseCount", item.doseCount] satisfies [string, string]] : []),
+    ["dose", formatOrderQuantity(item.dose, item.doseUnit)],
+    ["total", formatOrderQuantity(item.total, item.totalUnit)],
+    ["medicationGuide", formatInstructionValue("medicationGuide", item.medicationGuide)],
+    ["storage", formatInstructionValue("storage", item.storage)],
+  ];
+  return values.map(([field, value]) => ({ field, label: labels[field], value }));
+}
+
+/** The planned values of a confirmed order, read the same way as on its instruction. Unset values are left out. */
+export function getPlanInstructionRows(planSnapshot: Record<string, unknown>, queueType: "dispensing" | "treatment") {
+  const item = displayFields(planSnapshot, {}, "", queueType);
+  const rows = getInstructionValueRows(item, queueType === "dispensing" ? "조제" : "처치");
+  const inputs = record(planSnapshot.detailInputs);
+  // The prescribed total is worth a line only when the amount to prepare differs from it.
+  const prescribed = formatOrderQuantity(text(inputs.totalQuantity), text(inputs.totalQuantityUnit));
+  if (queueType === "dispensing" && text(inputs.totalQuantity) !== item.total) {
+    rows.push({ field: "totalQuantity", label: orderFieldLabels.totalQuantity, value: prescribed });
+  }
+  rows.push({ field: "route", label: orderFieldLabels.route, value: formatInstructionValue("route", item.route) });
+  return rows.filter(row => row.value !== "—");
+}
+
+/** An order as tab-separated rows, so it pastes into a message or a spreadsheet. Columns no item uses are left out. */
+export function formatInstructionCopyText(order: Pick<InstructionViewOrder, "name" | "kind" | "items">) {
+  const rows = order.items.map(item => [
+    { label: "항목", value: item.name },
+    ...getInstructionValueRows(item, order.kind),
+    { label: orderFieldLabels.note, value: item.note.replace(/\s*\n\s*/g, " / ").trim() || "—" },
+  ]);
+  const used = (rows[0] ?? []).map((_, index) => index).filter(index => rows.some(row => row[index].value !== "—"));
+  return [
+    order.name,
+    ...(rows.length ? [used.map(index => rows[0][index].label).join("\t")] : []),
+    ...rows.map(row => used.map(index => row[index].value).join("\t")),
+  ].join("\n");
+}
 
 const dispensingChangeLabels: Record<string, string> = {
   // A change notice stands apart from the table, so a frequency says what it is the frequency of.

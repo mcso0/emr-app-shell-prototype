@@ -7,7 +7,10 @@ import { parseExecutionCommand, parseExecutionContext, type ExecutionContext, ty
 const workspaceId = "storybook-execution";
 const workItemId = "91000000-0000-4000-8000-000000000001";
 const userId = "91000000-0000-4000-8000-000000000002";
-const baseContext: ExecutionContext = { workspaceId, workItemId, taskId: "91000000-0000-4000-8000-000000000003", orderId: "91000000-0000-4000-8000-000000000004", encounterId: "91000000-0000-4000-8000-000000000005", attemptNo: 1, clinicalOrderType: "dispensing", workItemRevision: 1, status: "in_progress", isCurrentAttempt: true, resultRequired: true, canRecord: true, planSnapshot: { calculationOutputs: { plannedPracticalTotalQuantity: 2, dispenseUnit: "정" } }, planSha256: "a".repeat(64), results: [] };
+const baseContext: ExecutionContext = { workspaceId, workItemId, taskId: "91000000-0000-4000-8000-000000000003", orderId: "91000000-0000-4000-8000-000000000004", encounterId: "91000000-0000-4000-8000-000000000005", attemptNo: 1, clinicalOrderType: "dispensing", workItemRevision: 1, status: "in_progress", isCurrentAttempt: true, resultRequired: true, canRecord: true, planSnapshot: {
+  detailInputs: { dose: 0.5, doseUnit: "tablet", route: "PO", frequency: "bid", durationDays: 2, totalQuantity: 2, totalQuantityUnit: "tablet", medicationInstruction: "after_meal", storageMethod: "room_temp" },
+  calculationOutputs: { plannedPracticalTotalQuantity: 2, dispenseUnit: "tablet", totalOccurrences: 4 },
+}, planSha256: "a".repeat(64), results: [] };
 let writes: Array<Record<string, unknown>> = [];
 let reads = 0;
 let releaseSave: (() => void) | undefined;
@@ -80,6 +83,16 @@ async function fill(body: ReturnType<typeof within>) {
 export const RequiredFieldsAndSave: Story = {
   parameters: { docs: { description: { story: "필수값을 입력하기 전에는 저장할 수 없습니다. 합성 저장 후 readonly 이력과 callback을 확인합니다." } } },
   play: async ({ canvas, canvasElement }) => { const body = within(canvasElement.ownerDocument.body);await expect(await body.findByRole("button", { name: "수행기록 저장 및 완료" })).toBeDisabled();await fill(body);await userEvent.click(body.getByRole("button", { name: "수행기록 저장 및 완료" }));await expect(await body.findByText(/수행기록을 저장했습니다/)).toBeVisible();await expect(canvas.getByLabelText("합성 수행 저장 횟수")).toHaveTextContent("1");await expect(writes[0]).toMatchObject({ expectedRevision: 1, expectedResultVersion: 0, expectedPlanSha256: baseContext.planSha256, payload: { preparedQuantity: 2, preparedUnit: "정" } });await expect(body.getByText(/버전 1/)).toBeVisible(); },
+};
+export const PlanMatchesInstruction: Story = {
+  parameters: { docs: { description: { story: "확정 계획은 조제 지시서 표와 같은 이름·순서·표기로 보입니다. bid, PO 같은 저장 코드는 나오지 않습니다." } } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const plan = (await body.findByRole("heading", { name: "확정 계획 · 1회차" })).closest("section")!;
+    await expect([...plan.querySelectorAll("dl > div")].map(row => [...row.children].map(cell => cell.textContent).join(" "))).toEqual([
+      "일수 2", "빈도 BID", "회분 4", "1회 용량 0.5 TAB", "요청 조제량 2 TAB", "복약지도 식후", "보관 실온", "투여 경로 경구",
+    ]);
+  },
 };
 export const SaveFailureAndRetry: Story = {
   args: { scenario: "save-error" }, parameters: { docs: { description: { story: "첫 합성 저장이 실패하면 입력을 유지합니다. 같은 commandId로 다시 제출해 합성 이력을 표시합니다." } } },
