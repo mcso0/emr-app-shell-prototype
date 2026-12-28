@@ -20,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
 import { EmrDocumentAssigneeChip, EmrDocumentNoteRow } from "@/components/emr/instruction-header-stack";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
+import { EmrEmptyState } from "@/components/emr/empty-state";
 import { CdsActionsPlusIcon, CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
@@ -41,7 +42,10 @@ import {
 import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
 
 type PanelKey = "soap" | "assessment" | "history" | "order";
-type StoryPanel = PanelKey | "order-amount" | "none";
+type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many";
+/** 예외 경우 시안용 데이터 묶음. */
+type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders";
+const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" ? "no-orders" : panel === "order-many" ? "many-orders" : "default";
 const panelTitle: Record<PanelKey, string> = { soap: "Subject/Object", assessment: "Assessment", history: "History", order: "Plan/Order" };
 
 /* ---------- 합성 데이터 (실제 환자 아님) ---------- */
@@ -83,27 +87,98 @@ const drugSeed: Array<{ name: string; billing: string; dose: number; frequency: 
   { name: "프로바이오틱스", billing: "유산균 산제", dose: 1, frequency: "sid", days: 7, price: 800 },
 ];
 
-function installProtoFixture() {
+const manyOrderSeed: Array<{ type: "lab" | "imaging" | "treatment"; name: string; price: number; status: string }> = [
+  { type: "lab", name: "혈액 가스 분석", price: 27500, status: "completed" },
+  { type: "lab", name: "CRP 검사", price: 33000, status: "completed" },
+  { type: "lab", name: "혈액 도말 검사", price: 11000, status: "completed" },
+  { type: "lab", name: "요 검사 (스틱·비중)", price: 16500, status: "requested" },
+  { type: "lab", name: "요 침사 검사", price: 13200, status: "requested" },
+  { type: "lab", name: "분변 검사 (직접 도말)", price: 11000, status: "requested" },
+  { type: "lab", name: "분변 PCR 패널", price: 88000, status: "requested" },
+  { type: "lab", name: "혈액 응고 검사 (PT·aPTT)", price: 44000, status: "in_progress" },
+  { type: "lab", name: "갑상선 호르몬 (T4)", price: 38500, status: "requested" },
+  { type: "lab", name: "SDMA 검사", price: 38500, status: "requested" },
+  { type: "lab", name: "혈당 검사", price: 5500, status: "completed" },
+  { type: "lab", name: "젖산 검사", price: 11000, status: "completed" },
+  { type: "imaging", name: "흉부 방사선 3컷", price: 66000, status: "requested" },
+  { type: "imaging", name: "심장 초음파", price: 132000, status: "requested" },
+  { type: "imaging", name: "복부 CT (조영)", price: 550000, status: "requested" },
+  { type: "treatment", name: "산소 처치 (1시간)", price: 22000, status: "requested" },
+  { type: "treatment", name: "혈압 측정", price: 11000, status: "completed" },
+  { type: "treatment", name: "심전도 측정", price: 22000, status: "requested" },
+  { type: "treatment", name: "진통제 CRI 준비", price: 27500, status: "requested" },
+  { type: "treatment", name: "비강 영양관 장착", price: 55000, status: "requested" },
+  { type: "treatment", name: "입원 모니터링 (12시간)", price: 66000, status: "requested" },
+  { type: "treatment", name: "복부 온찜질", price: 5500, status: "requested" },
+  { type: "treatment", name: "귀 세정", price: 11000, status: "requested" },
+  { type: "treatment", name: "발톱 정리", price: 5500, status: "requested" },
+];
+const manyDrugSeed: typeof drugSeed = [
+  { name: "부프레노르핀", billing: "부프레노르핀 주사", dose: 0.24, frequency: "bid", days: 2, price: 6600 },
+  { name: "온단세트론", billing: "온단세트론 주사", dose: 6, frequency: "bid", days: 2, price: 4400 },
+  { name: "수크랄페이트", billing: "수크랄페이트 현탁액", dose: 500, frequency: "bid", days: 5, price: 700 },
+  { name: "판크레아틴", billing: "췌장 효소제 산제", dose: 1, frequency: "bid", days: 7, price: 1500 },
+  { name: "오메프라졸", billing: "오메프라졸 캡슐", dose: 12, frequency: "sid", days: 7, price: 1300 },
+  { name: "실리마린", billing: "실리마린 정", dose: 140, frequency: "bid", days: 14, price: 600 },
+  { name: "메토클로프라미드", billing: "메토클로프라미드 정", dose: 5, frequency: "bid", days: 3, price: 500 },
+  { name: "가바펜틴", billing: "가바펜틴 캡슐", dose: 100, frequency: "bid", days: 5, price: 800 },
+  { name: "아목시실린·클라불란산", billing: "아목시클라브 정", dose: 250, frequency: "bid", days: 7, price: 1400 },
+  { name: "비타민 B12", billing: "코발라민 주사", dose: 0.5, frequency: "sid", days: 1, price: 8800 },
+];
+
+/** 오더 검색 시안용 합성 카탈로그. */
+const catalogSeed: Array<{ group: "consultation" | "medication" | "treatment" | "lab" | "imaging"; type: "consultation" | "clinical_lab" | "imaging" | "dispensing" | "treatment"; name: string; price: number }> = [
+  { group: "imaging", type: "imaging", name: "복부 초음파 (정밀)", price: 99000 },
+  { group: "imaging", type: "imaging", name: "심장 초음파", price: 132000 },
+  { group: "imaging", type: "imaging", name: "흉부 초음파 (FAST)", price: 55000 },
+  { group: "imaging", type: "imaging", name: "방광 초음파", price: 44000 },
+  { group: "treatment", type: "treatment", name: "초음파 유도 방광 천자", price: 33000 },
+  { group: "treatment", type: "treatment", name: "초음파 유도 세침 흡인 (FNA)", price: 66000 },
+  { group: "imaging", type: "imaging", name: "흉부 방사선 3컷", price: 66000 },
+  { group: "imaging", type: "imaging", name: "복부 CT (조영)", price: 550000 },
+  { group: "lab", type: "clinical_lab", name: "CRP 검사", price: 33000 },
+  { group: "lab", type: "clinical_lab", name: "혈액 가스 분석", price: 27500 },
+  { group: "lab", type: "clinical_lab", name: "요 검사 (스틱·비중)", price: 16500 },
+  { group: "lab", type: "clinical_lab", name: "혈액 응고 검사 (PT·aPTT)", price: 44000 },
+  { group: "treatment", type: "treatment", name: "산소 처치 (1시간)", price: 22000 },
+  { group: "treatment", type: "treatment", name: "혈압 측정", price: 11000 },
+  { group: "treatment", type: "treatment", name: "피하 수액 (H/S 100 mL)", price: 16500 },
+  { group: "consultation", type: "consultation", name: "재진 진찰료", price: 11000 },
+  { group: "consultation", type: "consultation", name: "야간 진찰료", price: 33000 },
+];
+
+function installProtoFixture(variant: Variant = "default") {
   const fixture = createChartWorkspaceFixture("confirmed-edit");
   const patient = fixture.current.patient as unknown as Record<string, unknown>;
   Object.assign(patient, { name: "콩이", species: "dog", sex: "female", breed: "Bichon frise", birthDate: "2019-10-02" });
   Object.assign(fixture.chart, { subjective: "어제 저녁부터 구토 3회, 오늘 아침 사료를 거부함. 이틀 전 삼겹살을 먹었다고 함.", objective: "BW 12.0 kg, BT 39.2°C, HR 123, RR 28. 상복부 촉진 시 통증 반응. 탈수 5%.", assessment: "급성 췌장염 의심. 급성 위장염 감별 필요.", plan: "췌장 평가 패널과 복부 초음파 진행. 수액 처치 후 항구토제, 위장 보호제 처방. 3일 뒤 재진.", authorDisplayName: vet, clinicalAt: today, createdAt: today, updatedAt: today } satisfies Partial<SoapNote>);
   const baseEncounter = fixture.current.encounter;
   Object.assign(baseEncounter, { checkedInAt: today, visitPurpose: "구토, 식욕 부진" });
-  for (const [index, visit] of priorVisits.entries()) {
+  if (variant === "first-visit") Object.assign(fixture.chart, { subjective: "", objective: "", assessment: "", plan: "" } satisfies Partial<SoapNote>);
+  for (const [index, visit] of (variant === "first-visit" ? [] : priorVisits).entries()) {
     const encounter: Encounter = { ...baseEncounter, id: `98000000-0000-4000-8001-0000000001${String(index).padStart(2, "0")}`, encounterNo: `SYN-P${index}`, status: "completed", checkedInAt: visit.at, completedAt: visit.at, createdAt: visit.at, updatedAt: visit.at, visitPurpose: visit.purpose };
     const chart: SoapNote = { ...fixture.chart, id: `98000000-0000-4000-8002-0000000001${String(index).padStart(2, "0")}`, encounterId: encounter.id, authorDisplayName: visit.vet, subjective: visit.s, objective: visit.o, assessment: visit.a, plan: visit.p, status: "signed", signedAt: visit.at, clinicalAt: visit.at, createdAt: visit.at, updatedAt: visit.at };
     fixture.history.push({ encounter, chart, veterinarianName: visit.vet, diagnoses: visit.diagnoses.map(diagnosisText => ({ diagnosisText })) });
   }
   const template = fixture.rows[0];
   Object.assign(template, { appliedSnapshot: { ...template.appliedSnapshot, displayName: "마로피턴트 (세레니아)", billingName: "마로피턴트 주사" }, requestedByDisplayName: vet });
-  for (const [index, seed] of drugSeed.entries()) {
+  for (const [index, seed] of [...drugSeed, ...(variant === "many-orders" ? manyDrugSeed : [])].entries()) {
     const count = seed.days * (seed.frequency === "bid" ? 2 : 1);
     const detailInputs = { ...template.detailInputs, dose: seed.dose, frequency: seed.frequency, durationDays: seed.days, totalQuantity: count };
     fixture.rows.push({ ...template, orderId: `98000000-0000-4000-8004-0000000003${String(index).padStart(2, "0")}`, detailInputs, quantity: count, unitPriceSnapshot: seed.price, lineTotalSnapshot: seed.price * count, appliedSnapshot: { ...template.appliedSnapshot, displayName: seed.name, billingName: seed.billing, detailInputs }, calculationOutputs: { ...template.calculationOutputs, totalOccurrences: count, actualDispenseQuantity: count, calculatedDispenseQuantity: count, theoreticalTotalQuantity: count, plannedPracticalTotalQuantity: count, totalRequiredDispenseQuantity: count } } as typeof template);
   }
-  for (const [index, seed] of orderSeed.entries()) {
+  for (const [index, seed] of [...orderSeed, ...(variant === "many-orders" ? manyOrderSeed : [])].entries()) {
     fixture.rows.push({ ...template, orderId: `98000000-0000-4000-8004-0000000002${String(index).padStart(2, "0")}`, orderType: seed.type === "lab" ? "lab" : seed.type === "imaging" ? "imaging" : "treatment", clinicalOrderType: seed.type === "lab" ? "clinical_lab" : seed.type, destinationModule: seed.type === "lab" ? "lab" : seed.type === "imaging" ? "imaging" : "treatment", detailInputs: {}, calculationInputs: {}, calculationOutputs: {}, dispensingLineage: null, quantity: 1, quantitySource: "fixed_one", unitPriceSnapshot: seed.price, lineTotalSnapshot: seed.price, appliedSnapshot: { displayName: seed.name, billingName: seed.name, standardOrderName: seed.name }, appliedPriceSnapshot: {}, orderConfirmationStatus: "confirmed", status: seed.status, billingCandidateStatus: "candidate_created" } as typeof template);
+  }
+  if (variant === "no-orders") fixture.rows.length = 0;
+  for (const [index, seed] of catalogSeed.entries()) {
+    const id = `synthetic-catalog-${index}`;
+    fixture.catalogRows.push({
+      rowType: "individual", sourcePresetId: id, sourcePresetVersion: "synthetic-v1", displayName: seed.name, billingName: seed.name,
+      categoryGroup: seed.group, targetSpecies: ["cat", "dog"], clinicalOrderType: seed.type, destinationModule: seed.type === "clinical_lab" ? "lab" : seed.type === "consultation" ? "consultation" : seed.type, executionMode: "routed",
+      detailSchemaVersion: 2, billingEligible: true, workspaceCatalogItemId: id, workspaceCatalogRevision: 1,
+      appliedSnapshot: { sourcePresetId: id, sourcePresetVersion: "synthetic-v1", appliedDisplayName: seed.name, appliedBillingName: seed.name, appliedPriceKrw: seed.price, appliedSalesUnit: "per_order", appliedTaxIncluded: true, appliedAmountBasis: "fixed_order_price", billingReflectionEnabled: true, clinicalOrderType: seed.type, defaultDetailInputsSource: "generic", defaultDetailInputs: {} },
+    } as (typeof fixture.catalogRows)[number]);
   }
   const restore = fixture.install();
   const inner = globalThis.fetch;
@@ -111,7 +186,7 @@ function installProtoFixture() {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
     const method = init?.method ?? (input instanceof Request ? input.method : "GET");
     if (method === "GET" && url.pathname.endsWith("/chart/diagnoses")) {
-      const rows = todayDiagnoses.map(row => ({ ...row, encounterId: baseEncounter.id }));
+      const rows = (variant === "first-visit" ? [] : todayDiagnoses).map(row => ({ ...row, encounterId: baseEncounter.id }));
       return Response.json({ ok: true, status: 200, diagnoses: rows, assessments: rows, version: "synthetic-diagnoses-v1" });
     }
     return inner(input, init);
@@ -137,7 +212,7 @@ function RealPanelSlot({ slotRef, className }: { slotRef: React.RefObject<HTMLDi
   return <div ref={slotRef} data-proto-slot="real-panel" className={`h-full min-h-0 min-w-0 [&>section>div:first-child]:hidden ${className ?? ""}`} />;
 }
 
-function MaximizedDialog({ panel, actions, children }: { panel: PanelKey; actions?: ReactNode; children: ReactNode }) {
+function MaximizedDialog({ panel, actions, visit = "재진", children }: { panel: PanelKey; actions?: ReactNode; visit?: string; children: ReactNode }) {
   return (
     <Dialog open modal>
       <DialogContent
@@ -156,7 +231,7 @@ function MaximizedDialog({ panel, actions, children }: { panel: PanelKey; action
             <span className="truncate emr-text-dense text-[var(--emr-text-secondary)]">Bichon frise · 중성화·암컷 · 7세 · 12.00 kg</span>
             <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-center" />
             <span className="whitespace-nowrap emr-text-dense font-medium text-[var(--emr-text-secondary)]">차트 26.12.28</span>
-            <Badge variant="outline" size="md" className="rounded-full px-2">재진</Badge>
+            <Badge variant="outline" size="md" className="rounded-full px-2">{visit}</Badge>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {actions}
@@ -198,8 +273,16 @@ const edge = "first:!pl-3 last:!pr-3";
 function ReferencePanel(props: React.ComponentProps<typeof ChartWorkspacePanel>) {
   return <ChartWorkspacePanel {...props} className={`[&_[data-slot=chart-panel-actions]]:opacity-100 ${props.className ?? ""}`} />;
 }
-function PanelTextAction({ children }: { children: ReactNode }) {
-  return <Button type="button" variant="outline" size="xs" className="h-7 rounded-lg bg-card px-2">{children}</Button>;
+function PanelTextAction({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
+  return <Button type="button" variant="outline" size="xs" className="h-7 rounded-lg bg-card px-2" disabled={disabled}>{children}</Button>;
+}
+/** 참고 패널 안의 빈 상태: 공용 EmrEmptyState를 패널 본문 가운데에 둔다. */
+function PanelEmpty({ fill, ...props }: { fill?: boolean } & Pick<React.ComponentProps<typeof EmrEmptyState>, "title" | "description" | "primaryAction" | "kind">) {
+  return (
+    <div className={`flex items-center justify-center border-t border-[var(--emr-border-default)] px-4 ${fill ? "h-full" : "py-6"}`}>
+      <EmrEmptyState surface="widget" size={fill ? "md" : "sm"} icon={fill ? undefined : false} reserveActionSpace={false} className="max-w-[320px]" {...props} />
+    </div>
+  );
 }
 
 /* ---------- S/O ---------- */
@@ -217,23 +300,30 @@ const labRows: Array<[string, string, string, "H" | "" | "progress"]> = [
   ["리파아제", "890 U/L", "100 ~ 750", "H"],
   ["cPL", "-", "200 이하", "progress"],
 ];
-function SoapMaximized({ ready }: { ready: boolean }) {
+const pendingLabRows: Array<[string, string, string, "requested" | "progress"]> = [
+  ["CBC (전혈구 검사)", "-", "-", "progress"],
+  ["혈청 화학 15종", "-", "-", "progress"],
+  ["cPL", "-", "200 이하", "requested"],
+];
+function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "full" | "first-visit" | "partial" }) {
   const slotRef = useRealPanel("Subject/Object", ready);
   const prior = priorVisits[0];
+  const firstVisit = state === "first-visit";
+  const partial = state === "partial";
   return (
-    <MaximizedDialog panel="soap" actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
+    <MaximizedDialog panel="soap" visit={firstVisit ? "초진" : "재진"} actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_476px] gap-2">
         <RealPanelSlot slotRef={slotRef} />
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2">
           <ReferencePanel
             title="지난 차트 S/O"
-            actions={<PanelTextAction>본문에 넣기</PanelTextAction>}
-            toolbar={
+            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 넣기</PanelTextAction>}
+            toolbar={firstVisit ? undefined :
               <div className="flex w-full min-w-0 items-center gap-2">
                 <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 오래된 차트"><CdsNavigationChevronLeftIcon /></Button>
                 <Select defaultValue="0">
                   <SelectTrigger aria-label="지난 차트 선택" size="sm" className="min-w-0 flex-1 rounded-lg bg-card px-2 emr-control-text-compact [&_svg]:size-3">
-                    {dateLabel(prior.at)} · {prior.visit} · {prior.vet} · {prior.diagnoses.join(", ")}
+                    {dateLabel(prior.at)} · {prior.visit} · {prior.vet} · {partial ? "진단 기록 없음" : prior.diagnoses.join(", ")}
                   </SelectTrigger>
                   <SelectContent>{priorVisits.map((visit, index) => <SelectItem key={visit.at} value={String(index)}>{dateLabel(visit.at)} · {visit.vet} · {visit.diagnoses.join(", ")}</SelectItem>)}</SelectContent>
                 </Select>
@@ -241,9 +331,12 @@ function SoapMaximized({ ready }: { ready: boolean }) {
               </div>
             }
           >
-            <ReadOnlySoap note={{ subjective: prior.s, objective: prior.o, assessment: prior.a, plan: prior.p }} scope="proto-prior-soap" />
+            {firstVisit ? <PanelEmpty fill kind="no-data" title="지난 차트가 없습니다" description="첫 방문 환자입니다. 다음 방문부터 지난 S/O를 여기서 볼 수 있습니다." />
+              : partial ? <PanelEmpty fill kind="no-data" title="이 차트에는 S/O 기록이 없습니다" description="위 화살표로 다른 날짜의 차트를 볼 수 있습니다." />
+              : <ReadOnlySoap note={{ subjective: prior.s, objective: prior.o, assessment: prior.a, plan: prior.p }} scope="proto-prior-soap" />}
           </ReferencePanel>
-          <ReferencePanel title={<>검사 결과 <span className="font-normal text-muted-foreground">오늘</span></>} actions={<PanelTextAction>본문에 넣기</PanelTextAction>}>
+          <ReferencePanel title={<>검사 결과 <span className="font-normal text-muted-foreground">오늘</span></>} actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 넣기</PanelTextAction>}>
+            {firstVisit ? <PanelEmpty kind="no-data" title="오늘 검사 결과가 없습니다" description="검사 오더의 결과가 나오면 여기에 표시됩니다." /> :
             <Table aria-label="오늘 검사 결과" density="compact" layout="fill">
               <TableHeader>
                 <TableRow>
@@ -254,7 +347,14 @@ function SoapMaximized({ ready }: { ready: boolean }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {labRows.map(([label, value, range, flag]) => (
+                {partial ? pendingLabRows.map(([label, value, range, flag]) => (
+                  <TableRow key={label}>
+                    <TableCell className={`${edge} text-[var(--emr-text-secondary)]`}>{label}</TableCell>
+                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-tertiary)]`}>{value}</TableCell>
+                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-tertiary)]`}>{range}</TableCell>
+                    <TableCell className={edge}><EmrStatusBadge label={flag === "progress" ? "진행중" : "대기중"} marker="none" /></TableCell>
+                  </TableRow>
+                )) : labRows.map(([label, value, range, flag]) => (
                   <TableRow key={label}>
                     <TableCell className={`${edge} text-[var(--emr-text-secondary)]`}>{label}</TableCell>
                     <TableCell className={`${edge} text-right font-medium tabular-nums ${flag === "H" ? "text-[var(--emr-status-danger-text)]" : ""}`}>{value}</TableCell>
@@ -263,15 +363,16 @@ function SoapMaximized({ ready }: { ready: boolean }) {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </Table>}
           </ReferencePanel>
-          <ReferencePanel title="바이탈" actions={<PanelTextAction>본문에 넣기</PanelTextAction>}>
+          <ReferencePanel title="바이탈" actions={firstVisit ? undefined : <PanelTextAction>본문에 넣기</PanelTextAction>}>
+            {firstVisit ? <PanelEmpty kind="no-data" title="오늘 바이탈 기록이 없습니다" primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">바이탈 입력</Button>} /> :
             <Table aria-label="바이탈 비교" density="compact" layout="fill">
               <TableHeader>
                 <TableRow>
                   <TableHead className={edge}>항목</TableHead>
                   <TableHead className={`${edge} text-right`}>오늘 14:02</TableHead>
-                  <TableHead className={`${edge} text-right`}>26.12.25</TableHead>
+                  <TableHead className={`${edge} text-right`}>{partial ? "지난 기록" : "26.12.25"}</TableHead>
                   <TableHead className={`${edge} w-[76px] text-right`}>변화</TableHead>
                 </TableRow>
               </TableHeader>
@@ -280,12 +381,12 @@ function SoapMaximized({ ready }: { ready: boolean }) {
                   <TableRow key={label}>
                     <TableCell className={`${edge} text-[var(--emr-text-secondary)]`}>{label}</TableCell>
                     <TableCell className={`${edge} text-right font-medium tabular-nums`}>{now}</TableCell>
-                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-secondary)]`}>{before}</TableCell>
-                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-tertiary)]`}>{delta}</TableCell>
+                    <TableCell className={`${edge} text-right tabular-nums ${partial ? "text-[var(--emr-text-tertiary)]" : "text-[var(--emr-text-secondary)]"}`}>{partial ? "-" : before}</TableCell>
+                    <TableCell className={`${edge} text-right tabular-nums text-[var(--emr-text-tertiary)]`}>{partial ? "-" : delta}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </Table>}
           </ReferencePanel>
         </div>
       </div>
@@ -418,26 +519,68 @@ function HistoryMaximized({ ready }: { ready: boolean }) {
 }
 
 /* ---------- Plan/Order ---------- */
-function OrderMaximized({ ready, amountOpen }: { ready: boolean; amountOpen: boolean }) {
+const longInstruction = "췌장염 의심 환자입니다. 검사 채혈 후 수액을 먼저 시작해 주세요. 금식 유지, 구토 시 바로 알려 주세요. 복부 초음파는 수액 시작 30분 뒤에 진행하고, 통증 반응이 심하면 진통제 CRI를 먼저 연결해 주세요. 보호자에게 입원 가능성을 미리 안내했습니다.\n야간에는 2시간마다 활력 징후를 확인하고, 체온 39.5°C 이상이면 당직 수의사에게 알려 주세요.";
+const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+function typeInto(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: boolean; amountOpen: boolean; state?: "full" | "no-orders" | "many-orders"; flow?: "quick-add" | "catalog" }) {
+  const noOrders = state === "no-orders";
   // 시안 전용: 옮긴 뒤에는 클릭이 전달되지 않으므로, 금액 상세는 옮기기 전에 먼저 연다.
   const [moveReady, setMoveReady] = useState(false);
   useEffect(() => {
     if (!ready) return;
+    if (flow) {
+      // 시안 전용: 옮기기 전에 실제 화면의 동작을 먼저 일으킨다.
+      let cancelled = false;
+      void (async () => {
+        const section = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="chart-workspace-panel"]')).find(node => node.querySelector("h2")?.textContent?.trim() === "Plan/Order");
+        if (!section) return;
+        // 옮긴 뒤와 같은 크기로 먼저 맞춰 두어야, 열릴 때 계산되는 입력 칸 위치가 크게 보기 기준이 된다.
+        section.style.cssText = "position:fixed;left:16px;top:98px;width:1888px;height:966px;z-index:1";
+        await wait(500);
+        if (flow === "quick-add") {
+          const triggers = section.querySelectorAll<HTMLButtonElement>('button[aria-label="Order 추가"]');
+          triggers[triggers.length - 1]?.click();
+          await wait(700);
+          const input = section.querySelector<HTMLInputElement>('input[aria-label="오더 빠른 검색"]');
+          if (input) typeInto(input, "초음파");
+          await wait(1800);
+        } else {
+          Array.from(section.querySelectorAll<HTMLButtonElement>("button")).find(node => node.textContent?.trim() === "상세 오더")?.click();
+          await wait(1800);
+          const dialog = document.querySelector<HTMLElement>('[role="dialog"][data-proto-catalog], [role="dialog"]:not([data-proto-maximized])');
+          const search = dialog?.querySelector<HTMLInputElement>('input[type="search"], input[role="searchbox"], input[placeholder]');
+          if (search) typeInto(search, "초음파");
+          await wait(900);
+          const candidates = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="chart-order-catalog-candidate-"]'));
+          candidates[1]?.click();
+          await wait(300);
+          candidates[2]?.click();
+          await wait(700);
+        }
+        if (!cancelled) setMoveReady(true);
+      })();
+      return () => { cancelled = true; };
+    }
     if (!amountOpen) { setMoveReady(true); return; }
     const button = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(node => node.textContent?.trim() === "금액 상세" && !node.disabled);
     button?.click();
     const timer = window.setTimeout(() => setMoveReady(true), 700);
     return () => window.clearTimeout(timer);
-  }, [ready, amountOpen]);
+  }, [ready, amountOpen, flow]);
   const slotRef = useRealPanel("Plan/Order", moveReady);
   useEffect(() => {
     if (!moveReady) return;
     const slot = slotRef.current;
     if (!slot) return;
+    const moved = slot.querySelector<HTMLElement>(":scope > section");
+    if (moved && flow) moved.style.cssText = "";
     const buttons = Array.from(slot.querySelectorAll<HTMLButtonElement>("button"));
     // 총괄 지시사항은 위 줄에 항상 보이므로 도구줄의 같은 버튼은 숨긴다.
     const instruction = buttons.find(node => node.textContent?.trim() === "총괄 지시사항");
-    if (instruction) { instruction.style.display = "none"; const before = instruction.previousElementSibling as HTMLElement | null; if (before && !before.textContent?.trim() && before.tagName !== "BUTTON") before.style.display = "none"; }
+    if (instruction && !noOrders) { instruction.style.display = "none"; const before = instruction.previousElementSibling as HTMLElement | null; if (before && !before.textContent?.trim() && before.tagName !== "BUTTON") before.style.display = "none"; }
     if (!amountOpen) return;
     const aside = slot.querySelector<HTMLElement>("#chart-order-billing-detail-aside");
     // 금액 상세가 옆에 고정되면 아래 줄의 같은 청구 버튼은 숨긴다.
@@ -465,16 +608,16 @@ function OrderMaximized({ ready, amountOpen }: { ready: boolean; amountOpen: boo
       }
       detailSection.after(section);
     }
-  }, [moveReady, amountOpen, slotRef]);
+  }, [moveReady, amountOpen, slotRef, flow, noOrders]);
   return (
     <MaximizedDialog panel="order" actions={<><HeaderIconAction label="Order 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="Plan/Order 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
-      <EmrDocumentNoteRow
+      {noOrders ? null : <EmrDocumentNoteRow
         label="총괄 지시사항"
-        text="췌장염 의심 환자입니다. 검사 채혈 후 수액을 먼저 시작해 주세요. 금식 유지, 구토 시 바로 알려 주세요."
+        text={state === "many-orders" ? longInstruction : "췌장염 의심 환자입니다. 검사 채혈 후 수액을 먼저 시작해 주세요. 금식 유지, 구토 시 바로 알려 주세요."}
         meta="송민재 · 14:05"
         expandLabel="총괄 지시사항"
         actions={<Button type="button" variant="outline" size="xs" className="bg-card">수정</Button>}
-      />
+      />}
       <RealPanelSlot slotRef={slotRef} className={`flex-1 ${amountOpen ? "[&>section]:relative [&>section]:pr-[361px]" : ""}`} />
     </MaximizedDialog>
   );
@@ -490,10 +633,10 @@ function Example({ panel }: { panel: StoryPanel }) {
   useEffect(() => {
     const timer = window.setInterval(() => {
       const titles = Array.from(document.querySelectorAll('[data-slot="chart-workspace-panel"] h2'), node => node.textContent?.trim());
-      if (["Subject/Object", "Assessment", "History", "Plan/Order"].every(title => titles.includes(title)) && document.querySelector('[data-testid^="chart-order-row-"]')) { window.clearInterval(timer); window.setTimeout(() => setReady(true), 800); }
+      if (["Subject/Object", "Assessment", "History", "Plan/Order"].every(title => titles.includes(title)) && (variantOf(panel) === "no-orders" || document.querySelector('[data-testid^="chart-order-row-"]'))) { window.clearInterval(timer); window.setTimeout(() => setReady(true), 800); }
     }, 200);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [panel]);
   const props = { workspaceId: instance.workspaceId, moduleId: "treatment", moduleLabel: "진료/차트", onNavigateWorkspaceSurface: () => undefined };
   const [router] = useState(() => ({ bfcacheId: "synthetic-chart", back: fn(), forward: fn(), refresh: fn(), prefetch: fn(), push: fn(), replace: fn() }));
   const [searchParams] = useState(() => new URLSearchParams({ date: "2026-10-11", encounterId: instance.current.encounter.id, chartId: instance.chart.id }));
@@ -503,6 +646,12 @@ function Example({ panel }: { panel: StoryPanel }) {
         {mounted ? <ChartSlotAvailabilityProvider {...props}>{availability => <WorkspaceDocumentLayout moduleDefinition={getModule("treatment")} slotProps={{ ...props, ...availability }} />}</ChartSlotAvailabilityProvider> : null}
         <Toaster />
         {panel === "soap" ? <SoapMaximized ready={ready} /> : null}
+        {panel === "soap-empty" ? <SoapMaximized ready={ready} state="first-visit" /> : null}
+        {panel === "soap-partial" ? <SoapMaximized ready={ready} state="partial" /> : null}
+        {panel === "order-empty" || panel === "order-empty-amount" ? <OrderMaximized ready={ready} amountOpen={panel === "order-empty-amount"} state="no-orders" /> : null}
+        {panel === "order-many" ? <OrderMaximized ready={ready} amountOpen={false} state="many-orders" /> : null}
+        {panel === "order-quick-add" ? <OrderMaximized ready={ready} amountOpen={false} flow="quick-add" /> : null}
+        {panel === "order-catalog" ? <OrderMaximized ready={ready} amountOpen={false} flow="catalog" /> : null}
         {panel === "assessment" ? <AssessmentMaximized ready={ready} /> : null}
         {panel === "history" ? <HistoryMaximized ready={ready} /> : null}
         {panel === "order" || panel === "order-amount" ? <OrderMaximized ready={ready} amountOpen={panel === "order-amount"} /> : null}
@@ -516,7 +665,7 @@ const meta = {
   component: Example,
   args: { panel: "soap" as StoryPanel },
   parameters: { layout: "fullscreen", nextjs: { appDirectory: false } },
-  beforeEach: () => { active = installProtoFixture(); return active.restore; },
+  beforeEach: ({ args }) => { active = installProtoFixture(variantOf(args.panel as StoryPanel)); return active.restore; },
 } satisfies Meta<typeof Example>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -526,3 +675,10 @@ export const Assessment: Story = { args: { panel: "assessment" } };
 export const History: Story = { args: { panel: "history" } };
 export const Order: Story = { args: { panel: "order" } };
 export const OrderAmount: Story = { args: { panel: "order-amount" } };
+export const SoapEmpty: Story = { args: { panel: "soap-empty" } };
+export const SoapPartial: Story = { args: { panel: "soap-partial" } };
+export const OrderEmpty: Story = { args: { panel: "order-empty" } };
+export const OrderEmptyAmount: Story = { args: { panel: "order-empty-amount" } };
+export const OrderMany: Story = { args: { panel: "order-many" } };
+export const OrderQuickAdd: Story = { args: { panel: "order-quick-add" } };
+export const OrderCatalog: Story = { args: { panel: "order-catalog" } };
