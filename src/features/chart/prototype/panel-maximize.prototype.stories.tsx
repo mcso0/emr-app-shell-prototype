@@ -10,6 +10,7 @@ import { WorkspaceDocumentLayout } from "@/shell/workspace-document-layout";
 import { Toaster } from "@/components/ui/sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/clinical/button";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/clinical/separator";
@@ -42,7 +43,7 @@ import {
 import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
 
 type PanelKey = "soap" | "assessment" | "history" | "order";
-type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set";
+type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide";
 /** 예외 경우 시안용 데이터 묶음. */
 type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders" | "sets";
 const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
@@ -330,13 +331,32 @@ const pendingLabRows: Array<[string, string, string, "requested" | "progress"]> 
   ["혈청 화학 15종", "-", "-", "progress"],
   ["cPL", "-", "200 이하", "requested"],
 ];
-function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "full" | "first-visit" | "partial" }) {
+function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready: boolean; state?: "full" | "first-visit" | "partial"; bodyWidth?: "narrow" | "wide" }) {
   const slotRef = useRealPanel("Subject/Object", ready);
+  // 본문 폭: 좁게는 위 도구줄과 같은 폭(818px)으로 가운데에 두고, 넓게는 패널 전체 폭을 쓴다.
+  const [tabRow, setTabRow] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const slot = slotRef.current;
+    if (!slot) return;
+    setTabRow(slot.querySelector<HTMLElement>('[data-slot="chart-soap-toolbar"]'));
+    for (const node of slot.querySelectorAll<HTMLElement>(".bn-editor")) {
+      node.style.maxWidth = bodyWidth === "narrow" ? "818px" : "";
+      node.style.marginInline = bodyWidth === "narrow" ? "auto" : "";
+    }
+  }, [ready, bodyWidth, slotRef]);
   const prior = priorVisits[0];
   const firstVisit = state === "first-visit";
   const partial = state === "partial";
   return (
     <MaximizedDialog panel="soap" visit={firstVisit ? "초진" : "재진"} actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
+      {tabRow ? createPortal(
+        <div className="flex shrink-0 items-center gap-2 pl-3">
+          <span className="emr-text-metadata text-[var(--emr-text-tertiary)]">본문 폭</span>
+          <SegmentedControl size="xs" aria-label="본문 폭" value={bodyWidth} onValueChange={() => undefined} items={[{ value: "narrow", label: "좁게" }, { value: "wide", label: "넓게" }]} />
+        </div>,
+        tabRow,
+      ) : null}
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_476px] gap-2">
         <RealPanelSlot slotRef={slotRef} />
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2" style={firstVisit ? { gridTemplateRows: "repeat(3, minmax(0, 1fr))" } : undefined}>
@@ -697,6 +717,7 @@ function Example({ panel }: { panel: StoryPanel }) {
         {mounted ? <ChartSlotAvailabilityProvider {...props}>{availability => <WorkspaceDocumentLayout moduleDefinition={getModule("treatment")} slotProps={{ ...props, ...availability }} />}</ChartSlotAvailabilityProvider> : null}
         <Toaster />
         {panel === "soap" ? <SoapMaximized ready={ready} /> : null}
+        {panel === "soap-wide" ? <SoapMaximized ready={ready} bodyWidth="wide" /> : null}
         {panel === "soap-empty" ? <SoapMaximized ready={ready} state="first-visit" /> : null}
         {panel === "soap-partial" ? <SoapMaximized ready={ready} state="partial" /> : null}
         {panel === "order-empty" || panel === "order-empty-amount" ? <OrderMaximized ready={ready} amountOpen={panel === "order-empty-amount"} state="no-orders" /> : null}
@@ -727,6 +748,7 @@ export const Assessment: Story = { args: { panel: "assessment" } };
 export const History: Story = { args: { panel: "history" } };
 export const Order: Story = { args: { panel: "order" } };
 export const OrderAmount: Story = { args: { panel: "order-amount" } };
+export const SoapWide: Story = { args: { panel: "soap-wide" } };
 export const SoapEmpty: Story = { args: { panel: "soap-empty" } };
 export const SoapPartial: Story = { args: { panel: "soap-partial" } };
 export const OrderEmpty: Story = { args: { panel: "order-empty" } };
