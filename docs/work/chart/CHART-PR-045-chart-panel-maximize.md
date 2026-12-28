@@ -31,8 +31,9 @@ other panels. The disabled 패널 확대 준비 중 button becomes this action.
 
 Three pull requests, each merged only after 승욱 approves it.
 
-1. The 크게 보기 frame for both panels (this change, no database change).
-2. The S/O reference column: earlier chart S/O, lab results, vitals.
+1. The 크게 보기 frame for both panels (PR #1325, no database change).
+2. The S/O reference column: earlier chart S/O, lab results, vitals (no database
+   change).
 3. The redesigned order-add input.
 
 ## Behavior (PR 1)
@@ -45,6 +46,42 @@ Three pull requests, each merged only after 승욱 approves it.
 - A collapsed Plan/Order panel is expanded when 크게 보기 opens.
 - 본문 폭 is remembered per user and workspace on the device. It applies only in
   크게 보기; the chart's own S/O panel always uses its full width.
+
+## Decisions For The Reference Column (승욱, 2026-12-28)
+
+- 참고 기록 is a column on the right of the S/O body, 400px wide. It pushes the body
+  narrower instead of covering it.
+- A 참고 기록 toggle in the top row opens and closes it. It starts open from a
+  1440px-wide screen and closed below that.
+- Three panels: 지난 차트 S/O, 검사 결과, 바이탈. Each header is 44px with a divider
+  and holds a date dropdown, a light vertical divider, a copy icon button with a
+  tooltip, and a more menu (S/O에 붙여넣기, 전체 복사하기, 해당 차트로 이동하기).
+- The date dropdown lists only dates that have a record. It is not a calendar.
+- With no records, the three panels split the height evenly and show the shared
+  empty state.
+
+## Behavior (PR 2)
+
+- The column reads only when it is first shown, and keeps what it read while
+  크게 보기 stays open. Closing the column hides it without reading again.
+- 지난 차트 S/O comes from the patient history list the chart already holds, so it
+  adds no request. A past chart on screen refers only to visits before it.
+- 검사 결과 uses the existing lab reads: the patient's lab work items, then the saved
+  result of each completed one. Only completed work shows values; work still in
+  progress shows the order name and its work status. Cancelled work is left out.
+  External lab work is not included.
+- 바이탈 compares this visit's latest measurement with the latest one from another
+  visit, using the same change marks as the pre-consultation panel.
+- 본문에 붙여넣기 adds the text as its own paragraph below the line the cursor is
+  on, and the S/O autosave stores it. It is off when the chart cannot be edited or
+  the panel has nothing to take. 전체 복사하기 still works on a read-only chart.
+- 해당 차트로 이동하기 closes 크게 보기 and opens that past chart. For lab results the
+  item is 해당 결과지로 이동하기 and opens the result sheet.
+- A panel that fails to read shows its own error and 다시 불러오기. The S/O body and
+  the other panels keep working. A user without `lab:view` sees a permission note
+  in 검사 결과; the server refuses the read.
+- No database change. The open or closed choice is kept only while the panel stays
+  mounted; it is not remembered across visits.
 
 ## Implementation Note
 
@@ -66,6 +103,13 @@ of the panel, so the panel's own dialogs keep their backdrops and stacking.
   double clicks on 크게 보기 and 작게 보기.
 - Not covered: a signed-in hosted chart, and adding an order in mock mode (the mock
   catalog search answers 401). Both need a check after release.
+- PR 2 Storybook: Features/Chart/SOAP Reference Column (paste and date choice, first
+  visit, lab work in progress, read-only chart, read error and retry, no lab
+  permission), and Features/Chart/Actual Workspace stories Panel Maximize Soap
+  Reference Read Only and Panel Maximize Soap Reference Paste (paste into the real
+  editor, autosave request, body kept after closing the column and 크게 보기).
+- PR 2 is not covered on a signed-in hosted chart: real lab results and vitals in the
+  column need a check after release.
 
 ## Notes
 

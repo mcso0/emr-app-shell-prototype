@@ -73,6 +73,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
@@ -98,7 +99,9 @@ import {
   CdsNavigationChevronDownIcon,
   CdsNavigationChevronRightIcon,
   CdsNavigationChevronUpIcon,
+  CdsNavigationSidebarIcon,
 } from "@/components/cds-icons/navigation";
+import { Toggle as ClinicalToggle } from "@/components/clinical/toggle";
 import {
   CdsFilesCalendarIcon,
   CdsFilesMoreHorizontalIcon,
@@ -295,6 +298,7 @@ import { useChartBillingSummaryRealtime } from "@/features/chart/chart-order-bil
 import { ChartLineTabGroup } from "@/features/chart/components/chart-line-tab-group";
 import { ChartSoapLiveBlockEditor } from "@/features/chart/components/chart-soap-live-block-editor";
 import type { ChartSoapRecordInsertionItem, ChartSoapRecordSource } from "@/features/chart/components/chart-soap-toolbar";
+import { CHART_SOAP_REFERENCE_COLUMN_WIDTH_PX, ChartSoapReferenceColumn, getChartSoapReferenceGroups, type ChartSoapReferenceChart } from "@/features/chart/components/chart-soap-reference-column";
 import {
   ChartPanelMaximize,
   ChartPanelMaximizedHeader,
@@ -365,6 +369,7 @@ import { useChartPatientGuardianProfileActions } from "@/features/chart/use-char
 import { useSelectedOperatingDate } from "@/features/work-queue/use-selected-operating-date";
 import { useQueueRealtimeRefresh } from "@/features/work-queue/queue-realtime-refresh";
 import { usePatientLatestVitalItems } from "@/features/patient-vitals/use-patient-latest-vitals";
+import type { WorkspaceVitalSettingsSnapshot } from "@/features/patient-vitals/workspace-vital-settings";
 import {
   getPatientDisplayAge,
   getPatientSexLabel,
@@ -4405,6 +4410,28 @@ async function cancelEncounterRoute({
   }
 }
 
+type SoapPanelReference = {
+  charts: ChartSoapReferenceChart[];
+  chartsStatus: "loading" | "ready" | "error";
+  firstVisit: boolean;
+  onOpenChart: (encounterId: string, chartId: string) => void;
+  onOpenLabResult?: (target: { date?: string; orderId: string; workItemId: string }) => void;
+  onRetryCharts: () => void;
+  patientId: string;
+  vitalSettings: WorkspaceVitalSettingsSnapshot;
+};
+
+// The reference column starts open only where the S/O body keeps a readable width beside it.
+const soapReferenceWideScreenQuery = "(min-width: 1440px)";
+function subscribeSoapReferenceWideScreen(onChange: () => void) {
+  const media = window.matchMedia(soapReferenceWideScreenQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+function readSoapReferenceWideScreen() {
+  return window.matchMedia(soapReferenceWideScreenQuery).matches;
+}
+
 function SoapPanel({
   actorHeaders,
   collapseContentId,
@@ -4421,6 +4448,7 @@ function SoapPanel({
   onPersistedSoapNote,
   recordInsertionItems,
   recordSources,
+  reference,
   soapNote,
   readOnly,
   writeDisabled: parentWriteDisabled,
@@ -4441,12 +4469,23 @@ function SoapPanel({
   onPersistedSoapNote: (soapNote: SoapNote) => void;
   recordInsertionItems?: readonly ChartSoapRecordInsertionItem[];
   recordSources?: readonly ChartSoapRecordSource[];
+  /** 크게 보기의 참고 기록 칸에 보여 줄 환자 기록. */
+  reference: SoapPanelReference;
   soapNote?: SoapNote;
   readOnly: boolean;
   writeDisabled: boolean;
   workspaceId: string;
 }) {
   const [maximized, setMaximized] = useState(false);
+  // 참고 기록 칸. A wide screen starts with it open and a narrow one with it closed, until the user chooses.
+  const wideScreen = useSyncExternalStore(subscribeSoapReferenceWideScreen, readSoapReferenceWideScreen, () => true);
+  const [referenceChoice, setReferenceChoice] = useState<boolean | null>(null);
+  const referenceOpen = referenceChoice ?? wideScreen;
+  // The column mounts when it is first shown and then stays, so closing it keeps the chosen dates.
+  const [referenceMounted, setReferenceMounted] = useState(false);
+  if (maximized && referenceOpen && !referenceMounted) setReferenceMounted(true);
+  if (!maximized && referenceMounted) setReferenceMounted(false);
+  const insertSoapTextRef = useRef<((text: string) => void) | null>(null);
   // 크게 보기의 본문 폭. The reading width is remembered per user; the chart's own panel always uses the full width.
   const [bodyWidth, setBodyWidth] = useDocumentWidthPreference(workspaceId, "treatment:soap-maximized", "narrow", { readSession: false });
   const [systemPickerOpen, setSystemPickerOpen] = useState(false);
@@ -4883,10 +4922,26 @@ function SoapPanel({
         title="Subject/Object"
         context={maximizeContext}
         actions={panelActions}
+        viewToggle={
+          <ClinicalToggle
+            size="sm"
+            pressed={referenceOpen}
+            onPressedChange={(pressed) => setReferenceChoice(pressed)}
+            aria-controls="chart-soap-reference-column"
+            aria-expanded={referenceOpen}
+          >
+            <CdsNavigationSidebarIcon className="-scale-x-100" aria-hidden="true" />
+            참고 기록
+          </ClinicalToggle>
+        }
         onMinimize={() => setMaximized(false)}
       />
     ) : null}
     <div className={maximized ? chartPanelMaximizedBodyClassName : "contents"}>
+    <div
+      className={maximized ? "grid min-h-0 flex-1 gap-2" : "contents"}
+      style={maximized ? { gridTemplateColumns: referenceOpen ? `minmax(0, 1fr) ${CHART_SOAP_REFERENCE_COLUMN_WIDTH_PX}px` : "minmax(0, 1fr)" } : undefined}
+    >
     <section
       data-slot="chart-workspace-panel"
       className={chartWorkspacePanelClassName}
@@ -5032,6 +5087,7 @@ function SoapPanel({
           reserveToolbarSpace={!readOnly && !isSigned}
           bodyLayout={maximized ? (bodyWidth === "wide" ? "maximized-wide" : "maximized-narrow") : undefined}
           initialContent={editorContent}
+          insertTextRef={insertSoapTextRef}
           onDocumentChange={handleDocumentChange}
           onNotice={(message) => toast.info(message)}
           onReady={handleEditorReady}
@@ -5125,6 +5181,34 @@ function SoapPanel({
         </EmrDialogShell>
       </Dialog>
     </section>
+    {maximized && referenceMounted ? (
+      <ChartSoapReferenceColumn
+        id="chart-soap-reference-column"
+        hidden={!referenceOpen}
+        actorHeaders={actorHeaders}
+        workspaceId={workspaceId}
+        encounterId={encounterId}
+        patientId={reference.patientId}
+        charts={reference.charts}
+        chartsStatus={reference.chartsStatus}
+        firstVisit={reference.firstVisit}
+        vitalSettings={reference.vitalSettings}
+        canPaste={!writeDisabled && !loading && !readError}
+        onPaste={(text) => {
+          const insert = insertSoapTextRef.current;
+          if (!insert) return false;
+          insert(text);
+          return true;
+        }}
+        onRetryCharts={reference.onRetryCharts}
+        onOpenChart={(referenceEncounterId, referenceChartId) => {
+          setMaximized(false);
+          reference.onOpenChart(referenceEncounterId, referenceChartId);
+        }}
+        onOpenLabResult={reference.onOpenLabResult}
+      />
+    ) : null}
+    </div>
     </div>
     </div>
     </ChartPanelMaximize>
@@ -17634,6 +17718,33 @@ export function ChartContent({
         }]
       : []),
   ].filter((item) => item.text.length > 0);
+  // 크게 보기의 참고 기록 칸: the patient's earlier charts whose S/O has text, newest first.
+  const soapReferenceCharts: ChartSoapReferenceChart[] =
+    !allowMockFallback && chartHistoryScopeMatches && chartHistoryStatus === "ready"
+      ? scopedChartHistoryRecords.flatMap((record) => {
+          const chart = record.chart;
+          if (
+            record.encounter.id === currentBundle.encounter.id ||
+            !chart?.id ||
+            record.encounter.patientId !== currentBundle.patient.id ||
+            record.encounter.workspaceId !== workspaceId ||
+            // A past chart on screen only refers to visits before it.
+            (record.encounter.checkedInAt ?? record.encounter.createdAt) > (currentBundle.encounter.checkedInAt ?? currentBundle.encounter.createdAt)
+          ) return [];
+          const groups = getChartSoapReferenceGroups(chart);
+          if (groups.length === 0) return [];
+          const diagnosisNames = record.diagnoses.map((diagnosis) => diagnosis.diagnosisText.trim()).filter(Boolean);
+          return [{
+            chartId: chart.id,
+            encounterId: record.encounter.id,
+            clinicalAt: chart.clinicalAt ?? chart.createdAt,
+            detail: diagnosisNames.length
+              ? `${diagnosisNames[0]}${diagnosisNames.length > 1 ? ` 외 ${diagnosisNames.length - 1}` : ""}`
+              : undefined,
+            groups,
+          }];
+        }).sort((a, b) => b.clinicalAt.localeCompare(a.clinicalAt))
+      : [];
   const baseChartHistoryRows = getChartHistoryRowsForBundle(
     currentBundle,
     liveHistoryRows,
@@ -17674,6 +17785,16 @@ export function ChartContent({
     selectHistoryEncounter(
       encounterId === selectedEncounterId ? "" : encounterId,
     );
+  };
+  // "해당 차트로 이동하기" of the reference column opens the chart the same way a History row does.
+  const openSoapReferenceChart = (referenceEncounterId: string, referenceChartId: string) => {
+    void selectHistoryChart(referenceEncounterId, referenceChartId, () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("orderChart");
+      url.searchParams.set("historyEncounterId", referenceEncounterId);
+      url.searchParams.set("chartId", referenceChartId);
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+    });
   };
 
   return (
@@ -18363,6 +18484,16 @@ export function ChartContent({
                 }}
                 recordInsertionItems={soapRecordInsertionItems}
                 recordSources={soapRecordSources}
+                reference={{
+                  patientId: currentBundle.patient.id,
+                  charts: soapReferenceCharts,
+                  chartsStatus: visibleHistoryStatus === "error" ? "error" : visibleHistoryStatus === "ready" ? "ready" : "loading",
+                  firstVisit: chartVisitLabel === "초진",
+                  vitalSettings: soapInsertionVitals.vitalSettings,
+                  onRetryCharts: requestChartHistoryRefresh,
+                  onOpenChart: openSoapReferenceChart,
+                  onOpenLabResult: ({ date, orderId, workItemId }) => navigateToInstruction({ date, orderId, queueType: "lab", workItemId }),
+                }}
                 soapNote={effectiveLatestSoap}
                 readOnly={chartReadOnly}
                 writeDisabled={chartWriteDisabled || diagnosisPersistenceState.status === "saving"}

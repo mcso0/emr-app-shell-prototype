@@ -15,14 +15,16 @@ import type { ChartOrderCatalogRow } from "@/features/hospital-admin/server-orde
 import type { ChartOrderRuntimeRow } from "./server-order-draft-persistence-core";
 import type { Diagnosis, Encounter, Patient, SoapNote } from "@/types/emr-domain";
 
-export type ChartWorkspaceScenario = "historical" | "order-read-error" | "empty-orders" | "dispense-edit" | "confirmed-edit" | "selected-billing";
+export type ChartWorkspaceScenario = "historical" | "order-read-error" | "empty-orders" | "dispense-edit" | "confirmed-edit" | "selected-billing" | "soap-reference";
 const id = (kind: number, index = 1) => `98000000-0000-4000-${kind}-${String(index).padStart(12, "0")}`;
 const now = "2026-10-11T00:00:00Z";
 
 /** Actual historical chart contracts. Historical completion makes writes unavailable in main. */
 export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
   const confirmed = scenario === "confirmed-edit" || scenario === "selected-billing";
-  const editable = scenario === "dispense-edit" || confirmed;
+  /** An editable chart whose patient has an earlier chart, a completed lab result and two vital measurements. */
+  const withReference = scenario === "soap-reference";
+  const editable = scenario === "dispense-edit" || withReference || confirmed;
   const workspaceId = `storybook-chart-${crypto.randomUUID()}`;
   const patient: Patient = { id: id(8000), workspaceId, patientNo: "SYN-CHART-P1", name: "합성 차트 환자", species: "cat", sex: "unknown", handlingCautionLocked: false, status: "active", createdAt: now, updatedAt: now };
   const activeEncounter: Encounter = { id: id(8001), workspaceId, patientId: patient.id, encounterNo: "SYN-CURRENT", receptionType: "walk_in", status: editable ? "in_consultation" : "waiting", checkedInAt: now, createdAt: now, updatedAt: now, visitPurpose: "합성 현재 접수" };
@@ -40,8 +42,9 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
   }));
   if (editable) {
     rows.splice(0, rows.length, createEditableDispenseRow(workspaceId, activeEncounter.id, chart.id));
-    history.splice(0, history.length, { encounter: activeEncounter, chart, queueEntry: current.queueEntry, diagnoses: [] });
+    history.splice(0, history.length, ...(withReference ? [{ encounter: priorEncounter, chart: { ...priorChart, subjective: "합성 지난 보호자 설명", objective: "합성 지난 관찰 기록" }, veterinarianName: "합성 수의사", diagnoses: [{ diagnosisText: "합성 이전 평가" }] }] : []), { encounter: activeEncounter, chart, queueEntry: current.queueEntry, diagnoses: [] });
   }
+  const referenceLabWorkItem = { id: id(8010), orderId: id(8011), encounterId: priorEncounter.id, workspaceId, patientId: patient.id, queueType: "lab", orderType: "lab", status: "completed", priority: "normal", createdAt: "2026-10-07T00:30:00Z", updatedAt: "2026-10-07T00:50:00Z", requestCycle: 1, rowRevision: 1, requestedByUserId: "synthetic-chart-vet", sourceSnapshot: { billingReflectionEnabled: false, detail: {}, orderDisplayName: "합성 지난 검사" } };
   if (confirmed) {
     rows[0] = { ...rows[0], orderId: id(8004), orderConfirmationStatus: "confirmed", status: "confirmed", billingCandidateStatus: "candidate_created" };
   }
@@ -152,7 +155,20 @@ export function createChartWorkspaceFixture(scenario: ChartWorkspaceScenario) {
         }
         return Response.json({ ok: true, status: 200, summary: readBillingSummary() });
       }
+      if (withReference && method === "PATCH" && url.pathname === `${root}/chart/soap-notes`) {
+        saveVersion++;
+        Object.assign(chart, { blockDocument: body?.blockDocument, updatedAt: new Date(Date.parse("2026-10-31T00:00:00Z") + saveVersion * 1000).toISOString() });
+        return Response.json({ ok: true, status: 200, soapNote: chart });
+      }
       if (method !== "GET") return Response.json({ ok: false, denialReason: "permission_missing", status: 403 }, { status: 403 });
+      // 크게 보기의 참고 기록 칸이 열릴 때만 읽는 경로입니다.
+      if (url.pathname === `${root}/staff`) return Response.json({ ok: true, staff: [] });
+      if (url.pathname === `${root}/fulfillment/work-items` && url.searchParams.get("patientId") === patient.id) return Response.json({ ok: true, status: 200, workItems: withReference ? [referenceLabWorkItem] : [] });
+      if (url.pathname === `${root}/lab-imaging/result-entries` && url.searchParams.get("workItemId") === referenceLabWorkItem.id) return Response.json({ ok: true, status: 200, workspaceId, workItemId: referenceLabWorkItem.id, orderId: referenceLabWorkItem.orderId, encounterId: priorEncounter.id, resultId: id(8012), entryWriteRevision: 1, resultDefinitionSnapshot: { schemaVersion: 1 }, priorResults: [], rows: [{ id: "synthetic-result-row-1", analyteName: "합성 검사 항목", value: "18.2", unit: "K/µL", referenceRange: "6.0 ~ 17.0", judgment: "high", resultValueKind: "numeric" }] });
+      if (url.pathname === `${root}/patient-vitals/history`) return Response.json({ ok: true, status: 200, nextCursor: null, canWriteVitals: false, measurements: withReference ? [
+        { id: "synthetic-vital-2", encounterId: activeEncounter.id, patientId: patient.id, measuredAt: "2026-10-11T00:10:00Z", weightKg: 4.2, temperatureC: 38.6 },
+        { id: "synthetic-vital-1", encounterId: priorEncounter.id, patientId: patient.id, measuredAt: "2026-10-07T00:10:00Z", weightKg: 4.1, temperatureC: 38.9 },
+      ] : [] });
       if (editable && url.pathname === `${root}/hospital-admin/order-catalog`) return Response.json({ ok: true, status: 200, rows: catalogRows });
       if (url.pathname === `${root}/chart/live-queue`) return Response.json({ ok: true, status: 200, queue: [current], enforcedBy: "chart-live-queue-read" });
       if (url.pathname === `${root}/chart/history` && url.searchParams.get("patientId") === patient.id) return Response.json({ ok: true, status: 200, items: history, totalCount: history.length, nextCursor: null, enforcedBy: "chart-patient-history-read" });

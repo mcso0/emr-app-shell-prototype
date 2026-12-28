@@ -238,7 +238,7 @@ export function ChartPanelIconButton({
             variant="ghost"
             size="icon-xs"
             className={cn(
-              "size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)] disabled:opacity-100",
+              "size-7 rounded-lg text-[var(--clair-color-atomic-neutral-900)] hover:!text-[var(--clair-color-atomic-neutral-900)] aria-expanded:!text-[var(--clair-color-atomic-neutral-900)]",
               iconSizeClassName,
             )}
             tabIndex={-1}
