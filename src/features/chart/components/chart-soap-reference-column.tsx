@@ -383,7 +383,10 @@ export function ChartSoapReferenceColumn({
     return Array.from(byDate, ([date, items]) => ({
       date,
       items: items.sort((a, b) => (a.orderSortOrder ?? 0) - (b.orderSortOrder ?? 0) || a.createdAt.localeCompare(b.createdAt)),
-    })).sort((a, b) => b.date.localeCompare(a.date));
+    }))
+      // Only a day with a result is offered. Work that is only requested or in progress stays in Plan/Order.
+      .filter((day) => day.items.some((item) => item.status === "completed"))
+      .sort((a, b) => b.date.localeCompare(a.date));
   }, [labHistory.workItems]);
   const [selectedLabDate, setSelectedLabDate] = useState("");
   const labDay = labDates.find((day) => day.date === selectedLabDate) ?? labDates[0];

@@ -34,7 +34,7 @@ Three pull requests, each merged only after 승욱 approves it.
 
 1. The 크게 보기 frame for both panels (PR #1325, no database change).
 2. The S/O reference column: earlier chart S/O, lab results, vitals (no database
-   change).
+   change). A follow-up limits the lab date list to days with a result.
 3. The recomposed order entry (no database change).
 
 ## Behavior (PR 1)
@@ -58,6 +58,9 @@ Three pull requests, each merged only after 승욱 approves it.
   and holds a date dropdown, a light vertical divider, a copy icon button with a
   tooltip, and a more menu (S/O에 붙여넣기, 전체 복사하기, 해당 차트로 이동하기).
 - The date dropdown lists only dates that have a record. It is not a calendar.
+- For 검사 결과 a record is a result: the dropdown lists only days with at least one
+  completed lab work item, and opens on the latest of them (decided after the
+  hosted check, when days with only requested work filled the list).
 - With no records, the three panels split the height evenly and show the shared
   empty state.
 
@@ -68,9 +71,11 @@ Three pull requests, each merged only after 승욱 approves it.
 - 지난 차트 S/O comes from the patient history list the chart already holds, so it
   adds no request. A past chart on screen refers only to visits before it.
 - 검사 결과 uses the existing lab reads: the patient's lab work items, then the saved
-  result of each completed one. Only completed work shows values; work still in
-  progress shows the order name and its work status. Cancelled work is left out.
-  External lab work is not included.
+  result of each completed one. A day is offered only when at least one of its work
+  items is completed; a day with only requested or in-progress work is left out, and
+  with no completed work at all the panel shows its empty state. On an offered day,
+  completed work shows values and work still in progress shows the order name and
+  its work status. Cancelled work is left out. External lab work is not included.
 - 바이탈 compares this visit's latest measurement with the latest one from another
   visit, using the same change marks as the pre-consultation panel.
 - 본문에 붙여넣기 adds the text as its own paragraph below the line the cursor is
@@ -151,6 +156,21 @@ of the panel, so the panel's own dialogs keep their backdrops and stacking.
   tests fail for reasons outside this change; all twelve were re-run on `main` and
   fail at the same step there.
 - PR 3 is not covered on a signed-in hosted chart with the real catalog.
+- Hosted check after release (2026-12-28, signed-in chart, nothing saved): the order
+  entry with the real catalog, both 크게 보기 dialogs and the reference column. The
+  dates looked at in 검사 결과 held only requested or in-progress work, which led
+  to the result-days-only decision above.
+- Result days only: stories Pending Lab And No Previous Vital (the newest day has
+  only a request and is not offered, the latest result day opens first with its
+  open work beside the result) and Pending Lab Only (empty state, no date list),
+  and Panel Maximize Soap Reference Paste with a later requested order in the
+  fixture. Mock-mode app with the lab reads answered by the test (1920×1080): a
+  day with only requests is not offered and the result day opens first, requests
+  only gives the empty state and the day appears after its work completes and 크게
+  보기 is reopened, a failed read recovers with one retry, leaving during a slow
+  read raises no error.
+- Seen during that run and left as is (not part of this change): a double click on
+  `다시 불러오기` in 검사 결과 sends the lab read twice. Both are plain reads.
 
 ## Notes
 
