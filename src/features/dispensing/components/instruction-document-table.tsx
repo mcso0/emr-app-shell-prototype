@@ -318,7 +318,7 @@ const sameWidths = (left: MeasuredColumnWidths, right: MeasuredColumnWidths) =>
   (Object.keys(left) as (keyof MeasuredColumnWidths)[]).every((key) => left[key] === right[key]);
 
 /** One set of widths for the whole document, so the same column lines up in every table. */
-function useMeasuredColumnWidths(rootRef: React.RefObject<HTMLElement | null>, orders: Order[]) {
+export function useMeasuredColumnWidths(rootRef: React.RefObject<HTMLElement | null>, orders: readonly unknown[]) {
   const [widths, setWidths] = useState(initialColumnWidths);
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -643,16 +643,24 @@ function OrderGroupCount({ count }: { count: number }) {
   );
 }
 
-type TableContext = CardContext & {
-  readOnly: boolean;
+/** What the order value cells need from their table, in the instruction and before it is claimed. */
+export type InstructionValueContext = {
   fieldLabels: Record<string, string>;
   changedFields: (item: Item) => string[];
+};
+
+type TableContext = CardContext & InstructionValueContext & {
+  readOnly: boolean;
   hiddenNotes: string[];
   onToggleNote: (id: string, expanded: boolean) => void;
 };
 
 function getTableContext(table: { options: { meta?: unknown } }) {
   return table.options.meta as TableContext;
+}
+
+function getValueContext(table: { options: { meta?: unknown } }) {
+  return table.options.meta as InstructionValueContext;
 }
 
 /** Fields shown as table columns. A change to one of them is shown in the cell, not repeated in the note row. */
@@ -676,7 +684,7 @@ function getChangedQuantity(item: Item, field: "dose" | "total") {
 }
 
 /** "(-0.75)" next to a changed quantity. An unchanged one stays empty: a dash would read as a minus sign. */
-function QuantityDifference({ item, field, context }: { item: Item; field: "dose" | "total"; context: TableContext }) {
+function QuantityDifference({ item, field, context }: { item: Item; field: "dose" | "total"; context: InstructionValueContext }) {
   if (!context.changedFields(item).includes(field)) return null;
   const { before, current } = getChangedQuantity(item, field);
   const difference = getQuantityDifference(before, current);
@@ -696,7 +704,7 @@ function QuantityDifference({ item, field, context }: { item: Item; field: "dose
 function ChangedValue({ item, field, context, part }: {
   item: Item;
   field: keyof Item;
-  context: TableContext;
+  context: InstructionValueContext;
   part?: { label: string; before: string; after: string };
 }) {
   const current = part ? part.after || "없음" : formatInstructionValue(field, item[field]);
@@ -741,14 +749,14 @@ function ChangedValue({ item, field, context, part }: {
   );
 }
 
-function InstructionValue({ item, field, context }: { item: Item; field: keyof Item; context: TableContext }) {
+function InstructionValue({ item, field, context }: { item: Item; field: keyof Item; context: InstructionValueContext }) {
   if (context.changedFields(item).includes(field)) return <ChangedValue item={item} field={field} context={context} />;
   const value = formatInstructionValue(field, item[field]);
   if (isEmpty(value)) return <EmrTableEmptyValue />;
   return <EmrTableCellText tooltipOnOverflow>{value}</EmrTableCellText>;
 }
 
-function FrequencyValue({ item, context }: { item: Item; context: TableContext }) {
+function FrequencyValue({ item, context }: { item: Item; context: InstructionValueContext }) {
   const value = formatInstructionValue("frequency", item.frequency);
   if (isEmpty(value) && !context.changedFields(item).includes("frequency")) return <EmrTableEmptyValue />;
   return (
@@ -848,7 +856,7 @@ const ITEM_COLUMN_DEFAULT = 280;
  * Short vertical rules after 항목 and before 복약지도 and 담당자 keep the information groups
  * (item · course and quantity · guidance · work) apart, as the approved instruction design does.
  */
-const instructionGroupDividerClassName = [
+export const instructionGroupDividerClassName = [
   "[&_:is(th,td):is([data-column-id=name]+*,[data-column-id=medicationGuide],[data-column-id=assignee])]:relative",
   "[&_:is(th,td):is([data-column-id=name]+*,[data-column-id=medicationGuide],[data-column-id=assignee])]:before:absolute",
   "[&_:is(th,td):is([data-column-id=name]+*,[data-column-id=medicationGuide],[data-column-id=assignee])]:before:left-0",
@@ -877,8 +885,127 @@ function differenceColumn(field: "dose" | "total", width: number, shown: boolean
     enableResizing: false,
     header: label,
     meta: { label, resize: "none", cellPadding: "none" },
-    cell: ({ row, table }) => shown ? <QuantityDifference item={row.original} field={field} context={getTableContext(table)} /> : null,
+    cell: ({ row, table }) => shown ? <QuantityDifference item={row.original} field={field} context={getValueContext(table)} /> : null,
   };
+}
+
+/** Field names of the instruction columns, from the shared order display module; 조제량 단위 (#11) has no shared key. */
+export function getInstructionFieldLabels(kind: Order["kind"]): Record<string, string> {
+  const dispensing = kind === "조제";
+  return {
+    dose: orderFieldLabels.dose,
+    doseUnit: orderFieldLabels.doseUnit,
+    total: dispensing ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity,
+    totalUnit: dispensing ? "조제량 단위" : orderFieldLabels.totalQuantityUnit,
+    frequency: orderFieldLabels.frequency,
+    days: orderFieldLabels.days,
+    doseCount: orderFieldLabels.doseCount,
+    route: orderFieldLabels.route,
+    // 식전·식후, not the guardian memo in the expanded row. This table calls it 복약지도, a word for medicine only.
+    medicationGuide: dispensing ? "복약지도" : orderFieldLabels.medicationGuide,
+    storage: orderFieldLabels.storage,
+    note: orderFieldLabels.note,
+  };
+}
+
+export function instructionFrequencyColumn(width: number): ColumnDef<Item, unknown> {
+  return {
+    id: "frequency",
+    size: width, minSize: width,
+    enableResizing: false,
+    header: orderFieldLabels.frequency,
+    meta: { label: orderFieldLabels.frequency, resize: "none", align: "center" },
+    cell: ({ row, table }) => <FrequencyValue item={row.original} context={getValueContext(table)} />,
+  };
+}
+
+/**
+ * The columns that say what was ordered, from 일수 to 보관. The instruction and the table shown
+ * before it is claimed both use them, so a column added here appears in both.
+ */
+export function createInstructionValueColumns({ kind, widths, hasDifference = false, showDifference = false }: {
+  kind: Order["kind"];
+  widths: MeasuredColumnWidths;
+  hasDifference?: boolean;
+  showDifference?: boolean;
+}): ColumnDef<Item, unknown>[] {
+  const { total: totalLabel, medicationGuide: guideLabel } = getInstructionFieldLabels(kind);
+  const quantityInset = hasDifference ? DIFFERENCE_QUANTITY_INSET - UNIT_CELL_INSET : 0;
+  const doseWidth = widths.doseChange + quantityInset;
+  const totalWidth = widths.totalChange + quantityInset;
+  return [
+    // The course first (일수 · 빈도 · 회분), then the quantities it asks for.
+    // 처치 orders have no 일수 or 회분.
+    ...(kind === "조제" ? [{
+      id: "days",
+      size: Math.max(56, widths.daysChange), minSize: Math.max(48, widths.daysChange),
+      enableResizing: false,
+      header: orderFieldLabels.days,
+      meta: { label: orderFieldLabels.days, resize: "none", align: "right" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="days" context={getValueContext(table)} />,
+    } satisfies ColumnDef<Item, unknown>] : []),
+    instructionFrequencyColumn(widths.frequency),
+    ...(kind === "조제" ? [{
+      id: "doseCount",
+      size: Math.max(56, widths.doseCountChange), minSize: Math.max(48, widths.doseCountChange),
+      enableResizing: false,
+      header: orderFieldLabels.doseCount,
+      meta: { label: orderFieldLabels.doseCount, resize: "none", align: "right" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="doseCount" context={getValueContext(table)} />,
+    } satisfies ColumnDef<Item, unknown>] : []),
+    {
+      id: "dose",
+      // Never narrower than a changed value: a cut digit would read as another dose.
+      size: Math.max(88, doseWidth), minSize: Math.max(64, doseWidth),
+      enableResizing: false,
+      header: orderFieldLabels.dose,
+      meta: { label: orderFieldLabels.dose, resize: "none", align: "right" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="dose" context={getValueContext(table)} />,
+    },
+    ...(hasDifference ? [differenceColumn("dose", widths.doseDifference, showDifference)] : []),
+    {
+      id: "doseUnit",
+      size: widths.doseUnit, minSize: widths.doseUnit,
+      enableResizing: false,
+      header: UNIT_HEADER,
+      meta: { label: UNIT_HEADER, resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="doseUnit" context={getValueContext(table)} />,
+    },
+    {
+      id: "total",
+      size: Math.max(hasDifference ? 88 : 104, totalWidth), minSize: Math.max(hasDifference ? 88 : 96, totalWidth),
+      enableResizing: false,
+      header: totalLabel,
+      meta: { label: totalLabel, resize: "none", align: "right" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="total" context={getValueContext(table)} />,
+    },
+    ...(hasDifference ? [differenceColumn("total", widths.totalDifference, showDifference)] : []),
+    {
+      id: "totalUnit",
+      size: widths.totalUnit, minSize: widths.totalUnit,
+      enableResizing: false,
+      header: UNIT_HEADER,
+      meta: { label: UNIT_HEADER, resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="totalUnit" context={getValueContext(table)} />,
+    },
+    {
+      id: "medicationGuide",
+      // Measured, so "식사와 함께" is never clipped and "식후" gives its room to the item name.
+      size: Math.max(88, widths.medicationGuide), minSize: widths.medicationGuide,
+      enableResizing: false,
+      header: guideLabel,
+      meta: { label: guideLabel, resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="medicationGuide" context={getValueContext(table)} />,
+    },
+    {
+      id: "storage",
+      size: Math.max(88, widths.storage), minSize: widths.storage,
+      enableResizing: false,
+      header: orderFieldLabels.storage,
+      meta: { label: orderFieldLabels.storage, resize: "none" },
+      cell: ({ row, table }) => <InstructionValue item={row.original} field="storage" context={getValueContext(table)} />,
+    },
+  ];
 }
 
 function InstructionItemTable(props: CardContext & {
@@ -892,33 +1019,11 @@ function InstructionItemTable(props: CardContext & {
   const availableWidth = useElementWidth(surfaceRef);
   // The 수정됨 rows show how much a quantity changed; a card with one changed order has no group title.
   const showDifference = rows.length > 0 && rows.every((item) => getOrderGroup(item) === "modified");
-  // Field names come from the shared order display module; 조제량 단위 (#11) has no shared key.
-  const totalLabel = o.kind === "조제" ? orderFieldLabels.requestQuantity : orderFieldLabels.totalQuantity;
-  const totalUnitLabel = o.kind === "조제" ? "조제량 단위" : orderFieldLabels.totalQuantityUnit;
-  const frequencyLabel = orderFieldLabels.frequency;
-  // 식전·식후, not the guardian memo in the expanded row. This table calls it 복약지도, a word for medicine only.
-  const guideLabel = o.kind === "조제" ? "복약지도" : orderFieldLabels.medicationGuide;
-  const fieldLabels: Record<string, string> = useMemo(() => ({
-    dose: orderFieldLabels.dose,
-    doseUnit: orderFieldLabels.doseUnit,
-    total: totalLabel,
-    totalUnit: totalUnitLabel,
-    frequency: frequencyLabel,
-    days: orderFieldLabels.days,
-    doseCount: orderFieldLabels.doseCount,
-    route: orderFieldLabels.route,
-    medicationGuide: guideLabel,
-    storage: orderFieldLabels.storage,
-    note: orderFieldLabels.note,
-  }), [frequencyLabel, guideLabel, totalLabel, totalUnitLabel]);
+  const fieldLabels = useMemo(() => getInstructionFieldLabels(o.kind), [o.kind]);
   const changedFields = (item: Item) =>
     Object.keys(fieldLabels).filter((field) =>
       item.previous?.[field as keyof Item] !== undefined &&
       String(item.previous[field as keyof Item]) !== String(item[field as keyof Item]));
-
-  const quantityInset = hasDifference ? DIFFERENCE_QUANTITY_INSET - UNIT_CELL_INSET : 0;
-  const doseWidth = widths.doseChange + quantityInset;
-  const totalWidth = widths.totalChange + quantityInset;
 
   const columns = useMemo<ColumnDef<Item, unknown>[]>(() => [
     {
@@ -954,84 +1059,7 @@ function InstructionItemTable(props: CardContext & {
         </EmrTableCellText>
       ),
     },
-    // The course first (일수 · 빈도 · 회분), then the quantities it asks for.
-    // 처치 orders have no 일수 or 회분.
-    ...(o.kind === "조제" ? [{
-      id: "days",
-      size: Math.max(56, widths.daysChange), minSize: Math.max(48, widths.daysChange),
-      enableResizing: false,
-      header: orderFieldLabels.days,
-      meta: { label: orderFieldLabels.days, resize: "none", align: "right" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="days" context={getTableContext(table)} />,
-    } satisfies ColumnDef<Item, unknown>] : []),
-    {
-      id: "frequency",
-      size: widths.frequency, minSize: widths.frequency,
-      enableResizing: false,
-      header: frequencyLabel,
-      meta: { label: frequencyLabel, resize: "none", align: "center" },
-      cell: ({ row, table }) => <FrequencyValue item={row.original} context={getTableContext(table)} />,
-    },
-    ...(o.kind === "조제" ? [{
-      id: "doseCount",
-      size: Math.max(56, widths.doseCountChange), minSize: Math.max(48, widths.doseCountChange),
-      enableResizing: false,
-      header: orderFieldLabels.doseCount,
-      meta: { label: orderFieldLabels.doseCount, resize: "none", align: "right" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="doseCount" context={getTableContext(table)} />,
-    } satisfies ColumnDef<Item, unknown>] : []),
-    {
-      id: "dose",
-      // Never narrower than a changed value: a cut digit would read as another dose.
-      size: Math.max(88, doseWidth), minSize: Math.max(64, doseWidth),
-      enableResizing: false,
-      header: orderFieldLabels.dose,
-      meta: { label: orderFieldLabels.dose, resize: "none", align: "right" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="dose" context={getTableContext(table)} />,
-    },
-    ...(hasDifference ? [differenceColumn("dose", widths.doseDifference, showDifference)] : []),
-    {
-      id: "doseUnit",
-      size: widths.doseUnit, minSize: widths.doseUnit,
-      enableResizing: false,
-      header: UNIT_HEADER,
-      meta: { label: UNIT_HEADER, resize: "none" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="doseUnit" context={getTableContext(table)} />,
-    },
-    {
-      id: "total",
-      size: Math.max(hasDifference ? 88 : 104, totalWidth), minSize: Math.max(hasDifference ? 88 : 96, totalWidth),
-      enableResizing: false,
-      header: totalLabel,
-      meta: { label: totalLabel, resize: "none", align: "right" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="total" context={getTableContext(table)} />,
-    },
-    ...(hasDifference ? [differenceColumn("total", widths.totalDifference, showDifference)] : []),
-    {
-      id: "totalUnit",
-      size: widths.totalUnit, minSize: widths.totalUnit,
-      enableResizing: false,
-      header: UNIT_HEADER,
-      meta: { label: UNIT_HEADER, resize: "none" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="totalUnit" context={getTableContext(table)} />,
-    },
-    {
-      id: "medicationGuide",
-      // Measured, so "식사와 함께" is never clipped and "식후" gives its room to the item name.
-      size: Math.max(88, widths.medicationGuide), minSize: widths.medicationGuide,
-      enableResizing: false,
-      header: guideLabel,
-      meta: { label: guideLabel, resize: "none" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="medicationGuide" context={getTableContext(table)} />,
-    },
-    {
-      id: "storage",
-      size: Math.max(88, widths.storage), minSize: widths.storage,
-      enableResizing: false,
-      header: orderFieldLabels.storage,
-      meta: { label: orderFieldLabels.storage, resize: "none" },
-      cell: ({ row, table }) => <InstructionValue item={row.original} field="storage" context={getTableContext(table)} />,
-    },
+    ...createInstructionValueColumns({ kind: o.kind, widths, hasDifference, showDifference }),
     {
       id: "assignee",
       size: 80, minSize: 64,
@@ -1048,7 +1076,7 @@ function InstructionItemTable(props: CardContext & {
       meta: { label: "작업 여부", resize: "none" },
       cell: ({ row, table }) => <CompleteCell item={row.original} context={getTableContext(table)} />,
     },
-  ], [frequencyLabel, o.kind, totalLabel, guideLabel, hasDifference, showDifference, widths, doseWidth, totalWidth]);
+  ], [o.kind, hasDifference, showDifference, widths]);
 
   const columnSizing = useMemo(() => fitColumnSizing(
     columns.map((column) => ({ id: column.id!, size: column.size!, minSize: column.minSize! })),

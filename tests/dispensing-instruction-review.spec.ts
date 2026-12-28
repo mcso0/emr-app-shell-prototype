@@ -1099,12 +1099,15 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
 
     const summary = entry.locator("dl").filter({ hasText: "요청 시각" });
     await expect(summary.locator("dt")).toHaveText(["오더명", "요청 시각", "요청자", "담당자"]);
-    await expect(summary).toContainText("합성 품목 1 외 1건");
+    await expect(summary).toContainText("합성 품목 1외 1건");
     await expect(summary.locator("dd > span > svg")).toHaveCount(2);
     await expect(summary.locator('[data-slot="avatar"]')).toHaveCount(2);
     const table = entry.getByRole("region", { name: "요청된 " + label + " 오더" });
     await expect(table.getByRole("columnheader", { name: "항목 담당" })).toBeVisible();
-    await expect(table.getByRole("columnheader", { name: /복약지도|보관/ })).toHaveCount(0);
+    // The same order columns as the instruction; 담당자 and 작업 여부 start once the work is claimed.
+    await expect(table.getByRole("columnheader")).toHaveText(queueType === "dispensing"
+      ? ["지시 펼침", "항목", "일수", "빈도", "회분", "1회 용량", "단위", "요청 조제량", "단위", "복약지도", "보관", "항목 담당"]
+      : ["지시 펼침", "항목", "빈도", "처치 계획", "항목 담당"]);
     const toggle = table.getByRole("button", { name: /합성 품목 1 지시/ });
     await expect(toggle).toHaveCSS("height", "24px");
     await expect(toggle).toHaveCSS("width", "24px");

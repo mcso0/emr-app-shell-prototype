@@ -16,19 +16,25 @@ import { PatientOrderPrework, type PatientOrderPreworkItem } from "@/features/fu
 import { TaskInstructionReview } from "@/features/fulfillment/components/task-instruction-review";
 import type { InstructionDocument } from "@/features/fulfillment/instruction-contract";
 import type { EffectiveInstructions } from "@/features/fulfillment/task-instruction-review-contract";
-import { createInstructionView, formatInstructionValue, getOrderRerequestChanges, hasPendingInstructionRerequest } from "../instruction-view-model";
+import { createInstructionView, getOrderRerequestChanges, hasPendingInstructionRerequest } from "../instruction-view-model";
 import type { FulfillmentInstructionController } from "../use-fulfillment-instruction";
 import {
   InstructionNoteRow,
   InstructionRowDisclosure,
   InstructionRowNote,
+  createInstructionValueColumns,
   fitColumnSizing,
+  getInstructionFieldLabels,
   getInstructionRowProps,
+  instructionFrequencyColumn,
+  instructionGroupDividerClassName,
   useElementWidth,
   useInstructionRowFocus,
+  useMeasuredColumnWidths,
+  type InstructionValueContext,
 } from "./instruction-document-table";
 import { InstructionActions } from "./instruction-workspace";
-import { orderFieldLabels } from "@/lib/clinical/order-display-format";
+import { cn } from "@/lib/utils";
 
 const requestTimeFormat = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
@@ -71,6 +77,9 @@ function StaffValue({ name }: { name: string | null | undefined }) {
   );
 }
 
+// Before the work is claimed the table shows the current values; the change notice lists what changed.
+const noChangedFields: InstructionValueContext["changedFields"] = () => [];
+
 type PreworkItem = ReturnType<typeof createInstructionView>["orders"][number]["items"][number];
 
 function PreworkOrderTable({ document, focusedItemId, items, label }: {
@@ -82,15 +91,16 @@ function PreworkOrderTable({ document, focusedItemId, items, label }: {
   const tableId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const availableWidth = useElementWidth(rootRef);
+  const measuredWidths = useMeasuredColumnWidths(rootRef, items);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const dispensing = document.queueType === "dispensing";
   const showItemAssignee = document.isSet && document.items.some(item => item.assigneeId !== document.mainAssigneeId);
   const assigneeById = new Map(document.items.map(item => [item.id, item.assigneeName]));
   useInstructionRowFocus(rootRef, focusedItemId);
   const noteOf = (item: PreworkItem) => item.note.replace(/^오더별 지시: /, "");
-  const valueColumn = (id: string, header: string, size: number, value: (item: PreworkItem) => string, align?: "right" | "center"): ColumnDef<PreworkItem, unknown> => ({
+  const textColumn = (id: string, header: string, size: number, value: (item: PreworkItem) => string): ColumnDef<PreworkItem, unknown> => ({
     id, size, minSize: Math.min(size, 64), enableResizing: false, header,
-    meta: { label: header, resize: "none", align },
+    meta: { label: header, resize: "none" },
     cell: ({ row }) => {
       const text = value(row.original);
       return !text || text === "—" ? <EmrTableEmptyValue /> : <EmrTableCellText tooltipOnOverflow={dispensing} mode={dispensing ? "one-line" : "always-multiline"}>{text}</EmrTableCellText>;
@@ -122,19 +132,21 @@ function PreworkOrderTable({ document, focusedItemId, items, label }: {
     {
       id: "name", size: dispensing ? 240 : 320, minSize: 160, enableResizing: false, header: "항목",
       meta: { label: "항목", resize: "none", textMode: "always-multiline", rowHeader: true },
-      cell: ({ row }) => <span className="min-w-0 whitespace-normal font-semibold text-[var(--emr-text-primary)] [overflow-wrap:anywhere]" data-instruction-item-name="">{row.original.name}</span>,
+      cell: ({ row }) => (
+        <span className={cn("flex min-w-0 flex-col", row.original.productName && "py-1.5")}>
+          <span className="min-w-0 whitespace-normal font-semibold text-[var(--emr-text-primary)] [overflow-wrap:anywhere]" data-instruction-item-name="">{row.original.name}</span>
+          {row.original.productName && (
+            <EmrTableCellText tooltipOnOverflow mode="one-line" className="text-[var(--emr-text-tertiary)]">{row.original.productName}</EmrTableCellText>
+          )}
+        </span>
+      ),
     },
-    ...(dispensing ? [
-      valueColumn("dose", orderFieldLabels.dose, 80, item => item.dose, "right"),
-      valueColumn("doseUnit", orderFieldLabels.doseUnit, 88, item => item.doseUnit),
-      valueColumn("frequency", orderFieldLabels.frequency, 88, item => item.frequency, "center"),
-      valueColumn("total", orderFieldLabels.totalQuantity, 80, item => item.total, "right"),
-      valueColumn("totalUnit", orderFieldLabels.totalQuantityUnit, 88, item => item.totalUnit),
-      valueColumn("route", orderFieldLabels.route, 88, item => formatInstructionValue("route", item.route)),
-    ] : [
-      valueColumn("plan", "처치 계획", 320, item => item.planSummary || "—"),
+    // 처치 orders have no quantities or course: their plan is text, so only 빈도 is shared with the instruction.
+    ...(dispensing ? createInstructionValueColumns({ kind: "조제", widths: measuredWidths }) : [
+      instructionFrequencyColumn(measuredWidths.frequency),
+      textColumn("plan", "처치 계획", 320, item => item.planSummary || "—"),
     ]),
-    ...(showItemAssignee ? [valueColumn("assignee", "항목 담당", 96, item => assigneeById.get(item.id) ?? "미지정")] : []),
+    ...(showItemAssignee ? [textColumn("assignee", "항목 담당", 96, item => assigneeById.get(item.id) ?? "미지정")] : []),
   ];
   const columnSizing = fitColumnSizing(
     columns.map(column => ({ id: column.id!, size: column.size!, minSize: column.minSize! })),
@@ -150,6 +162,7 @@ function PreworkOrderTable({ document, focusedItemId, items, label }: {
     enableSorting: false,
     enableColumnResizing: false,
     state: { columnSizing },
+    meta: { fieldLabels: getInstructionFieldLabels(dispensing ? "조제" : "처치"), changedFields: noChangedFields } satisfies InstructionValueContext,
     getCoreRowModel: getCoreRowModel(),
     getRowId: item => item.id,
   });
@@ -157,7 +170,10 @@ function PreworkOrderTable({ document, focusedItemId, items, label }: {
   return (
     <div
       ref={rootRef}
-      className="min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only"
+      className={cn(
+        "min-w-0 [&_[data-slot=table-head][data-column-id=disclosure]_[data-emr-table-content]]:sr-only",
+        dispensing && instructionGroupDividerClassName,
+      )}
       role="region"
       aria-label={"요청된 " + label + " 오더"}
       data-instruction-table="prework"
