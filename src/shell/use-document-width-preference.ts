@@ -25,10 +25,19 @@ const isWidthMode = (value: unknown): value is DocumentWidthMode => value === "n
  * A screen the user never switched opens at its own default. A screen without a default
  * opens wide and keeps the choice only for this visit.
  */
-export function useDocumentWidthPreference(workspaceId: string | undefined, moduleId: string, screenDefault: DocumentWidthMode | undefined) {
+export function useDocumentWidthPreference(
+  workspaceId: string | undefined,
+  moduleId: string,
+  screenDefault: DocumentWidthMode | undefined,
+  /**
+   * A panel inside a signed-in screen passes `readSession: false`. The session is already known there,
+   * and reading it again restarts the screen's own readers each time the panel mounts.
+   */
+  { readSession = true }: { readSession?: boolean } = {},
+) {
   const defaultMode = screenDefault ?? "wide";
   const { session, hydrate } = useAuthClient();
-  useEffect(() => { if (workspaceId) hydrate(); }, [hydrate, workspaceId]);
+  useEffect(() => { if (workspaceId && readSession) hydrate(); }, [hydrate, readSession, workspaceId]);
   const actorId = session?.role === "supabase" ? session.userId : session?.id;
   const visitKey = `visit:${JSON.stringify([workspaceId ?? "", moduleId])}`;
   const key = screenDefault && workspaceId && actorId

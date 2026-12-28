@@ -95,6 +95,16 @@
   padding-top: 12px;
 }
 
+/* 크게 보기: more air under the toolbar, and a reading column as wide as the toolbar. */
+.editorBoundary[data-body-layout] .editor :global(.bn-editor) {
+  padding-top: 24px;
+}
+
+.editorBoundary[data-body-layout="maximized-narrow"] .editor :global(.bn-editor) {
+  max-width: 818px;
+  margin-inline: auto;
+}
+
 .editor :global(.bn-block-outer) {
   min-width: 0;
   margin-block: 0;
