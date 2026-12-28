@@ -10,7 +10,7 @@ import { WorkspaceDocumentLayout } from "@/shell/workspace-document-layout";
 import { Toaster } from "@/components/ui/sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/clinical/button";
-import { Tabs, TabsList, TabsTab } from "@/components/clinical/tabs";
+import { SegmentedControl } from "@/components/clinical/segmented-control";
 import { Toggle } from "@/components/clinical/toggle";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/clinical/input";
@@ -23,9 +23,16 @@ import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
 import { EmrDocumentAssigneeChip } from "@/components/emr/instruction-header-stack";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrEmptyState } from "@/components/emr/empty-state";
-import { CdsActionsCopyIcon, CdsActionsPlusIcon, CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
+import { EmrInlineAlert } from "@/components/emr/inline-alert";
+import { EmrIconButton } from "@/components/emr/icon-button";
+import { EmrPopoverShell } from "@/components/emr/popover-shell";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import { CdsAlertsLoaderIcon } from "@/components/cds-icons/alerts-and-status";
+import { orderNavigationHighlightStyle } from "@/lib/clinical/order-navigation-highlight";
+import { CdsActionsCheckIcon, CdsActionsCopyIcon, CdsActionsPlusIcon, CdsActionsSearchIcon, CdsActionsXIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
-import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMaximize2Icon, CdsNavigationMinimize2Icon, CdsNavigationSidebarIcon } from "@/components/cds-icons/navigation";
+import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMinimize2Icon, CdsNavigationSidebarIcon } from "@/components/cds-icons/navigation";
 import { ChartSlotAvailabilityProvider } from "../module";
 import { createChartWorkspaceFixture } from "../chart-workspace.stories.fixture";
 import { ChartPanelIconButton, ChartWorkspacePanel } from "../components/chart-figma-workspace";
@@ -44,10 +51,10 @@ import {
 import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
 
 type PanelKey = "soap" | "assessment" | "history" | "order";
-type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide" | "soap-ref-closed" | "soap-narrow" | "soap-narrow-ref" | "soap-read-error";
+type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide" | "soap-ref-closed" | "soap-narrow" | "soap-narrow-ref" | "soap-read-error" | "order-add-rest" | "order-add-search" | "order-add-added" | "order-add-empty" | "order-add-sheet";
 /** 예외 경우 시안용 데이터 묶음. */
 type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders" | "sets";
-const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
+const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" || panel === "order-add-empty" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
 const panelTitle: Record<PanelKey, string> = { soap: "Subject/Object", assessment: "Assessment", history: "History", order: "Plan/Order" };
 
 /* ---------- 합성 데이터 (실제 환자 아님) ---------- */
@@ -364,12 +371,10 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
       }
       actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
       {tabRow ? createPortal(
-        <Tabs value={bodyWidth} onValueChange={() => undefined} className="shrink-0 justify-end gap-0 pl-4">
-          <TabsList aria-label="본문 폭" className="mb-px border-b-0">
-            <TabsTab value="narrow"><CdsNavigationMinimize2Icon className="size-4" aria-hidden="true" />좁게 보기</TabsTab>
-            <TabsTab value="wide"><CdsNavigationMaximize2Icon className="size-4" aria-hidden="true" />넓게 보기</TabsTab>
-          </TabsList>
-        </Tabs>,
+        <div className="flex shrink-0 items-center gap-2 pl-3">
+          <span className="emr-text-metadata text-[var(--emr-text-tertiary)]">본문 폭</span>
+          <SegmentedControl size="xs" aria-label="본문 폭" value={bodyWidth} onValueChange={() => undefined} items={[{ value: "narrow", label: "좁게" }, { value: "wide", label: "넓게" }]} />
+        </div>,
         tabRow,
       ) : null}
       <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: reference ? "minmax(0, 1fr) 476px" : "minmax(0, 1fr)" }}>
@@ -606,9 +611,11 @@ function typeInto(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
-function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: boolean; amountOpen: boolean; state?: "full" | "no-orders" | "many-orders" | "sets"; flow?: "quick-add" | "catalog" }) {
+function OrderMaximized({ ready, amountOpen, state = "full", flow, add }: { ready: boolean; amountOpen: boolean; state?: "full" | "no-orders" | "many-orders" | "sets"; flow?: "quick-add" | "catalog"; add?: "rest" | "hint" | "results" | "added" }) {
   const noOrders = state === "no-orders";
   const [emptyHost, setEmptyHost] = useState<HTMLElement | null>(null);
+  // 오더 추가 다시 구성(제안): 실제 입력 줄 자리에 새 구성을 놓는다.
+  const [addHost, setAddHost] = useState<{ node: HTMLElement; top: number } | null>(null);
   // 시안 전용: 옮긴 뒤에는 클릭이 전달되지 않으므로, 금액 상세는 옮기기 전에 먼저 연다.
   const [moveReady, setMoveReady] = useState(false);
   useEffect(() => {
@@ -670,6 +677,23 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: bo
       const real = slot.querySelector<HTMLElement>('[data-testid="chart-order-empty-state"]');
       if (real?.parentElement) { real.style.display = "none"; setEmptyHost(real.parentElement); }
     }
+    if (add && !noOrders) {
+      const real = slot.querySelector<HTMLElement>('[data-testid="chart-order-quick-add"]');
+      const rows = Array.from(slot.querySelectorAll<HTMLElement>('[data-testid^="chart-order-row-"]'));
+      const last = rows[rows.length - 1];
+      const surface = real?.parentElement;
+      if (real && last && surface) {
+        real.style.display = "none";
+        if (add !== "rest") {
+          // 결과가 아래로 열릴 자리를 만든다: 아래 공간이 모자라면 표를 위로 밀어 올린다.
+          // 시안 전용: 실제 스크롤 대신, 위로 넘어간 만큼의 윗줄을 감춰 같은 모습을 만든다.
+          const need = 440 - (surface.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom);
+          if (need > 0) for (const row of rows.slice(0, Math.ceil(need / 40))) row.style.display = "none";
+          if (add === "added") for (const [name, value] of Object.entries(orderNavigationHighlightStyle)) last.style.setProperty(name, String(value));
+        }
+        setAddHost({ node: surface, top: last.getBoundingClientRect().bottom - surface.getBoundingClientRect().top + 8 });
+      }
+    }
     const buttons = Array.from(slot.querySelectorAll<HTMLButtonElement>("button"));
     // 오더가 없으면 금액 상세는 열 것이 없으므로 비활성으로 보여 준다.
     if (noOrders && !amountOpen) for (const node of buttons) if (node.textContent?.trim() === "금액 상세") { node.disabled = true; node.setAttribute("aria-disabled", "true"); }
@@ -700,15 +724,161 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: bo
       }
       detailSection.after(section);
     }
-  }, [moveReady, amountOpen, slotRef, flow, noOrders]);
+  }, [moveReady, amountOpen, slotRef, flow, noOrders, add]);
   return (
     <MaximizedDialog panel="order" actions={<><HeaderIconAction label="Order 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="Plan/Order 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
       {emptyHost ? createPortal(
-        <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" title="등록된 오더가 없습니다" description="오더를 추가해 주세요." primaryAction={<Button type="button" variant="outline" size="sm">+ Order</Button>} />,
+        add ? (
+          <div className="flex flex-col items-center gap-4">
+            <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" reserveActionSpace={false} title="등록된 오더가 없습니다" description="오더명으로 바로 검색해 추가해 주세요." />
+            <div style={{ width: 560 }}><OrderAddComposer state="hint" /></div>
+          </div>
+        ) : <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" title="등록된 오더가 없습니다" description="오더를 추가해 주세요." primaryAction={<Button type="button" variant="outline" size="sm">+ Order</Button>} />,
         emptyHost,
+      ) : null}
+      {addHost ? createPortal(
+        <div style={{ position: "absolute", left: 40, top: addHost.top, width: add === "rest" ? "auto" : 560, zIndex: 30 }}>
+          {add === "rest" ? <OrderAddButton /> : <OrderAddComposer state={add === "added" ? "added" : add === "hint" ? "hint" : "results"} />}
+        </div>,
+        addHost.node,
       ) : null}
       <RealPanelSlot slotRef={slotRef} className={`flex-1 ${amountOpen ? "[&>section]:relative [&>section]:pr-[361px]" : ""}`} />
     </MaximizedDialog>
+  );
+}
+
+
+/* ---------- 오더 추가 다시 구성 (제안) ---------- */
+type AddState = "hint" | "results" | "added" | "no-results" | "loading" | "error" | "denied" | "refresh-error";
+type AddResult = { group: string; name: string; billing?: string; price?: string; present?: boolean; set?: number; priceMissing?: boolean };
+const addResults: AddResult[] = [
+  { group: "처치", name: "초음파 유도 세침 흡인 (FNA)", price: "66,000원" },
+  { group: "처치", name: "초음파 유도 방광 천자", priceMissing: true },
+  { group: "영상", name: "복부 초음파", price: "66,000원", present: true },
+  { group: "영상", name: "복부 초음파 (정밀)", billing: "초음파검사-복부(정밀)", price: "99,000원" },
+  { group: "영상", name: "심장 초음파", price: "132,000원" },
+  { group: "영상", name: "흉부 초음파 (FAST)", price: "55,000원" },
+  { group: "영상", name: "방광 초음파", price: "44,000원" },
+  { group: "세트", name: "복부 초음파 · 방사선 세트", set: 3 },
+];
+const addActive = "복부 초음파 (정밀)";
+const addCategories = ["진료", "검사", "영상", "조제", "처치", "입원", "기타", "세트"];
+const metaText = "emr-text-metadata text-[var(--emr-text-tertiary)]";
+
+/** 입력 줄 아래에 뜨는 내용. 틀은 공용 Popover(EmrPopoverShell), 목록은 공용 Command를 쓴다. */
+function OrderAddPanel({ state, added = "수액 처치 (H/S 250 mL)" }: { state: AddState; added?: string }) {
+  if (state === "loading") return <div role="status" className={`flex items-center gap-1.5 px-3 py-3 ${metaText}`}><CdsAlertsLoaderIcon className="size-3 animate-spin motion-reduce:animate-none" />오더 목록을 불러오는 중입니다.</div>;
+  if (state === "error") return <div className="p-3"><EmrInlineAlert severity="error" title="오더 목록을 불러오지 못했습니다." action={<Button type="button" size="sm" variant="outline">다시 시도</Button>}>잠시 후 다시 시도해 주세요.</EmrInlineAlert></div>;
+  if (state === "denied") return <div className="p-3"><EmrInlineAlert severity="warning" title="오더 검색 권한이 없습니다.">워크스페이스 관리자에게 권한을 확인해 주세요.</EmrInlineAlert></div>;
+  if (state === "hint" || state === "added") return (
+    <>
+      {state === "added" ? (
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--emr-border-default)] px-3 py-2">
+          <span className="flex min-w-0 items-center gap-1.5 emr-text-metadata text-[var(--emr-text-secondary)]"><CdsActionsCheckIcon className="size-3.5 shrink-0" aria-hidden="true" /><strong className="truncate text-[var(--emr-text-primary)]">{added}</strong><span className="shrink-0">추가했습니다 · 저장 중</span></span>
+          <Button type="button" size="xs" variant="ghost">되돌리기</Button>
+        </div>
+      ) : null}
+      <div className="flex flex-col gap-2 px-3 py-3">
+        <p className={metaText}>{state === "added" ? "이어서 추가할 오더명 또는 청구명을 입력해 주세요." : "오더명 또는 청구명을 입력해 주세요."} 분류를 누르면 그 분류의 목록에서 고를 수 있습니다.</p>
+        <div className="flex flex-wrap gap-1.5">{addCategories.map(label => <Button key={label} type="button" variant="outline" size="xs" className="bg-card">{label}</Button>)}</div>
+      </div>
+    </>
+  );
+  const stale = state === "refresh-error";
+  const empty = state === "no-results";
+  return (
+    <>
+      {stale ? <div className="px-3 pt-3"><EmrInlineAlert severity="warning" title="최신 목록을 확인하지 못했습니다." action={<Button type="button" size="xs" variant="outline">다시 시도</Button>}>다시 확인한 뒤 오더를 추가해 주세요.</EmrInlineAlert></div> : null}
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <span className="flex items-center gap-1.5 text-xs"><strong>검색 결과</strong><span className="text-[var(--emr-text-tertiary)]">{empty ? 0 : addResults.length}건</span></span>
+        <Button type="button" size="xs" variant="ghost">목록에서 고르기<CdsNavigationChevronRightIcon data-icon="inline-end" /></Button>
+      </div>
+      {empty ? <div className="flex justify-center px-3 pb-3 pt-1"><EmrEmptyState kind="no-search-results" surface="widget" icon={false} reserveActionSpace={false} size="sm" title="검색 결과가 없습니다" description="다른 이름이나 청구명으로 검색하거나 목록에서 골라 주세요." /></div> : (
+        <CommandList className="max-h-none" aria-label="오더 검색 결과">
+          {addResults.map(result => (
+            <CommandItem key={result.name} value={result.name} disabled={stale} className="h-9 gap-2">
+              <Badge variant="outline" size="sm" className="shrink-0">{result.group}</Badge>
+              <span className="truncate">{result.name}</span>
+              {result.billing ? <span className="truncate font-normal text-[var(--emr-text-tertiary)]">{result.billing}</span> : null}
+              {result.present ? <Badge variant="secondary" size="sm" className="shrink-0">추가됨</Badge> : null}
+              <CommandShortcut className="shrink-0 tabular-nums">{result.set ? `구성 ${result.set}개 확인` : result.priceMissing ? "가격 확인 필요" : result.price}</CommandShortcut>
+            </CommandItem>
+          ))}
+        </CommandList>
+      )}
+    </>
+  );
+}
+function OrderAddHints() {
+  return <div className={`flex items-center gap-3 ${metaText}`}><span>↑↓ 이동</span><span>Enter 추가</span><span>Esc 닫기</span></div>;
+}
+const queryOf = (state: AddState) => state === "results" || state === "refresh-error" ? "초음파" : state === "no-results" ? "초음파 조영" : "";
+/** 입력 칸: 공용 Command 입력(돋보기 포함) + 닫기. */
+function OrderAddField({ state }: { state: AddState }) {
+  return (
+    <div className="flex w-full items-center gap-1 rounded-lg bg-[var(--emr-surface-panel)]">
+      <div className="min-w-0 flex-1 [&>[data-slot=command-input-wrapper]]:p-0"><CommandInput aria-label="오더 검색" placeholder="오더명·청구명 검색" value={queryOf(state)} onValueChange={() => undefined} /></div>
+      <EmrIconButton aria-label="오더 검색 닫기" iconSize="md"><CdsActionsXIcon /></EmrIconButton>
+    </div>
+  );
+}
+/** 표 안에서 쓰는 모습: 입력 줄 아래로 결과가 열린다. */
+function OrderAddComposer({ state }: { state: AddState }) {
+  return (
+    <Command shouldFilter={false} value={addActive} className="size-auto overflow-visible rounded-none bg-transparent">
+      <Popover open>
+        <PopoverTrigger nativeButton={false} role="presentation" tabIndex={-1} render={<div className="relative w-full" />}>
+          <OrderAddField state={state} />
+        </PopoverTrigger>
+        <EmrPopoverShell width="anchor" align="start" side="bottom" sideOffset={6} initialFocus={false} finalFocus={false} aria-label="오더 추가" bodyClassName="flex min-h-0 flex-col gap-0 overflow-hidden p-0" footer={<OrderAddHints />}>
+          <OrderAddPanel state={state} />
+        </EmrPopoverShell>
+      </Popover>
+    </Command>
+  );
+}
+function OrderAddButton({ disabled }: { disabled?: boolean }) {
+  return <Button type="button" variant="outline" size="sm" disabled={disabled}><CdsActionsPlusIcon aria-hidden="true" className="size-4" />오더 추가</Button>;
+}
+/** 상태 모음: 같은 내용을 Popover 없이 나란히 놓아 비교한다. */
+const addSheet: Array<{ title: string; note: string; state?: AddState; rest?: "ready" | "saving" | "conflict" | "readonly" }> = [
+  { title: "1. 입력 전", note: "입력 줄을 열면 바로 보이는 안내. 분류 버튼은 그 분류가 골라진 오더 추가 창을 엽니다.", state: "hint" },
+  { title: "2. 검색 결과", note: "분류 · 오더명 · (다를 때만) 청구명 · 가격. 이미 있는 오더는 '추가됨', 세트는 '구성 n개 확인', 가격이 없으면 '가격 확인 필요'.", state: "results" },
+  { title: "3. 추가 직후", note: "입력은 비우고 그대로 열어 둡니다. 방금 넣은 오더 이름과 '되돌리기'를 한 줄로 보여 줍니다.", state: "added" },
+  { title: "4. 결과 없음", note: "검색어는 그대로 두고, 목록에서 고르기로 이어 갑니다.", state: "no-results" },
+  { title: "5. 목록 불러오는 중", note: "입력은 계속 받을 수 있고, 목록이 준비되면 결과가 나옵니다.", state: "loading" },
+  { title: "6. 목록을 불러오지 못함 (오류)", note: "다시 시도만 보여 줍니다. 표의 기존 오더는 그대로입니다.", state: "error" },
+  { title: "7. 검색 권한 없음", note: "다시 시도는 없습니다. 권한을 확인하라고 안내합니다.", state: "denied" },
+  { title: "8. 최신 목록 확인 실패", note: "이전 결과는 보이지만 고를 수 없게 흐리게 하고, 다시 시도를 먼저 하게 합니다.", state: "refresh-error" },
+  { title: "9. 추가할 수 없을 때", note: "저장 중이거나 다른 기기와 충돌했거나 읽기 전용이면 버튼을 끄고 이유를 옆에 적습니다.", rest: "conflict" },
+];
+function OrderAddSheet() {
+  return (
+    <div data-proto-maximized="order-add-sheet" className="bg-[var(--emr-surface-workspace)]" style={{ position: "fixed", inset: 0, overflow: "hidden", zIndex: 50 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "28px 32px", alignItems: "start", padding: 32 }}>
+        {addSheet.map(item => (
+          <section key={item.title} className="flex flex-col gap-2">
+            <h3 className="emr-text-dense font-semibold text-[var(--emr-text-primary)]">{item.title}</h3>
+            <p className={metaText} style={{ minHeight: 36 }}>{item.note}</p>
+            {item.rest ? (
+              <div className="flex flex-col gap-3 rounded-lg border border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)] p-3">
+                <div className="flex items-center gap-2"><OrderAddButton disabled /><span className={metaText}>오더를 저장하는 중입니다.</span></div>
+                <div className="flex items-center gap-2"><OrderAddButton disabled /><span className={metaText}>다른 기기의 변경과 충돌했습니다. 위 안내에서 다시 불러온 뒤 추가해 주세요.</span></div>
+                <div className="flex items-center gap-2"><OrderAddButton disabled /><span className={metaText}>수납이 끝난 차트라 오더를 추가할 수 없습니다.</span></div>
+              </div>
+            ) : (
+              <Command shouldFilter={false} value={addActive} className="size-auto overflow-visible rounded-none bg-transparent" style={{ width: 560 }}>
+                <OrderAddField state={item.state!} />
+                <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--emr-border-default)] bg-popover text-sm shadow-[var(--clair-shadow-md)] ring-1 ring-foreground/10">
+                  <div className="flex min-h-0 flex-col gap-0 overflow-hidden p-0"><OrderAddPanel state={item.state!} /></div>
+                  <div className="flex items-center justify-between gap-2 border-t border-[var(--emr-border-default)] px-3 py-2.5"><OrderAddHints /></div>
+                </div>
+              </Command>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -745,6 +915,11 @@ function Example({ panel }: { panel: StoryPanel }) {
         {panel === "order-many" ? <OrderMaximized ready={ready} amountOpen={false} state="many-orders" /> : null}
         {panel === "order-set" ? <OrderMaximized ready={ready} amountOpen={false} state="sets" /> : null}
         {panel === "order-quick-add" ? <OrderMaximized ready={ready} amountOpen={false} flow="quick-add" /> : null}
+        {panel === "order-add-rest" ? <OrderMaximized ready={ready} amountOpen={false} add="rest" /> : null}
+        {panel === "order-add-search" ? <OrderMaximized ready={ready} amountOpen={false} add="results" /> : null}
+        {panel === "order-add-added" ? <OrderMaximized ready={ready} amountOpen={false} add="added" /> : null}
+        {panel === "order-add-empty" ? <OrderMaximized ready={ready} amountOpen={false} state="no-orders" add="hint" /> : null}
+        {panel === "order-add-sheet" ? <OrderAddSheet /> : null}
         {panel === "order-catalog" ? <OrderMaximized ready={ready} amountOpen={false} flow="catalog" /> : null}
         {panel === "assessment" ? <AssessmentMaximized ready={ready} /> : null}
         {panel === "history" ? <HistoryMaximized ready={ready} /> : null}
@@ -780,5 +955,10 @@ export const OrderEmpty: Story = { args: { panel: "order-empty" } };
 export const OrderEmptyAmount: Story = { args: { panel: "order-empty-amount" } };
 export const OrderMany: Story = { args: { panel: "order-many" } };
 export const OrderSet: Story = { args: { panel: "order-set" } };
+export const OrderAddRest: Story = { args: { panel: "order-add-rest" } };
+export const OrderAddSearch: Story = { args: { panel: "order-add-search" } };
+export const OrderAddAdded: Story = { args: { panel: "order-add-added" } };
+export const OrderAddEmpty: Story = { args: { panel: "order-add-empty" } };
+export const OrderAddSheet_: Story = { name: "Order Add Sheet", args: { panel: "order-add-sheet" } };
 export const OrderQuickAdd: Story = { args: { panel: "order-quick-add" } };
 export const OrderCatalog: Story = { args: { panel: "order-catalog" } };
