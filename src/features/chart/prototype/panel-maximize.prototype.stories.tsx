@@ -18,10 +18,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
-import { EmrDocumentAssigneeChip, EmrDocumentNoteRow } from "@/components/emr/instruction-header-stack";
+import { EmrDocumentAssigneeChip } from "@/components/emr/instruction-header-stack";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrEmptyState } from "@/components/emr/empty-state";
-import { CdsActionsPlusIcon, CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
+import { CdsActionsCopyIcon, CdsActionsPlusIcon, CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
 import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
 import { ChartSlotAvailabilityProvider } from "../module";
@@ -299,7 +299,7 @@ function ReferencePanel(props: React.ComponentProps<typeof ChartWorkspacePanel>)
   return <ChartWorkspacePanel {...props} className={`[&_[data-slot=chart-panel-actions]]:opacity-100 ${props.className ?? ""}`} />;
 }
 function PanelTextAction({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
-  return <Button type="button" variant="outline" size="xs" className="h-7 rounded-lg bg-card px-2" disabled={disabled}>{children}</Button>;
+  return <Button type="button" variant="outline" size="xs" className="h-7 gap-1 rounded-lg bg-card px-2" disabled={disabled}>{children}</Button>;
 }
 /** 참고 패널 안의 빈 상태: 공용 EmrEmptyState를 패널 본문 가운데에 둔다. */
 function PanelEmpty({ fill, ...props }: { fill?: boolean } & Pick<React.ComponentProps<typeof EmrEmptyState>, "title" | "description" | "primaryAction" | "kind">) {
@@ -342,7 +342,7 @@ function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "ful
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2" style={firstVisit ? { gridTemplateRows: "repeat(3, minmax(0, 1fr))" } : undefined}>
           <ReferencePanel
             title="지난 차트 S/O"
-            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 넣기</PanelTextAction>}
+            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 복사하기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
             toolbar={firstVisit ? undefined :
               <div className="flex w-full min-w-0 items-center gap-2">
                 <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 오래된 차트"><CdsNavigationChevronLeftIcon /></Button>
@@ -362,7 +362,7 @@ function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "ful
           </ReferencePanel>
           <ReferencePanel
             title="검사 결과"
-            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 넣기</PanelTextAction>}
+            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 복사하기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
             toolbar={firstVisit ? undefined :
               <div className="flex w-full min-w-0 items-center gap-2">
                 <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="이전 검사일"><CdsNavigationChevronLeftIcon /></Button>
@@ -409,7 +409,7 @@ function SoapMaximized({ ready, state = "full" }: { ready: boolean; state?: "ful
               </TableBody>
             </Table>}
           </ReferencePanel>
-          <ReferencePanel title="바이탈" actions={firstVisit ? undefined : <PanelTextAction>본문에 넣기</PanelTextAction>}>
+          <ReferencePanel title="바이탈" actions={firstVisit ? undefined : <PanelTextAction>본문에 복사하기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}>
             {firstVisit ? <PanelEmpty fill kind="no-data" title="오늘 바이탈 기록이 없습니다" primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">바이탈 입력</Button>} /> :
             <Table aria-label="바이탈 비교" density="compact" layout="fill">
               <TableHeader>
@@ -563,7 +563,6 @@ function HistoryMaximized({ ready }: { ready: boolean }) {
 }
 
 /* ---------- Plan/Order ---------- */
-const longInstruction = "췌장염 의심 환자입니다. 검사 채혈 후 수액을 먼저 시작해 주세요. 금식 유지, 구토 시 바로 알려 주세요. 복부 초음파는 수액 시작 30분 뒤에 진행하고, 통증 반응이 심하면 진통제 CRI를 먼저 연결해 주세요. 보호자에게 입원 가능성을 미리 안내했습니다.\n야간에는 2시간마다 활력 징후를 확인하고, 체온 39.5°C 이상이면 당직 수의사에게 알려 주세요.";
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 function typeInto(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
@@ -634,9 +633,8 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: bo
       if (real?.parentElement) { real.style.display = "none"; setEmptyHost(real.parentElement); }
     }
     const buttons = Array.from(slot.querySelectorAll<HTMLButtonElement>("button"));
-    // 총괄 지시사항은 위 줄에 항상 보이므로 도구줄의 같은 버튼은 숨긴다.
-    const instruction = buttons.find(node => node.textContent?.trim() === "총괄 지시사항");
-    if (instruction && !noOrders) { instruction.style.display = "none"; const before = instruction.previousElementSibling as HTMLElement | null; if (before && !before.textContent?.trim() && before.tagName !== "BUTTON") before.style.display = "none"; }
+    // 오더가 없으면 금액 상세는 열 것이 없으므로 비활성으로 보여 준다.
+    if (noOrders && !amountOpen) for (const node of buttons) if (node.textContent?.trim() === "금액 상세") { node.disabled = true; node.setAttribute("aria-disabled", "true"); }
     if (!amountOpen) return;
     const aside = slot.querySelector<HTMLElement>("#chart-order-billing-detail-aside");
     // 금액 상세가 옆에 고정되면 아래 줄의 같은 청구 버튼은 숨긴다.
@@ -667,13 +665,6 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow }: { ready: bo
   }, [moveReady, amountOpen, slotRef, flow, noOrders]);
   return (
     <MaximizedDialog panel="order" actions={<><HeaderIconAction label="Order 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="Plan/Order 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
-      {noOrders ? null : <EmrDocumentNoteRow
-        label="총괄 지시사항"
-        text={state === "many-orders" ? longInstruction : "췌장염 의심 환자입니다. 검사 채혈 후 수액을 먼저 시작해 주세요. 금식 유지, 구토 시 바로 알려 주세요."}
-        meta="송민재 · 14:05"
-        expandLabel="총괄 지시사항"
-        actions={<Button type="button" variant="outline" size="xs" className="bg-card">수정</Button>}
-      />}
       {emptyHost ? createPortal(
         <EmrEmptyState size="xl" kind="no-data" surface="table" priority="supporting" title="등록된 오더가 없습니다" description="오더를 추가해 주세요." primaryAction={<Button type="button" variant="outline" size="sm">+ Order</Button>} />,
         emptyHost,
