@@ -16,14 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/clinical/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
 import { EmrDocumentAssigneeChip } from "@/components/emr/instruction-header-stack";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrEmptyState } from "@/components/emr/empty-state";
-import { EmrDateNavigator } from "@/components/emr/subpanel";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatCompactKoreanOperatingDateLabel } from "@/lib/emr-domain/demo-date";
+import { toast } from "sonner";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrPopoverShell } from "@/components/emr/popover-shell";
@@ -52,10 +53,10 @@ import {
 import type { Diagnosis, Encounter, SoapNote } from "@/types/emr-domain";
 
 type PanelKey = "soap" | "assessment" | "history" | "order";
-type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide" | "soap-ref-closed" | "soap-narrow" | "soap-narrow-ref" | "soap-read-error" | "order-add-rest" | "order-add-search" | "order-add-added" | "order-add-empty" | "order-add-sheet";
+type StoryPanel = PanelKey | "order-amount" | "order-quick-add" | "order-catalog" | "none" | "soap-empty" | "soap-partial" | "order-empty" | "order-empty-amount" | "order-many" | "order-set" | "soap-wide" | "soap-ref-closed" | "soap-narrow" | "soap-narrow-ref" | "soap-read-error" | "order-add-rest" | "order-add-search" | "order-add-added" | "order-add-empty" | "order-add-sheet" | "order-add-base-search" | "order-add-base-empty";
 /** 예외 경우 시안용 데이터 묶음. */
 type Variant = "default" | "first-visit" | "partial" | "no-orders" | "many-orders" | "sets";
-const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" || panel === "order-add-empty" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
+const variantOf = (panel: StoryPanel): Variant => panel === "soap-empty" ? "first-visit" : panel === "soap-partial" ? "partial" : panel === "order-empty" || panel === "order-empty-amount" || panel === "order-add-empty" || panel === "order-add-base-empty" ? "no-orders" : panel === "order-many" ? "many-orders" : panel === "order-set" ? "sets" : "default";
 const panelTitle: Record<PanelKey, string> = { soap: "Subject/Object", assessment: "Assessment", history: "History", order: "Plan/Order" };
 
 /* ---------- 합성 데이터 (실제 환자 아님) ---------- */
@@ -309,6 +310,25 @@ const edge = "first:!pl-3 last:!pr-3";
 function ReferencePanel(props: React.ComponentProps<typeof ChartWorkspacePanel>) {
   return <ChartWorkspacePanel {...props} className={`[&_[data-slot=chart-panel-actions]]:opacity-100 ${props.className ?? ""}`} />;
 }
+/** 참고 칸의 날짜 고르기: 기록이 있는 날짜만 담은 공용 Select. 닫힌 모습은 날짜만 보여 준다. */
+function ReferenceDateSelect({ label, value, options, open }: { label: string; value: string; options: Array<{ value: string; detail?: string }>; open?: boolean }) {
+  const todayDate = today.slice(0, 10);
+  return (
+    <Select value={value} onValueChange={() => undefined} open={open}>
+      <SelectTrigger size="sm" aria-label={label} className="bg-card">
+        <SelectValue>{(current: string) => `${formatCompactKoreanOperatingDateLabel(current)}${current === todayDate ? " · 오늘" : ""}`}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end" alignItemWithTrigger={false} className="w-auto">
+        {options.map(option => (
+          <SelectItem key={option.value} value={option.value}>
+            <span className="tabular-nums">{formatCompactKoreanOperatingDateLabel(option.value)}</span>
+            {option.detail ? <span className="text-[var(--emr-text-tertiary)]">{option.detail}</span> : null}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 function PanelTextAction({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   return <Button type="button" variant="outline" size="xs" className="h-7 gap-1 rounded-lg bg-card px-2" disabled={disabled}>{children}</Button>;
 }
@@ -316,7 +336,7 @@ function PanelTextAction({ children, disabled }: { children: ReactNode; disabled
 function PanelEmpty({ fill, ...props }: { fill?: boolean } & Pick<React.ComponentProps<typeof EmrEmptyState>, "title" | "description" | "primaryAction" | "kind">) {
   return (
     <div className={`flex items-center justify-center border-t border-[var(--emr-border-default)] px-4 ${fill ? "h-full" : "py-6"}`}>
-      <EmrEmptyState surface="widget" size={fill ? "md" : "sm"} icon={fill ? undefined : false} reserveActionSpace={false} className="max-w-[320px]" {...props} />
+      <EmrEmptyState surface="widget" size={fill ? "md" : "sm"} icon={fill ? undefined : false} reserveActionSpace={false} className="max-w-[320px] [&_p]:[text-wrap:balance] [&_p]:[word-break:keep-all]" {...props} />
     </div>
   );
 }
@@ -361,6 +381,8 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
   const firstVisit = state === "first-visit";
   const partial = state === "partial";
   const readError = state === "read-error";
+  // S/O가 기록된 차트만 고를 수 있다: 직전 차트에 S/O가 없으면 그 앞의 차트를 보여 준다.
+  const shown = partial ? priorVisits[1] : prior;
   return (
     <MaximizedDialog panel="soap" visit={firstVisit ? "초진" : "재진"}
       viewToggle={
@@ -378,28 +400,31 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
         </div>,
         tabRow,
       ) : null}
-      <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: reference ? "minmax(0, 1fr) 476px" : "minmax(0, 1fr)" }}>
+      <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: reference ? "minmax(0, 1fr) 400px" : "minmax(0, 1fr)" }}>
         <RealPanelSlot slotRef={slotRef} />
         {/* 세로가 짧은 화면: 지난 차트 S/O는 280px 아래로 줄지 않고, 칸 전체를 세로로 넘겨 본다. */}
         <div id="proto-soap-reference" hidden={!reference} className="grid min-h-0 gap-2 overflow-y-auto [scrollbar-width:none]" style={{ gridTemplateRows: firstVisit ? "repeat(3, minmax(0, 1fr))" : readError ? "minmax(0, 1fr) minmax(0, 1fr) auto" : "minmax(280px, 1fr) auto auto" }}>
           <ReferencePanel
             title="지난 차트 S/O"
-            actions={firstVisit || readError ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
-            toolbar={firstVisit || readError ? undefined :
-              <EmrDateNavigator dateLabel="" className="h-7 w-full px-0" selectedDate={prior.at.slice(0, 10)} todayDate={today.slice(0, 10)} previousLabel="더 오래된 차트" nextLabel="더 최근 차트" onPrevious={() => undefined} onDateChange={() => undefined} />
-            }
+            actions={firstVisit || readError ? undefined : (
+              <>
+                <ReferenceDateSelect label="지난 차트 날짜" value={shown.at.slice(0, 10)} open={partial || undefined} options={priorVisits.filter(visit => !partial || visit !== prior).map(visit => ({ value: visit.at.slice(0, 10), detail: `${visit.visit} · ${visit.diagnoses[0]}` }))} />
+                <PanelTextAction>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>
+              </>
+            )}
           >
             {readError ? <PanelEmpty fill kind="read-error" title="지난 차트를 불러오지 못했습니다" description="본문은 계속 작성할 수 있습니다." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} />
               : firstVisit ? <PanelEmpty fill kind="no-data" title="지난 차트가 없습니다" description="첫 방문 환자입니다. 다음 방문부터 지난 S/O를 여기서 볼 수 있습니다." />
-              : partial ? <PanelEmpty fill kind="no-data" title="이 차트에는 S/O 기록이 없습니다" description="위 화살표로 다른 날짜의 차트를 볼 수 있습니다." />
-              : <ReadOnlySoap note={{ subjective: prior.s, objective: prior.o, assessment: prior.a, plan: prior.p }} scope="proto-prior-soap" />}
+              : <ReadOnlySoap note={{ subjective: shown.s, objective: shown.o, assessment: shown.a, plan: shown.p }} scope="proto-prior-soap" />}
           </ReferencePanel>
           <ReferencePanel
             title="검사 결과"
-            actions={firstVisit || readError ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
-            toolbar={firstVisit || readError ? undefined :
-              <EmrDateNavigator dateLabel="" className="h-7 w-full px-0" selectedDate={today.slice(0, 10)} todayDate={today.slice(0, 10)} todayLabel="오늘" previousLabel="이전 검사일" nextLabel="다음 검사일" onPrevious={() => undefined} onDateChange={() => undefined} />
-            }
+            actions={firstVisit || readError ? undefined : (
+              <>
+                <ReferenceDateSelect label="검사일" value={today.slice(0, 10)} options={[{ value: today.slice(0, 10), detail: "오늘" }, { value: "2026-12-25" }, { value: "2026-11-30" }]} />
+                <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>
+              </>
+            )}
           >
             {readError ? <PanelEmpty fill kind="read-error" title="검사 결과를 불러오지 못했습니다" description="잠시 후 다시 시도해 주세요." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} /> :
             firstVisit ? <PanelEmpty fill kind="no-data" title="검사 결과가 없습니다" description="검사 오더의 결과가 나오면 여기에 표시됩니다." /> :
@@ -645,6 +670,10 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow, add }: { read
     return () => window.clearTimeout(timer);
   }, [ready, amountOpen, flow, state]);
   const slotRef = useRealPanel("Plan/Order", moveReady);
+  // 추가 직후 알림은 지금 운영과 같은 토스트(문구도 그대로)로 보여 준다.
+  useEffect(() => {
+    if (add === "added" && moveReady) toast.info("선택한 Order 1개를 추가했어요 · 저장 중", { id: "proto-order-added", duration: Infinity });
+  }, [add, moveReady]);
   useEffect(() => {
     if (!moveReady) return;
     const slot = slotRef.current;
@@ -728,7 +757,7 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow, add }: { read
 
 
 /* ---------- 오더 추가 다시 구성 (제안) ---------- */
-type AddState = "hint" | "results" | "added" | "no-results" | "loading" | "error" | "denied" | "refresh-error";
+type AddState = "hint" | "results" | "added" | "no-results" | "loading" | "error" | "denied" | "refresh-error" | "category" | "category-results" | "category-no-results";
 type AddResult = { group: string; name: string; billing?: string; price?: string; present?: boolean; set?: number; priceMissing?: boolean };
 const addResults: AddResult[] = [
   { group: "처치", name: "초음파 유도 세침 흡인 (FNA)", price: "66,000원" },
@@ -743,93 +772,149 @@ const addResults: AddResult[] = [
 const addActive = "복부 초음파 (정밀)";
 const addCategories = ["진료", "검사", "영상", "조제", "처치", "입원", "기타", "세트"];
 const metaText = "emr-text-metadata text-[var(--emr-text-tertiary)]";
-
+/** 분류를 고른 채 검색어가 없을 때 보여 주는 그 분류의 목록. */
+const addCategoryResults: AddResult[] = [
+  { group: "영상", name: "복부 방사선 2컷", price: "44,000원", present: true },
+  { group: "영상", name: "흉부 방사선 2컷", price: "44,000원" },
+  ...addResults.filter(result => result.group === "영상"),
+];
+/** 입력 칸에 붙는 분류 표시. 분류는 한 번에 하나만 고른다. */
+const chipOf = (state: AddState) => state === "category" || state === "category-results" ? "영상" : state === "category-no-results" ? "조제" : undefined;
+/** 분류 태그 줄: 공용 Badge를 누를 수 있게 쓴다. 하나만 고르고, 고른 태그를 다시 누르면 풀린다. 오른쪽은 상세 오더 창으로 가는 버튼. */
+function OrderAddCategories({ active }: { active?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 px-3 py-2">
+      <div role="group" aria-label="오더 분류" className="flex min-w-0 flex-wrap items-center gap-1">
+        {addCategories.map(label => (
+          <button key={label} type="button" aria-pressed={label === active} className="inline-flex rounded-[var(--radius-chip)]">
+            <Badge variant={label === active ? "default" : "outline"} size="sm">{label}</Badge>
+          </button>
+        ))}
+      </div>
+      <Button type="button" size="xs" variant="ghost" className="shrink-0"><CdsActionsPlusIcon data-icon="inline-start" aria-hidden="true" />상세 오더</Button>
+    </div>
+  );
+}
+function OrderAddRows({ rows, disabled, maxRows }: { rows: AddResult[]; disabled?: boolean; maxRows?: number }) {
+  return (
+    <CommandList className="max-h-none" style={maxRows ? { maxHeight: maxRows * 36 + 8 } : undefined} aria-label="오더 검색 결과">
+      {rows.map(result => (
+        <CommandItem key={result.name} value={result.name} disabled={disabled} className="h-9 gap-2">
+          <Badge variant="outline" size="sm" className="shrink-0">{result.group}</Badge>
+          <span className="truncate">{result.name}</span>
+          {result.billing ? <span className="truncate font-normal text-[var(--emr-text-tertiary)]">{result.billing}</span> : null}
+          {result.present ? <Badge variant="secondary" size="sm" className="shrink-0">추가됨</Badge> : null}
+          <CommandShortcut className="shrink-0 tabular-nums">{result.set ? `구성 ${result.set}개 확인` : result.priceMissing ? "가격 확인 필요" : result.price}</CommandShortcut>
+        </CommandItem>
+      ))}
+    </CommandList>
+  );
+}
 /** 입력 줄 아래에 뜨는 내용. 틀은 공용 Popover(EmrPopoverShell), 목록은 공용 Command를 쓴다. */
-function OrderAddPanel({ state, added = "수액 처치 (H/S 250 mL)" }: { state: AddState; added?: string }) {
+function OrderAddPanel({ state, maxRows }: { state: AddState; maxRows?: number }) {
   if (state === "loading") return <div role="status" className={`flex items-center gap-1.5 px-3 py-3 ${metaText}`}><CdsAlertsLoaderIcon className="size-3 animate-spin motion-reduce:animate-none" />오더 목록을 불러오는 중입니다.</div>;
   if (state === "error") return <div className="p-3"><EmrInlineAlert severity="error" title="오더 목록을 불러오지 못했습니다." action={<Button type="button" size="sm" variant="outline">다시 시도</Button>}>잠시 후 다시 시도해 주세요.</EmrInlineAlert></div>;
   if (state === "denied") return <div className="p-3"><EmrInlineAlert severity="warning" title="오더 검색 권한이 없습니다.">워크스페이스 관리자에게 권한을 확인해 주세요.</EmrInlineAlert></div>;
+  const chip = chipOf(state);
   if (state === "hint" || state === "added") return (
     <>
-      {state === "added" ? (
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--emr-border-default)] px-3 py-2">
-          <span className="flex min-w-0 items-center gap-1.5 emr-text-metadata text-[var(--emr-text-secondary)]"><CdsActionsCheckIcon className="size-3.5 shrink-0" aria-hidden="true" /><strong className="truncate text-[var(--emr-text-primary)]">{added}</strong><span className="shrink-0">추가했습니다 · 저장 중</span></span>
-          <Button type="button" size="xs" variant="ghost">되돌리기</Button>
-        </div>
-      ) : null}
-      <div className="flex flex-col gap-2 px-3 py-3">
-        <p className={metaText}>{state === "added" ? "이어서 추가할 오더명 또는 청구명을 입력해 주세요." : "오더명 또는 청구명을 입력해 주세요."} 분류를 누르면 그 분류의 목록에서 고를 수 있습니다.</p>
-        <div className="flex flex-wrap gap-1.5">{addCategories.map(label => <Button key={label} type="button" variant="outline" size="xs" className="bg-card">{label}</Button>)}</div>
-      </div>
+      <OrderAddCategories />
+      <p className={`px-3 pb-3 ${metaText}`}>{state === "added" ? "이어서 추가할 오더명 또는 청구명을 입력해 주세요." : "오더명 또는 청구명을 입력해 주세요."} 분류를 누르면 그 분류 안에서만 찾습니다.</p>
     </>
   );
   const stale = state === "refresh-error";
-  const empty = state === "no-results";
+  const rows = state === "category" ? addCategoryResults : state === "category-results" ? addResults.filter(result => result.group === chip) : state === "no-results" || state === "category-no-results" ? [] : addResults;
   return (
     <>
       {stale ? <div className="px-3 pt-3"><EmrInlineAlert severity="warning" title="최신 목록을 확인하지 못했습니다." action={<Button type="button" size="xs" variant="outline">다시 시도</Button>}>다시 확인한 뒤 오더를 추가해 주세요.</EmrInlineAlert></div> : null}
-      <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <span className="flex items-center gap-1.5 text-xs"><strong>검색 결과</strong><span className="text-[var(--emr-text-tertiary)]">{empty ? 0 : addResults.length}건</span></span>
-        <Button type="button" size="xs" variant="ghost">목록에서 고르기<CdsNavigationChevronRightIcon data-icon="inline-end" /></Button>
-      </div>
-      {empty ? <div className="flex justify-center px-3 pb-3 pt-1"><EmrEmptyState kind="no-search-results" surface="widget" icon={false} reserveActionSpace={false} size="sm" title="검색 결과가 없습니다" description="다른 이름이나 청구명으로 검색하거나 목록에서 골라 주세요." /></div> : (
-        <CommandList className="max-h-none" aria-label="오더 검색 결과">
-          {addResults.map(result => (
-            <CommandItem key={result.name} value={result.name} disabled={stale} className="h-9 gap-2">
-              <Badge variant="outline" size="sm" className="shrink-0">{result.group}</Badge>
-              <span className="truncate">{result.name}</span>
-              {result.billing ? <span className="truncate font-normal text-[var(--emr-text-tertiary)]">{result.billing}</span> : null}
-              {result.present ? <Badge variant="secondary" size="sm" className="shrink-0">추가됨</Badge> : null}
-              <CommandShortcut className="shrink-0 tabular-nums">{result.set ? `구성 ${result.set}개 확인` : result.priceMissing ? "가격 확인 필요" : result.price}</CommandShortcut>
-            </CommandItem>
-          ))}
-        </CommandList>
-      )}
+      <OrderAddCategories active={chip} />
+      <div className="flex items-center gap-1.5 border-t border-[var(--emr-border-default)] px-3 pb-1 pt-2 text-xs"><strong>{state === "category" ? `${chip} 오더` : "검색 결과"}</strong><span className="text-[var(--emr-text-tertiary)]">{rows.length}건</span></div>
+      {rows.length ? <OrderAddRows rows={rows} disabled={stale} maxRows={maxRows} />
+        : chip ? <div className="flex justify-center px-3 pb-3 pt-1"><EmrEmptyState kind="no-filter-results" surface="widget" icon={false} reserveActionSpace={false} size="sm" title={`${chip} 분류에는 결과가 없습니다`} description={`분류를 빼면 ${addResults.length}건이 있습니다.`} primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">분류 빼고 보기</Button>} /></div>
+        : <div className="flex justify-center px-3 pb-3 pt-1"><EmrEmptyState kind="no-search-results" surface="widget" icon={false} reserveActionSpace={false} size="sm" title="검색 결과가 없습니다" description="다른 이름이나 청구명으로 검색하거나 상세 오더에서 찾아 주세요." /></div>}
     </>
   );
 }
 function OrderAddHints() {
   return <div className={`flex items-center gap-3 ${metaText}`}><span>↑↓ 이동</span><span>Enter 추가</span><span>Esc 닫기</span></div>;
 }
-const queryOf = (state: AddState) => state === "results" || state === "refresh-error" ? "초음파" : state === "no-results" ? "초음파 조영" : "";
+const queryOf = (state: AddState) => state === "results" || state === "refresh-error" || state === "category-results" || state === "category-no-results" ? "초음파" : state === "no-results" ? "초음파 조영" : "";
 /** 입력 칸: 공용 Command 입력(돋보기 포함) + 닫기. */
 function OrderAddField({ state }: { state: AddState }) {
+  const chip = chipOf(state);
   return (
     <div className="flex w-full items-center gap-1 rounded-lg bg-[var(--emr-surface-panel)]">
-      <div className="min-w-0 flex-1 [&>[data-slot=command-input-wrapper]]:p-0"><CommandInput aria-label="오더 검색" placeholder="오더명·청구명 검색" value={queryOf(state)} onValueChange={() => undefined} /></div>
+      {/* 분류 표시는 입력 칸 안, 돋보기 바로 뒤에 붙는다. 구현 때는 공용 Command 입력에 앞자리 칸을 더해 넣는다. */}
+      <div className="relative min-w-0 flex-1 [&>[data-slot=command-input-wrapper]]:p-0">
+        <CommandInput aria-label="오더 검색" placeholder={chip ? `${chip} 안에서 검색` : "오더명·청구명 검색"} value={queryOf(state)} onValueChange={() => undefined} style={chip ? { paddingLeft: 58 } : undefined} />
+        {chip ? (
+          <Badge variant="secondary" size="sm" className="gap-0.5 pr-0.5" style={{ position: "absolute", left: 32, top: "50%", transform: "translateY(-50%)" }}>
+            {chip}
+            <button type="button" aria-label={`${chip} 분류 빼기`} className="inline-flex size-4 items-center justify-center rounded-sm text-[var(--emr-text-tertiary)] hover:bg-[var(--emr-state-hover)]"><CdsActionsXIcon className="size-3" aria-hidden="true" /></button>
+          </Badge>
+        ) : null}
+      </div>
       <EmrIconButton aria-label="오더 검색 닫기" iconSize="md"><CdsActionsXIcon /></EmrIconButton>
     </div>
   );
 }
 /** 표 안에서 쓰는 모습: 입력 줄 아래로 결과가 열린다. */
-function OrderAddComposer({ state }: { state: AddState }) {
+function OrderAddComposer({ state, side = "bottom", maxRows }: { state: AddState; side?: "top" | "bottom"; maxRows?: number }) {
   return (
     <Command shouldFilter={false} value={addActive} className="size-auto overflow-visible rounded-none bg-transparent">
       <Popover open>
         <PopoverTrigger nativeButton={false} role="presentation" tabIndex={-1} render={<div className="relative w-full" />}>
           <OrderAddField state={state} />
         </PopoverTrigger>
-        <EmrPopoverShell width="anchor" align="start" side="bottom" sideOffset={6} initialFocus={false} finalFocus={false} aria-label="오더 추가" bodyClassName="flex min-h-0 flex-col gap-0 overflow-hidden p-0" footer={<OrderAddHints />}>
-          <OrderAddPanel state={state} />
+        <EmrPopoverShell width="anchor" align="start" side={side} sideOffset={6} initialFocus={false} finalFocus={false} aria-label="오더 추가" bodyClassName="flex min-h-0 flex-col gap-0 overflow-hidden p-0" footer={<OrderAddHints />}>
+          <OrderAddPanel state={state} maxRows={maxRows} />
         </EmrPopoverShell>
       </Popover>
     </Command>
   );
+}
+/** 기본 차트 화면(크게 보기 아님)의 Plan/Order: 세로가 짧아도 같은 입력 줄을 쓴다. 결과 목록은 패널 안에 들어오는 줄 수(여기서는 5줄)까지만 보이고 넘치면 스크롤한다. */
+function OrderAddBase({ ready, empty }: { ready: boolean; empty?: boolean }) {
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => {
+      if (empty) {
+        // 오더가 없을 때: 빈 상태 문구 대신 표의 첫 줄 자리에 입력 줄이 열리고 결과는 아래로.
+        const real = document.querySelector<HTMLElement>('[data-testid="chart-order-empty-state"]');
+        const host = real?.parentElement;
+        if (!real || !host) return;
+        real.style.display = "none";
+        setAt({ left: 57, top: host.getBoundingClientRect().top + 8 });
+      } else {
+        // 오더가 있을 때: 지금의 '+ Order' 자리(표 아래쪽에 붙어 있음)에서 열리고 결과는 위로.
+        const real = document.querySelector<HTMLElement>('[data-testid="chart-order-quick-add"]');
+        if (!real) return;
+        const box = real.getBoundingClientRect();
+        real.style.visibility = "hidden";
+        setAt({ left: box.left, top: box.bottom - 32 });
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [ready, empty]);
+  return at ? <div style={{ position: "fixed", left: at.left, top: at.top, width: 560, zIndex: 30 }}><OrderAddComposer state="results" side={empty ? "bottom" : "top"} maxRows={5} /></div> : null;
 }
 function OrderAddButton({ disabled }: { disabled?: boolean }) {
   return <Button type="button" variant="outline" size="sm" disabled={disabled}><CdsActionsPlusIcon aria-hidden="true" className="size-4" />오더 추가</Button>;
 }
 /** 상태 모음: 같은 내용을 Popover 없이 나란히 놓아 비교한다. */
 const addSheet: Array<{ title: string; note: string; state?: AddState; rest?: "ready" | "saving" | "conflict" | "readonly" }> = [
-  { title: "1. 입력 전", note: "입력 줄을 열면 바로 보이는 안내. 분류 버튼은 그 분류가 골라진 오더 추가 창을 엽니다.", state: "hint" },
-  { title: "2. 검색 결과", note: "분류 · 오더명 · (다를 때만) 청구명 · 가격. 이미 있는 오더는 '추가됨', 세트는 '구성 n개 확인', 가격이 없으면 '가격 확인 필요'.", state: "results" },
-  { title: "3. 추가 직후", note: "입력은 비우고 그대로 열어 둡니다. 방금 넣은 오더 이름과 '되돌리기'를 한 줄로 보여 줍니다.", state: "added" },
-  { title: "4. 결과 없음", note: "검색어는 그대로 두고, 목록에서 고르기로 이어 갑니다.", state: "no-results" },
-  { title: "5. 목록 불러오는 중", note: "입력은 계속 받을 수 있고, 목록이 준비되면 결과가 나옵니다.", state: "loading" },
-  { title: "6. 목록을 불러오지 못함 (오류)", note: "다시 시도만 보여 줍니다. 표의 기존 오더는 그대로입니다.", state: "error" },
-  { title: "7. 검색 권한 없음", note: "다시 시도는 없습니다. 권한을 확인하라고 안내합니다.", state: "denied" },
-  { title: "8. 최신 목록 확인 실패", note: "이전 결과는 보이지만 고를 수 없게 흐리게 하고, 다시 시도를 먼저 하게 합니다.", state: "refresh-error" },
-  { title: "9. 추가할 수 없을 때", note: "저장 중이거나 다른 기기와 충돌했거나 읽기 전용이면 버튼을 끄고 이유를 옆에 적습니다.", rest: "conflict" },
+  { title: "1. 입력 전", note: "입력 줄을 열면 바로 보이는 모습. 분류는 태그(공용 Badge)로, 오른쪽 '+ 상세 오더'는 도구줄의 같은 버튼과 같은 창을 엽니다.", state: "hint" },
+  { title: "2. 분류를 고름", note: "입력 칸 앞에 '영상 ×'가 붙고 그 분류의 목록이 나옵니다. 빼기: 입력 칸의 ×, 빈 입력에서 Backspace, 고른 태그 다시 누르기. 다른 태그를 누르면 바뀝니다.", state: "category" },
+  { title: "3. 분류 안에서 검색", note: "검색어와 분류가 함께 걸립니다. 태그 줄은 그대로 있어 검색 중에도 분류를 바꾸거나 뺄 수 있습니다.", state: "category-results" },
+  { title: "4. 검색 결과 (분류 없이)", note: "분류 · 오더명 · (다를 때만) 청구명 · 가격. 이미 있는 오더는 '추가됨', 세트는 '구성 n개 확인', 가격이 없으면 '가격 확인 필요'.", state: "results" },
+  { title: "5. 결과 없음", note: "검색어는 그대로 두고, '+ 상세 오더'로 이어 갑니다.", state: "no-results" },
+  { title: "6. 고른 분류에 결과 없음", note: "분류 때문에 안 보이는 결과가 몇 건인지 알려 주고, 한 번에 분류를 뺄 수 있게 합니다.", state: "category-no-results" },
+  { title: "7. 목록 불러오는 중", note: "입력은 계속 받을 수 있고, 목록이 준비되면 결과가 나옵니다.", state: "loading" },
+  { title: "8. 목록을 불러오지 못함 (오류)", note: "다시 시도만 보여 줍니다. 표의 기존 오더는 그대로입니다.", state: "error" },
+  { title: "9. 검색 권한 없음", note: "다시 시도는 없습니다. 권한을 확인하라고 안내합니다.", state: "denied" },
+  { title: "10. 최신 목록 확인 실패", note: "이전 결과는 보이지만 고를 수 없게 흐리게 하고, 다시 시도를 먼저 하게 합니다.", state: "refresh-error" },
+  { title: "11. 추가할 수 없을 때", note: "저장 중이거나 다른 기기와 충돌했거나 읽기 전용이면 버튼을 끄고 이유를 옆에 적습니다.", rest: "conflict" },
 ];
 function OrderAddSheet() {
   return (
@@ -880,9 +965,9 @@ function Example({ panel }: { panel: StoryPanel }) {
   const [searchParams] = useState(() => new URLSearchParams({ date: "2026-10-11", encounterId: instance.current.encounter.id, chartId: instance.chart.id }));
   return (
     <AppRouterContext.Provider value={router}><PathnameContext.Provider value={`/w/${instance.workspaceId}/treatment`}><SearchParamsContext.Provider value={searchParams}>
-      <div className="flex h-[1080px] w-[1920px] max-w-full flex-col" data-proto-ready={ready || undefined}>
+      <div className="flex h-[1080px] w-[1920px] max-w-full flex-col" data-proto-ready={ready || undefined} data-proto-maximized={panel === "order-add-base-search" || panel === "order-add-base-empty" ? "base" : undefined}>
         {mounted ? <ChartSlotAvailabilityProvider {...props}>{availability => <WorkspaceDocumentLayout moduleDefinition={getModule("treatment")} slotProps={{ ...props, ...availability }} />}</ChartSlotAvailabilityProvider> : null}
-        <Toaster />
+        <Toaster position="top-right" visibleToasts={3} offset={16} mobileOffset={16} />
         {panel === "soap" ? <SoapMaximized ready={ready} /> : null}
         {panel === "soap-wide" ? <SoapMaximized ready={ready} bodyWidth="wide" /> : null}
         {panel === "soap-ref-closed" || panel === "soap-narrow" ? <SoapMaximized ready={ready} reference={false} /> : null}
@@ -899,6 +984,7 @@ function Example({ panel }: { panel: StoryPanel }) {
         {panel === "order-add-added" ? <OrderMaximized ready={ready} amountOpen={false} add="added" /> : null}
         {panel === "order-add-empty" ? <OrderMaximized ready={ready} amountOpen={false} state="no-orders" add="hint" /> : null}
         {panel === "order-add-sheet" ? <OrderAddSheet /> : null}
+        {panel === "order-add-base-search" || panel === "order-add-base-empty" ? <OrderAddBase ready={ready} empty={panel === "order-add-base-empty"} /> : null}
         {panel === "order-catalog" ? <OrderMaximized ready={ready} amountOpen={false} flow="catalog" /> : null}
         {panel === "assessment" ? <AssessmentMaximized ready={ready} /> : null}
         {panel === "history" ? <HistoryMaximized ready={ready} /> : null}
@@ -939,5 +1025,7 @@ export const OrderAddSearch: Story = { args: { panel: "order-add-search" } };
 export const OrderAddAdded: Story = { args: { panel: "order-add-added" } };
 export const OrderAddEmpty: Story = { args: { panel: "order-add-empty" } };
 export const OrderAddSheet_: Story = { name: "Order Add Sheet", args: { panel: "order-add-sheet" } };
+export const OrderAddBaseSearch: Story = { args: { panel: "order-add-base-search" } };
+export const OrderAddBaseEmpty: Story = { args: { panel: "order-add-base-empty" } };
 export const OrderQuickAdd: Story = { args: { panel: "order-quick-add" } };
 export const OrderCatalog: Story = { args: { panel: "order-catalog" } };
