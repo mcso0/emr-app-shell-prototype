@@ -16,6 +16,7 @@ import { TaskInstructionReview } from "./task-instruction-review";
 import { FulfillmentWorkLifecycleAction } from "./work-lifecycle-action";
 import { markLocalWorkChange } from "../work-status-change-notice";
 import { formatOrderEventTime } from "@/lib/clinical/order-display-format";
+import { formatTreatmentPlanValue, getPlanInstructionRows } from "@/features/dispensing/instruction-view-model";
 
 const localTimeInput = (iso: string) => {
   const date = new Date(iso);
@@ -136,13 +137,12 @@ function ExecutionResultDialogContent({ workspaceId, workItemId, taskId, open, o
     finally { pendingSave.current = false; if (mounted.current) setSaving(false); }
   };
   const details = context && isExecutionRecord(context.planSnapshot.detailInputs) ? context.planSnapshot.detailInputs : {};
-  const calculations = context && isExecutionRecord(context.planSnapshot.calculationOutputs) ? context.planSnapshot.calculationOutputs : {};
   const planFields = [
-    ["용량", details.dose], ["용량 단위", details.doseUnit], ["투여 경로", details.route], ["투여 빈도", details.frequency],
-    ["기간(일)", details.durationDays], ["처방 총량", details.totalQuantity],
-    ["준비 예정 총량", calculations.plannedPracticalTotalQuantity], ["준비 단위", calculations.dispenseUnit],
+    // Named and formatted as on the instruction, so the plan reads the same in both.
+    ...(context ? getPlanInstructionRows(context.planSnapshot, context.clinicalOrderType === "dispensing" ? "dispensing" : "treatment") : [])
+      .map(({ label, value }): [string, unknown] => [label, value]),
     ["시행 방법", details.method], ["부위", details.site], ["촬영·검토 부위", details.bodyRegion], ["촬영·검토 뷰", details.views],
-    ["예정 횟수", details.plannedProcedureCount], ["횟수 단위", details.procedureCountUnit], ["시행 일정", details.schedule],
+    ["예정 횟수", details.plannedProcedureCount], ["횟수 단위", typeof details.procedureCountUnit === "string" ? formatTreatmentPlanValue("procedureCountUnit", details.procedureCountUnit) : details.procedureCountUnit], ["시행 일정", details.schedule],
     ["예정 사용량", details.plannedAmount], ["예정 사용 단위", details.plannedAmountUnit],
     ["장비 프로토콜", details.deviceProtocol], ["관찰 항목", details.observationDomains],
   ].filter(([, value]) => value !== undefined);

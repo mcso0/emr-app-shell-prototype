@@ -404,13 +404,22 @@ test("completed execution history is read-only and the document menu preserves c
   await expect(page.getByRole("menuitem", { name: "내용 복사", exact: true })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "수행기록", exact: true })).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "지시서 새로고침", exact: true })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+  await page.getByRole("menuitem", { name: "내용 복사", exact: true }).click();
+  await expect(page.getByText("오더 내용을 복사했습니다.")).toBeVisible();
+  const [title, header, row] = (await page.evaluate(() => navigator.clipboard.readText())).split("\n").map(line => line.split("\t"));
+  expect(title).toEqual(["합성 검증 오더"]);
+  expect(header[0]).toBe("항목");
+  expect(row[0]).toBe("합성 품목 1");
+  expect(row).toHaveLength(header.length);
   const record = page.getByRole("dialog", { name: "실제 수행기록", exact: true });
 
   await page.getByRole("button", { name: "문서 추가 작업" }).click();
   await page.getByRole("menuitem", { name: "수행기록 정정", exact: true }).click();
   await page.getByRole("dialog", { name: "수행기록 정정", exact: true }).getByRole("button", { name: "합성 품목 1", exact: true }).click();
   await expect(record.getByRole("button", { name: "기록 정정", exact: true })).toBeEnabled();
+  // The plan names its amount as the instruction does.
+  await expect(record.getByText("요청 조제량", { exact: true }).locator("..")).toContainText("1 TAB");
   expect(actions).toEqual(["complete_all"]);
 });
 
@@ -1099,12 +1108,15 @@ for (const [queueType, label] of [["dispensing", "조제"], ["treatment", "처�
 
     const summary = entry.locator("dl").filter({ hasText: "요청 시각" });
     await expect(summary.locator("dt")).toHaveText(["오더명", "요청 시각", "요청자", "담당자"]);
-    await expect(summary).toContainText("합성 품목 1 외 1건");
+    await expect(summary).toContainText("합성 품목 1외 1건");
     await expect(summary.locator("dd > span > svg")).toHaveCount(2);
     await expect(summary.locator('[data-slot="avatar"]')).toHaveCount(2);
     const table = entry.getByRole("region", { name: "요청된 " + label + " 오더" });
     await expect(table.getByRole("columnheader", { name: "항목 담당" })).toBeVisible();
-    await expect(table.getByRole("columnheader", { name: /복약지도|보관/ })).toHaveCount(0);
+    // The same order columns as the instruction; 담당자 and 작업 여부 start once the work is claimed.
+    await expect(table.getByRole("columnheader")).toHaveText(queueType === "dispensing"
+      ? ["지시 펼침", "항목", "일수", "빈도", "회분", "1회 용량", "단위", "요청 조제량", "단위", "복약지도", "보관", "항목 담당"]
+      : ["지시 펼침", "항목", "빈도", "처치 계획", "항목 담당"]);
     const toggle = table.getByRole("button", { name: /합성 품목 1 지시/ });
     await expect(toggle).toHaveCSS("height", "24px");
     await expect(toggle).toHaveCSS("width", "24px");
