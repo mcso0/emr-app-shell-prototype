@@ -23,6 +23,7 @@ import { AnimalPatientAvatar } from "@/components/emr/animal-patient-avatar";
 import { EmrDocumentAssigneeChip } from "@/components/emr/instruction-header-stack";
 import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrEmptyState } from "@/components/emr/empty-state";
+import { EmrDateNavigator } from "@/components/emr/subpanel";
 import { EmrInlineAlert } from "@/components/emr/inline-alert";
 import { EmrIconButton } from "@/components/emr/icon-button";
 import { EmrPopoverShell } from "@/components/emr/popover-shell";
@@ -385,16 +386,7 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
             title="지난 차트 S/O"
             actions={firstVisit || readError ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
             toolbar={firstVisit || readError ? undefined :
-              <div className="flex w-full min-w-0 items-center gap-2">
-                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 오래된 차트"><CdsNavigationChevronLeftIcon /></Button>
-                <Select defaultValue="0">
-                  <SelectTrigger aria-label="지난 차트 선택" size="sm" className="min-w-0 flex-1 rounded-lg bg-card px-2 emr-control-text-compact [&_svg]:size-3">
-                    {dateLabel(prior.at)} · {prior.visit} · {prior.vet} · {partial ? "진단 기록 없음" : prior.diagnoses.join(", ")}
-                  </SelectTrigger>
-                  <SelectContent>{priorVisits.map((visit, index) => <SelectItem key={visit.at} value={String(index)}>{dateLabel(visit.at)} · {visit.vet} · {visit.diagnoses.join(", ")}</SelectItem>)}</SelectContent>
-                </Select>
-                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 최근 차트" disabled><CdsNavigationChevronRightIcon /></Button>
-              </div>
+              <EmrDateNavigator dateLabel="" className="h-7 w-full px-0" selectedDate={prior.at.slice(0, 10)} todayDate={today.slice(0, 10)} previousLabel="더 오래된 차트" nextLabel="더 최근 차트" onPrevious={() => undefined} onDateChange={() => undefined} />
             }
           >
             {readError ? <PanelEmpty fill kind="read-error" title="지난 차트를 불러오지 못했습니다" description="본문은 계속 작성할 수 있습니다." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} />
@@ -406,20 +398,7 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow", reference 
             title="검사 결과"
             actions={firstVisit || readError ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
             toolbar={firstVisit || readError ? undefined :
-              <div className="flex w-full min-w-0 items-center gap-2">
-                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="이전 검사일"><CdsNavigationChevronLeftIcon /></Button>
-                <Select defaultValue="today">
-                  <SelectTrigger aria-label="검사일 선택" size="sm" className="min-w-0 flex-1 rounded-lg bg-card px-2 emr-control-text-compact [&_svg]:size-3">
-                    오늘 ({dateLabel(today)}) · {partial ? "3항목 · 결과 대기" : "5항목 · 높음 3"}
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="today">오늘 ({dateLabel(today)})</SelectItem>
-                    <SelectItem value="1">26.12.25 · 4항목</SelectItem>
-                    <SelectItem value="2">26.12.07 · 2항목</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="다음 검사일" disabled><CdsNavigationChevronRightIcon /></Button>
-              </div>
+              <EmrDateNavigator dateLabel="" className="h-7 w-full px-0" selectedDate={today.slice(0, 10)} todayDate={today.slice(0, 10)} todayLabel="오늘" previousLabel="이전 검사일" nextLabel="다음 검사일" onPrevious={() => undefined} onDateChange={() => undefined} />
             }
           >
             {readError ? <PanelEmpty fill kind="read-error" title="검사 결과를 불러오지 못했습니다" description="잠시 후 다시 시도해 주세요." primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">다시 불러오기</Button>} /> :
