@@ -10,7 +10,7 @@ import { WorkspaceDocumentLayout } from "@/shell/workspace-document-layout";
 import { Toaster } from "@/components/ui/sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/clinical/button";
-import { SegmentedControl } from "@/components/clinical/segmented-control";
+import { Tabs, TabsList, TabsTab } from "@/components/clinical/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/clinical/input";
 import { Separator } from "@/components/clinical/separator";
@@ -24,7 +24,7 @@ import { EmrStatusBadge } from "@/components/emr/status-badge";
 import { EmrEmptyState } from "@/components/emr/empty-state";
 import { CdsActionsCopyIcon, CdsActionsPlusIcon, CdsActionsSearchIcon } from "@/components/cds-icons/actions-and-controls";
 import { CdsFilesMoreHorizontalIcon } from "@/components/cds-icons/files-and-layout";
-import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
+import { CdsNavigationChevronLeftIcon, CdsNavigationChevronRightIcon, CdsNavigationMaximize2Icon, CdsNavigationMinimize2Icon } from "@/components/cds-icons/navigation";
 import { ChartSlotAvailabilityProvider } from "../module";
 import { createChartWorkspaceFixture } from "../chart-workspace.stories.fixture";
 import { ChartPanelIconButton, ChartWorkspacePanel } from "../components/chart-figma-workspace";
@@ -343,6 +343,8 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
     for (const node of slot.querySelectorAll<HTMLElement>(".bn-editor")) {
       node.style.maxWidth = bodyWidth === "narrow" ? "818px" : "";
       node.style.marginInline = bodyWidth === "narrow" ? "auto" : "";
+      // 크게 보기에서는 편집 도구줄과 본문 첫 줄 사이를 넓힌다(원래 4px).
+      node.style.paddingTop = "24px";
     }
   }, [ready, bodyWidth, slotRef]);
   const prior = priorVisits[0];
@@ -351,10 +353,12 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
   return (
     <MaximizedDialog panel="soap" visit={firstVisit ? "초진" : "재진"} actions={<><HeaderIconAction label="S/O 추가"><CdsActionsPlusIcon /></HeaderIconAction><HeaderIconAction label="SOAP 작업"><CdsFilesMoreHorizontalIcon /></HeaderIconAction></>}>
       {tabRow ? createPortal(
-        <div className="flex shrink-0 items-center gap-2 pl-3">
-          <span className="emr-text-metadata text-[var(--emr-text-tertiary)]">본문 폭</span>
-          <SegmentedControl size="xs" aria-label="본문 폭" value={bodyWidth} onValueChange={() => undefined} items={[{ value: "narrow", label: "좁게" }, { value: "wide", label: "넓게" }]} />
-        </div>,
+        <Tabs value={bodyWidth} onValueChange={() => undefined} className="shrink-0 justify-end gap-0 pl-4">
+          <TabsList aria-label="본문 폭" className="mb-px border-b-0">
+            <TabsTab value="narrow"><CdsNavigationMinimize2Icon className="size-4" aria-hidden="true" />좁게 보기</TabsTab>
+            <TabsTab value="wide"><CdsNavigationMaximize2Icon className="size-4" aria-hidden="true" />넓게 보기</TabsTab>
+          </TabsList>
+        </Tabs>,
         tabRow,
       ) : null}
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_476px] gap-2">
@@ -362,7 +366,7 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2" style={firstVisit ? { gridTemplateRows: "repeat(3, minmax(0, 1fr))" } : undefined}>
           <ReferencePanel
             title="지난 차트 S/O"
-            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 복사하기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
+            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
             toolbar={firstVisit ? undefined :
               <div className="flex w-full min-w-0 items-center gap-2">
                 <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="더 오래된 차트"><CdsNavigationChevronLeftIcon /></Button>
@@ -382,7 +386,7 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
           </ReferencePanel>
           <ReferencePanel
             title="검사 결과"
-            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 복사하기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
+            actions={firstVisit ? undefined : <PanelTextAction disabled={partial}>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}
             toolbar={firstVisit ? undefined :
               <div className="flex w-full min-w-0 items-center gap-2">
                 <Button type="button" variant="outline" size="icon-xs" className="size-7 rounded-lg bg-card" aria-label="이전 검사일"><CdsNavigationChevronLeftIcon /></Button>
@@ -429,7 +433,7 @@ function SoapMaximized({ ready, state = "full", bodyWidth = "narrow" }: { ready:
               </TableBody>
             </Table>}
           </ReferencePanel>
-          <ReferencePanel title="바이탈" actions={firstVisit ? undefined : <PanelTextAction>본문에 복사하기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}>
+          <ReferencePanel title="바이탈" actions={firstVisit ? undefined : <PanelTextAction>본문에 붙여넣기<CdsActionsCopyIcon data-icon="inline-end" aria-hidden="true" /></PanelTextAction>}>
             {firstVisit ? <PanelEmpty fill kind="no-data" title="오늘 바이탈 기록이 없습니다" primaryAction={<Button type="button" variant="outline" size="xs" className="bg-card">바이탈 입력</Button>} /> :
             <Table aria-label="바이탈 비교" density="compact" layout="fill">
               <TableHeader>
