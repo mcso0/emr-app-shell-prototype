@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { createDefaultWorkspaceVitalSettingsSnapshot } from "@/features/patient-vitals/workspace-vital-settings";
 import { ChartSoapReferenceColumn, type ChartSoapReferenceChart } from "./chart-soap-reference-column";
 
-type State = "full" | "first-visit" | "partial" | "read-error" | "no-permission";
+type State = "full" | "first-visit" | "partial" | "pending-only" | "read-error" | "no-permission";
 type ExampleArgs = { canPaste: boolean; onOpenChart: (encounterId: string, chartId: string) => void; onOpenLabResult: (target: { date?: string; orderId: string; workItemId: string }) => void; onPaste: (text: string) => void; state: State };
 
 const workspaceId = "storybook-soap-reference";
@@ -46,7 +46,9 @@ function installReads(state: State) {
       if (state === "no-permission") return Response.json({ ok: false, denialReason: "permission_missing" }, { status: 403 });
       if (failing) { failing = false; return Response.json({ ok: false, error: "db_read_failed" }, { status: 500 }); }
       const workItems = state === "first-visit" ? []
-        : state === "partial" ? [workItem(1, "2026-10-11T01:00:00Z", "in_progress", "합성 혈액 검사"), workItem(3, "2026-10-11T01:05:00Z", "requested", "합성 화학 검사")]
+        : state === "pending-only" ? [workItem(5, "2026-10-11T01:00:00Z", "in_progress", "합성 혈액 검사"), workItem(3, "2026-10-11T01:05:00Z", "requested", "합성 화학 검사")]
+        // The newest day has no result yet, so it is not offered. The day before has one result and two orders still open.
+        : state === "partial" ? [workItem(5, "2026-10-11T01:00:00Z", "requested", "합성 오늘 검사"), workItem(2, "2026-10-09T01:00:00Z", "completed", "합성 지난 검사"), workItem(3, "2026-10-09T01:05:00Z", "in_progress", "합성 혈액 검사"), workItem(6, "2026-10-09T01:10:00Z", "requested", "합성 화학 검사")]
         : [workItem(1, "2026-10-11T01:00:00Z", "completed", "합성 혈액 검사"), workItem(2, "2026-10-09T01:00:00Z", "completed", "합성 지난 검사"), workItem(4, "2026-10-08T01:00:00Z", "cancelled", "합성 취소 검사")];
       return Response.json({ ok: true, status: 200, workItems });
     }
@@ -98,7 +100,7 @@ const meta = {
   component: Example,
   tags: ["autodocs"],
   args: { state: "full", canPaste: true, onPaste: fn(), onOpenChart: fn(), onOpenLabResult: fn() },
-  argTypes: { state: { control: "select", options: ["full", "first-visit", "partial", "read-error", "no-permission"] } },
+  argTypes: { state: { control: "select", options: ["full", "first-visit", "partial", "pending-only", "read-error", "no-permission"] } },
   beforeEach: ({ args }) => installReads(args.state),
   parameters: { docs: { description: { component: "S/O 크게 보기의 참고 기록 칸입니다. 같은 환자의 지난 차트 S/O, 검사 결과, 바이탈을 읽기 전용으로 보여 주고, 각 패널의 내용을 S/O 본문에 붙여 넣을 수 있습니다. 날짜 목록에는 기록이 있는 날짜만 나옵니다." } } },
 } satisfies Meta<typeof Example>;
@@ -156,18 +158,34 @@ export const FirstVisit: Story = {
 
 export const PendingLabAndNoPreviousVital: Story = {
   args: { state: "partial" },
-  parameters: { docs: { description: { story: "검사가 아직 진행 중이면 오더 이름과 업무 상태만 보여 주고, 붙여 넣을 결과가 없어 검사 결과의 붙여넣기는 꺼집니다. 지난 바이탈이 없으면 비교 칸은 비어 있습니다." } } },
+  parameters: { docs: { description: { story: "검사일 목록에는 결과가 나온 날만 나옵니다. 오늘 낸 검사가 요청뿐이면 오늘은 목록에 없고, 가장 최근에 결과가 나온 날이 먼저 보입니다. 그날의 다른 검사가 아직 진행 중이면 오더 이름과 업무 상태만 함께 보여 줍니다. 지난 바이탈이 없으면 비교 칸은 비어 있습니다." } } },
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const lab = within(canvas.getByRole("heading", { name: "검사 결과" }).closest("section")!);
-    await waitFor(() => expect(lab.getByText("합성 혈액 검사")).toBeVisible());
+    await waitFor(() => expect(lab.getByText("합성 항목 나")).toBeVisible());
+    await expect(lab.getByRole("combobox", { name: "검사일" })).toHaveTextContent("26.10.09");
+    await expect(lab.getByText("합성 혈액 검사")).toBeVisible();
     await expect(lab.getByText("진행중")).toBeVisible();
     await expect(lab.getByText("요청")).toBeVisible();
-    await userEvent.click(lab.getByRole("button", { name: "검사 결과 더보기" }));
-    await expect(await body.findByRole("menuitem", { name: "S/O에 붙여넣기" })).toHaveAttribute("aria-disabled", "true");
+    await expect(lab.queryByText("합성 오늘 검사")).not.toBeInTheDocument();
+    await userEvent.click(lab.getByRole("combobox", { name: "검사일" }));
+    await expect(await body.findByRole("option", { name: /26\.10\.09/ })).toBeInTheDocument();
+    await expect(body.queryByRole("option", { name: /26\.10\.11/ })).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     const vital = within(canvas.getByRole("heading", { name: "바이탈" }).closest("section")!);
     await waitFor(() => expect(vital.getByRole("columnheader", { name: "지난 기록" })).toBeVisible());
+  },
+};
+
+export const PendingLabOnly: Story = {
+  args: { state: "pending-only" },
+  parameters: { docs: { description: { story: "결과가 나온 검사가 하나도 없으면 요청되거나 진행 중인 검사가 있어도 검사 결과는 빈 상태를 보여 줍니다. 검사일 목록과 붙여넣기는 나오지 않습니다." } } },
+  play: async ({ canvas }) => {
+    const lab = within(canvas.getByRole("heading", { name: "검사 결과" }).closest("section")!);
+    await waitFor(() => expect(lab.getByText("검사 결과가 없습니다")).toBeVisible());
+    await expect(lab.queryByRole("combobox", { name: "검사일" })).not.toBeInTheDocument();
+    await expect(lab.queryByText("합성 혈액 검사")).not.toBeInTheDocument();
+    await expect(lab.queryByRole("button", { name: "본문에 붙여넣기" })).not.toBeInTheDocument();
   },
 };
 

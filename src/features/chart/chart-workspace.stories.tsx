@@ -391,6 +391,9 @@ export const PanelMaximizeSoapReferencePaste: Story = { args: { scenario: "soap-
   await expect(editor).toHaveTextContent("합성 지난 보호자 설명");
   const lab = within(column.getByRole("heading", { name: "검사 결과" }).closest("section")!);
   await waitFor(() => expect(lab.getByText("합성 검사 항목")).toBeVisible());
+  // A later lab order that is only requested is not offered as a day.
+  await expect(lab.getByRole("combobox", { name: "검사일" })).toHaveTextContent("26.10.07");
+  await expect(lab.queryByText("합성 요청 검사")).not.toBeInTheDocument();
   await userEvent.click(lab.getByRole("button", { name: "본문에 붙여넣기" }));
   await waitFor(() => expect(editor).toHaveTextContent("합성 검사 항목: 18.2 K/µL"));
   const vital = within(column.getByRole("heading", { name: "바이탈" }).closest("section")!);
