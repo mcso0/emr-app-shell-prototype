@@ -127,20 +127,20 @@ export const PanelMaximizeReadOnly: Story = { parameters: { docs: { description:
   await waitFor(() => expect(canvas.getByRole("button", { name: "S/O 크게 보기" })).toHaveFocus());
   await expect(fixture.requests.filter(request => request.method !== "GET")).toHaveLength(0);
 } };
-export const PanelMaximizeOrderDialogOnTop: Story = { args: { scenario: "dispense-edit" }, parameters: { docs: { description: { story: "크게 보기에서도 오더 추가 창과 입력이 그대로 동작합니다. Esc는 맨 위 창만 닫습니다." } } }, play: async ({ canvas, canvasElement }) => {
+export const PanelMaximizeOrderDialogOnTop: Story = { args: { scenario: "dispense-edit" }, parameters: { docs: { description: { story: "크게 보기에서도 상세 오더 창과 입력이 그대로 동작합니다. Esc는 맨 위 창만 닫습니다." } } }, play: async ({ canvas, canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   const quantity = await canvas.findByRole("textbox", { name: "합성 조제 약품 실 조제량" });
   await userEvent.clear(quantity); await userEvent.type(quantity, "1.4");
   await userEvent.click(canvas.getByRole("button", { name: "Plan/Order 크게 보기" }));
   const maximized = within(await body.findByRole("dialog", { name: "Plan/Order 크게 보기" }));
   await expect(maximized.getByRole("textbox", { name: "합성 조제 약품 실 조제량" })).toHaveValue("1.4");
-  await userEvent.click(within(maximized.getByRole("heading", { name: "Plan/Order" }).closest("header")!).getByRole("button", { name: "Order 추가" }));
-  const catalog = within(await body.findByRole("dialog", { name: "오더 추가" }));
+  await userEvent.click(within(maximized.getByRole("heading", { name: "Plan/Order" }).closest("header")!).getByRole("button", { name: "오더 추가" }));
+  const catalog = within(await body.findByRole("dialog", { name: "상세 오더" }));
   await userEvent.click(catalog.getByRole("button", { name: "전체 오더 검색 열기" }));
   const search = catalog.getByRole("combobox", { name: "전체 오더 검색" });
   await userEvent.type(search, "합성"); await expect(search).toHaveValue("합성");
   await userEvent.click(catalog.getByRole("button", { name: "취소" }));
-  await waitFor(() => expect(body.queryByRole("dialog", { name: "오더 추가" })).not.toBeInTheDocument());
+  await waitFor(() => expect(body.queryByRole("dialog", { name: "상세 오더" })).not.toBeInTheDocument());
   await expect(body.getByRole("dialog", { name: "Plan/Order 크게 보기" })).toBeVisible();
   await userEvent.click(maximized.getByRole("button", { name: "작게 보기" }));
   await waitFor(() => expect(body.queryByRole("dialog", { name: "Plan/Order 크게 보기" })).not.toBeInTheDocument());
@@ -154,6 +154,201 @@ export const PanelMaximizeEmptyOrders: Story = { args: { scenario: "empty-orders
   const maximized = within(await body.findByRole("dialog", { name: "Plan/Order 크게 보기" }));
   await expect(maximized.getByTestId("chart-order-empty-state")).toHaveAttribute("data-size", "xl");
   await expect(maximized.getByRole("button", { name: "금액 상세" })).toBeDisabled();
+} };
+type CatalogRow = (typeof fixture.catalogRows)[number];
+/** One synthetic catalog row for the order entry field. */
+function orderEntryCatalogRow(key: string, displayName: string, categoryGroup: CatalogRow["categoryGroup"], priceKrw: number | null, extra: Partial<CatalogRow> = {}): CatalogRow {
+  return {
+    rowType: "individual", sourcePresetId: key, sourcePresetVersion: "synthetic-v1", displayName, billingName: displayName,
+    categoryGroup, targetSpecies: ["cat", "dog"], clinicalOrderType: "other", destinationModule: null, executionMode: "immediate_complete",
+    detailSchemaVersion: 2, billingEligible: true, workspaceCatalogItemId: key, workspaceCatalogRevision: 1,
+    appliedSnapshot: {
+      sourcePresetId: key, sourcePresetVersion: "synthetic-v1", appliedDisplayName: displayName, appliedBillingName: displayName,
+      appliedPriceKrw: priceKrw, appliedSalesUnit: "per_order", appliedTaxIncluded: true, appliedAmountBasis: "fixed_order_price", billingReflectionEnabled: true,
+      clinicalOrderType: "other", defaultDetailInputsSource: "generic", defaultDetailInputs: { structuredValue: "합성 처리", description: "합성 설명" },
+    },
+    ...extra,
+  };
+}
+/** Several categories, the order already in the chart, a billing name that differs, a missing price and a set. */
+function installOrderEntryCatalog() {
+  fixture.catalogRows.push(
+    orderEntryCatalogRow(fixture.rows[0].workspaceCatalogItemId!, "합성 조제 약품", "medication", 4500),
+    orderEntryCatalogRow("synthetic-supply", "합성 조제 소모품", "medication", 5000),
+    orderEntryCatalogRow("synthetic-us-abdomen", "합성 복부 초음파", "imaging", 66000),
+    orderEntryCatalogRow("synthetic-us-abdomen-detail", "합성 복부 초음파 정밀", "imaging", 99000, { billingName: "합성 초음파검사-복부(정밀)" }),
+    orderEntryCatalogRow("synthetic-us-heart", "합성 심장 초음파", "imaging", 132000),
+    orderEntryCatalogRow("synthetic-us-bladder", "합성 방광 초음파", "imaging", 44000),
+    orderEntryCatalogRow("synthetic-xray-chest", "합성 흉부 방사선", "imaging", 44000),
+    orderEntryCatalogRow("synthetic-us-procedure", "합성 초음파 처치", "treatment", 66000),
+    orderEntryCatalogRow("synthetic-us-puncture", "합성 초음파 천자", "treatment", null),
+    orderEntryCatalogRow("synthetic-us-set", "합성 초음파 세트", "set", null, { rowType: "set", sourceSetId: "synthetic-us-set", sourceSetRevisionId: "synthetic-us-set-r1", sourceSetRevisionNo: 1 }),
+  );
+}
+/** The editable chart prepares itself with a write, so these stories count order saves only. */
+const orderDraftWrites = () => fixture.requests.filter(request => request.method === "PATCH" && request.url.includes("/chart/order-drafts"));
+/** Opens the entry field under the last order and returns the field with its result popup. */
+async function openOrderEntry(canvas: Canvas, body: Canvas, scope: Canvas = canvas) {
+  await canvas.findByRole("textbox", { name: "합성 조제 약품 실 조제량" }, { timeout: 5000 });
+  const entry = within(scope.getByTestId("chart-order-quick-add"));
+  await userEvent.click(entry.getByRole("button", { name: "오더 추가" }));
+  const input = await scope.findByRole("combobox", { name: "오더 검색" });
+  await waitFor(() => expect(input).toHaveFocus());
+  const popupElement = await body.findByRole("dialog", { name: "오더 추가" });
+  return { entry, input, popupElement, popup: within(popupElement), band: scope.getByTestId("chart-order-quick-add-dock") };
+}
+export const OrderEntrySearchAndAdd: Story = { args: { scenario: "dispense-edit" }, beforeEach: installOrderEntryCatalog, parameters: { docs: { description: { story: "표 아래 '오더 추가'를 누르면 표 폭 전체의 한 줄에 560px 입력 칸이 열립니다. 결과는 위로 열리고 다섯 줄을 넘으면 목록만 스크롤됩니다. Enter로 추가하면 입력 칸이 비고 이어서 추가할 수 있습니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  const { entry, input, popupElement, popup, band } = await openOrderEntry(canvas, body);
+  await waitFor(() => expect(band).toBeVisible());
+  await expect(band).toHaveAttribute("data-placement", "inline");
+  await waitFor(() => expect(Math.round(input.getBoundingClientRect().width)).toBe(560));
+  await expect(await popup.findByText("오더명 또는 청구명을 입력해 주세요. 분류를 누르면 그 분류 안에서만 찾습니다.")).toBeVisible();
+  await expect(popup.getByText("Enter 추가")).toBeVisible();
+  await userEvent.type(input, "초음파");
+  const listElement = await popup.findByRole("listbox", { name: "오더 검색 결과" });
+  const list = within(listElement);
+  await expect(list.getAllByRole("option")).toHaveLength(7);
+  await expect(popup.getByText("7건")).toBeVisible();
+  await expect(list.getByRole("option", { name: /합성 복부 초음파 정밀/ })).toHaveTextContent("합성 초음파검사-복부(정밀)");
+  await expect(list.getByRole("option", { name: /합성 초음파 천자/ })).toHaveTextContent("가격 확인 필요");
+  await expect(list.getByRole("option", { name: /합성 초음파 세트/ })).toHaveTextContent("구성 확인");
+  // 차트 패널에서는 위로 열리고, 다섯 줄 높이까지만 보입니다.
+  await waitFor(() => expect(popupElement.getBoundingClientRect().bottom).toBeLessThanOrEqual(input.getBoundingClientRect().top));
+  await expect(listElement.clientHeight).toBeLessThanOrEqual(188);
+  await expect(listElement.scrollHeight).toBeGreaterThan(listElement.clientHeight);
+  await userEvent.clear(input); await userEvent.type(input, "조제");
+  await expect(within(await popup.findByRole("listbox", { name: "오더 검색 결과" })).getByRole("option", { name: /합성 조제 약품/ })).toHaveTextContent("추가됨");
+  await userEvent.clear(input); await userEvent.type(input, "소모품");
+  await expect(within(await popup.findByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")).toHaveLength(1);
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(input).toHaveValue(""));
+  await expect(input).toHaveFocus();
+  await expect(await popup.findByText("이어서 추가할 오더명 또는 청구명을 입력해 주세요. 분류를 누르면 그 분류 안에서만 찾습니다.")).toBeVisible();
+  await waitFor(() => expect(canvas.getAllByText("합성 조제 소모품").length).toBeGreaterThan(0));
+  await waitFor(() => expect(fixture.rows).toHaveLength(2), { timeout: 5000 });
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(entry.getByRole("button", { name: "오더 추가" })).toHaveFocus());
+  await expect(band).not.toBeVisible();
+} };
+export const OrderEntryCategoryFilter: Story = { args: { scenario: "dispense-edit" }, beforeEach: installOrderEntryCatalog, parameters: { docs: { description: { story: "분류 태그는 하나만 고릅니다. 고르면 입력 칸 앞에 붙고 그 분류 안에서만 찾습니다. 빼는 방법은 입력 칸의 ×, 빈 입력에서 Backspace, 고른 태그 다시 누르기입니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  const { input, popup } = await openOrderEntry(canvas, body);
+  const tags = within(await popup.findByRole("group", { name: "오더 분류" }));
+  await expect(tags.getAllByRole("button").map(button => button.textContent)).toEqual(["진료", "검사", "영상", "조제", "처치", "입원", "기타", "세트"]);
+  // 분류만 고르면 그 분류의 목록이 나옵니다.
+  await userEvent.click(tags.getByRole("button", { name: "영상" }));
+  await expect(tags.getByRole("button", { name: "영상" })).toHaveAttribute("aria-pressed", "true");
+  await expect(input).toHaveFocus();
+  await expect(input).toHaveAttribute("placeholder", "영상 안에서 검색");
+  await expect(popup.getByText("영상 오더")).toBeVisible();
+  await expect(within(popup.getByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")).toHaveLength(5);
+  // 분류 안에서 검색합니다.
+  await userEvent.type(input, "초음파");
+  await expect(within(popup.getByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")).toHaveLength(4);
+  // 다른 태그를 누르면 바뀌고, 그 분류에 결과가 없으면 분류 밖의 건수를 알려 줍니다.
+  await userEvent.click(tags.getByRole("button", { name: "조제" }));
+  await expect(tags.getByRole("button", { name: "영상" })).toHaveAttribute("aria-pressed", "false");
+  await expect(await popup.findByText("조제 분류에는 결과가 없습니다")).toBeVisible();
+  await expect(popup.getByText("분류를 빼면 7건이 있습니다.")).toBeVisible();
+  await userEvent.click(popup.getByRole("button", { name: "분류 빼고 보기" }));
+  await expect(within(await popup.findByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")).toHaveLength(7);
+  await expect(input).toHaveAttribute("placeholder", "오더명·청구명 검색");
+  await expect(input).toHaveFocus();
+  // 입력 칸의 ×로 뺍니다.
+  await userEvent.click(tags.getByRole("button", { name: "처치" }));
+  await userEvent.click(canvas.getByRole("button", { name: "처치 분류 빼기" }));
+  await expect(tags.getByRole("button", { name: "처치" })).toHaveAttribute("aria-pressed", "false");
+  // 고른 태그를 다시 눌러 뺍니다.
+  await userEvent.click(tags.getByRole("button", { name: "세트" }));
+  await expect(within(popup.getByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")).toHaveLength(1);
+  await userEvent.click(tags.getByRole("button", { name: "세트" }));
+  await expect(tags.getByRole("button", { name: "세트" })).toHaveAttribute("aria-pressed", "false");
+  // 빈 입력에서 Backspace로 뺍니다. 글자가 있으면 글자만 지워집니다.
+  await userEvent.click(tags.getByRole("button", { name: "입원" }));
+  await expect(await popup.findByText("입원 분류에는 결과가 없습니다")).toBeVisible();
+  await userEvent.clear(input);
+  await expect(await popup.findByText("입원 분류에는 오더가 없습니다")).toBeVisible();
+  await userEvent.type(input, "a{Backspace}");
+  await expect(tags.getByRole("button", { name: "입원" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.keyboard("{Backspace}");
+  await expect(tags.getByRole("button", { name: "입원" })).toHaveAttribute("aria-pressed", "false");
+  await expect(await popup.findByText(/오더명 또는 청구명을 입력해 주세요/)).toBeVisible();
+  await userEvent.type(input, "없는오더");
+  await expect(await popup.findByText("검색 결과가 없습니다")).toBeVisible();
+  await expect(popup.getByText("다른 이름이나 청구명으로 검색하거나 상세 오더에서 찾아 주세요.")).toBeVisible();
+  await expect(orderDraftWrites()).toHaveLength(0);
+} };
+export const OrderEntryDetailedOrderHandoff: Story = { args: { scenario: "dispense-edit" }, beforeEach: installOrderEntryCatalog, parameters: { docs: { description: { story: "입력 줄 안의 '+ 상세 오더'는 도구줄의 같은 이름 버튼과 같은 '상세 오더' 창을 엽니다. 검색어가 넘어가고, 창을 닫으면 입력 줄로 돌아옵니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  const { input, popup } = await openOrderEntry(canvas, body);
+  await userEvent.type(input, "초음파");
+  await userEvent.click(await popup.findByRole("button", { name: "상세 오더" }));
+  const dialog = within(await body.findByRole("dialog", { name: "상세 오더" }));
+  await expect(await dialog.findByRole("combobox", { name: "전체 오더 검색" })).toHaveValue("초음파");
+  await userEvent.click(dialog.getByRole("button", { name: "상세 오더 닫기" }));
+  await waitFor(() => expect(body.queryByRole("dialog", { name: "상세 오더" })).not.toBeInTheDocument());
+  const returned = await canvas.findByRole("combobox", { name: "오더 검색" });
+  await waitFor(() => expect(returned).toHaveFocus());
+  await expect(returned).toHaveValue("초음파");
+  await expect(orderDraftWrites()).toHaveLength(0);
+} };
+export const OrderEntryCatalogErrorAndRetry: Story = { args: { scenario: "dispense-edit" }, beforeEach: () => { installOrderEntryCatalog(); fixture.setCatalogStatus(503); }, parameters: { docs: { description: { story: "오더 목록을 불러오지 못하면 다시 시도만 보여 줍니다. 다시 불러온 뒤 최신 목록 확인이 실패하면 이전 결과는 고를 수 없게 됩니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  const { input, popup } = await openOrderEntry(canvas, body);
+  await waitFor(() => expect(popup.getByText("오더 목록을 불러오지 못했습니다.")).toBeVisible());
+  await expect(popup.queryByRole("group", { name: "오더 분류" })).not.toBeInTheDocument();
+  fixture.setCatalogStatus(200);
+  await userEvent.click(popup.getByRole("button", { name: "다시 시도" }));
+  await waitFor(() => expect(popup.getByRole("group", { name: "오더 분류" })).toBeVisible());
+  await userEvent.type(input, "초음파");
+  await expect(within(await popup.findByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")).toHaveLength(7);
+  // 입력 줄을 다시 열 때 최신 목록 확인이 실패하는 경우입니다.
+  await userEvent.keyboard("{Escape}");
+  fixture.setCatalogStatus(503);
+  await userEvent.click(within(canvas.getByTestId("chart-order-quick-add")).getByRole("button", { name: "오더 추가" }));
+  const stale = within(await body.findByRole("dialog", { name: "오더 추가" }));
+  await waitFor(() => expect(stale.getByText("최신 목록을 확인하지 못했습니다.")).toBeVisible());
+  for (const option of within(stale.getByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")) await expect(option).toBeDisabled();
+  fixture.setCatalogStatus(200);
+  await userEvent.click(stale.getByRole("button", { name: "다시 시도" }));
+  await waitFor(() => expect(stale.queryByText("최신 목록을 확인하지 못했습니다.")).not.toBeInTheDocument());
+  await waitFor(() => expect(within(stale.getByRole("listbox", { name: "오더 검색 결과" })).getAllByRole("option")[0]).toBeEnabled());
+  await expect(orderDraftWrites()).toHaveLength(0);
+} };
+export const OrderEntryCatalogDenied: Story = { args: { scenario: "dispense-edit" }, beforeEach: () => { installOrderEntryCatalog(); fixture.setCatalogStatus(403); }, parameters: { docs: { description: { story: "오더 검색 권한이 없으면 다시 시도 없이 권한 확인을 안내합니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  const { popup } = await openOrderEntry(canvas, body);
+  await waitFor(() => expect(popup.getByText("오더 검색 권한이 없습니다.")).toBeVisible());
+  await expect(popup.getByText("워크스페이스 관리자에게 권한을 확인해 주세요.")).toBeVisible();
+  await expect(popup.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
+} };
+export const PanelMaximizeOrderEntry: Story = { args: { scenario: "dispense-edit", width: 1900 }, beforeEach: installOrderEntryCatalog, parameters: { docs: { description: { story: "크게 보기에서는 자리가 넉넉해 결과가 입력 줄 아래로 열리고 여덟 줄까지 보입니다." } } }, play: async ({ canvas, canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  await canvas.findByRole("textbox", { name: "합성 조제 약품 실 조제량" }, { timeout: 5000 });
+  await userEvent.click(canvas.getByRole("button", { name: "Plan/Order 크게 보기" }));
+  const maximized = within(await body.findByRole("dialog", { name: "Plan/Order 크게 보기" }));
+  const { input, popupElement, popup, band } = await openOrderEntry(maximized, body, maximized);
+  await waitFor(() => expect(band).toBeVisible());
+  await waitFor(() => expect(Math.round(input.getBoundingClientRect().width)).toBe(560));
+  await userEvent.type(input, "합성");
+  const listElement = await popup.findByRole("listbox", { name: "오더 검색 결과" });
+  await expect(within(listElement).getAllByRole("option")).toHaveLength(10);
+  await waitFor(() => expect(popupElement.getBoundingClientRect().top).toBeGreaterThanOrEqual(band.getBoundingClientRect().bottom));
+  await expect(listElement.clientHeight).toBeLessThanOrEqual(296);
+  await expect(listElement.clientHeight).toBeGreaterThan(188);
+  // Esc는 입력 줄만 닫고 크게 보기는 그대로 둡니다.
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog", { name: "오더 추가" })).not.toBeInTheDocument());
+  await expect(body.getByRole("dialog", { name: "Plan/Order 크게 보기" })).toBeVisible();
+  await expect(orderDraftWrites()).toHaveLength(0);
+} };
+export const OrderEntryReadOnlyReason: Story = { parameters: { docs: { description: { story: "오더를 추가할 수 없으면 버튼이 꺼지고 이유가 옆에 보입니다." } } }, play: async ({ canvas }) => {
+  await waitFor(() => expect(canvas.getByTestId(`chart-order-row-${fixture.rows[0].orderId}`)).toBeVisible(), { timeout: 5000 });
+  const entry = within(canvas.getByTestId("chart-order-quick-add"));
+  await expect(entry.getByRole("button", { name: "오더 추가" })).toBeDisabled();
+  await expect(entry.getByTestId("chart-order-quick-add-reason")).toHaveTextContent(/오더를 추가할 수 없습니다\.$/);
+  await expect(fixture.requests.filter(request => request.method !== "GET")).toHaveLength(0);
 } };
 async function openSoapReference(canvas: Canvas, body: Canvas) {
   await userEvent.click(await canvas.findByRole("button", { name: "S/O 크게 보기" }, { timeout: 5000 }));
@@ -592,9 +787,9 @@ export const AddMedicationSupply: Story = {
   play: async ({ canvas, canvasElement }) => {
     await canvas.findByRole("textbox", { name: "합성 조제 약품 실 조제량" });
     const heading = canvas.getByRole("heading", { name: "Plan/Order" });
-    await userEvent.click(within(heading.parentElement!).getByRole("button", { name: "Order 추가" }));
+    await userEvent.click(within(heading.parentElement!).getByRole("button", { name: "오더 추가" }));
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = within(await body.findByRole("dialog", { name: "오더 추가" }));
+    const dialog = within(await body.findByRole("dialog", { name: "상세 오더" }));
     await userEvent.click(await dialog.findByTestId("chart-order-catalog-candidate-synthetic-supply"));
     await userEvent.click(dialog.getByRole("button", { name: "선택 완료" }));
     await waitFor(() => expect(canvas.getAllByText("합성 조제 소모품").length).toBeGreaterThan(0));
@@ -610,9 +805,9 @@ export const AddMedicationSupply: Story = {
 export const CatalogFacetKeyboard: Story = { args: { scenario: "dispense-edit" }, play: async ({ canvas, canvasElement }) => {
   await canvas.findByRole("textbox", { name: "합성 조제 약품 실 조제량" });
   const heading = canvas.getByRole("heading", { name: "Plan/Order" });
-  await userEvent.click(within(heading.parentElement!).getByRole("button", { name: "Order 추가" }));
+  await userEvent.click(within(heading.parentElement!).getByRole("button", { name: "오더 추가" }));
   const body = within(canvasElement.ownerDocument.body);
-  const dialog = within(await body.findByRole("dialog", { name: "오더 추가" }));
+  const dialog = within(await body.findByRole("dialog", { name: "상세 오더" }));
   const categories = within(dialog.getByRole("listbox", { name: "오더 카테고리" }));
   const all = categories.getByRole("option", { name: /^전체/ });
   await waitFor(() => expect(all).toBeEnabled());
@@ -626,7 +821,7 @@ export const CatalogFacetKeyboard: Story = { args: { scenario: "dispense-edit" }
   await waitFor(() => expect(dialog.queryByRole("combobox", { name: "전체 오더 검색" })).not.toBeInTheDocument());
   await expect(dialog.getByRole("button", { name: "전체 오더 검색 열기" })).toBeVisible();
   await userEvent.click(dialog.getByRole("button", { name: "취소" }));
-  await waitFor(() => expect(body.queryByRole("dialog", { name: "오더 추가" })).not.toBeInTheDocument());
+  await waitFor(() => expect(body.queryByRole("dialog", { name: "상세 오더" })).not.toBeInTheDocument());
   await expect(fixture.requests.filter(request => request.method !== "GET")).toHaveLength(0);
 } };
 

@@ -188,8 +188,8 @@ test("order candidate list uses result geometry and keeps the selected review co
   );
   await page.goto(chartUrl);
 
-  await page.getByRole("button", { name: "Order 추가", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  await page.getByRole("button", { name: "오더 추가", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   const candidate = page.getByTestId(
     "chart-order-catalog-candidate-figma-list-order",
   );

@@ -465,7 +465,7 @@ async function restoreKongOrderDraftDefaults(page: Page) {
 async function openChartOrderCatalog(page: Page) {
   // The header opens the catalog; the separate Order button opens quick-add.
   await page.getByRole("heading", { name: "Plan/Order", exact: true })
-    .locator("..").getByRole("button", { name: "Order 추가", exact: true }).click();
+    .locator("..").getByRole("button", { name: "오더 추가", exact: true }).click();
 }
 
 async function searchChartOrderCatalog(
@@ -1286,7 +1286,7 @@ test("chart Figma follow-up restores history and panel chrome contracts", async 
   );
   await expect(orderActionButtons.nth(2)).toHaveAttribute(
     "aria-label",
-    "Order 추가",
+    "오더 추가",
   );
   await expect(orderActionButtons.nth(3)).toHaveAttribute(
     "aria-label",
@@ -2292,9 +2292,9 @@ test("chart Order draft autosaves Field Matrix values and enables explicit confi
 }) => {
   await routeQuickAddCatalog(page);
   await page.goto(kongScenarioUrl);
-  await page.getByRole("button", { name: "Order 추가", exact: true }).click();
+  await page.getByRole("button", { name: "오더 추가", exact: true }).click();
   const catalogDialog = page.getByRole("dialog", {
-    name: "오더 추가",
+    name: "상세 오더",
   });
   await searchChartOrderCatalog(catalogDialog, "BASO");
   const candidate = page.getByTestId(
@@ -2563,9 +2563,9 @@ test("chart Plan/Order header adds Order and collapse actions without changing b
     await expect(button).toHaveCSS("height", "28px");
   }
 
-  await orderActions.getByRole("button", { name: "Order 추가" }).click();
-  await expect(page.getByRole("dialog", { name: "오더 추가" })).toBeVisible();
-  await page.getByRole("button", { name: "오더 추가 닫기" }).click();
+  await orderActions.getByRole("button", { name: "오더 추가" }).click();
+  await expect(page.getByRole("dialog", { name: "상세 오더" })).toBeVisible();
+  await page.getByRole("button", { name: "상세 오더 닫기" }).click();
 
   for (const panelId of ["soap", "assessment", "history"] as const) {
     const clinicalPanel = clinicalPanelGroup.locator(
@@ -2624,10 +2624,10 @@ test("chart Plan/Order header adds Order and collapse actions without changing b
     })
     .toBe(8);
 
-  await page.getByRole("button", { name: "Order 추가" }).click();
+  await page.getByRole("button", { name: "오더 추가" }).click();
   await expect(orderPanel).toHaveAttribute("data-collapsed", "false");
-  await expect(page.getByRole("dialog", { name: "오더 추가" })).toBeVisible();
-  await page.getByRole("button", { name: "오더 추가 닫기" }).click();
+  await expect(page.getByRole("dialog", { name: "상세 오더" })).toBeVisible();
+  await page.getByRole("button", { name: "상세 오더 닫기" }).click();
 
   await orderPanel.hover();
   await collapseButton.click();
@@ -5042,7 +5042,7 @@ test("chart detail loading centers the md empty state and disables chart actions
   );
   await expect(emptyState.locator("p")).toHaveCount(0);
   await expect(
-    emptyState.getByRole("button", { name: "+ Order" }),
+    emptyState.getByRole("button", { name: "오더 추가" }),
   ).toBeVisible();
   await expect(pinnedHeader).toHaveCSS(
     "background-color",
@@ -5117,8 +5117,8 @@ test("chart detail loading centers the md empty state and disables chart actions
     ),
   ).toBeLessThanOrEqual(1);
 
-  await emptyState.getByRole("button", { name: "+ Order" }).click();
-  await expect(page.getByRole("dialog", { name: "오더 추가" })).toBeVisible();
+  await emptyState.getByRole("button", { name: "오더 추가" }).click();
+  await expect(page.getByRole("dialog", { name: "상세 오더" })).toBeVisible();
   await expect(
     chartContent.locator("[data-slot='chart-panel-skeleton']"),
   ).toHaveCount(0);
@@ -8706,9 +8706,9 @@ test("chart order add announces success only after the candidate is persisted", 
   await page
     .getByRole("heading", { name: "Plan/Order", exact: true })
     .locator("..")
-    .getByRole("button", { name: "Order 추가", exact: true })
+    .getByRole("button", { name: "오더 추가", exact: true })
     .click();
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   await searchChartOrderCatalog(dialog, "BASO");
   const candidate = page.getByTestId(
     "chart-order-catalog-candidate-std-ord-lab-cbc-baso",
@@ -8789,8 +8789,8 @@ test("chart order added during an in-flight save can be removed without resurrec
 
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
-  await page.getByRole("button", { name: "Order 추가", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  await page.getByRole("button", { name: "오더 추가", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   await searchChartOrderCatalog(dialog, "BASO");
   await page
     .getByTestId("chart-order-catalog-candidate-std-ord-lab-cbc-baso")
@@ -9696,7 +9696,7 @@ test("chart order catalog shows a visible loading state and count skeletons befo
   await page.goto(kongScenarioUrl);
   await openChartOrderCatalog(page);
 
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   await expect(
     dialog.getByText("오더를 불러오는 중입니다", { exact: true }),
   ).toBeVisible();
@@ -9764,9 +9764,9 @@ test("chart order catalog preloads and reopens without another read", async ({ p
 
   const openButton = page.getByRole("button", { name: "상세 오더", exact: true });
   await openButton.click();
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   await expect(dialog.getByText("전체 오더", { exact: true })).toBeVisible();
-  await dialog.getByRole("button", { name: "오더 추가 닫기" }).click();
+  await dialog.getByRole("button", { name: "상세 오더 닫기" }).click();
   await expect(dialog).toBeHidden();
 
   await openButton.click();
@@ -9790,9 +9790,9 @@ test("chart order selection empty state keeps its title without guidance", async
   );
   await page.setViewportSize({ width: 1303, height: 870 });
   await page.goto(kongScenarioUrl);
-  await page.getByRole("button", { name: "Order 추가", exact: true }).click();
+  await page.getByRole("button", { name: "오더 추가", exact: true }).click();
 
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   const selectedColumn = dialog.getByRole("region", { name: "선택한 오더", exact: true });
   const title = selectedColumn.getByRole("heading", { name: "선택한 오더가 없습니다", exact: true });
   await expect(title).toBeVisible();
@@ -9812,7 +9812,7 @@ test("chart order selection empty state keeps its title without guidance", async
   });
   expect(Math.abs(offsets.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(offsets.y)).toBeLessThanOrEqual(1);
-  await dialog.getByRole("button", { name: "오더 추가 닫기" }).click();
+  await dialog.getByRole("button", { name: "상세 오더 닫기" }).click();
   await expect(dialog).toBeHidden();
 });
 
@@ -9876,7 +9876,7 @@ test("chart catalog dialog searches 108 service-review dispensing candidates at 
   await openChartOrderCatalog(page);
 
   const dialog = page.getByRole("dialog", {
-    name: "오더 추가",
+    name: "상세 오더",
   });
   await expect(dialog.getByText("전체 오더", { exact: true })).toBeVisible();
   await expect(dialog.getByText("108개", { exact: true })).toBeVisible();
@@ -10063,10 +10063,10 @@ test("chart order add reorders selected orders with a grab handle before adding"
   await page
     .getByRole("heading", { name: "Plan/Order", exact: true })
     .locator("..")
-    .getByRole("button", { name: "Order 추가", exact: true })
+    .getByRole("button", { name: "오더 추가", exact: true })
     .click();
 
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   const firstCandidate = page.getByTestId(
     "chart-order-catalog-candidate-reorder-lab-a",
   );
@@ -10197,7 +10197,7 @@ test("chart order catalog opens empty and asks before giving an order already in
   await expect(maropitantRows).toHaveCount(1);
   await openChartOrderCatalog(page);
 
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   const candidate = page.getByTestId(
     "chart-order-catalog-candidate-svc-med-maropitant",
   );
@@ -10248,7 +10248,7 @@ test("chart order catalog edit-existing jumps to the draft dispensing order in t
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
   await openChartOrderCatalog(page);
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   await page.getByTestId("chart-order-catalog-candidate-svc-med-maropitant").click();
   const duplicate = page.getByRole("dialog", { name: "이미 추가된 오더입니다" });
   await duplicate.getByRole("button", { name: "기존 오더 수정하기", exact: true }).click();
@@ -10350,9 +10350,9 @@ test("chart dispensing catalog prefills master prescription values and preserves
 
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
-  await page.getByRole("button", { name: "Order 추가", exact: true }).click();
+  await page.getByRole("button", { name: "오더 추가", exact: true }).click();
   const dialog = page.getByRole("dialog", {
-    name: "오더 추가",
+    name: "상세 오더",
   });
   const candidate = page.getByTestId(
     "chart-order-catalog-candidate-std-ord-med-maropitant",
@@ -10573,10 +10573,10 @@ test("chart order add searches active workspace catalog and adds a draft row", a
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
 
-  await page.getByRole("button", { name: "Order 추가", exact: true }).click();
+  await page.getByRole("button", { name: "오더 추가", exact: true }).click();
 
   const dialog = page.getByRole("dialog", {
-    name: "오더 추가",
+    name: "상세 오더",
   });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("오더 분류", { exact: true })).toBeVisible();
@@ -10793,10 +10793,10 @@ test("chart order set requires explicit leaf intent and preserves set rows on re
   await page
     .getByRole("heading", { name: "Plan/Order", exact: true })
     .locator("..")
-    .getByRole("button", { name: "Order 추가", exact: true })
+    .getByRole("button", { name: "오더 추가", exact: true })
     .click();
   const catalogDialog = page.getByRole("dialog", {
-    name: "오더 추가",
+    name: "상세 오더",
   });
   await searchChartOrderCatalog(catalogDialog, "구토 기본 세트");
   const setCandidate = page.getByTestId(
@@ -11050,9 +11050,9 @@ test("chart expanded set parent row does not look hovered while idle", async ({
   await page
     .getByRole("heading", { name: "Plan/Order", exact: true })
     .locator("..")
-    .getByRole("button", { name: "Order 추가", exact: true })
+    .getByRole("button", { name: "오더 추가", exact: true })
     .click();
-  const catalogDialog = page.getByRole("dialog", { name: "오더 추가" });
+  const catalogDialog = page.getByRole("dialog", { name: "상세 오더" });
   await searchChartOrderCatalog(catalogDialog, "구토 기본 세트");
   await page.getByTestId("chart-order-catalog-candidate-set-vomit-basic").click();
   await confirmChartOrderCatalogSelection(catalogDialog, 1);
@@ -11401,13 +11401,13 @@ test("chart quick-add continuously appends without resending unchanged orders", 
     !existingIds.has(row.workspaceCatalogItemId ?? row.sourcePresetId)).slice(0, 2);
   expect(candidates).toHaveLength(2);
   const composer = page.getByTestId("chart-order-quick-add");
-  await composer.getByRole("button", { name: "Order 추가", exact: true }).click();
-  const input = page.getByRole("combobox", { name: "오더 빠른 검색", exact: true });
+  await composer.getByRole("button", { name: "오더 추가", exact: true }).click();
+  const input = page.getByRole("combobox", { name: "오더 검색", exact: true });
   await expect(input).toBeFocused();
   await expect(page.getByText("오더명 또는 청구명을 입력해 주세요.")).toBeVisible();
   for (const candidate of candidates) {
     await input.fill(candidate.displayName);
-    await expect(page.getByRole("listbox", { name: "오더 빠른 검색 결과" }).getByRole("option").first()).toContainText(candidate.displayName);
+    await expect(page.getByRole("listbox", { name: "오더 검색 결과" }).getByRole("option").first()).toContainText(candidate.displayName);
     await input.press("Enter");
     await expect(input).toHaveValue("");
     await expect(input).toBeFocused();
@@ -11432,8 +11432,8 @@ test("chart quick-add continuously appends without resending unchanged orders", 
 });
 
 async function openQuickAddForTest(page: Page, query = "") {
-  await page.getByTestId("chart-order-quick-add").getByRole("button", { name: "Order 추가", exact: true }).click();
-  const input = page.getByRole("combobox", { name: "오더 빠른 검색", exact: true });
+  await page.getByTestId("chart-order-quick-add").getByRole("button", { name: "오더 추가", exact: true }).click();
+  const input = page.getByRole("combobox", { name: "오더 검색", exact: true });
   await expect(input).toBeFocused();
   if (query) await input.fill(query);
   return input;
@@ -11445,8 +11445,9 @@ test("chart quick-add preserves query and focus through detailed search and set 
   await restoreKongOrderDraftDefaults(page);
   const input = await openQuickAddForTest(page, "BASO");
   await expect(page.getByRole("option").filter({ hasText: "#BASO" })).toBeVisible();
-  await page.getByRole("button", { name: "상세 검색", exact: true }).click();
-  const catalog = page.getByRole("dialog", { name: "오더 추가", exact: true });
+  // The toolbar has a button of the same name; this one is inside the entry popup.
+  await page.getByRole("dialog", { name: "오더 추가", exact: true }).getByRole("button", { name: "상세 오더", exact: true }).click();
+  const catalog = page.getByRole("dialog", { name: "상세 오더", exact: true });
   await expect(catalog).toBeVisible();
   await expect(catalog.getByRole("combobox", { name: "전체 오더 검색", exact: true })).toHaveValue("BASO");
   await page.keyboard.press("Escape");
@@ -11463,7 +11464,7 @@ test("chart quick-add preserves query and focus through detailed search and set 
   await expect(input).toHaveValue("구토 기본 세트");
   await expect(page.getByTestId("chart-order-row-order-kong-maropitant")).toBeVisible();
   await input.press("Escape");
-  await expect(page.getByTestId("chart-order-quick-add").getByRole("button", { name: "Order 추가", exact: true })).toBeFocused();
+  await expect(page.getByTestId("chart-order-quick-add").getByRole("button", { name: "오더 추가", exact: true })).toBeFocused();
 });
 
 test("chart quick-add hides only for total-empty and restores after existing first-add flow", async ({ page }) => {
@@ -11476,8 +11477,8 @@ test("chart quick-add hides only for total-empty and restores after existing fir
   await page.reload();
   const composer = page.getByTestId("chart-order-quick-add");
   await expect(composer).toHaveCount(0);
-  await page.getByTestId("chart-order-empty-body").getByRole("button", { name: "+ Order", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "오더 추가", exact: true });
+  await page.getByTestId("chart-order-empty-body").getByRole("button", { name: "오더 추가", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "상세 오더", exact: true });
   await searchChartOrderCatalog(dialog, "BASO");
   await page.getByTestId("chart-order-catalog-candidate-std-ord-lab-cbc-baso").click();
   await confirmChartOrderCatalogSelection(dialog, 1);
@@ -11489,7 +11490,7 @@ test("chart quick-add hides only for total-empty and restores after existing fir
   await page.getByRole("button", { name: "[CBC 검사] #BASO 후보 삭제", exact: true }).click({ force: true });
   await page.getByRole("dialog").getByRole("button", { name: "삭제", exact: true }).click();
   await expect(composer).toHaveCount(0);
-  await expect(page.getByTestId("chart-order-empty-body").getByRole("button", { name: "+ Order", exact: true })).toBeVisible();
+  await expect(page.getByTestId("chart-order-empty-body").getByRole("button", { name: "오더 추가", exact: true })).toBeVisible();
   await restoreKongOrderDraftDefaults(page);
 });
 
@@ -11541,7 +11542,7 @@ test("chart quick-add blocks IME and duplicates while awaiting save acknowledgme
   await restoreKongOrderDraftDefaults(page);
 });
 
-test("chart quick-add distinguishes lookup errors and measures the pinned column span", async ({ page }) => {
+test("chart quick-add distinguishes lookup errors and keeps the 560px field inside the table", async ({ page }) => {
   await routeQuickAddCatalog(page);
   let fail = true;
   await page.route("**/api/workspaces/clair-demo/hospital-admin/order-catalog?mode=chart-search", (route) =>
@@ -11550,11 +11551,13 @@ test("chart quick-add distinguishes lookup errors and measures the pinned column
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
   const input = await openQuickAddForTest(page);
-  await expect(page.getByText("오더를 불러오지 못했습니다.", { exact: true })).toBeVisible();
+  await expect(page.getByText("오더 목록을 불러오지 못했습니다.", { exact: true })).toBeVisible();
   await expect(page.getByText("검색 결과가 없습니다", { exact: true })).toHaveCount(0);
   fail = false;
-  await page.getByRole("button", { name: "다시 시도", exact: true }).click();
+  // A fast second press must not land on a control that moved under the pointer.
+  await page.getByRole("button", { name: "다시 시도", exact: true }).dblclick();
   await expect(page.getByText("오더명 또는 청구명을 입력해 주세요.")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "상세 오더", exact: true })).toHaveCount(0);
   await input.fill("존재하지않는항목");
   await expect(page.getByText("검색 결과가 없습니다", { exact: true })).toBeVisible();
   await input.fill("BASO");
@@ -11563,12 +11566,13 @@ test("chart quick-add distinguishes lookup errors and measures the pinned column
     await page.setViewportSize({ width, height: 1000 });
     const surface = page.locator('[data-slot="chart-order-table-surface"]');
     const category = surface.locator('thead [data-column-id="orderType"]');
-    const name = surface.locator('thead [data-column-id="displayName"]');
     await expect.poll(async () => {
-      const [anchor, left, right] = await Promise.all([input.boundingBox(), category.boundingBox(), name.boundingBox()]);
-      return Math.abs(anchor!.x - left!.x - 12) + Math.abs(anchor!.width - (right!.x + right!.width - left!.x - 24));
+      const [anchor, left, table] = await Promise.all([input.boundingBox(), category.boundingBox(), surface.boundingBox()]);
+      // 560px from 12px inside the category column, or less when the table is narrower.
+      const width = Math.min(560, table!.x + table!.width - (left!.x + 12) - 12);
+      return Math.abs(anchor!.x - left!.x - 12) + Math.abs(anchor!.width - width);
     }).toBeLessThan(2);
-    const popover = page.getByRole("dialog", { name: "오더 빠른 추가", exact: true });
+    const popover = page.getByRole("dialog", { name: "오더 추가", exact: true });
     await expect(popover).toBeVisible();
     const box = (await popover.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -11687,7 +11691,7 @@ test("chart quick-add scrolls only long results and keeps its anchor during hori
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
   const input = await openQuickAddForTest(page, "Quick");
-  const list = page.getByRole("listbox", { name: "오더 빠른 검색 결과" });
+  const list = page.getByRole("listbox", { name: "오더 검색 결과" });
   await expect(list.getByRole("option")).toHaveCount(18);
   const initialWindowScroll = await page.evaluate(() => window.scrollY);
   await input.press("ArrowUp");
@@ -11707,7 +11711,7 @@ test("chart quick-add scrolls only long results and keeps its anchor during hori
   await expect(input).toBeFocused();
 });
 
-test("chart quick-add uses no sparse dock and restores dense scroll after cancellation", async ({ page }) => {
+test("chart quick-add opens in a table-wide band and restores dense scroll after cancellation", async ({ page }) => {
   await routeQuickAddCatalog(page);
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
@@ -11731,9 +11735,15 @@ test("chart quick-add uses no sparse dock and restores dense scroll after cancel
   const idleWidth = (await composer.boundingBox())!.width;
   let input = await openQuickAddForTest(page);
   expect((await input.boundingBox())!.width).toBeGreaterThan(idleWidth * 2);
-  await expect(dock).toBeHidden();
+  // Few orders: the band sits right under the last order and reserves no trailing row.
+  await expect(dock).toBeVisible();
+  await expect(dock).toHaveAttribute("data-placement", "inline");
+  const [bandBox, lastRowBox] = await Promise.all([dock.boundingBox(), page.locator('tr[data-testid^="chart-order-row-"]').last().boundingBox()]);
+  expect(Math.abs(bandBox!.y - (lastRowBox!.y + lastRowBox!.height))).toBeLessThanOrEqual(1);
+  expect(Math.abs(bandBox!.height - 52)).toBeLessThanOrEqual(1);
   await expect(page.getByTestId("chart-order-quick-add-clearance")).toHaveCount(0);
   await input.press("Escape");
+  await expect(dock).toBeHidden();
   dense = true;
   await page.reload();
   await expect(page.locator('tr[data-testid^="chart-order-row-quick-dense-"]')).toHaveCount(30);
@@ -11743,6 +11753,7 @@ test("chart quick-add uses no sparse dock and restores dense scroll after cancel
   input = await openQuickAddForTest(page, "BASO");
   await expect.poll(() => owner.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThan(2);
   await expect(dock).toBeVisible();
+  await expect(dock).toHaveAttribute("data-placement", "dock");
   const top = (await input.boundingBox())!.y;
   await owner.evaluate(element => { element.scrollTop = 0; });
   await expect.poll(async () => Math.abs((await input.boundingBox())!.y - top)).toBeLessThan(1);
@@ -11784,8 +11795,9 @@ test("chart quick-add reuses warm results but requires fresh authority before ad
     await expect(page.getByText("최신 목록을 확인하지 못했습니다.")).toBeVisible();
     await expect(option).toBeDisabled();
     responseStatus = 200;
-    await page.getByRole("button", { name: "다시 시도", exact: true }).click();
+    await page.getByRole("button", { name: "다시 시도", exact: true }).dblclick();
     await expect(option).toBeEnabled();
+    await expect(page.getByRole("dialog", { name: "상세 오더", exact: true })).toHaveCount(0);
     await input.press("Escape");
     responseStatus = 403;
     await openQuickAddForTest(page, "BASO");
@@ -12103,7 +12115,7 @@ test("chart detailed catalog adds two orders while preserving existing rows and 
   for (const row of kongDefaultOrderDraftRows) await expect(page.getByTestId(`chart-order-row-${row.orderId}`)).toBeVisible();
   const initialOrderTotal = await footerOrderTotal();
   await page.getByRole("button", { name: "상세 오더", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "오더 추가", exact: true });
+  const dialog = page.getByRole("dialog", { name: "상세 오더", exact: true });
   await dialog.getByRole("button", { name: "전체 오더 검색 열기" }).click();
   for (const candidate of candidates) {
     await dialog.getByRole("combobox", { name: "전체 오더 검색", exact: true }).fill(candidate.displayName);
@@ -12175,7 +12187,7 @@ test("chart detailed additions reserve idle entry clearance before the first res
   const candidates = catalog.filter(row => row.rowType === "individual" && row.targetSpecies.includes("dog") &&
     !existingIds.has(row.workspaceCatalogItemId ?? row.sourcePresetId)).slice(0, 2);
   await page.getByRole("button", { name: "상세 오더", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "오더 추가", exact: true });
+  const dialog = page.getByRole("dialog", { name: "상세 오더", exact: true });
   await dialog.getByRole("button", { name: "전체 오더 검색 열기" }).click();
   for (const candidate of candidates) {
     await dialog.getByRole("combobox", { name: "전체 오더 검색", exact: true }).fill(candidate.displayName);
@@ -12219,7 +12231,7 @@ test("chart order sets open together, add only checked items and ask once about 
   await input.press("Escape");
 
   await openChartOrderCatalog(page);
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   await searchChartOrderCatalog(dialog, "구토");
   await page.getByTestId("chart-order-catalog-candidate-set-vomit-basic").click();
   await page.getByTestId("chart-order-catalog-candidate-set-vomit-b").click();
@@ -12290,7 +12302,7 @@ test("chart order sets picked together are added in one step, or not at all when
   await page.goto(kongScenarioUrl);
   await restoreKongOrderDraftDefaults(page);
   await openChartOrderCatalog(page);
-  const dialog = page.getByRole("dialog", { name: "오더 추가" });
+  const dialog = page.getByRole("dialog", { name: "상세 오더" });
   await searchChartOrderCatalog(dialog, "구토");
   await page.getByTestId("chart-order-catalog-candidate-set-vomit-basic").click();
   await page.getByTestId("chart-order-catalog-candidate-set-vomit-b").click();
@@ -12337,7 +12349,7 @@ test("chart order set tells the user nothing was added however its composition d
   const setRows = page.locator('tr[data-testid^="chart-order-row-"]').filter({ hasText: "구토 기본 세트" });
   const openSetDialog = async () => {
     await openChartOrderCatalog(page);
-    const dialog = page.getByRole("dialog", { name: "오더 추가" });
+    const dialog = page.getByRole("dialog", { name: "상세 오더" });
     await searchChartOrderCatalog(dialog, "구토");
     await page.getByTestId("chart-order-catalog-candidate-set-vomit-basic").click();
     await confirmChartOrderCatalogSelection(dialog, 1);

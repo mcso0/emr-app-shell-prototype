@@ -102,7 +102,7 @@ test("new charts isolate SOAP, preserve saves across switches and refresh, and c
   // A block is not itself contenteditable, so a negative toBeEditable() on it throws;
   // read-only means the editor exposes no editable root.
   await expect(editor.locator('[contenteditable="true"]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Order 추가", exact: true }).first()).toBeDisabled();
+  await expect(page.getByRole("button", { name: "오더 추가", exact: true }).first()).toBeDisabled();
   const revisionsButton = page.getByRole("button", { name: /^수정 이력/ });
   await expect(revisionsButton).toHaveCount(0);
   await reopenButton.click();
@@ -123,7 +123,7 @@ test("new charts isolate SOAP, preserve saves across switches and refresh, and c
   await expect(completeButton).toBeEnabled();
   await expect(reopenButton).toHaveCount(0);
   await expect(paragraph).toBeEditable();
-  await expect(page.getByRole("button", { name: "Order 추가", exact: true }).first()).toBeEnabled();
+  await expect(page.getByRole("button", { name: "오더 추가", exact: true }).first()).toBeEnabled();
   await expect(revisionsButton).toContainText("1");
   await revisionsButton.click();
   const revisionDialog = page.getByRole("dialog", { name: "수정 이력", exact: true });
@@ -151,7 +151,7 @@ test("new charts isolate SOAP, preserve saves across switches and refresh, and c
   await expect(reopenButton).toBeEnabled();
   await expect(revisionsButton).toContainText("1");
   await expect(page.locator(`[data-chart-id="${firstId}"]`)).not.toContainText("완료");
-  await expect(page.getByRole("button", { name: "Order 추가", exact: true }).first()).toBeDisabled();
+  await expect(page.getByRole("button", { name: "오더 추가", exact: true }).first()).toBeDisabled();
   await expect(page.getByText("오더 정보를 불러오는 중", { exact: false })).toHaveCount(0);
   await page.screenshot({ path: "/tmp/chart-pr037-two-charts.png", fullPage: false });
   expect(errors).toEqual([]);
@@ -223,7 +223,7 @@ test("chart completion notices unconfirmed orders, keeps writing on cancel, and 
   // (the entry to confirm and to N개 Order 수납 청구) and 전체 수납 청구 are disabled.
   await expect(unconfirmedRow).toBeDisabled();
   await expect(footer.getByRole("button", { name: "전체 수납 청구", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Order 추가", exact: true }).first()).toBeDisabled();
+  await expect(page.getByRole("button", { name: "오더 추가", exact: true }).first()).toBeDisabled();
   expect(orderWrites).toEqual([]);
 });
 
