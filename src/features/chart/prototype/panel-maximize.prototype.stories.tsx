@@ -728,7 +728,7 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow, add }: { read
         if (add !== "rest") {
           // 결과가 아래로 열릴 자리를 만든다: 아래 공간이 모자라면 표를 위로 밀어 올린다.
           // 시안 전용: 실제 스크롤 대신, 위로 넘어간 만큼의 윗줄을 감춰 같은 모습을 만든다.
-          const need = 440 - (surface.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom);
+          const need = 470 - (surface.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom);
           if (need > 0) for (const row of rows.slice(0, Math.ceil(need / 40))) row.style.display = "none";
           if (add === "added") for (const [name, value] of Object.entries(orderNavigationHighlightStyle)) last.style.setProperty(name, String(value));
         }
@@ -776,9 +776,16 @@ function OrderMaximized({ ready, amountOpen, state = "full", flow, add }: { read
         emptyHost,
       ) : null}
       {addHost ? createPortal(
-        <div style={{ position: "absolute", left: 40, top: addHost.top, width: add === "rest" ? "auto" : 560, zIndex: 30 }}>
-          {add === "rest" ? <OrderAddButton /> : <OrderAddComposer state={add === "added" ? "added" : add === "hint" ? "hint" : "results"} />}
-        </div>,
+        add === "rest" ? (
+          <div style={{ position: "absolute", left: 40, top: addHost.top, zIndex: 30 }}><OrderAddButton /></div>
+        ) : (
+          // 열린 입력 줄은 표에 붙은 한 줄(운영에서 오더가 많을 때 잡히는 줄과 같은 52px 띠)로 둔다: 표 폭 전체, 마지막 줄 바로 아래.
+          <div data-proto-add-row="true" className="border-b border-[var(--emr-border-default)] bg-[var(--emr-surface-panel)]" style={{ position: "absolute", left: 0, right: 0, top: addHost.top - 8, height: 52, zIndex: 30 }}>
+            <div style={{ position: "absolute", left: 40, top: 10, width: 560 }}>
+              <OrderAddComposer state={add === "added" ? "added" : add === "hint" ? "hint" : "results"} offset={14} />
+            </div>
+          </div>
+        ),
         addHost.node,
       ) : null}
       <RealPanelSlot slotRef={slotRef} className={`flex-1 ${amountOpen ? "[&>section]:relative [&>section]:pr-[361px]" : ""}`} />
@@ -890,14 +897,14 @@ function OrderAddField({ state }: { state: AddState }) {
   );
 }
 /** 표 안에서 쓰는 모습: 입력 줄 아래로 결과가 열린다. */
-function OrderAddComposer({ state, side = "bottom", maxRows }: { state: AddState; side?: "top" | "bottom"; maxRows?: number }) {
+function OrderAddComposer({ state, side = "bottom", maxRows, offset = 6 }: { state: AddState; side?: "top" | "bottom"; maxRows?: number; offset?: number }) {
   return (
     <Command shouldFilter={false} value={addActive} className="size-auto overflow-visible rounded-none bg-transparent">
       <Popover open>
         <PopoverTrigger nativeButton={false} role="presentation" tabIndex={-1} render={<div className="relative w-full" />}>
           <OrderAddField state={state} />
         </PopoverTrigger>
-        <EmrPopoverShell width="anchor" align="start" side={side} sideOffset={6} initialFocus={false} finalFocus={false} aria-label="오더 추가" bodyClassName="flex min-h-0 flex-col gap-0 overflow-hidden p-0" footer={<OrderAddHints />}>
+        <EmrPopoverShell width="anchor" align="start" side={side} sideOffset={offset} initialFocus={false} finalFocus={false} aria-label="오더 추가" bodyClassName="flex min-h-0 flex-col gap-0 overflow-hidden p-0" footer={<OrderAddHints />}>
           <OrderAddPanel state={state} maxRows={maxRows} />
         </EmrPopoverShell>
       </Popover>
