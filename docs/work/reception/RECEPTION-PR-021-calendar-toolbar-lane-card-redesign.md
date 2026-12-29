@@ -29,7 +29,7 @@ finished, and each card shows the same information in the same place.
 
 Delivered as three pull requests in this order.
 
-1. Toolbar and lane header
+1. Toolbar and lane header (merged in #1329)
    - Left: previous/next day, date, `오늘`, business hours. Right: veterinarian
      filter, divider, `환자/보호자 등록`, `접수/예약 생성`, `더보기`.
    - The toolbar measures its own width. At 1010px the registration button
@@ -43,8 +43,19 @@ Delivered as three pull requests in this order.
    - Fixes: calendar text follows the app font, the veterinarian menu groups by
      the day's roster status instead of the first four names, and the two Excel
      menu items that did nothing are hidden.
-2. Schedule cards: one fixed layout (type badge, patient and guardian, time and
-   status, purpose) with rules for short and narrow cards.
+2. Schedule cards
+   - One fixed layout: type badge (`예약` filled, `외래` outlined), patient and
+     guardian, start time and status on the right, purpose on the second line.
+     A confirmed reservation shows only its time. A 15-minute card keeps the
+     first line.
+   - A finished visit is mixed halfway to grey; a no-show or cancelled visit is
+     grey with the patient name struck through. A past visit that is not
+     finished stays vivid.
+   - Narrow cards (inner width 190px, 104px, 72px) shorten the type to one
+     letter, then move the status and the time down a line, and keep the
+     guardian.
+   - Fix: a card keeps its lane header colour when another veterinarian is
+     hidden.
 3. Narrow screens and empty slots: 170px minimum lane, sticky time axis, and
    clearer create affordances with the reason a slot is unavailable.
 
@@ -63,5 +74,8 @@ Delivered as three pull requests in this order.
   reachable by mouse, keyboard, and touch.
 - The veterinarian menu separates off-duty veterinarians when the day's status
   is known and shows one plain list when it is not.
+- Every card shows type, patient and guardian, start time, status, and purpose
+  in the same place, and finished or no-show cards read as lighter than active
+  ones.
 - Related stories, focused Playwright coverage, lint, and typecheck pass for
   each pull request.

@@ -105,6 +105,7 @@ export const DayActualCalendar: Story = {
     await expect(main.getByTestId("reception-day-calendar")).toBeVisible();
     await expect(main.getByTestId("appointment-purpose-" + fixture.appointment.id)).toHaveTextContent("합성 캘린더 환자 · 합성 캘린더 보호자");
     await expect(main.getByTestId("appointment-card-" + fixture.appointment.id + "-description")).toHaveTextContent("합성 예약 진료");
+    await expect(main.getByTestId("appointment-card-" + fixture.appointment.id + "-time")).toHaveTextContent(/^\d{2}:\d{2}$/);
     await expect(aside.getByTestId("appointment-queue-card-" + fixture.appointment.id)).toBeVisible();
     await expect(main.getByRole("button", { name: "이전 날짜" })).toBeVisible();
     await expect(main.getByRole("button", { name: "다음 날짜" })).toBeVisible();

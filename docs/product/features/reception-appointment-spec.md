@@ -125,6 +125,10 @@ last_updated: 2026-11-30
 - toolbar는 자신의 폭에 따라 줄어든다: 1010px 이하에서 `환자/보호자 등록`은 아이콘 버튼, 850px 이하에서 `업무시간` 글자와 `접수/예약` 접두어 생략, 680px 이하에서 연도와 업무시간 생략, 580px 이하에서 수의사 버튼은 선택 수만 표시한다. 날짜는 어느 폭에서도 잘리지 않는다.
 - 수의사 선택 메뉴는 그날의 근무 상태를 알 때 근무 수의사와 `휴무·휴가`로 나누고, 모를 때는 나누지 않은 한 목록으로 보여준다.
 - 수의사 lane header는 수의사 색 단색 배경에 이름, 오른쪽에 그날의 상태와 일정 수(`진료가능·6건`)를 보여준다. 일정 수는 노쇼와 취소를 뺀 그 lane의 예약과 접수다. hover 또는 focus 때는 같은 자리에 lane action이 나온다.
+- 일정 카드는 길이나 폭이 달라도 정보의 자리가 같다: 첫 줄에 구분(`예약` 채움, `외래` 테두리), `환자 · 보호자`, 오른쪽에 시작 시각과 상태(`14:00·진료대기`), 둘째 줄에 방문 목적. 예약확정은 시각만 보여준다. 전체 시간 범위와 상태는 카드 title에 있다. 15분 카드는 첫 줄만 보여준다.
+- 완료(차트가 모두 완료됨) 카드는 수의사 색을 회색과 반씩 섞어 옅게, 노쇼·취소 카드는 회색 배경에 환자명 취소선으로 보여준다. 시간이 지났어도 완료 처리되지 않은 카드는 선명한 색을 유지한다.
+- 카드 안쪽 폭이 190px 이하이면 구분은 한 글자(`예`, `외`)가 되고 상태는 둘째 줄 오른쪽으로 내려간다. 104px 이하(같은 시간 두 건)이면 시각과 상태가 셋째 줄로 내려가고, 72px 이하이면 구분과 상태 글자를 생략한다. 환자명이 아주 길면 환자명을 먼저 말줄임해 보호자명 자리를 남긴다. 72px 이하에서만 환자명이 우선이고 보호자명은 남는 자리만큼 보여준다.
+- 카드 색은 lane header와 같은 수의사 색 순서를 쓴다. 다른 수의사를 숨겨도 카드 색은 바뀌지 않는다.
 - Day view empty time slots can create session-only reception tasks by click or drag. The interaction must snap to exact 15-minute boundaries only: `HH:00`, `HH:15`, `HH:30`, and `HH:45`. The creation surface is the CLAiR right drawer, not a calendar popover.
 - Effective break periods are warning-only creation time, not blocked time. Walk-in reception and reservations that overlap a break require explicit confirmation before mutation, while closed days, treatment-hour boundaries, elapsed time, and occupied slots remain unavailable. Day view distinguishes breaks with a labeled hatched band that does not intercept calendar interaction.
 

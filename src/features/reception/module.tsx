@@ -402,32 +402,18 @@ const veterinarianAccentToneClasses = [
   "bg-[var(--emr-status-danger-text)]",
 ];
 const veterinarianCalendarCardNeutralToneClass =
-  "border-[var(--clair-color-atomic-neutral-300)] bg-[var(--clair-color-atomic-neutral-50)] text-[var(--clair-color-atomic-neutral-700)] hover:bg-[var(--clair-color-atomic-neutral-100)]";
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-neutral-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-neutral-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-neutral-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-neutral-600)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-neutral-700)]";
 const veterinarianCalendarCardToneClasses = [
-  "border-[var(--clair-color-atomic-blue-300)] bg-[var(--clair-color-atomic-blue-50)] text-[var(--clair-color-atomic-blue-800)] hover:bg-[var(--clair-color-atomic-blue-100)]",
-  "border-[var(--clair-color-atomic-forest-green-300)] bg-[var(--clair-color-atomic-forest-green-50)] text-[var(--clair-color-atomic-forest-green-800)] hover:bg-[var(--clair-color-atomic-forest-green-100)]",
-  "border-[var(--clair-color-atomic-sky-300)] bg-[var(--clair-color-atomic-sky-50)] text-[var(--clair-color-atomic-sky-800)] hover:bg-[var(--clair-color-atomic-sky-100)]",
-  "border-[var(--clair-color-atomic-orange-300)] bg-[var(--clair-color-atomic-orange-50)] text-[var(--clair-color-atomic-orange-800)] hover:bg-[var(--clair-color-atomic-orange-100)]",
-  "border-[var(--clair-color-atomic-green-300)] bg-[var(--clair-color-atomic-green-50)] text-[var(--clair-color-atomic-green-800)] hover:bg-[var(--clair-color-atomic-green-100)]",
-  "border-[var(--clair-color-atomic-red-300)] bg-[var(--clair-color-atomic-red-50)] text-[var(--clair-color-atomic-red-800)] hover:bg-[var(--clair-color-atomic-red-100)]",
-  "border-[var(--clair-color-atomic-teal-300)] bg-[var(--clair-color-atomic-teal-50)] text-[var(--clair-color-atomic-teal-800)] hover:bg-[var(--clair-color-atomic-teal-100)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-blue-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-blue-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-blue-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-blue-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-blue-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-forest-green-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-forest-green-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-forest-green-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-forest-green-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-forest-green-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-sky-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-sky-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-sky-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-sky-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-sky-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-orange-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-orange-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-orange-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-orange-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-orange-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-green-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-green-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-green-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-green-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-green-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-red-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-red-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-red-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-red-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-red-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-teal-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-teal-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-teal-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-teal-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-teal-800)]",
   veterinarianCalendarCardNeutralToneClass,
-  "border-[var(--clair-color-atomic-purple-300)] bg-[var(--clair-color-atomic-purple-50)] text-[var(--clair-color-atomic-purple-800)] hover:bg-[var(--clair-color-atomic-purple-100)]",
-  "border-[var(--clair-color-atomic-red-300)] bg-[var(--clair-color-atomic-red-50)] text-[var(--clair-color-atomic-red-800)] hover:bg-[var(--clair-color-atomic-red-100)]",
-];
-const veterinarianCalendarBadgeNeutralToneClass =
-  "border-[var(--clair-color-atomic-neutral-300)] bg-[var(--clair-color-atomic-neutral-100)] text-[var(--clair-color-atomic-neutral-700)]";
-const veterinarianCalendarBadgeToneClasses = [
-  "border-[var(--clair-color-atomic-blue-300)] bg-[var(--clair-color-atomic-blue-100)] text-[var(--clair-color-atomic-blue-800)]",
-  "border-[var(--clair-color-atomic-forest-green-300)] bg-[var(--clair-color-atomic-forest-green-100)] text-[var(--clair-color-atomic-forest-green-800)]",
-  "border-[var(--clair-color-atomic-sky-300)] bg-[var(--clair-color-atomic-sky-100)] text-[var(--clair-color-atomic-sky-800)]",
-  "border-[var(--clair-color-atomic-orange-300)] bg-[var(--clair-color-atomic-orange-100)] text-[var(--clair-color-atomic-orange-800)]",
-  "border-[var(--clair-color-atomic-green-300)] bg-[var(--clair-color-atomic-green-100)] text-[var(--clair-color-atomic-green-800)]",
-  "border-[var(--clair-color-atomic-red-300)] bg-[var(--clair-color-atomic-red-100)] text-[var(--clair-color-atomic-red-800)]",
-  "border-[var(--clair-color-atomic-teal-300)] bg-[var(--clair-color-atomic-teal-100)] text-[var(--clair-color-atomic-teal-800)]",
-  veterinarianCalendarBadgeNeutralToneClass,
-  "border-[var(--clair-color-atomic-purple-300)] bg-[var(--clair-color-atomic-purple-100)] text-[var(--clair-color-atomic-purple-800)]",
-  "border-[var(--clair-color-atomic-red-300)] bg-[var(--clair-color-atomic-red-100)] text-[var(--clair-color-atomic-red-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-purple-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-purple-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-purple-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-purple-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-purple-800)]",
+  "[--emr-calendar-task-tone-bg:var(--clair-color-atomic-red-50)] [--emr-calendar-task-tone-soft:var(--clair-color-atomic-red-100)] [--emr-calendar-task-tone-line:var(--clair-color-atomic-red-300)] [--emr-calendar-task-tone-sub:var(--clair-color-atomic-red-700)] [--emr-calendar-task-tone-text:var(--clair-color-atomic-red-800)]",
 ];
 const receptionQueueTabItems = [
   { value: "all" as const, label: "전체" },
@@ -449,7 +435,7 @@ const dayScheduleHourLabels = Array.from(
 );
 
 type ReceptionSideListMode = (typeof receptionQueueTabItems)[number]["value"];
-type CalendarTaskBadgeType = "예약" | "외래" | "노쇼";
+type CalendarTaskBadgeType = "예약" | "외래";
 type VeterinarianOperationalStatus = ReceptionStaffOperationalStatus;
 type Veterinarian = ReceptionStaffVeterinarian;
 type WorkspaceStaffReadStatus = ReceptionStaffReadStatus;
@@ -614,24 +600,6 @@ function getVeterinarianCalendarCardToneClassName(
 
   return veterinarianCalendarCardToneClasses[
     toneIndex % veterinarianCalendarCardToneClasses.length
-  ];
-}
-
-function getVeterinarianCalendarBadgeToneClassName(
-  veterinarianId?: string,
-  veterinarians: Veterinarian[] = allVeterinarians,
-) {
-  if (!veterinarianId) return veterinarianCalendarBadgeNeutralToneClass;
-
-  const veterinarian = veterinarians.find(
-    (item) => item.id === veterinarianId,
-  );
-  if (!veterinarian) return veterinarianCalendarBadgeNeutralToneClass;
-
-  const toneIndex = getVeterinarianToneIndex(veterinarian, veterinarians);
-
-  return veterinarianCalendarBadgeToneClasses[
-    toneIndex % veterinarianCalendarBadgeToneClasses.length
   ];
 }
 
@@ -1888,6 +1856,17 @@ const getScheduleTimeRangeLabelFromIso = ({
   )}`;
 };
 
+const getScheduleStartTimeLabelFromIso = (startAt?: string) => {
+  const startMinutes = getOperatingMinutesFromIso(startAt);
+
+  return startMinutes === undefined
+    ? "시간 미정"
+    : getScheduleTimeLabelFromMinutes(startMinutes);
+};
+
+const getScheduleCardDescriptionLines = (durationMinutes: number) =>
+  durationMinutes >= 60 ? 3 : durationMinutes >= 45 ? 2 : 1;
+
 const getCurrentOperatingTimeLabel = (currentOperatingMinutes: number) =>
   getScheduleTimeLabelFromMinutes(clampScheduleMinutes(currentOperatingMinutes));
 
@@ -2366,46 +2345,39 @@ const getReceptionVisitReason = ({
   patientSpecialNote ??
   "내원 목적 확인";
 
-const calendarTaskBadgeToneClasses: Record<CalendarTaskBadgeType, string> = {
-  예약:
-    "border-transparent bg-[var(--emr-calendar-task-badge-reservation-bg)] text-[var(--emr-calendar-task-badge-reservation-text)]",
-  외래:
-    "border-[var(--emr-calendar-task-badge-outpatient-border)] bg-[var(--emr-calendar-task-badge-outpatient-bg)] text-[var(--emr-calendar-task-badge-outpatient-text)]",
-  노쇼:
-    "border-[var(--emr-calendar-task-badge-noshow-border)] bg-[var(--emr-calendar-task-badge-noshow-bg)] text-[var(--emr-calendar-task-badge-noshow-text)]",
-};
-
-const calendarTaskCardToneClasses: Record<CalendarTaskBadgeType, string> = {
-  예약:
-    "border-[var(--emr-calendar-task-reservation-border)] bg-[var(--emr-calendar-task-reservation-bg)] text-[var(--emr-calendar-task-reservation-text)] hover:bg-[var(--emr-calendar-task-reservation-hover-bg)]",
-  외래:
-    "border-[var(--emr-calendar-task-outpatient-border)] bg-[var(--emr-calendar-task-outpatient-bg)] text-[var(--emr-calendar-task-outpatient-text)] hover:bg-[var(--emr-calendar-task-outpatient-hover-bg)]",
-  노쇼:
-    "border-[var(--emr-calendar-task-noshow-border)] bg-[var(--emr-calendar-task-noshow-bg)] text-[var(--emr-calendar-task-noshow-text)]",
-};
-
 function CalendarTaskBadge({
-  calendarToneClassName,
-  tone = "default",
+  muted,
   testId,
-  type = "예약",
+  tone = "default",
+  type,
 }: {
-  calendarToneClassName?: string;
-  tone?: "default" | "neutral";
+  muted?: boolean;
   testId?: string;
-  type?: CalendarTaskBadgeType;
+  tone?: "default" | "neutral";
+  type: CalendarTaskBadgeType;
 }) {
   return (
     <span
       data-testid={testId}
       className={cn(
-        "inline-flex h-[18px] min-w-[30px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] border px-[4px] py-px text-[12px] font-medium leading-4 [letter-spacing:0]",
+        "inline-flex h-[18px] min-w-[30px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] border px-[4px] py-px text-[length:var(--emr-calendar-task-meta-size)] font-medium leading-4 [letter-spacing:0]",
+        "@max-[190px]/calendar-task:w-[18px] @max-[190px]/calendar-task:min-w-0 @max-[190px]/calendar-task:px-0 @max-[72px]/calendar-task:hidden",
         tone === "neutral"
           ? "border-border bg-card text-muted-foreground"
-          : (calendarToneClassName ?? calendarTaskBadgeToneClasses[type]),
+          : type === "외래"
+            ? muted
+              ? "border-[var(--emr-calendar-task-muted-line)]"
+              : "border-[var(--emr-calendar-task-tone-line)]"
+            : cn(
+                "border-transparent",
+                muted
+                  ? "bg-[var(--emr-calendar-task-muted-badge-bg)]"
+                  : "bg-[var(--emr-calendar-task-tone-soft)]",
+              ),
       )}
     >
-      {type}
+      {type.slice(0, 1)}
+      <span className="@max-[190px]/calendar-task:hidden">{type.slice(1)}</span>
     </span>
   );
 }
@@ -2474,181 +2446,220 @@ type CalendarTaskCardProps = {
   accentTestId?: string;
   ariaLabel: string;
   badgeType: CalendarTaskBadgeType;
-  calendarBadgeToneClassName?: string;
   calendarToneClassName?: string;
   className?: string;
   description?: string;
+  descriptionLines?: 1 | 2 | 3;
   disabled?: boolean;
   fillHeight?: boolean;
-  guardianLabel?: string;
+  guardianLabel: string;
   onClick: () => void;
   onPointerDown?: () => void;
   patientLabel: string;
-  purposeLabel: string;
   purposeTestId?: string;
+  state?: "default" | "done" | "off";
   statusLabel?: string;
   statusTestId?: string;
   testId: string;
   timeLabel?: string;
+  title?: string;
   tone?: "default" | "neutral";
-  type?: "compact" | "default" | "medium" | "noShow";
-  statusTone?: "noShow";
+  type?: "compact" | "default" | "medium";
 };
 
-const calendarTaskTimeLabelClassName =
-  "flex h-[var(--emr-calendar-task-line-height)] shrink-0 items-center text-[var(--emr-calendar-task-text-size)] font-normal leading-[var(--emr-calendar-task-line-height)] tabular-nums [letter-spacing:0] opacity-[var(--emr-calendar-task-time-opacity)]";
-const calendarTaskIdentityClassName =
-  "min-w-0 truncate text-[var(--emr-calendar-task-text-size)] font-medium leading-[var(--emr-calendar-task-line-height)] [letter-spacing:0]";
-const calendarTaskCompactContentClassName =
-  "flex h-[var(--emr-calendar-task-line-height)] w-full min-w-0 items-center gap-[var(--emr-calendar-task-content-gap)] overflow-hidden";
+const calendarTaskMetaClassName =
+  "text-[length:var(--emr-calendar-task-meta-size)] font-medium leading-[var(--emr-calendar-task-line-height)] [letter-spacing:0]";
+const calendarTaskDescriptionClampClasses = {
+  1: "line-clamp-1",
+  2: "line-clamp-2",
+  3: "line-clamp-3",
+};
 
+// Every card keeps the same order: type badge, patient and guardian, start time
+// and status, then the visit purpose. Narrow cards (two visits side by side or
+// a 180px lane) move the status and the time down a line instead of dropping
+// the guardian.
 function CalendarTaskCard({
   accentClassName,
   accentTestId,
   ariaLabel,
   badgeType,
-  calendarBadgeToneClassName,
-  calendarToneClassName,
+  calendarToneClassName = veterinarianCalendarCardNeutralToneClass,
   className,
   description,
+  descriptionLines = 1,
   disabled,
   fillHeight,
   guardianLabel,
   onClick,
   onPointerDown,
   patientLabel,
-  purposeLabel,
   purposeTestId,
+  state = "default",
   statusLabel,
   statusTestId,
   testId,
   timeLabel,
+  title,
   tone = "default",
   type = "default",
-  statusTone,
 }: CalendarTaskCardProps) {
-  const noShow = statusTone === "noShow" || type === "noShow";
   const compact = type === "compact";
   const medium = type === "medium";
   const neutral = tone === "neutral";
-  const veterinarianToneClassName =
-    !neutral && !noShow ? calendarToneClassName : undefined;
-  const identityLabel = guardianLabel
-    ? `${patientLabel} · ${guardianLabel}`
-    : `${patientLabel} · ${purposeLabel}`;
+  const off = state === "off";
+  const muted = !neutral && state !== "default";
+  const separatorClassName = "mx-[var(--emr-calendar-task-separator-gap)] opacity-60";
 
   return (
     <button
       type="button"
       aria-label={ariaLabel}
       className={cn(
-        "relative z-10 flex min-w-0 items-start overflow-hidden rounded-[var(--emr-calendar-task-radius)] border text-left shadow-[var(--emr-calendar-task-shadow)] outline-none transition-[background-color,border-color,box-shadow,color]",
+        "emr-calendar-task @container/calendar-task relative z-10 flex min-w-0 flex-col items-start overflow-hidden rounded-[var(--emr-calendar-task-radius)] border text-left outline-none transition-[background-color,border-color,box-shadow,color,filter]",
         fillHeight ? "h-full w-full flex-none" : "flex-1",
         "px-[var(--emr-calendar-task-padding-x)] py-[var(--emr-calendar-task-padding-y)]",
-        compact
-          ? "items-center"
-          : "flex-col gap-y-[var(--emr-calendar-task-row-gap)]",
         !fillHeight && compact && "h-[var(--emr-calendar-task-compact-height)]",
         !fillHeight && medium && "h-[var(--emr-calendar-task-medium-height)]",
         !fillHeight &&
           type === "default" &&
           "h-[var(--emr-calendar-task-default-height)]",
-        !fillHeight && noShow && "h-[var(--emr-calendar-task-medium-height)]",
         neutral
-          ? "border-border bg-muted text-foreground hover:bg-muted/80"
-          : (veterinarianToneClassName ?? calendarTaskCardToneClasses[badgeType]),
+          ? "border-border bg-muted text-foreground shadow-[var(--emr-calendar-task-shadow)] hover:bg-muted/80"
+          : cn(
+              calendarToneClassName,
+              off
+                ? "border-[var(--emr-calendar-task-muted-line)] bg-[var(--emr-calendar-task-off-bg)]"
+                : state === "default" &&
+                    "border-[var(--emr-calendar-task-tone-line)] bg-[var(--emr-calendar-task-tone-bg)] text-[var(--emr-calendar-task-tone-text)] shadow-[var(--emr-calendar-task-shadow)] hover:bg-[var(--emr-calendar-task-tone-soft)]",
+              muted &&
+                "text-[var(--emr-calendar-task-muted-text)] hover:brightness-[0.98]",
+            ),
         "focus-visible:border-[3px] focus-visible:border-[var(--emr-topbar-tab-active-close)] focus-visible:shadow-none",
-        disabled && "opacity-50",
+        disabled && !off && "opacity-50",
         className,
       )}
+      data-state={state}
       data-testid={testId}
+      title={title}
       onPointerDown={onPointerDown}
       onClick={onClick}
     >
       <span
         data-testid={accentTestId ?? `${testId}-accent`}
-        className={cn(
-          "sr-only",
-          noShow
-            ? "text-[var(--emr-calendar-task-noshow-text)]"
-            : neutral
-              ? "text-muted-foreground"
-              : badgeType === "외래"
-              ? "text-[var(--emr-calendar-task-outpatient-text)]"
-              : "text-[var(--emr-calendar-task-reservation-text)]",
-          accentClassName,
-        )}
+        className={cn("sr-only", accentClassName)}
         aria-hidden="true"
       />
-      {compact ? (
-        <span className={calendarTaskCompactContentClassName}>
-          <CalendarTaskBadge
-            calendarToneClassName={calendarBadgeToneClassName}
-            testId={`${testId}-badge`}
-            tone={tone}
-            type={badgeType}
-          />
+      <span className="flex h-[var(--emr-calendar-task-line-height)] w-full min-w-0 shrink-0 items-center gap-[var(--emr-calendar-task-content-gap)]">
+        <CalendarTaskBadge
+          muted={muted}
+          testId={`${testId}-badge`}
+          tone={tone}
+          type={badgeType}
+        />
+        <span
+          data-testid={purposeTestId}
+          className="flex min-w-0 flex-1 items-center text-[length:var(--emr-calendar-task-text-size)] leading-[var(--emr-calendar-task-line-height)] [letter-spacing:0]"
+        >
           <span
-            data-testid={purposeTestId}
-            className={cn("flex-1", calendarTaskIdentityClassName)}
+            className={cn(
+              "min-w-0 truncate font-semibold",
+              off && "line-through",
+            )}
           >
-            {identityLabel}
+            {patientLabel}
+          </span>{" "}
+          {/* The guardian keeps a little room beside a long patient name; in the narrowest cards the patient name wins. */}
+          <span className="flex min-w-[4em] flex-1 items-center overflow-hidden font-normal @max-[104px]/calendar-task:min-w-[2.5em] @max-[72px]/calendar-task:min-w-0">
+            <span
+              aria-hidden="true"
+              className={cn("shrink-0", separatorClassName)}
+            >
+              ·
+            </span>{" "}
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate",
+                neutral
+                  ? "text-muted-foreground"
+                  : !muted && "text-[var(--emr-calendar-task-tone-sub)]",
+              )}
+            >
+              {guardianLabel}
+            </span>
           </span>
-          {statusLabel ? (
-            <span
-              data-testid={statusTestId}
-              className="shrink-0 emr-text-micro font-semibold text-current opacity-80"
-            >
-              {statusLabel}
-            </span>
-          ) : null}
-          {timeLabel ? (
-            <span
-              data-testid={`${testId}-time`}
-              className={calendarTaskTimeLabelClassName}
-            >
-              {timeLabel}
-            </span>
-          ) : null}
         </span>
-      ) : (
+        {timeLabel ? (
+          <span
+            className={cn(
+              "flex shrink-0 items-center whitespace-nowrap tabular-nums @max-[104px]/calendar-task:hidden",
+              calendarTaskMetaClassName,
+            )}
+          >
+            <span data-testid={`${testId}-time`}>{timeLabel}</span>
+            {statusLabel ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "@max-[190px]/calendar-task:hidden",
+                    separatorClassName,
+                  )}
+                >
+                  ·
+                </span>
+                <span
+                  data-testid={statusTestId}
+                  className="@max-[190px]/calendar-task:hidden"
+                >
+                  {statusLabel}
+                </span>
+              </>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
+      {compact ? null : (
         <>
-          <span className={calendarTaskCompactContentClassName}>
-            <CalendarTaskBadge
-              calendarToneClassName={calendarBadgeToneClassName}
-              testId={`${testId}-badge`}
-              tone={tone}
-              type={badgeType}
-            />
+          {description || statusLabel ? (
+          <span className="mt-[var(--emr-calendar-task-row-gap)] flex w-full min-w-0 items-start gap-[var(--emr-calendar-task-content-gap)] @max-[104px]/calendar-task:mt-px">
             <span
-              data-testid={purposeTestId}
-              className={cn("flex-1", calendarTaskIdentityClassName)}
+              data-testid={`${testId}-description`}
+              className={cn(
+                "min-w-0 flex-1 text-[length:var(--emr-calendar-task-meta-size)] font-normal leading-[var(--emr-calendar-task-line-height)] [letter-spacing:0]",
+                calendarTaskDescriptionClampClasses[descriptionLines],
+              )}
             >
-              {identityLabel}
+              {description}
             </span>
             {statusLabel ? (
               <span
-                data-testid={statusTestId}
-                className="shrink-0 emr-text-micro font-semibold text-current opacity-80"
+                aria-hidden="true"
+                className={cn(
+                  "hidden shrink-0 whitespace-nowrap @min-[105px]/calendar-task:@max-[190px]/calendar-task:inline",
+                  calendarTaskMetaClassName,
+                )}
               >
                 {statusLabel}
               </span>
             ) : null}
           </span>
-          {!noShow && !medium && description ? (
-            <span
-              data-testid={`${testId}-description`}
-              className="line-clamp-2 w-full text-[13px] font-normal leading-[18px] [letter-spacing:0] opacity-90"
-            >
-              {description}
-            </span>
           ) : null}
           {timeLabel ? (
             <span
-              data-testid={`${testId}-time`}
-              className={calendarTaskTimeLabelClassName}
+              aria-hidden="true"
+              className={cn(
+                "mt-px hidden w-full shrink-0 truncate tabular-nums @max-[104px]/calendar-task:block",
+                calendarTaskMetaClassName,
+              )}
             >
               {timeLabel}
+              {statusLabel ? (
+                <span className="@max-[72px]/calendar-task:hidden">
+                  <span className={separatorClassName}>·</span>
+                  {statusLabel}
+                </span>
+              ) : null}
             </span>
           ) : null}
         </>
@@ -3836,10 +3847,18 @@ function ScheduleAppointmentCard({
         : "default";
   const patientLabel = patient?.name ?? "환자 미지정";
   const guardianLabel = guardian?.name ?? "보호자 미지정";
-  const timeLabel = getScheduleTimeRangeLabelFromIso({
+  const timeRangeLabel = getScheduleTimeRangeLabelFromIso({
     endAt: appointment.scheduledEndAt,
     startAt: appointment.scheduledStartAt,
   });
+  const statusLabel = linkedEncounterStatus
+    ? getReceptionEncounterStatusLabel(
+        linkedEncounterStatus,
+        persistedVisitFinished,
+      )
+    : getStatusLabel("appointment", appointment.status);
+  const finished =
+    persistedVisitFinished || linkedEncounterStatus === "completed";
 
   return (
     <CalendarTaskCard
@@ -3849,47 +3868,31 @@ function ScheduleAppointmentCard({
       )}
       accentTestId={`appointment-accent-${appointment.id}`}
       ariaLabel={`${getStatusLabel("appointment", appointment.status)} ${patientLabel} · ${appointmentSummary}`}
-      badgeType={noShow ? "노쇼" : "예약"}
-      calendarBadgeToneClassName={
-        noShow
-          ? undefined
-          : getVeterinarianCalendarBadgeToneClassName(
-              appointment.assignedVeterinarianId,
-              veterinarians,
-            )
-      }
-      calendarToneClassName={
-        noShow
-          ? undefined
-          : getVeterinarianCalendarCardToneClassName(
-              appointment.assignedVeterinarianId,
-              veterinarians,
-            )
-      }
-      description={
-        cardType === "default" && !noShow ? reservationMemo : undefined
-      }
+      badgeType="예약"
+      calendarToneClassName={getVeterinarianCalendarCardToneClassName(
+        appointment.assignedVeterinarianId,
+        veterinarians,
+      )}
+      description={reservationMemo}
+      descriptionLines={getScheduleCardDescriptionLines(durationMinutes)}
       disabled={appointment.status !== "confirmed" && !checkedIn}
       fillHeight={fillHeight}
       guardianLabel={guardianLabel}
       onPointerDown={onClearCalendarTransientSelection}
       onClick={onSelect}
       patientLabel={patientLabel}
-      purposeLabel={appointmentSummary}
       purposeTestId={`appointment-purpose-${appointment.id}`}
+      state={noShow ? "off" : finished ? "done" : "default"}
       statusLabel={
-        linkedEncounterStatus
-          ? getReceptionEncounterStatusLabel(
-              linkedEncounterStatus,
-              persistedVisitFinished,
-            )
-          : getStatusLabel("appointment", appointment.status)
+        linkedEncounterStatus || appointment.status !== "confirmed"
+          ? statusLabel
+          : undefined
       }
       statusTestId={`appointment-status-${appointment.id}`}
       testId={`appointment-card-${appointment.id}`}
-      timeLabel={timeLabel}
+      timeLabel={getScheduleStartTimeLabelFromIso(appointment.scheduledStartAt)}
+      title={`${timeRangeLabel} ${statusLabel} · ${patientLabel} · ${guardianLabel}${reservationMemo ? ` · ${reservationMemo}` : ""}`}
       type={cardType}
-      statusTone={noShow ? "noShow" : undefined}
     />
   );
 }
@@ -3928,15 +3931,18 @@ function ScheduleWalkInQueueCard({
   const scheduledStartAt = getDraftScheduleStartAt(draft);
   const patientLabel = patient?.name ?? "환자 미지정";
   const guardianLabel = guardian?.name ?? "보호자 미지정";
-  const timeLabel = getScheduleTimeRangeLabelFromIso({
+  const timeRangeLabel = getScheduleTimeRangeLabelFromIso({
     durationMinutes:
       draft.durationMinutes ?? getDurationMinutesFromLabel(defaultWalkInDuration),
     startAt: scheduledStartAt,
   });
   const unassignedCompact = displayMode === "unassignedCompact";
+  const finished =
+    draft.encounter.status === "completed" ||
+    isFinishedCalledVisit(draft.encounter, draft.queueEntry);
   const statusLabel = getReceptionEncounterStatusLabel(
     draft.encounter.status,
-    isFinishedCalledVisit(draft.encounter, draft.queueEntry),
+    finished,
   );
   const durationMinutes =
     draft.durationMinutes ?? getDurationMinutesFromLabel(defaultWalkInDuration) ?? 30;
@@ -3957,14 +3963,6 @@ function ScheduleWalkInQueueCard({
       accentTestId={`walkin-accent-${draft.encounter.id}`}
       ariaLabel={`${statusLabel} ${patientLabel} · ${visitPurpose}`}
       badgeType="외래"
-      calendarBadgeToneClassName={
-        unassignedCompact
-          ? undefined
-          : getVeterinarianCalendarBadgeToneClassName(
-              draft.encounter.primaryVeterinarianId,
-              veterinarians,
-            )
-      }
       calendarToneClassName={
         unassignedCompact
           ? undefined
@@ -3976,18 +3974,26 @@ function ScheduleWalkInQueueCard({
       className={
         unassignedCompact ? "w-[min(360px,100%)] !flex-none" : undefined
       }
-      description={cardType === "default" ? visitPurpose : undefined}
+      description={visitPurpose}
+      descriptionLines={getScheduleCardDescriptionLines(durationMinutes)}
       fillHeight={fillHeight}
       guardianLabel={guardianLabel}
       onPointerDown={onClearCalendarTransientSelection}
       onClick={() => onSelectEncounter(draft)}
       patientLabel={patientLabel}
-      purposeLabel={visitPurpose}
       purposeTestId={`walkin-purpose-${draft.encounter.id}`}
+      state={
+        draft.encounter.status === "cancelled"
+          ? "off"
+          : finished
+            ? "done"
+            : "default"
+      }
       statusLabel={statusLabel}
       statusTestId={`walkin-status-${draft.encounter.id}`}
       testId={`walkin-card-${draft.encounter.id}`}
-      timeLabel={timeLabel}
+      timeLabel={getScheduleStartTimeLabelFromIso(scheduledStartAt)}
+      title={`${timeRangeLabel} ${statusLabel} · ${patientLabel} · ${guardianLabel} · ${visitPurpose}`}
       tone={unassignedCompact ? "neutral" : "default"}
       type={cardType}
     />
@@ -5295,7 +5301,7 @@ function DayScheduleBoard({
                             fillHeight
                             appointment={item.appointment}
                             profileDataset={profileDataset}
-                            veterinarians={selectedVeterinarians}
+                            veterinarians={assignmentVeterinarians}
                             onClearCalendarTransientSelection={
                               onClearCalendarTransientSelection
                             }
@@ -5307,7 +5313,7 @@ function DayScheduleBoard({
                           <ScheduleWalkInQueueCard
                             fillHeight
                             draft={item.draft}
-                            veterinarians={selectedVeterinarians}
+                            veterinarians={assignmentVeterinarians}
                             onClearCalendarTransientSelection={
                               onClearCalendarTransientSelection
                             }
