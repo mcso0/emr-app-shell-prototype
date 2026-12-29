@@ -99,13 +99,16 @@ async function ready(canvasElement: HTMLElement) {
   return { canvas, main, aside };
 }
 export const DayActualCalendar: Story = {
-  parameters: { docs: { description: { story: "실제 접수/예약 생성 버튼은 더하기 아이콘만 18px이며 펼침 화살표는 16px, 아이콘·라벨 간격은 4px을 유지합니다. 원본 SVG 여백은 유지합니다." } } },
+  parameters: { docs: { description: { story: "실제 접수/예약 생성 버튼은 더하기 아이콘만 18px이며 펼침 화살표는 16px, 아이콘·라벨 간격은 4px을 유지합니다. 원본 SVG 여백은 유지합니다. 상단 줄은 왼쪽에 날짜 이동·오늘·업무시간, 오른쪽에 수의사 선택·등록·생성·더보기를 두고, 수의사 레인 헤더는 단색 배경에 그날의 일정 수를 보여줍니다." } } },
   play: async ({ canvasElement }) => {
     const { main, aside } = await ready(canvasElement);
     await expect(main.getByTestId("reception-day-calendar")).toBeVisible();
     await expect(main.getByTestId("appointment-purpose-" + fixture.appointment.id)).toHaveTextContent("합성 캘린더 환자 · 합성 캘린더 보호자");
     await expect(main.getByTestId("appointment-card-" + fixture.appointment.id + "-description")).toHaveTextContent("합성 예약 진료");
     await expect(aside.getByTestId("appointment-queue-card-" + fixture.appointment.id)).toBeVisible();
+    await expect(main.getByRole("button", { name: "이전 날짜" })).toBeVisible();
+    await expect(main.getByRole("button", { name: "다음 날짜" })).toBeVisible();
+    await expect(main.getAllByTestId("veterinarian-lane-schedule-count").map(count => count.textContent)).toContain("1건");
     await expect(main.queryByRole("group", { name: "접수 캘린더 보기" })).not.toBeInTheDocument();
     await expect(main.queryByTestId("reception-week-calendar")).not.toBeInTheDocument();
     await expect(main.queryByTestId("reception-month-calendar")).not.toBeInTheDocument();

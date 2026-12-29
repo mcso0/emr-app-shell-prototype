@@ -121,7 +121,10 @@ last_updated: 2026-11-30
 - 수의사 선택 옵션은 스케줄에 표시할 수의사 lane 또는 calendar scope를 바꾸는 control이다.
 - 좌측 진료 대기열/환자 카드의 선택 여부는 스케줄 영역을 필터링하거나 연결하지 않는다.
 - 데스크 직원은 스케줄 영역에서 수의사별 예약/접수 현황과 빈 시간대를 확인한 뒤, 현장 접수 환자를 적절한 시간대 또는 담당 수의사로 배정한다.
-- 스케줄 운영 toolbar는 schedule controls 뒤에 divider를 두고, 업무 action을 `환자 등록`, `보호자 등록`, primary `접수`, `더보기` 순서로 제공한다.
+- 스케줄 운영 toolbar는 왼쪽에 날짜 이동(이전 날, 날짜, 다음 날), `오늘`, 업무시간을 두고, 오른쪽에 수의사 선택, divider, `환자/보호자 등록`, primary `접수/예약 생성`, `더보기` 순서로 제공한다.
+- toolbar는 자신의 폭에 따라 줄어든다: 1010px 이하에서 `환자/보호자 등록`은 아이콘 버튼, 850px 이하에서 `업무시간` 글자와 `접수/예약` 접두어 생략, 680px 이하에서 연도와 업무시간 생략, 580px 이하에서 수의사 버튼은 선택 수만 표시한다. 날짜는 어느 폭에서도 잘리지 않는다.
+- 수의사 선택 메뉴는 그날의 근무 상태를 알 때 근무 수의사와 `휴무·휴가`로 나누고, 모를 때는 나누지 않은 한 목록으로 보여준다.
+- 수의사 lane header는 수의사 색 단색 배경에 이름, 오른쪽에 그날의 상태와 일정 수(`진료가능·6건`)를 보여준다. 일정 수는 노쇼와 취소를 뺀 그 lane의 예약과 접수다. hover 또는 focus 때는 같은 자리에 lane action이 나온다.
 - Day view empty time slots can create session-only reception tasks by click or drag. The interaction must snap to exact 15-minute boundaries only: `HH:00`, `HH:15`, `HH:30`, and `HH:45`. The creation surface is the CLAiR right drawer, not a calendar popover.
 - Effective break periods are warning-only creation time, not blocked time. Walk-in reception and reservations that overlap a break require explicit confirmation before mutation, while closed days, treatment-hour boundaries, elapsed time, and occupied slots remain unavailable. Day view distinguishes breaks with a labeled hatched band that does not intercept calendar interaction.
 

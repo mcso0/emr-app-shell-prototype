@@ -177,8 +177,7 @@ Status colours shared with the open source system are the six sets above. The
 schedule shifts `clinical`, `reception` and `leave` point at the info, success
 and warning sets, so they change with them. Other product-only tokens use their
 own status-like colours and still use CLAiR's palette. Examples are the side
-panel state icons, calendar task colours, the `support` schedule shift and
-`--emr-calendar-lane-status-text-*`.
+panel state icons, calendar task colours and the `support` schedule shift.
 
 ### Brand
 

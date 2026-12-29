@@ -244,11 +244,7 @@
 
 @layer components {
   .emr-calendar-lane-header {
-    background-color: color-mix(
-      in srgb,
-      var(--emr-calendar-lane-header-tone) 6%,
-      var(--clair-color-atomic-common-100)
-    );
+    background-color: var(--emr-calendar-lane-header-tone);
   }
 }
 
