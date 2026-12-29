@@ -63,11 +63,14 @@ import {
 } from "@/components/cds-icons/medical-and-domain";
 import {
   CdsNavigationChevronLeftIcon,
+  CdsNavigationChevronRightIcon,
   CdsNavigationSidebarIcon,
 } from "@/components/cds-icons/navigation";
 import {
   CdsPeopleUserIcon,
   CdsPeopleUserMinusIcon,
+  CdsPeopleUserPlusIcon,
+  CdsPeopleUsersIcon,
 } from "@/components/cds-icons/people-and-places";
 import {
   StaffOperationalProfilePanel,
@@ -106,7 +109,6 @@ import {
   ChevronRightIcon,
   ChevronDownIcon,
   CheckIcon,
-  ExcelFileIcon,
 } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -364,16 +366,16 @@ const receptionSidePanelWeightVitalOption = {
   unit: "Kg",
 };
 const veterinarianHeaderToneClasses = [
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-blue-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-blue-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-forest-green-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-forest-green-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-sky-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-sky-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-orange-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-orange-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-green-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-green-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-red-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-red-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-teal-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-teal-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-neutral-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-neutral-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-purple-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-purple-500)]",
-  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-red-200)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-red-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-blue-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-blue-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-forest-green-400)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-forest-green-600)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-sky-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-sky-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-orange-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-orange-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-green-400)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-green-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-red-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-red-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-teal-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-teal-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-neutral-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-neutral-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-purple-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-purple-500)]",
+  "[--emr-calendar-lane-header-tone-border:var(--clair-color-atomic-red-300)] [--emr-calendar-lane-header-tone:var(--clair-color-atomic-red-500)]",
 ];
 const veterinarianMenuItemToneClasses = [
   "border-[var(--clair-color-atomic-blue-500)] bg-[var(--clair-color-atomic-blue-500)]",
@@ -449,24 +451,6 @@ const dayScheduleHourLabels = Array.from(
 type ReceptionSideListMode = (typeof receptionQueueTabItems)[number]["value"];
 type CalendarTaskBadgeType = "예약" | "외래" | "노쇼";
 type VeterinarianOperationalStatus = ReceptionStaffOperationalStatus;
-const veterinarianOperationalStatusToneClasses: Record<
-  VeterinarianOperationalStatus["code"],
-  string
-> = {
-  available:
-    "[--emr-calendar-lane-status-text:var(--emr-calendar-lane-status-text-available)]",
-  clocked_out:
-    "min-w-[var(--emr-calendar-lane-status-clocked-out-width)] [--emr-calendar-lane-status-text:var(--emr-calendar-lane-status-text-clocked-out)]",
-  in_consultation:
-    "[--emr-calendar-lane-status-text:var(--emr-calendar-lane-status-text-available)]",
-  leave:
-    "[--emr-calendar-lane-status-text:var(--emr-calendar-lane-status-text-leave)]",
-  off: "[--emr-calendar-lane-status-text:var(--emr-calendar-lane-status-text-waiting)]",
-  scheduled:
-    "[--emr-calendar-lane-status-text:var(--emr-calendar-lane-status-text-waiting)]",
-  shift_ended:
-    "[--emr-calendar-lane-status-text:var(--emr-calendar-lane-status-text-clocked-out)]",
-};
 type Veterinarian = ReceptionStaffVeterinarian;
 type WorkspaceStaffReadStatus = ReceptionStaffReadStatus;
 type CalendarResourceState = "loading" | "ready" | "empty" | "error";
@@ -580,6 +564,12 @@ function getVeterinarianFilterLabel(selectedVeterinarians: Veterinarian[]) {
     : `${firstVeterinarian.name} +${selectedVeterinarians.length - 1}`;
 }
 
+function isVeterinarianOffDutyForDay(veterinarian: Veterinarian) {
+  const code = veterinarian.operationalStatus?.code;
+
+  return code === "leave" || code === "off";
+}
+
 function getVeterinarianToneIndex(
   veterinarian: Veterinarian,
   veterinarians: Veterinarian[] = allVeterinarians,
@@ -648,12 +638,14 @@ function getVeterinarianCalendarBadgeToneClassName(
 function VeterinarianLaneHeader({
   onHide,
   onOpenProfile,
+  scheduleCount,
   selectedLaneCount,
   toneIndex,
   veterinarian,
 }: {
   onHide: () => void;
   onOpenProfile: (opener: HTMLButtonElement | null) => void;
+  scheduleCount: number;
   selectedLaneCount: number;
   toneIndex: number;
   veterinarian: Veterinarian;
@@ -661,6 +653,8 @@ function VeterinarianLaneHeader({
   const actionButtonRef = useRef<HTMLButtonElement | null>(null);
   const hideDisabled = selectedLaneCount <= 1;
   const hideDescriptionId = `last-veterinarian-lane-description-${veterinarian.id}`;
+  const actionButtonClassName =
+    "grid size-[var(--emr-calendar-lane-header-action-size)] place-items-center rounded-[var(--emr-calendar-lane-header-action-radius)] bg-transparent p-1 text-[var(--emr-calendar-lane-header-action-icon)] outline-none transition-colors hover:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:ring-2 focus-visible:ring-[var(--emr-calendar-lane-header-text)]";
 
   return (
     <div
@@ -668,7 +662,7 @@ function VeterinarianLaneHeader({
       tabIndex={0}
       aria-label={`${veterinarian.name} 레인 헤더`}
       className={cn(
-        "emr-calendar-lane-header group/veterinarian-lane flex h-[var(--emr-calendar-lane-header-height)] min-w-0 items-center gap-[var(--emr-calendar-lane-header-gap)] rounded-[var(--emr-calendar-lane-header-radius)] border border-[var(--emr-calendar-lane-header-tone-border)] py-[var(--emr-calendar-lane-header-padding-y)] pl-[var(--emr-calendar-lane-header-padding-left)] pr-[var(--emr-calendar-lane-header-padding-right)] text-[var(--emr-calendar-lane-header-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        "emr-calendar-lane-header group/veterinarian-lane relative flex h-[var(--emr-calendar-lane-header-height)] min-w-0 items-center gap-[var(--emr-calendar-lane-header-gap)] rounded-[var(--emr-calendar-lane-header-radius)] border border-[var(--emr-calendar-lane-header-tone-border)] pl-[var(--emr-calendar-lane-header-padding-left)] pr-[var(--emr-calendar-lane-header-padding-right)] text-[var(--emr-calendar-lane-header-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
         veterinarianHeaderToneClasses[
           toneIndex % veterinarianHeaderToneClasses.length
         ],
@@ -678,7 +672,7 @@ function VeterinarianLaneHeader({
         data-testid="veterinarian-lane-avatar"
         roundness="roundrect"
         size="sm"
-        className="after:border-[var(--emr-calendar-lane-avatar-border)]"
+        className="after:border-0"
       >
         {veterinarian.avatarUrl ? (
           <AvatarImage src={veterinarian.avatarUrl} alt="" />
@@ -687,37 +681,57 @@ function VeterinarianLaneHeader({
           {veterinarian.initial}
         </AvatarFallback>
       </Avatar>
-      <div className="flex min-w-0 flex-1 items-center gap-[var(--emr-calendar-lane-header-name-status-gap)]">
-        <span
-          data-testid="veterinarian-lane-name"
-          className="min-w-0 truncate text-[length:var(--emr-calendar-lane-header-name-size)] font-[var(--emr-calendar-lane-header-name-weight)] leading-[var(--emr-calendar-lane-header-name-leading)] tracking-[var(--emr-calendar-lane-header-name-tracking)]"
-        >
-          {veterinarian.name}
-        </span>
+      <span
+        data-testid="veterinarian-lane-name"
+        className="min-w-0 truncate text-[length:var(--emr-calendar-lane-header-name-size)] font-[var(--emr-calendar-lane-header-name-weight)] leading-[var(--emr-calendar-lane-header-name-leading)] tracking-[var(--emr-calendar-lane-header-name-tracking)]"
+      >
+        {veterinarian.name}
+      </span>
+      <span
+        data-testid="veterinarian-lane-summary"
+        className="ml-auto flex min-w-0 shrink-[4] items-center gap-[var(--emr-calendar-lane-summary-gap)] whitespace-nowrap text-[length:var(--emr-calendar-lane-summary-size)] leading-[var(--emr-calendar-lane-summary-leading)] transition-opacity group-hover/veterinarian-lane:opacity-0 group-focus/veterinarian-lane:opacity-0 group-focus-within/veterinarian-lane:opacity-0 max-md:!opacity-100 [@media(hover:none)]:!opacity-100 [@media(pointer:coarse)]:!opacity-100"
+      >
         {veterinarian.operationalStatus ? (
           <span
             data-testid="veterinarian-operational-status"
             data-status={veterinarian.operationalStatus.code}
-            className={cn(
-              "inline-flex h-[var(--emr-calendar-lane-status-height)] min-w-[var(--emr-calendar-lane-status-min-width)] shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--emr-calendar-lane-status-radius)] bg-[var(--emr-calendar-lane-status-bg)] px-[var(--emr-calendar-lane-status-padding-x)] py-[var(--emr-calendar-lane-status-padding-y)] text-center text-[length:var(--emr-calendar-lane-status-size)] font-[var(--emr-calendar-lane-status-weight)] leading-[var(--emr-calendar-lane-status-leading)] tracking-[var(--emr-calendar-lane-status-tracking)] text-[var(--emr-calendar-lane-status-text)] shadow-[0_0_0_1px_var(--emr-calendar-lane-status-border)]",
-              veterinarianOperationalStatusToneClasses[
-                veterinarian.operationalStatus.code
-              ],
-            )}
+            className="min-w-0 truncate"
           >
             {veterinarian.operationalStatus.label}
           </span>
         ) : null}
-      </div>
+        <span
+          data-testid="veterinarian-lane-schedule-count"
+          className={cn(
+            "shrink-0 tabular-nums",
+            // A narrow lane keeps the status and drops the count.
+            veterinarian.operationalStatus &&
+              "@max-[196px]/veterinarian-lane:hidden",
+          )}
+        >
+          {veterinarian.operationalStatus ? (
+            <span
+              aria-hidden="true"
+              className="mr-[var(--emr-calendar-lane-summary-gap)] opacity-60"
+            >
+              ·
+            </span>
+          ) : null}
+          {scheduleCount}건
+        </span>
+      </span>
       <div
-        className="pointer-events-auto ml-auto flex shrink-0 items-center gap-[var(--emr-calendar-lane-header-action-gap)] opacity-0 transition-opacity group-hover/veterinarian-lane:opacity-100 group-focus/veterinarian-lane:opacity-100 group-focus-within/veterinarian-lane:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:opacity-100"
+        className="pointer-events-auto absolute inset-y-0 right-[var(--emr-calendar-lane-header-padding-left)] flex shrink-0 items-center gap-[var(--emr-calendar-lane-header-action-gap)] bg-[var(--emr-calendar-lane-header-tone)] pl-[var(--emr-calendar-lane-header-action-gap)] opacity-0 transition-opacity group-hover/veterinarian-lane:opacity-100 group-focus/veterinarian-lane:opacity-100 group-focus-within/veterinarian-lane:opacity-100 max-md:static max-md:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:opacity-100"
         data-testid="veterinarian-lane-header-actions"
       >
         <button
           type="button"
           aria-label={`${veterinarian.name} 레인 숨기기`}
           aria-describedby={hideDisabled ? hideDescriptionId : undefined}
-          className="grid size-[var(--emr-calendar-lane-header-action-size)] place-items-center rounded-[var(--emr-calendar-lane-header-action-radius)] bg-transparent p-1 text-[var(--emr-calendar-lane-header-action-icon)] outline-none transition-colors hover:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+          className={cn(
+            actionButtonClassName,
+            "disabled:pointer-events-none disabled:opacity-40",
+          )}
           disabled={hideDisabled}
           onClick={onHide}
         >
@@ -727,7 +741,10 @@ function VeterinarianLaneHeader({
           <DropdownMenuTrigger
             ref={actionButtonRef}
             aria-label={`${veterinarian.name} 수의사 옵션`}
-            className="grid size-[var(--emr-calendar-lane-header-action-size)] place-items-center rounded-[var(--emr-calendar-lane-header-action-radius)] bg-transparent p-1 text-[var(--emr-calendar-lane-header-action-icon)] outline-none transition-colors hover:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:bg-[var(--emr-calendar-lane-header-action-hover)] focus-visible:ring-2 focus-visible:ring-ring/50 data-popup-open:bg-[var(--emr-calendar-lane-header-action-hover)]"
+            className={cn(
+              actionButtonClassName,
+              "data-popup-open:bg-[var(--emr-calendar-lane-header-action-hover)]",
+            )}
           >
             <CdsFilesMoreHorizontalIcon aria-hidden="true" size={14} />
           </DropdownMenuTrigger>
@@ -1964,6 +1981,13 @@ const isDayScheduleLaneItem = (
   item: DayScheduleLaneItem | undefined,
 ): item is DayScheduleLaneItem => Boolean(item);
 
+// The lane header count leaves out visits that will not happen.
+const isCountedDayScheduleLaneItem = (item: DayScheduleLaneItem) =>
+  item.kind === "appointment"
+    ? item.appointment.status !== "no_show" &&
+      item.appointment.status !== "cancelled"
+    : item.draft.encounter.status !== "cancelled";
+
 const getScheduleSelectionFromPointer = ({
   bounds,
   baseHour,
@@ -2375,7 +2399,7 @@ function CalendarTaskBadge({
     <span
       data-testid={testId}
       className={cn(
-        "inline-flex h-[18px] min-w-[30px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] border px-[4px] py-px font-['Pretendard'] text-[12px] font-medium leading-4 [letter-spacing:0]",
+        "inline-flex h-[18px] min-w-[30px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] border px-[4px] py-px text-[12px] font-medium leading-4 [letter-spacing:0]",
         tone === "neutral"
           ? "border-border bg-card text-muted-foreground"
           : (calendarToneClassName ?? calendarTaskBadgeToneClasses[type]),
@@ -2518,7 +2542,7 @@ function CalendarTaskCard({
       type="button"
       aria-label={ariaLabel}
       className={cn(
-        "relative z-10 flex min-w-0 items-start overflow-hidden rounded-[var(--emr-calendar-task-radius)] border text-left font-['Pretendard'] shadow-[var(--emr-calendar-task-shadow)] outline-none transition-[background-color,border-color,box-shadow,color]",
+        "relative z-10 flex min-w-0 items-start overflow-hidden rounded-[var(--emr-calendar-task-radius)] border text-left shadow-[var(--emr-calendar-task-shadow)] outline-none transition-[background-color,border-color,box-shadow,color]",
         fillHeight ? "h-full w-full flex-none" : "flex-1",
         "px-[var(--emr-calendar-task-padding-x)] py-[var(--emr-calendar-task-padding-y)]",
         compact
@@ -4036,13 +4060,24 @@ function getIsoDateFromUtcDate(date: Date) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
-function getReceptionDayHeadingLabel(date: string) {
+function getReceptionDayHeadingParts(date: string) {
   const parts = parseIsoDateParts(date);
   const weekday = ["일", "월", "화", "수", "목", "금", "토"][
     new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()
   ];
 
-  return `${String(parts.year).slice(2)}년 ${parts.month}월 ${parts.day}일(${weekday})`;
+  return {
+    monthDay: `${parts.month}월 ${parts.day}일(${weekday})`,
+    year: `${String(parts.year).slice(2)}년`,
+  };
+}
+
+function addDaysToIsoDate(date: string, days: number) {
+  const parts = parseIsoDateParts(date);
+
+  return getIsoDateFromUtcDate(
+    new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days)),
+  );
 }
 
 function getReceptionMonthDatePickerCells(
@@ -4088,39 +4123,88 @@ function addMonthsToIsoDate(date: string, months: number) {
 }
 
 function ReceptionScheduleDateControl({
+  onOperatingDateChange,
   operatingSchedule,
   operatingDate,
+  todayDate,
 }: {
+  onOperatingDateChange: (operatingDate: string) => void;
   operatingSchedule: EffectiveOperatingHours;
   operatingDate: string;
+  todayDate: string;
 }) {
-  const dateLabel = getReceptionDayHeadingLabel(operatingDate);
+  const dateHeading = getReceptionDayHeadingParts(operatingDate);
+  const dateLabel = `${dateHeading.year} ${dateHeading.monthDay}`;
+  // The date arrives back through the route, so quick repeated clicks step
+  // from the last requested day and not from the day still on screen.
+  const requestedDateRef = useRef(operatingDate);
+  useEffect(() => {
+    requestedDateRef.current = operatingDate;
+  }, [operatingDate]);
+  const moveByDays = (days: number) => {
+    requestedDateRef.current = addDaysToIsoDate(requestedDateRef.current, days);
+    onOperatingDateChange(requestedDateRef.current);
+  };
 
   return (
     <div
-      className="flex h-[26px] min-w-0 items-center gap-[var(--clair-spacing-12)] overflow-hidden"
+      className="flex h-[var(--control-md)] shrink-0 items-center gap-[var(--clair-spacing-12)]"
       data-testid="reception-date-control"
     >
-      <span
-        className="min-w-0 truncate whitespace-nowrap [font-family:var(--clair-typography-heading-2-font-family)] text-[length:var(--clair-typography-headline-1-font-size)] font-[number:var(--clair-typography-heading-2-font-weight)] leading-[26px] tracking-[var(--clair-typography-heading-2-letter-spacing)] text-[var(--clair-color-atomic-neutral-800)] tabular-nums"
-        aria-label={`${dateLabel} 표시 중`}
-        data-testid="reception-date-heading"
+      <div className="-mr-[var(--clair-spacing-8)] flex items-center">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="w-7 text-[var(--clair-color-atomic-neutral-600)]"
+          aria-label="이전 날짜"
+          onClick={() => moveByDays(-1)}
+        >
+          <CdsNavigationChevronLeftIcon />
+        </Button>
+        <span
+          className="whitespace-nowrap px-[var(--clair-spacing-4)] text-[length:var(--clair-typography-headline-1-font-size)] font-[number:var(--clair-typography-heading-2-font-weight)] leading-[26px] tracking-[var(--clair-typography-heading-2-letter-spacing)] text-[var(--clair-color-atomic-neutral-800)] tabular-nums"
+          aria-label={`${dateLabel} 표시 중`}
+          data-testid="reception-date-heading"
+        >
+          <span className="@max-[680px]/schedule-toolbar:hidden">
+            {dateHeading.year}{" "}
+          </span>
+          {dateHeading.monthDay}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="w-7 text-[var(--clair-color-atomic-neutral-600)]"
+          aria-label="다음 날짜"
+          onClick={() => moveByDays(1)}
+        >
+          <CdsNavigationChevronRightIcon />
+        </Button>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="default"
+        className="bg-[var(--emr-surface-panel)] font-semibold"
+        aria-label="오늘 일자로 이동"
+        disabled={operatingDate === todayDate}
+        onClick={() => onOperatingDateChange(todayDate)}
       >
-        {dateLabel}
-      </span>
-      <Badge
-        size="md"
-        variant="secondary"
-        className="h-[22px] shrink-0 gap-[var(--clair-spacing-4)] rounded-[var(--clair-radius-atomic-6)] border-0 bg-[var(--clair-color-atomic-black-alpha-4)] px-[var(--clair-spacing-8)] py-[3px] emr-text-metadata font-medium leading-4 shadow-none"
+        오늘
+      </Button>
+      <span
+        className="ml-[var(--clair-spacing-4)] flex items-center gap-[var(--clair-spacing-6)] whitespace-nowrap text-[length:var(--clair-typography-body-2-normal-font-size)] leading-5 @max-[680px]/schedule-toolbar:hidden"
         data-testid="reception-business-hours-badge"
       >
-        <span className="text-[var(--clair-color-atomic-neutral-500)]">
+        <span className="font-medium text-[var(--clair-color-atomic-neutral-500)] @max-[850px]/schedule-toolbar:hidden">
           업무시간
         </span>
-        <span className="text-[var(--clair-color-atomic-sky-500)]">
+        <span className="font-semibold text-[var(--clair-color-atomic-sky-600)] tabular-nums">
           {getOperatingScheduleLabel(operatingSchedule)}
         </span>
-      </Badge>
+      </span>
     </div>
   );
 }
@@ -4164,13 +4248,18 @@ function ScheduleToolbar({
   const selectedVeterinarians = veterinarians.filter((veterinarian) =>
     selectedVeterinarianIds.includes(veterinarian.id),
   );
-  const todayWorkingVeterinarians = veterinarians.slice(0, 4);
-  const todayWorkingVeterinarianIds = new Set(
-    todayWorkingVeterinarians.map((veterinarian) => veterinarian.id),
+  // Day status comes from the roster and time clock. Without it there is
+  // nothing to tell working and off-duty veterinarians apart.
+  const dayStatusKnown = veterinarians.some(
+    (veterinarian) => veterinarian.operationalStatus,
   );
-  const otherVeterinarians = veterinarians.filter(
-    (veterinarian) => !todayWorkingVeterinarianIds.has(veterinarian.id),
+  const offDutyVeterinarians = veterinarians.filter(
+    isVeterinarianOffDutyForDay,
   );
+  const workingVeterinarians = veterinarians.filter(
+    (veterinarian) => !isVeterinarianOffDutyForDay(veterinarian),
+  );
+  const [firstSelectedVeterinarian] = selectedVeterinarians;
   const veterinarianLabel =
     staffReadStatus === "loading" || staffReadStatus === "idle"
       ? "수의사 불러오는 중"
@@ -4178,48 +4267,64 @@ function ScheduleToolbar({
         ? "수의사 확인 필요"
         : veterinarians.length === 0
           ? "근무 수의사 없음"
-          : getVeterinarianFilterLabel(selectedVeterinarians);
+          : firstSelectedVeterinarian
+            ? undefined
+            : "선택된 수의사 없음";
   const veterinarianFilterDisabled =
     staffReadStatus === "loading" ||
     staffReadStatus === "idle" ||
     veterinarians.length === 0;
-  const showingToday = operatingDate === todayDate;
 
   return (
     <div
-      className="flex h-[var(--emr-calendar-toolbar-height)] shrink-0 flex-nowrap items-center justify-between gap-4 overflow-hidden border-b bg-[var(--emr-surface-workspace)] pb-[var(--emr-calendar-toolbar-padding-bottom)] pl-[var(--emr-calendar-toolbar-padding-left)] pr-[var(--emr-calendar-toolbar-padding-right)] pt-[var(--emr-calendar-toolbar-padding-top)]"
+      className="@container/schedule-toolbar flex h-[var(--emr-calendar-toolbar-height)] shrink-0 flex-nowrap items-center justify-between gap-4 overflow-hidden border-b bg-[var(--emr-surface-workspace)] pb-[var(--emr-calendar-toolbar-padding-bottom)] pl-[var(--emr-calendar-toolbar-padding-left)] pr-[var(--emr-calendar-toolbar-padding-right)] pt-[var(--emr-calendar-toolbar-padding-top)]"
       data-testid="schedule-toolbar"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-[var(--clair-spacing-16)]">
-        <ReceptionScheduleDateControl
-          operatingDate={operatingDate}
-          operatingSchedule={operatingSchedule}
-        />
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="default"
-          className="bg-[var(--emr-surface-panel)] font-semibold"
-          aria-label="오늘 일자로 이동"
-          disabled={showingToday}
-          onClick={() => onOperatingDateChange(todayDate)}
-        >
-          오늘
-        </Button>
+      <ReceptionScheduleDateControl
+        onOperatingDateChange={onOperatingDateChange}
+        operatingDate={operatingDate}
+        operatingSchedule={operatingSchedule}
+        todayDate={todayDate}
+      />
+      <div className="flex shrink-0 items-center gap-[var(--clair-spacing-8)]">
         <DropdownMenu>
           <DropdownMenuTrigger
+            aria-label={
+              // Keeps the name when a narrow toolbar shows only the count.
+              firstSelectedVeterinarian
+                ? getVeterinarianFilterLabel(selectedVeterinarians)
+                : undefined
+            }
+            data-testid="reception-veterinarian-filter-trigger"
             disabled={veterinarianFilterDisabled}
             className={buttonVariants({
               variant: "outline",
               size: "default",
               className:
-                "min-w-[148px] justify-start border !border-[var(--emr-border-default)] bg-card text-foreground",
+                "border !border-[var(--emr-border-default)] bg-card font-medium text-foreground",
             })}
           >
-            <CdsActionsSearchIcon data-icon="inline-start" />
-            {veterinarianLabel}
+            <CdsPeopleUsersIcon data-icon="inline-start" />
+            {veterinarianLabel ?? (
+              <>
+                <span className="@max-[580px]/schedule-toolbar:hidden">
+                  {firstSelectedVeterinarian?.name}
+                  {selectedVeterinarians.length > 1 ? (
+                    <span className="text-[var(--clair-color-atomic-neutral-500)]">
+                      {" "}
+                      +{selectedVeterinarians.length - 1}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="hidden tabular-nums @max-[580px]/schedule-toolbar:inline">
+                  {selectedVeterinarians.length}
+                </span>
+              </>
+            )}
+            <ChevronDownIcon
+              data-icon="inline-end"
+              className="text-[var(--clair-color-atomic-neutral-500)]"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
@@ -4251,9 +4356,13 @@ function ScheduleToolbar({
             <DropdownMenuSeparator className="mx-0 my-0 h-[10px] bg-transparent bg-[linear-gradient(to_bottom,transparent_4px,var(--clair-color-atomic-neutral-100)_4px,var(--clair-color-atomic-neutral-100)_5px,transparent_5px)]" />
             <DropdownMenuGroup>
               <DropdownMenuLabel className="flex h-8 items-center px-2 py-0 text-[12px] font-medium leading-4 tracking-[0.3px] text-[var(--clair-color-atomic-neutral-600)]">
-                오늘 근무 수의사
+                {!dayStatusKnown
+                  ? "수의사"
+                  : operatingDate === todayDate
+                    ? "오늘 근무 수의사"
+                    : "근무 수의사"}
               </DropdownMenuLabel>
-              {todayWorkingVeterinarians.map((veterinarian) => (
+              {workingVeterinarians.map((veterinarian) => (
                 <DropdownMenuCheckboxItem
                   key={veterinarian.id}
                   checked={selectedVeterinarianIds.includes(veterinarian.id)}
@@ -4264,12 +4373,14 @@ function ScheduleToolbar({
                 </DropdownMenuCheckboxItem>
               ))}
             </DropdownMenuGroup>
-            <DropdownMenuSeparator className="mx-0 my-0 h-[10px] bg-transparent bg-[linear-gradient(to_bottom,transparent_4px,var(--clair-color-atomic-neutral-100)_4px,var(--clair-color-atomic-neutral-100)_5px,transparent_5px)]" />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="flex h-8 items-center px-2 py-0 text-[12px] font-medium leading-4 tracking-[0.3px] text-[var(--clair-color-atomic-neutral-600)]">
-                그 외 수의사
-              </DropdownMenuLabel>
-              {otherVeterinarians.map((veterinarian) => (
+            {offDutyVeterinarians.length ? (
+              <>
+                <DropdownMenuSeparator className="mx-0 my-0 h-[10px] bg-transparent bg-[linear-gradient(to_bottom,transparent_4px,var(--clair-color-atomic-neutral-100)_4px,var(--clair-color-atomic-neutral-100)_5px,transparent_5px)]" />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="flex h-8 items-center px-2 py-0 text-[12px] font-medium leading-4 tracking-[0.3px] text-[var(--clair-color-atomic-neutral-600)]">
+                    휴무·휴가
+                  </DropdownMenuLabel>
+                  {offDutyVeterinarians.map((veterinarian) => (
                 <DropdownMenuCheckboxItem
                   key={veterinarian.id}
                   checked={selectedVeterinarianIds.includes(veterinarian.id)}
@@ -4278,18 +4389,29 @@ function ScheduleToolbar({
                 >
                   <VeterinarianMenuItemLabel veterinarian={veterinarian} />
                 </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuGroup>
+                  ))}
+                </DropdownMenuGroup>
+              </>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
         <div
           aria-hidden="true"
-          className="h-4 w-px shrink-0 bg-[var(--emr-border-subtle)]"
+          className="mx-[var(--clair-spacing-4)] h-5 w-px shrink-0 bg-[var(--emr-border-default)]"
         />
         <NewUnifiedRegistrationButton
           label="환자/보호자 등록"
           onPatientReady={onUnifiedPatientReady}
           size="default"
+          triggerClassName="@max-[1010px]/schedule-toolbar:w-[var(--control-md)] @max-[1010px]/schedule-toolbar:px-0"
+          triggerContent={
+            <>
+              <CdsPeopleUserPlusIcon data-icon="inline-start" />
+              <span className="@max-[1010px]/schedule-toolbar:hidden">
+                환자/보호자 등록
+              </span>
+            </>
+          }
         />
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -4300,11 +4422,17 @@ function ScheduleToolbar({
                 variant="default"
                 size="default"
                 className="px-3 font-semibold"
+                aria-label="접수/예약 생성"
               />
             }
           >
             <CdsActionsPlusIcon className="size-[18px]" data-icon="inline-start" />
-            접수/예약 생성
+            <span>
+              <span className="@max-[850px]/schedule-toolbar:hidden">
+                접수/예약{" "}
+              </span>
+              생성
+            </span>
             <ChevronDownIcon data-icon="inline-end" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-36">
@@ -4333,15 +4461,6 @@ function ScheduleToolbar({
             <CdsFilesMoreHorizontalIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuItem className="h-8 cursor-pointer">
-              <ExcelFileIcon className="size-4" />
-              Excel 다운로드
-            </DropdownMenuItem>
-            <DropdownMenuItem className="h-8 cursor-pointer">
-              <ExcelFileIcon className="size-4" />
-              Excel 업로드
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel>직원 운영 프로필</DropdownMenuLabel>
               <div className="max-h-56 overflow-y-auto">
@@ -4521,7 +4640,7 @@ function ScheduleDraftSelectionCard({
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 z-20 rounded-[var(--emr-calendar-task-radius)] border border-[var(--emr-calendar-task-reservation-border)] bg-[var(--emr-calendar-task-reservation-bg)] px-[8px] py-[6px] font-['Pretendard'] text-[var(--emr-calendar-task-reservation-text)] shadow-[var(--emr-calendar-task-shadow)]"
+      className="pointer-events-none absolute inset-x-0 z-20 rounded-[var(--emr-calendar-task-radius)] border border-[var(--emr-calendar-task-reservation-border)] bg-[var(--emr-calendar-task-reservation-bg)] px-[8px] py-[6px] text-[var(--emr-calendar-task-reservation-text)] shadow-[var(--emr-calendar-task-shadow)]"
       data-testid={`calendar-draft-card-${selection.id}`}
       style={{
         height: selectionHeight,
@@ -4755,7 +4874,7 @@ function ScheduleSelectionCell({
       selectionEnd !== undefined &&
       selectionValidation?.valid !== false ? (
         <div
-          className="pointer-events-none absolute inset-x-0 z-20 rounded-[var(--emr-calendar-task-radius)] border border-[var(--emr-calendar-task-reservation-border)] bg-[var(--emr-calendar-task-reservation-hover-bg)] px-[8px] py-[6px] font-['Pretendard'] text-[var(--emr-calendar-task-reservation-text)] shadow-[var(--emr-calendar-task-shadow)]"
+          className="pointer-events-none absolute inset-x-0 z-20 rounded-[var(--emr-calendar-task-radius)] border border-[var(--emr-calendar-task-reservation-border)] bg-[var(--emr-calendar-task-reservation-hover-bg)] px-[8px] py-[6px] text-[var(--emr-calendar-task-reservation-text)] shadow-[var(--emr-calendar-task-shadow)]"
           data-testid={`${testId}-selection-preview`}
           style={{
             height: selectionHeight,
@@ -4896,6 +5015,25 @@ function DayScheduleBoard({
       !draft.encounter.primaryVeterinarianId ||
       !assignmentVeterinarianIds.has(draft.encounter.primaryVeterinarianId),
   );
+  const laneItemsByVeterinarianId = new Map(
+    selectedVeterinarians.map((veterinarian) => [
+      veterinarian.id,
+      [
+        ...appointments
+          .filter(
+            (appointment) =>
+              appointment.assignedVeterinarianId === veterinarian.id,
+          )
+          .map(getAppointmentDayScheduleLaneItem),
+        ...walkInDrafts
+          .filter(
+            (draft) =>
+              draft.encounter.primaryVeterinarianId === veterinarian.id,
+          )
+          .map(getDraftDayScheduleLaneItem),
+      ].filter(isDayScheduleLaneItem),
+    ]),
+  );
   const laneOperationalStatusByVeterinarianId = new Map(
     selectedVeterinarians.map((veterinarian) => [
       veterinarian.id,
@@ -4928,12 +5066,17 @@ function DayScheduleBoard({
             <div
               key={veterinarian.id}
               data-testid="veterinarian-lane-header-cell"
-              className="h-[var(--emr-calendar-lane-header-cell-height)] border-r p-[var(--emr-calendar-lane-header-cell-padding)] last:border-r-0"
+              className="@container/veterinarian-lane h-[var(--emr-calendar-lane-header-cell-height)] border-r p-[var(--emr-calendar-lane-header-cell-padding)] last:border-r-0"
             >
               <VeterinarianLaneHeader
                 onHide={() => onHideVeterinarian(veterinarian.id)}
                 onOpenProfile={(opener) =>
                   onOpenVeterinarianProfile(veterinarian, opener)
+                }
+                scheduleCount={
+                  (laneItemsByVeterinarianId.get(veterinarian.id) ?? []).filter(
+                    isCountedDayScheduleLaneItem,
+                  ).length
                 }
                 selectedLaneCount={selectedVeterinarians.length}
                 toneIndex={getVeterinarianToneIndex(
@@ -5115,20 +5258,8 @@ function DayScheduleBoard({
             }}
           >
             {selectedVeterinarians.map((veterinarian) => {
-              const laneItems = [
-                ...appointments
-                  .filter(
-                    (appointment) =>
-                      appointment.assignedVeterinarianId === veterinarian.id,
-                  )
-                  .map(getAppointmentDayScheduleLaneItem),
-                ...walkInDrafts
-                  .filter(
-                    (draft) =>
-                      draft.encounter.primaryVeterinarianId === veterinarian.id,
-                  )
-                  .map(getDraftDayScheduleLaneItem),
-              ].filter(isDayScheduleLaneItem);
+              const laneItems =
+                laneItemsByVeterinarianId.get(veterinarian.id) ?? [];
               const overlapLayoutById = new Map(
                 getCalendarOverlapLayouts(
                   laneItems.map((item) => ({

@@ -261,8 +261,15 @@ test("reception date heading matches the CDS V2 left slot", async ({ page }) => 
     "reception-business-hours-badge",
   );
 
-  await expect(dateControl).toHaveCSS("height", "26px");
+  await expect(dateControl).toHaveCSS("height", "32px");
   await expect(dateControl).toHaveCSS("column-gap", "12px");
+  await expect(
+    dateControl
+      .getByRole("button")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.getAttribute("aria-label")),
+      ),
+  ).resolves.toEqual(["이전 날짜", "다음 날짜", "오늘 일자로 이동"]);
   await expect(dateHeading).toHaveText("26년 5월 1일(금)");
   await expect(dateHeading).toHaveAttribute(
     "aria-label",
@@ -272,13 +279,16 @@ test("reception date heading matches the CDS V2 left slot", async ({ page }) => 
   await expect(dateHeading).toHaveCSS("font-weight", "600");
   await expect(dateHeading).toHaveCSS("line-height", "26px");
   await expect(dateHeading).toHaveCSS("color", "rgb(38, 38, 38)");
-  await expect(businessHoursBadge).toHaveCSS("height", "22px");
-  await expect(businessHoursBadge).toHaveCSS("border-radius", "6px");
+  await expect(businessHoursBadge).toHaveCSS("font-size", "14px");
   await expect(businessHoursBadge).toContainText("업무시간");
-  await expect(businessHoursBadge).toContainText("09:00-18:00");
+  await expect(businessHoursBadge).toContainText("09:00-19:00");
+  await expect(businessHoursBadge.locator("span").last()).toHaveCSS(
+    "color",
+    "rgb(0, 107, 219)",
+  );
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(dateControl).toHaveCSS("height", "26px");
+  await expect(dateControl).toHaveCSS("height", "32px");
   await expect
     .poll(() =>
       dateControl.evaluate(
@@ -812,7 +822,7 @@ test("reception prioritizes the Kong vomit queue and detail context from query p
   await expect(kongCard).toHaveCount(0);
 });
 
-test("reception calendar options expose Excel import and export actions", async ({
+test("reception calendar options do not offer Excel actions that do nothing", async ({
   page,
 }) => {
   await page.goto("/w/clair-demo/reception");
@@ -832,12 +842,8 @@ test("reception calendar options expose Excel import and export actions", async 
     );
   }).toPass();
 
-  await expect(
-    page.getByRole("menuitem", { name: "Excel 다운로드" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("menuitem", { name: "Excel 업로드" }),
-  ).toBeVisible();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Excel/ })).toHaveCount(0);
 });
 
 test("reception day calendar emphasizes schedule card hierarchy and current line", async ({
@@ -1768,7 +1774,7 @@ test("reception day calendar hides a lane from its ghost action without recolori
     .poll(() =>
       hideLaneButton.evaluate((button) => getComputedStyle(button).backgroundColor),
     )
-    .toBe("rgba(0, 0, 0, 0.04)");
+    .toBe("rgba(0, 0, 0, 0.08)");
 
   await hideLaneButton.click();
 
@@ -1833,8 +1839,11 @@ test("reception veterinarian selector controls visible schedule lanes", async ({
     });
   }).toPass();
   const veterinarianMenu = page.getByRole("menu");
-  await expect(veterinarianMenu.getByText("오늘 근무 수의사")).toBeVisible();
-  await expect(veterinarianMenu.getByText("그 외 수의사")).toBeVisible();
+  await expect(
+    veterinarianMenu.getByText("수의사", { exact: true }),
+  ).toBeVisible();
+  await expect(veterinarianMenu.getByText("오늘 근무 수의사")).toHaveCount(0);
+  await expect(veterinarianMenu.getByText("휴무·휴가")).toHaveCount(0);
   const selectAllItem = veterinarianMenu.getByRole("menuitem", {
     name: "전체선택",
     exact: true,
@@ -1845,6 +1854,12 @@ test("reception veterinarian selector controls visible schedule lanes", async ({
   });
   await expect(selectAllItem).toBeVisible();
   await expect(clearAllItem).toBeVisible();
+  // Wait for the opening animation before measuring.
+  await expect
+    .poll(async () =>
+      Math.round((await veterinarianMenu.boundingBox())?.width ?? 0),
+    )
+    .toBe(201);
   const veterinarianMenuBox = await veterinarianMenu.boundingBox();
   const selectAllBox = await selectAllItem.boundingBox();
   const clearAllBox = await clearAllItem.boundingBox();
@@ -1869,7 +1884,7 @@ test("reception veterinarian selector controls visible schedule lanes", async ({
     Math.abs(clearAllBox!.y - (veterinarianMenuBox!.y + 9)),
   ).toBeLessThanOrEqual(1);
   const menuSeparators = veterinarianMenu.getByRole("separator");
-  await expect(menuSeparators).toHaveCount(2);
+  await expect(menuSeparators).toHaveCount(1);
   const headerSeparatorBox = await menuSeparators.nth(0).boundingBox();
   expect(headerSeparatorBox).not.toBeNull();
   expect(
@@ -1885,9 +1900,9 @@ test("reception veterinarian selector controls visible schedule lanes", async ({
   const menuLabels = veterinarianMenu.locator(
     '[data-slot="dropdown-menu-label"]',
   );
-  await expect(menuLabels).toHaveCount(2);
+  await expect(menuLabels).toHaveCount(1);
   const firstMenuLabel = menuLabels.nth(0);
-  const firstMenuLabelText = firstMenuLabel.getByText("오늘 근무 수의사", {
+  const firstMenuLabelText = firstMenuLabel.getByText("수의사", {
     exact: true,
   });
   const firstMenuLabelBox = await firstMenuLabel.boundingBox();
@@ -6050,169 +6065,6 @@ test("Cheongdam empty reception still renders the calendar workspace", async ({
   await expect(page.locator('[data-testid^="walkin-card-"]')).toHaveCount(0);
 });
 
-test("day lane headers show fact-based status and match the Figma metrics", async ({
-  page,
-}) => {
-  const workspaceId = "workspace-clair-cheongdam";
-  await freezeBrowserClock(page, "2026-07-14T19:26:00+09:00");
-  await page.route(
-    `**/api/workspaces/${workspaceId}/staff?role=vet*`,
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          ok: true,
-          status: 200,
-          staff: [
-            {
-              id: "49110000-0000-4000-8000-000000000003",
-              displayName: "이수지",
-              initial: "이",
-              roles: ["vet"],
-              status: "active",
-              operationalStatus: {
-                code: "shift_ended",
-                label: "근무 종료",
-                source: "schedule",
-              },
-            },
-            {
-              id: "49110000-0000-4000-8000-000000000004",
-              displayName: "김도윤",
-              initial: "김",
-              roles: ["vet"],
-              status: "active",
-              operationalStatus: {
-                code: "clocked_out",
-                label: "퇴근",
-                source: "time_clock",
-              },
-            },
-          ],
-        }),
-      });
-    },
-  );
-  await page.route(
-    `**/api/workspaces/${workspaceId}/reception/queue`,
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          ok: true,
-          status: 200,
-          queue: [],
-          enforcedBy: "reception-queue-read",
-        }),
-      });
-    },
-  );
-  await page.route(
-    `**/api/workspaces/${workspaceId}/reception/calendar/day?**`,
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          ok: true,
-          status: 200,
-          records: [],
-          enforcedBy: "reception-calendar-read",
-        }),
-      });
-    },
-  );
-
-  await page.goto(`/w/${workspaceId}/reception?modulePanel=open`);
-
-  await expect(page.getByTestId("veterinarian-operational-status")).toHaveText([
-    "근무 종료",
-    "퇴근",
-  ]);
-  const statusBadge = page
-    .getByTestId("veterinarian-operational-status")
-    .first();
-  await expect(statusBadge).toHaveCSS("height", "18px");
-  await expect(statusBadge).toHaveCSS("border-radius", "6px");
-  await expect(statusBadge).toHaveCSS("padding-top", "1px");
-  await expect(statusBadge).toHaveCSS("padding-right", "6px");
-  await expect(statusBadge).toHaveCSS("padding-bottom", "1px");
-  await expect(statusBadge).toHaveCSS("padding-left", "6px");
-  await expect(statusBadge).toHaveCSS("font-size", "12px");
-  await expect(statusBadge).toHaveCSS("line-height", "15.9996px");
-  await expect(statusBadge).toHaveCSS("font-weight", "500");
-  await expect(statusBadge).toHaveCSS("letter-spacing", "0.3px");
-  await expect(statusBadge).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(statusBadge).toHaveCSS("border-width", "0px");
-  await expect
-    .poll(() =>
-      statusBadge.evaluate((element) => getComputedStyle(element).boxShadow),
-    )
-    .toContain("rgb(229, 229, 229) 0px 0px 0px 1px");
-  await expect(statusBadge).toHaveCSS("color", "rgb(116, 106, 95)");
-  await expect(statusBadge).toHaveCSS("min-width", "20px");
-  await expect(
-    page.getByTestId("veterinarian-operational-status").nth(1),
-  ).toHaveCSS("color", "rgb(116, 106, 95)");
-  await expect(
-    page.getByTestId("veterinarian-operational-status").nth(1),
-  ).toHaveCSS("width", "34px");
-  const header = page.getByTestId("veterinarian-lane-header").first();
-  const avatar = header.getByTestId("veterinarian-lane-avatar");
-  const name = header.getByTestId("veterinarian-lane-name");
-  const identityGap = await name.evaluate((element) =>
-    getComputedStyle(element.parentElement as HTMLElement).columnGap,
-  );
-  const hideButton = header.getByRole("button", { name: "이수지 레인 숨기기" });
-
-  const headerStyle = await header.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      backgroundColor: style.backgroundColor,
-      borderColor: style.borderColor,
-      borderRadius: style.borderRadius,
-      columnGap: style.columnGap,
-      height: style.height,
-      paddingBottom: style.paddingBottom,
-      paddingLeft: style.paddingLeft,
-      paddingRight: style.paddingRight,
-      paddingTop: style.paddingTop,
-    };
-  });
-  expect(headerStyle).toMatchObject({
-    borderColor: "rgb(144, 205, 244)",
-    borderRadius: "12px",
-    columnGap: "10px",
-    height: "40px",
-    paddingBottom: "8px",
-    paddingLeft: "8px",
-    paddingRight: "8px",
-    paddingTop: "8px",
-  });
-  await expect(avatar).toHaveCSS("width", "24px");
-  await expect(avatar).toHaveCSS("height", "24px");
-  await expect(avatar).toHaveCSS("border-radius", "6px");
-  expect(identityGap).toBe("6px");
-  await expect(name).toHaveCSS("font-size", "14px");
-  await expect(name).toHaveCSS("line-height", "20.0004px");
-  await expect(name).toHaveCSS("font-weight", "500");
-  await expect(name).toHaveCSS("letter-spacing", "0.196px");
-
-  await header.hover();
-  await expect
-    .poll(() => header.evaluate((element) => getComputedStyle(element).backgroundColor))
-    .toBe(headerStyle.backgroundColor);
-  await expect(hideButton).toHaveCSS("width", "24px");
-  await expect(hideButton).toHaveCSS("height", "24px");
-  await expect(hideButton).toHaveCSS("border-radius", "4px");
-  await expect(hideButton.locator("svg")).toHaveCSS("width", "14px");
-  await expect(hideButton).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await hideButton.hover();
-  await expect(hideButton).toHaveCSS("background-color", "rgba(0, 0, 0, 0.04)");
-});
-
 test("Cheongdam reception defers the calendar board while veterinarian lanes load", async ({
   page,
 }) => {
@@ -9745,7 +9597,7 @@ test("reception toolbar follows the browser annotation spacing and date icon rem
   await expect(scheduleToolbar).toHaveCSS("padding-top", "12px");
   await expect(scheduleToolbar).toHaveCSS("padding-right", "12px");
   await expect(scheduleToolbar).toHaveCSS("padding-bottom", "12px");
-  await expect(scheduleToolbar).toHaveCSS("padding-left", "20px");
+  await expect(scheduleToolbar).toHaveCSS("padding-left", "12px");
   await expect(checkInButton).toHaveClass(/bg-primary/);
   await expect(checkInButton).toHaveClass(/text-primary-foreground/);
   await expect(
@@ -9753,7 +9605,7 @@ test("reception toolbar follows the browser annotation spacing and date icon rem
       ':scope > div:last-child > div[aria-hidden="true"]',
     ),
   ).toHaveCount(1);
-  await expect(dateControl.locator("svg")).toHaveCount(0);
+  await expect(dateControl.locator("svg")).toHaveCount(2);
   await expect(dateControl.locator('[aria-label$="표시 중"]')).toHaveText(
     "26년 5월 1일(금)",
   );

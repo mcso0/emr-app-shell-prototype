@@ -3001,12 +3001,18 @@ function PatientGuardianRegistrationButton({
   onPatientReady,
   renderTrigger = true,
   size = "sm",
+  triggerClassName,
+  triggerContent,
 }: {
   label?: string;
   openRequestKey?: number;
   onPatientReady: (patientId: EmrId) => void;
   renderTrigger?: boolean;
   size?: ComponentProps<typeof Button>["size"];
+  /** Extra classes for the trigger, e.g. to collapse it to an icon. */
+  triggerClassName?: string;
+  /** Replaces the default plus icon, label and chevron inside the trigger. */
+  triggerContent?: React.ReactNode;
 }) {
   const applyPatientGuardianRegistration = usePatientProfileStore(
     (state) => state.applyPatientGuardianRegistration
@@ -3500,13 +3506,17 @@ function PatientGuardianRegistrationButton({
                 type="button"
                 variant="outline"
                 size={size}
-                className="px-3 font-semibold"
+                className={cn("px-3 font-semibold", triggerClassName)}
               />
             }
           >
-            <CdsActionsPlusIcon data-icon="inline-start" />
-            {label}
-            <CdsNavigationChevronDownIcon data-icon="inline-end" />
+            {triggerContent ?? (
+              <>
+                <CdsActionsPlusIcon data-icon="inline-start" />
+                {label}
+                <CdsNavigationChevronDownIcon data-icon="inline-end" />
+              </>
+            )}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem

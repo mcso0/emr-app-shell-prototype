@@ -88,7 +88,8 @@ test("veterinarian lane menu shares filter state and protects the final lane", a
   );
   await expect(firstLaneActions).toHaveCSS("opacity", "0");
   const hiddenStaffName =
-    (await firstLane.locator("span").last().textContent()) ?? "";
+    (await firstLane.getByTestId("veterinarian-lane-name").textContent()) ??
+    "";
   await firstLane.hover();
   await expect(firstLaneActions).toHaveCSS("opacity", "1");
   await firstLaneTrigger.click();
