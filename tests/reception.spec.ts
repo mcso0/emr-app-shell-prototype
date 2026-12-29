@@ -919,14 +919,14 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
       }),
     )
     .toEqual({
-      backgroundColor: "color(srgb 0.951529 0.970588 0.988471)",
-      borderRadius: "8px",
+      backgroundColor: "rgb(49, 130, 206)",
+      borderRadius: "10px",
       columnGap: "8px",
       height: 40,
-      paddingBottom: "8px",
+      paddingBottom: "0px",
       paddingLeft: "8px",
-      paddingRight: "8px",
-      paddingTop: "8px",
+      paddingRight: "12px",
+      paddingTop: "0px",
     });
   await expect
     .poll(() =>
@@ -1077,7 +1077,7 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
     )
     .toEqual({
       backgroundColor: "rgb(190, 227, 248)",
-      borderColor: "rgb(99, 179, 237)",
+      borderColor: "rgba(0, 0, 0, 0)",
       color: "rgb(42, 67, 101)",
     });
   await expect
@@ -1113,7 +1113,7 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
     )
     .toEqual({
       backgroundColor: "rgb(209, 245, 221)",
-      borderColor: "rgb(132, 223, 162)",
+      borderColor: "rgba(0, 0, 0, 0)",
       color: "rgb(40, 96, 58)",
     });
   await expect
@@ -1128,8 +1128,8 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
       }),
     )
     .toEqual({
-      borderColor: "rgb(252, 129, 129)",
-      color: "rgb(197, 48, 48)",
+      borderColor: "rgb(212, 212, 212)",
+      color: "rgb(82, 82, 82)",
     });
   await expect
     .poll(() =>
@@ -1145,11 +1145,11 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
         }),
     )
     .toEqual({
-      borderColor: "rgb(252, 129, 129)",
-      color: "rgb(197, 48, 48)",
+      borderColor: "rgba(0, 0, 0, 0)",
+      color: "rgb(82, 82, 82)",
     });
   await expect(kongAppointment).toContainText("콩이");
-  await expect(kongAppointment).toContainText("09:30-10:00");
+  await expect(kongAppointment).toHaveAttribute("title", /09:30-10:00/);
   await expect
     .poll(() =>
       kongAppointment.evaluate((card) => getComputedStyle(card).boxShadow),
@@ -1176,7 +1176,7 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
 
   expect(Math.abs(kongCardInsets.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(kongCardInsets.top)).toBeLessThanOrEqual(1);
-  expect(kongCardInsets.height).toBe(60);
+  expect(kongCardInsets.height).toBe(72);
   expect(kongCardInsets.width).toBeGreaterThanOrEqual(160);
   expect(Math.abs(kongCardInsets.right)).toBeLessThanOrEqual(1);
 
@@ -1242,7 +1242,7 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
   for (const alignment of timeAxisAlignment.alignments) {
     expect(alignment?.gapToAxisRight).toBeGreaterThanOrEqual(6);
     expect(alignment?.gapToAxisRight).toBeLessThanOrEqual(10);
-    expect(alignment?.rowHeight).toBe(120);
+    expect(alignment?.rowHeight).toBe(144);
     expect(alignment?.textCenterOffsetFromRowLine).toBeLessThanOrEqual(1);
   }
 
@@ -1252,9 +1252,9 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
   await expect(
     nabiAppointment.getByTestId("appointment-purpose-appointment-nabi-260501"),
   ).toContainText("나비 · 오세아");
-  await expect(nabiAppointment).toContainText("10:45-11:00");
+  await expect(nabiAppointment).toHaveAttribute("title", /10:45-11:00/);
   await expect(nabiAppointment).not.toContainText("피부 재진");
-  await expect(nabiAppointment).toHaveCSS("height", "30px");
+  await expect(nabiAppointment).toHaveCSS("height", "36px");
   const nabiBadgeMetrics = await nabiAppointment
     .getByTestId("appointment-card-appointment-nabi-260501-badge")
     .evaluate((badge) => {
@@ -1282,8 +1282,8 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
   expect(nabiBadgeMetrics.parentHeight).toBeGreaterThanOrEqual(
     nabiBadgeMetrics.badgeHeight,
   );
-  expect(nabiBadgeMetrics.badgeTopInset).toBeGreaterThanOrEqual(5);
-  expect(nabiBadgeMetrics.badgeTopInset).toBeLessThanOrEqual(7);
+  expect(nabiBadgeMetrics.badgeTopInset).toBeGreaterThanOrEqual(8);
+  expect(nabiBadgeMetrics.badgeTopInset).toBeLessThanOrEqual(10);
   const nabiContentInsets = await nabiAppointment.evaluate((card) => {
     const badge = card.querySelector(
       '[data-testid="appointment-card-appointment-nabi-260501-badge"]',
@@ -1331,7 +1331,7 @@ test("reception day calendar emphasizes schedule card hierarchy and current line
   expect(nabiContentInsets.badgeLeftInset).toBeGreaterThanOrEqual(7);
   expect(nabiContentInsets.badgeLeftInset).toBeLessThanOrEqual(9);
   expect(nabiContentInsets.timeHeight).toBe(18);
-  expect(nabiContentInsets.timeOpacity).toBe("0.6");
+  expect(nabiContentInsets.timeOpacity).toBe("1");
   expect(nabiContentInsets.timeTextLeftGap).toBeGreaterThanOrEqual(4);
   expect(nabiContentInsets.timeTextLeftGap).toBeLessThanOrEqual(8);
   expect(nabiContentInsets.verticalCenterOffset).toBeLessThanOrEqual(1);
@@ -1411,16 +1411,16 @@ test("reception day calendar keeps unassigned walk-ins sticky as compact neutral
   await expect.poll(() => calendarRequested).toBe(true);
 
   const calendar = page.getByTestId("reception-day-calendar");
-  const unassignedCard = calendar
-    .locator("button")
-    .filter({ hasText: "14:30-15:30" })
-    .first();
+  const unassignedCard = calendar.getByTestId(
+    "walkin-card-encounter-unassigned-sticky",
+  );
   await expect(unassignedCard).toBeVisible();
   await expect(unassignedCard).toContainText("외래");
-  await expect(unassignedCard).toContainText("14:30-15:30");
+  await expect(unassignedCard).toContainText("14:30");
+  await expect(unassignedCard).toHaveAttribute("title", /14:30-15:30/);
   await expect(unassignedCard).not.toContainText("현장 접수");
   await expect(unassignedCard).not.toContainText("내과");
-  await expect(unassignedCard).toHaveCSS("height", "30px");
+  await expect(unassignedCard).toHaveCSS("height", "36px");
 
   const cardTone = await unassignedCard.evaluate((card) => {
     const badge = card.querySelector(`[data-testid="${card.getAttribute("data-testid")}-badge"]`);
@@ -1566,8 +1566,8 @@ test("reception day calendar lays out overlapping same-veterinarian cards side b
   );
   await expect(kongCard).toBeVisible();
   await expect(cocoCard).toBeVisible();
-  await expect(kongCard).toContainText("09:30-10:30");
-  await expect(cocoCard).toContainText("09:45-10:15");
+  await expect(kongCard).toHaveAttribute("title", /09:30-10:30/);
+  await expect(cocoCard).toHaveAttribute("title", /09:45-10:15/);
 
   const frames = await Promise.all(
     [kongCard, cocoCard].map((card) =>
@@ -1658,7 +1658,7 @@ test("reception day current-time line layers above schedule cards", async ({
   await expect(currentTimeIndicator).toHaveCSS("pointer-events", "none");
   await expect(currentTimeIndicator).toHaveCSS("z-index", "35");
   await expect(appointmentCard).toBeVisible();
-  await expect(appointmentCard).toContainText("10:30-11:15");
+  await expect(appointmentCard).toHaveAttribute("title", /10:30-11:15/);
 
   const layerCheck = await currentTimeLine.evaluate((line) => {
     const indicator = line.closest<HTMLElement>(
@@ -4097,8 +4097,8 @@ test("reception calendar card summaries show only visit purpose or reservation m
       maxVisualHeight: Math.round(box.height),
     };
   });
-  expect(summaryMetrics.lineClamp).toBe("2");
-  expect(summaryMetrics.maxVisualHeight).toBeLessThanOrEqual(36);
+  expect(summaryMetrics.lineClamp).toBe("3");
+  expect(summaryMetrics.maxVisualHeight).toBeLessThanOrEqual(54);
 });
 
 test("reception day and week calendars place walk-in cards by actual start minute and duration", async ({
@@ -4199,10 +4199,10 @@ test("reception day and week calendars place walk-in cards by actual start minut
       maxVisualHeight: Math.round(box.height),
     };
   });
-  expect(longDescriptionMetrics.fontSize).toBe("13px");
+  expect(longDescriptionMetrics.fontSize).toBe("12px");
   expect(longDescriptionMetrics.lineHeight).toBe("18px");
-  expect(longDescriptionMetrics.lineClamp).toBe("2");
-  expect(longDescriptionMetrics.maxVisualHeight).toBeLessThanOrEqual(36);
+  expect(longDescriptionMetrics.lineClamp).toBe("3");
+  expect(longDescriptionMetrics.maxVisualHeight).toBeLessThanOrEqual(54);
   const shortCardBadgeMetrics = await shortCard
     .getByTestId("walkin-card-encounter-time-axis-minutes-badge")
     .evaluate((badge) => {
@@ -4229,8 +4229,8 @@ test("reception day and week calendars place walk-in cards by actual start minut
   expect(shortCardBadgeMetrics.parentHeight).toBeGreaterThanOrEqual(
     shortCardBadgeMetrics.badgeHeight,
   );
-  expect(shortCardBadgeMetrics.badgeTopInset).toBeGreaterThanOrEqual(5);
-  expect(shortCardBadgeMetrics.badgeTopInset).toBeLessThanOrEqual(7);
+  expect(shortCardBadgeMetrics.badgeTopInset).toBeGreaterThanOrEqual(8);
+  expect(shortCardBadgeMetrics.badgeTopInset).toBeLessThanOrEqual(10);
   const shortWalkInContentMetrics = await shortCard.evaluate((card) => {
     const badge = card.querySelector(
       '[data-testid="walkin-card-encounter-time-axis-minutes-badge"]',
@@ -4257,15 +4257,17 @@ test("reception day and week calendars place walk-in cards by actual start minut
     const cardBox = card.getBoundingClientRect();
     const timeBox = time.getBoundingClientRect();
     const timeStyle = getComputedStyle(time);
-    const verticalGap = timeTextBox.top - purposeTextBox.bottom;
+    const verticalCenterOffset = Math.abs(
+      (purposeTextBox.top + purposeTextBox.bottom) / 2 -
+        (timeTextBox.top + timeTextBox.bottom) / 2,
+    );
 
     return {
       badgeLeftInset: Math.round((badgeBox.left - cardBox.left) * 100) / 100,
+      timeAfterIdentity: timeTextBox.left >= purposeTextBox.right,
       timeHeight: Math.round(timeBox.height),
-      timeTextLeftInset:
-        Math.round((timeTextBox.left - cardBox.left) * 100) / 100,
       timeOpacity: timeStyle.opacity,
-      verticalGap: Math.round(verticalGap * 100) / 100,
+      verticalCenterOffset: Math.round(verticalCenterOffset * 100) / 100,
     };
   });
 
@@ -4274,11 +4276,9 @@ test("reception day and week calendars place walk-in cards by actual start minut
   expect(shortWalkInContentMetrics.badgeLeftInset).toBeGreaterThanOrEqual(7);
   expect(shortWalkInContentMetrics.badgeLeftInset).toBeLessThanOrEqual(9);
   expect(shortWalkInContentMetrics.timeHeight).toBe(18);
-  expect(shortWalkInContentMetrics.timeOpacity).toBe("0.6");
-  expect(shortWalkInContentMetrics.timeTextLeftInset).toBeGreaterThanOrEqual(7);
-  expect(shortWalkInContentMetrics.timeTextLeftInset).toBeLessThanOrEqual(9);
-  expect(shortWalkInContentMetrics.verticalGap).toBeGreaterThanOrEqual(3);
-  expect(shortWalkInContentMetrics.verticalGap).toBeLessThanOrEqual(7);
+  expect(shortWalkInContentMetrics.timeOpacity).toBe("1");
+  expect(shortWalkInContentMetrics.timeAfterIdentity).toBe(true);
+  expect(shortWalkInContentMetrics.verticalCenterOffset).toBeLessThanOrEqual(1);
 
   const dayMetrics = await shortCard.evaluate((card) => {
     const row = document.querySelector('[data-testid="day-hour-row-15"]');
@@ -4299,9 +4299,9 @@ test("reception day and week calendars place walk-in cards by actual start minut
   });
 
   if (!dayMetrics) throw new Error("Expected day card metrics");
-  expect(dayMetrics.top).toBeGreaterThan(25);
-  expect(dayMetrics.top).toBeLessThan(27);
-  expect(dayMetrics.height).toBe(60);
+  expect(dayMetrics.top).toBeGreaterThan(30);
+  expect(dayMetrics.top).toBeLessThan(32);
+  expect(dayMetrics.height).toBe(72);
   expect(dayMetrics.longHeight).toBeGreaterThan(dayMetrics.height * 2.9);
 
   await shortCard.click();
@@ -8507,7 +8507,7 @@ test("reception creates a draft task from a 15-minute calendar click", async ({
     .filter({ hasText: "나비" })
     .filter({ hasText: "14:15" });
   await expect(draftCard).toBeVisible();
-  await expect(draftCard).toContainText("14:15-14:30");
+  await expect(draftCard).toHaveAttribute("title", /14:15-14:30/);
   await expect
     .poll(() => draftCard.evaluate((card) => getComputedStyle(card).boxShadow))
     .toContain("rgba(0, 0, 0, 0.05) 0px 1px 2px 0px");
@@ -9153,7 +9153,7 @@ test("reception creates a draft task from a dragged calendar range", async ({
     .filter({ hasText: "나비" })
     .filter({ hasText: "14:00" });
   await expect(draftCard).toBeVisible();
-  await expect(draftCard).toContainText("14:00-16:30");
+  await expect(draftCard).toHaveAttribute("title", /14:00-16:30/);
 });
 
 test("calendar-created walk-in opens its detail without a toast navigation action", async ({

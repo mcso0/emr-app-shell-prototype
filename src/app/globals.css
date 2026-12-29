@@ -246,6 +246,20 @@
   .emr-calendar-lane-header {
     background-color: var(--emr-calendar-lane-header-tone);
   }
+
+  /* A finished visit keeps a trace of its veterinarian colour, mixed halfway to grey. */
+  .emr-calendar-task[data-state="done"] {
+    border-color: color-mix(
+      in srgb,
+      var(--emr-calendar-task-tone-soft),
+      var(--emr-calendar-task-done-line)
+    );
+    background-color: color-mix(
+      in srgb,
+      var(--emr-calendar-task-tone-bg),
+      var(--emr-calendar-task-done-fill)
+    );
+  }
 }
 
 @layer utilities {
